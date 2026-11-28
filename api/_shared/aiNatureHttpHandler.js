@@ -151,10 +151,14 @@ export default async function handler(request, response) {
   if (mapped.kind === 'success') {
     return response.status(200).json({ ok: true, result: analysis, requestId })
   }
+  // The short-term request throttle returns above. A 429 from this billing
+  // result means the shared scan allowance is exhausted for its whole period.
+  const quotaExhausted = mapped.status === 429
   return sendSafeAiError(response, {
     code: mapped.code || aiRouteErrorCodes.PROVIDER_UNAVAILABLE,
     requestId,
-    retryable: mapped.retryable ?? true,
+    retryable: quotaExhausted ? false : mapped.retryable ?? true,
+    ...(quotaExhausted ? { safeMessage: 'Du har använt alla skanningar för den här perioden. Mat och AI Natur delar samma kvot.' } : {}),
     status: mapped.status || 502,
   })
 }

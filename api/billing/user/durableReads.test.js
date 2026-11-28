@@ -194,6 +194,33 @@ describe('BILL-7X1 durable billing reads', () => {
     clearSupabaseAdminClientForTests()
   })
 
+  it.each([
+    ['plan.free', 5, 'calendar'],
+    ['plan.trial.30days', 5, 'subscription'],
+    ['plan.prelim.sek.month.12', 30, 'calendar'],
+  ])('shows the same shared food/nature quota for %s without writes', async (planId, limit, window) => {
+    const periodStart = window === 'subscription' ? NOW.toISOString() : '2026-09-01T00:00:00.000Z'
+    setSupabaseAdminClientForTests(fakeBillingClient(tablesFor({
+      plans: [{ active: true, billing_interval: 'month', plan_id: planId }],
+      plan_entitlements: [{ plan_id: planId, feature: 'food.scan', enabled: true, limit_kind: 'NUMBER', limit_value: limit, unit: 'requests' }],
+      user_plan_assignments: [{ plan_id: planId, plan_version: 1, source: 'server', user_id: USER }],
+      subscriptions: planId === 'plan.free' ? [] : [{ ...paidSubscription, plan_id: planId, status: planId === 'plan.trial.30days' ? 'TRIALING' : 'ACTIVE', past_due_grace_until: null, quota_window: window }],
+      quota_reservations: [
+        { user_id: USER, plan_id: planId, feature: 'food.scan', unit: 'requests', status: 'COMMITTED', quantity: 2, actual_quantity: 2, period_start: periodStart, created_at: NOW.toISOString() },
+        { user_id: USER, plan_id: planId, feature: 'food.scan', unit: 'requests', status: 'PENDING', quantity: 1, expires_at: null, period_start: periodStart, created_at: NOW.toISOString() },
+      ],
+    }), calls))
+    const food = createResponse()
+    const nature = createResponse()
+    await handler(createRequest({ url: '/api/billing/quota', query: { feature: 'food.scan', limit: '999', user_id: OTHER } }), food)
+    await handler(createRequest({ url: '/api/billing/quota', query: { feature: 'ai.nature.identification', limit: '999', user_id: OTHER } }), nature)
+    expect(food.statusCode).toBe(200)
+    expect(nature.statusCode).toBe(200)
+    expect(nature.body.quota).toEqual({ ...food.body.quota, feature: 'ai.nature.identification' })
+    expect(nature.body.quota).toMatchObject({ limit, used: 2, reserved: 1, remaining: limit - 3, plan_id: planId })
+    expect(calls.some(call => call.kind === 'rpc' || call.table === 'quota_period_locks')).toBe(false)
+  })
+
   it('denies an unauthenticated subscription read', async () => {
     const response = createResponse()
     await handler(createRequest({ token: '' }), response)

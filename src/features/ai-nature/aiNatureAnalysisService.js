@@ -65,7 +65,7 @@ export async function requestNatureIdentification({
   }
   const result = await response.json().catch(() => null)
   if (!response.ok || result?.ok !== true || !result?.result) {
-    throw new Error(result?.message || 'AI Natur är inte tillgänglig just nu.')
+    throw new Error(result?.error?.safeMessage || result?.message || 'AI Natur är inte tillgänglig just nu.')
   }
   return result.result
 }

@@ -3,6 +3,20 @@ import { verifySupabaseUser } from '../verifySupabaseUser.js'
 import { requireBillingAdmin } from '../billing/admin.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 
+function requestParam(request, key) {
+  if (request.query && Object.prototype.hasOwnProperty.call(request.query, key)) return request.query[key]
+  return new URL(String(request.url || '/'), 'http://local').searchParams.get(key)
+}
+
+function supportPage(value) {
+  if (value === undefined || value === null || value === '') return 1
+  const text = String(value)
+  if (!/^[0-9]+$/.test(text) || text.length > 7) return null
+  const page = Number(text)
+  if (!Number.isInteger(page) || page < 1 || page > 1000000) return null
+  return page
+}
+
 // Reuses the existing AI dispatcher and billing-admin authority; never accepts identity or plan claims.
 export default async function supportHandler(request, response) {
   setNoStoreHeaders(response)
@@ -46,6 +60,13 @@ export default async function supportHandler(request, response) {
     category: ['billing', 'technical', 'account', 'other'].includes(body.category) ? body.category : 'other',
     message, requestId: body.requestId, ticketId: body.ticketId,
     priority: body.priority, status: body.status, version: body.version,
+  }
+  if (isAdmin && action === 'list') {
+    const pagePaid = supportPage(requestParam(request, 'pagePaid') ?? body.pagePaid)
+    const pageFree = supportPage(requestParam(request, 'pageFree') ?? body.pageFree)
+    if (pagePaid === null || pageFree === null) return fail(400, 'INVALID_REQUEST')
+    command.pagePaid = pagePaid
+    command.pageFree = pageFree
   }
   try {
     const client = createSupabaseAdminClient()

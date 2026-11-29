@@ -39,7 +39,8 @@ function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
   const [status, setStatus] = useState(ticket.status)
   return <article className="app-information" aria-label={`${chrome.title} ${ticket.id}`}>
     <h4>{chrome[ticket.category]} · {chrome[ticket.status]} · {chrome[ticket.priority]}</h4>
-    <small>{ticket.id} · {ticket.created_at}</small>
+    <small>{Number.isInteger(ticket.queueNumber) ? `Kö ${ticket.queueNumber} · ` : ''}{ticket.id} · {ticket.created_at}</small>
+    {ticket.due ? <p>Ska tas före nyare betalande ärenden.</p> : null}
     {ticket.thread.map((item, index) => <p key={index}><strong>{chrome[item.role]}:</strong> {item.message}</p>)}
     {admin && <form onSubmit={(event) => { event.preventDefault(); onCommand({ action: 'update', ticketId: ticket.id, version: ticket.version, priority, status }) }}>
       <label>{chrome.priority}<select value={priority} onChange={(e) => setPriority(e.target.value)}>{['high','normal','low'].map((value) => <option key={value} value={value}>{chrome[value]}</option>)}</select></label>
@@ -51,6 +52,20 @@ function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
       <button className="secondary-button" disabled={busy || !reply.trim()}>{chrome.reply}</button>
     </form>}
   </article>
+}
+
+function QueueSection({ title, queue, emptyLabel, previousLabel, nextLabel, onPage, admin, chrome, busy, eligible, onCommand }) {
+  const page = queue?.page || 1
+  const pageCount = queue?.pageCount || 1
+  const tickets = queue?.tickets || []
+  return <div className="app-information" aria-label={title}>
+    <h4>{title}</h4>
+    <p>Väntande: {queue?.waiting ?? 0}. Sida {page} av {pageCount}.</p>
+    {tickets.length === 0 && <p>{emptyLabel}</p>}
+    {tickets.map((ticket) => <Ticket key={`${ticket.id}:${ticket.version}`} ticket={ticket} admin={admin} chrome={chrome} busy={busy} eligible={eligible || ticket.category === 'billing'} onCommand={onCommand} />)}
+    <button type="button" className="secondary-button" disabled={busy || page <= 1} onClick={() => onPage(page - 1)}>{previousLabel}</button>
+    <button type="button" className="secondary-button" disabled={busy || page >= pageCount} onClick={() => onPage(page + 1)}>{nextLabel}</button>
+  </div>
 }
 
 export default function SupportPanel({ admin = false, userId = null, initiallyOpened = false }) {
@@ -68,6 +83,8 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const [delayHours, setDelayHours] = useState(10)
   const [selectedTickets, setSelectedTickets] = useState([])
   const [bulkAudience, setBulkAudience] = useState('waiting')
+  const [pagePaid, setPagePaid] = useState(1)
+  const [pageFree, setPageFree] = useState(1)
   const requestId = useRef(null)
   const seen = useRef(new Set())
   const active = useRef(true)
@@ -84,7 +101,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
     if (inFlight.current) return
     inFlight.current = true
     try {
-      const result = await requestSupport({ admin })
+      const result = await requestSupport({ admin, query: admin ? { pagePaid, pageFree } : null })
       if (!active.current) return
       if (!result.ok) { setData(null); setLoadFailed(true); return }
       if (admin) for (const ticket of result.tickets || []) {
@@ -105,7 +122,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
       if (!admin && userId) for (const ticket of result.tickets || []) markSupportRead(userId, ticket)
       setLoadFailed(false)
     } finally { inFlight.current = false }
-  }, [admin, userId])
+  }, [admin, userId, pagePaid, pageFree])
   useEffect(() => {
     if (!opened) return undefined
     // Start asynchronously; cleanup prevents a private reply reaching an unmounted/account-switched panel.
@@ -130,6 +147,11 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
       return true
     } finally { if (active.current) setBusy(false) }
   }
+
+  const queueView = admin && data?.queues?.paid && data?.queues?.free
+  const visibleTickets = queueView
+    ? [...(data.queues.paid.tickets || []), ...(data.queues.free.tickets || [])]
+    : (data?.tickets || [])
 
   async function sendBulkDelay() {
     if (busy || !window.confirm('Skicka fördröjningsmeddelandet till valda kunder?')) return
@@ -158,7 +180,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
             <input type="range" min="1" max="24" step="1" value={delayHours} onChange={event => setDelayHours(Number(event.target.value))} />
           </label>
           <label>Mottagare <select value={bulkAudience} onChange={event => setBulkAudience(event.target.value)}><option value="waiting">Alla väntande ärenden</option><option value="selected">Markerade ärenden</option></select></label>
-          {bulkAudience === 'selected' && (data?.tickets || []).filter(ticket => ['open','in_progress'].includes(ticket.status)).map(ticket => <label key={ticket.id}><input type="checkbox" checked={selectedTickets.includes(ticket.id)} onChange={event => setSelectedTickets(current => event.target.checked ? [...current,ticket.id] : current.filter(id => id !== ticket.id))} /> {ticket.category} · {ticket.id}</label>)}
+          {bulkAudience === 'selected' && visibleTickets.filter(ticket => ['open','in_progress'].includes(ticket.status)).map(ticket => <label key={ticket.id}><input type="checkbox" checked={selectedTickets.includes(ticket.id)} onChange={event => setSelectedTickets(current => event.target.checked ? [...current,ticket.id] : current.filter(id => id !== ticket.id))} /> {Number.isInteger(ticket.queueNumber) ? `Kö ${ticket.queueNumber} · ` : ''}{ticket.category} · {ticket.id}</label>)}
           <p>Vi har för närvarande många supportärenden. Det kan därför dröja upp till {delayHours} {delayHours === 1 ? 'timme' : 'timmar'} innan du får svar. Tack för ditt tålamod!</p>
           <button type="button" className="secondary-button" disabled={busy || !data || (bulkAudience === 'selected' && !selectedTickets.length)} onClick={() => void sendBulkDelay()}>Skicka till valda kunder</button>
         </div>
@@ -180,8 +202,15 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
         <label>{chrome.message}<textarea disabled={busy} value={message} maxLength={2000} placeholder={chrome.placeholder} onChange={(e) => { setMessage(e.target.value); requestId.current = null }} /></label>
         <button className="secondary-button" disabled={busy || !message.trim()}>{chrome.create}</button>
       </form>}
-      {data?.tickets?.length === 0 && <p>{chrome.empty}</p>}
-      {(data?.tickets || []).map((ticket) => <Ticket key={`${ticket.id}:${ticket.version}`} ticket={ticket} admin={admin} chrome={chrome} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing'} onCommand={command} />)}
+      {queueView ? <>
+        <p>Väntande totalt: {data.waiting?.total ?? 0}. Betalande: {data.waiting?.paid ?? 0}. Gratis: {data.waiting?.free ?? 0}.</p>
+        {data.next?.queueNumber ? <p>Nästa ärende är könummer {data.next.queueNumber} i {data.next.lane === 'paid' ? 'betalande kön' : 'gratiskön'}.</p> : null}
+        <QueueSection title="Betalande kunder" queue={data.queues.paid} emptyLabel="Inga väntande ärenden." previousLabel="Föregående betalande" nextLabel="Nästa betalande" onPage={setPagePaid} admin={admin} chrome={chrome} busy={busy} eligible={data?.eligible === true} onCommand={command} />
+        <QueueSection title="Gratisanvändare" queue={data.queues.free} emptyLabel="Inga väntande ärenden." previousLabel="Föregående gratis" nextLabel="Nästa gratis" onPage={setPageFree} admin={admin} chrome={chrome} busy={busy} eligible={data?.eligible === true} onCommand={command} />
+      </> : <>
+        {data?.tickets?.length === 0 && <p>{chrome.empty}</p>}
+        {(data?.tickets || []).map((ticket) => <Ticket key={`${ticket.id}:${ticket.version}`} ticket={ticket} admin={admin} chrome={chrome} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing'} onCommand={command} />)}
+      </>}
     </>}
   </section>
 }

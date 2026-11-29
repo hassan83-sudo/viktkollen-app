@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { garmentSlot, isWardrobePhoto } from '../../../services/wardrobeStorage.js'
 import { cutoutLightBackground, cutoutShoePair, splitShoePair } from './wardrobeCutout.js'
-import { dominantOpaqueColor, mountWardrobe3D, opaqueUvRect, wrapDegrees } from './wardrobe3dFit.js'
+import { dominantOpaqueColor, garmentPanelsFromPixels, mountWardrobe3D, opaqueUvRect, stitchCrotchFabric, wrapDegrees } from './wardrobe3dFit.js'
 
 const priority = { outer: 0, top: 1, dress: 1, bottom: 2, shoes: 3, accessory: 4 }
 const MANNEQUINS = {
@@ -103,11 +103,19 @@ function imageToCanvas(image) {
 
 let textureSerial = 0
 
-async function textureFromSrc(src, splitShoes) {
+async function textureFromSrc(src, slot) {
+  const splitShoes = slot === 'shoes'
   let isolated
   try { isolated = await isolateLightBackground(src, { splitShoes }) } catch { isolated = null }
   const main = imageToCanvas(await loadImage(isolated?.image || src))
-  const texture = { source: main, bounds: opaqueUvRect(main), fill: dominantOpaqueColor(main), token: ++textureSerial }
+  let panels = null
+  if (slot !== 'shoes') {
+    const ctx = main.getContext('2d', { willReadFrequently: true })
+    const image = ctx.getImageData(0, 0, main.width, main.height)
+    panels = garmentPanelsFromPixels(image.data, main.width, main.height, slot === 'bottom' ? 'bottom' : 'top')
+    if (slot === 'bottom' && stitchCrotchFabric(image.data, main.width, main.height)) ctx.putImageData(image, 0, 0)
+  }
+  const texture = { source: main, bounds: opaqueUvRect(main), fill: dominantOpaqueColor(main), token: ++textureSerial, panels }
   if (!splitShoes) return texture
   if (isolated?.shoes?.length === 2) {
     const pair = []
@@ -179,7 +187,7 @@ function Wardrobe3DPreview({ body, garments }) {
     let active = true
     const selected = Object.entries(slots).filter(([, item]) => isWardrobePhoto(item.image))
     Promise.all(selected.map(async ([slot, item]) => {
-      try { return [slot, await textureFromSrc(item.image, slot === 'shoes')] } catch { return null }
+      try { return [slot, await textureFromSrc(item.image, slot)] } catch { return null }
     })).then((results) => {
       if (active) setPhotos(Object.fromEntries(results.filter(Boolean)))
     })

@@ -259,29 +259,49 @@ function neckline(spec, flare = 2.05) {
   }
 }
 
-function sleeveStations(spec, cut) {
+function sleeveStations(spec, cut, fit = 'close') {
   if (cut === 'none') return []
   const top = spec.arm[0]
-  const cap = { y: spec.shoulderY + 1.4, x: top.x * 0.28, rx: top.rx + 5.4, rz: top.rz + 2.6 }
+  const shoulder = spec.torso.find((station) => station.y === spec.shoulderY) || spec.torso[spec.torso.length - 3]
+  const shoulderOuter = shoulder.rx * 1.045 + 0.5
+  const capX = shoulder.rx * 0.82
+  const capRx = Math.max(top.rx * 0.55, (shoulderOuter - capX - 0.28) / 1.03)
+  const cap = fit === 'outer'
+    ? { y: spec.shoulderY + 1.4, x: top.x * 0.28, rx: top.rx + 5.4, rz: top.rz + 2.6 }
+    : { y: shoulder.y - 0.8, x: capX, rx: capRx, rz: Math.min(top.rz * 0.75, shoulder.rz * 0.5) }
   if (cut === 'cap') {
     return [
       cap,
-      { y: top.y - 8, x: top.x * 0.92, rx: top.rx + 0.6, rz: top.rz + 0.4 },
+      { y: top.y - 8, x: top.x * 0.96, rx: top.rx + 0.25, rz: top.rz + 0.15 },
     ]
   }
   const minY = cut === 'short' ? top.y - 18 : spec.arm[spec.arm.length - 1].y - 0.1
   const arm = spec.arm.filter((station) => station.y >= minY)
   const chain = arm.length >= 2 ? arm : spec.arm.slice(0, 2)
-  const root = { ...chain[0], x: chain[0].x * 0.78, rx: chain[0].rx + 1.4, rz: chain[0].rz + 0.7 }
-  const rest = chain.slice(1).map((station, index, list) => {
-    const taper = 0.45 * (1 - index / Math.max(1, list.length))
-    return { ...station, rx: station.rx + taper, rz: station.rz + taper * 0.7 }
+  if (fit === 'outer') {
+    const root = { ...chain[0], x: chain[0].x * 0.78, rx: chain[0].rx + 1.4, rz: chain[0].rz + 0.7 }
+    const rest = chain.slice(1).map((station, index, list) => {
+      const taper = 0.45 * (1 - index / Math.max(1, list.length))
+      return { ...station, rx: station.rx + taper, rz: station.rz + taper * 0.7 }
+    })
+    return [cap, root, ...rest]
+  }
+  // Leave the shoulder on the torso silhouette and reach the arm width
+  // further down, so the sleeve does not form a shelf beside the shoulder.
+  const shaped = chain.map((station, index) => {
+    const t = index / Math.max(1, chain.length - 1)
+    const armOuter = station.x + station.rx * 1.03 + 0.28
+    const outer = shoulderOuter + (armOuter - shoulderOuter) * (0.12 + 0.88 * t)
+    const x = Math.min(station.x, Math.max(shoulder.rx * 0.7, shoulder.rx * 0.82 * (1 - t) + station.x * t))
+    const rx = Math.max(1.15, (outer - x - 0.28) / 1.03)
+    return { ...station, x, rx, rz: Math.min(station.rz, rx) }
   })
-  return [cap, root, ...rest]
+  shaped[0] = { ...shaped[0], y: shoulder.y - 1.2 }
+  return shaped
 }
 
-function pushSleeves(groups, spec, slot, texture, color, cut, ease, pad) {
-  const stations = sleeveStations(spec, cut, ease, pad)
+function pushSleeves(groups, spec, slot, texture, color, cut, ease, pad, fit = 'close') {
+  const stations = sleeveStations(spec, cut, fit)
   if (stations.length < 2) return
   for (const side of [-1, 1]) {
     groups.push(group(`${slot}-sleeve-${side < 0 ? 'l' : 'r'}`, slot, loftY(stations, 14, ease, pad, side), {
@@ -295,21 +315,18 @@ function pushSleeves(groups, spec, slot, texture, color, cut, ease, pad) {
 
 function topGroups(spec, garment) {
   const cut = sleeveCut(garment.type)
-  const ease = 1.12
-  const pad = 0.7
+  const ease = 1.045
+  const pad = 0.5
   const color = parseGarmentColor(garment.color, COLORS.top)
   const hip = spec.torso.find((station) => station.y === spec.hipY) || spec.torso[1]
-  const shoulder = spec.torso.find((station) => station.y === spec.shoulderY) || spec.torso[spec.torso.length - 3]
-  const neck = spec.neck[0]
   const stations = [
-    { y: hip.y - 2, rx: hip.rx * 1.04, rz: hip.rz },
-    ...torsoSlice(spec, spec.hipY, spec.shoulderY).filter((station) => station.y !== spec.shoulderY),
-    { y: shoulder.y, rx: shoulder.rx * 1.06, rz: shoulder.rz * 1.02 },
-    { y: neck.y - 1, rx: Math.max(neck.rx * 2.3, shoulder.rx * 0.55), rz: neck.rz * 2.1 },
-    { y: neck.y + 2.4, rx: neck.rx * 1.35, rz: neck.rz * 1.25 },
+    { y: hip.y - 2, rx: hip.rx * 1.02, rz: hip.rz * 1.01 },
+    ...spec.torso
+      .filter((station) => station.y >= spec.hipY && station.y <= spec.shoulderY + 6)
+      .map((station) => ({ y: station.y, rx: station.rx, rz: station.rz })),
   ]
   const groups = [group('top-torso', 'top', loftY(stations, 32, ease, pad), { texture: 'top', color, uvKind: 'wrap' })]
-  pushSleeves(groups, spec, 'top', 'top', color, cut, ease + 0.03, pad)
+  pushSleeves(groups, spec, 'top', 'top', color, cut, 1.03, 0.28, 'close')
   return groups
 }
 
@@ -325,7 +342,7 @@ function outerGroups(spec, garment) {
     neckline(spec, 2.45),
   ]
   const groups = [group('outer-torso', 'outer', loftY(stations, 32, ease, pad), { texture: 'outer', color, uvKind: 'wrap' })]
-  if (cut !== 'vest') pushSleeves(groups, spec, 'outer', 'outer', color, 'long', ease, pad + 0.15)
+  if (cut !== 'vest') pushSleeves(groups, spec, 'outer', 'outer', color, 'long', ease, pad + 0.15, 'outer')
   return groups
 }
 
@@ -334,14 +351,25 @@ function legWear(spec, garment, ease, pad, y0) {
   const waist = spec.torso.find((station) => station.y === spec.waistY) || spec.torso[3]
   const hip = spec.torso.find((station) => station.y === spec.hipY) || spec.torso[1]
   const groups = [group('bottom-pelvis', 'bottom', loftY([
-    // Extend the pelvis into the overlapping upper thighs, covering the
-    // lower torso without closing the gap between the lower legs.
-    { y: spec.hipY - 12, rx: hip.rx * 0.88, rz: hip.rz * 0.92 },
-    { y: spec.hipY - 8, rx: hip.rx, rz: hip.rz },
+    // Cloth across the crotch. The lower legs stay apart below this bridge.
+    { y: spec.hipY - 14, rx: hip.rx * 0.86, rz: hip.rz * 1.06 },
+    { y: spec.hipY - 8, rx: hip.rx * 0.98, rz: hip.rz },
     { y: spec.hipY, rx: hip.rx, rz: hip.rz },
     { y: spec.waistY, rx: waist.rx, rz: waist.rz },
   ], 28, ease, pad), { texture: 'bottom', color, uvKind: 'wrap' })]
-  const legs = spec.leg.filter((station) => station.y >= y0 && station.y <= spec.hipY + 1)
+  const legs = spec.leg
+    .filter((station) => station.y >= y0 && station.y <= spec.hipY + 1)
+    .map((station) => {
+      const upper = station.y > spec.hipY - 16
+      const x = station.x + 0.55
+      // The cloth stays outside the calf, but the inner edges meet instead of
+      // crossing, so the inseam is not painted across the front of the crotch.
+      const rx = Math.min(
+        station.rx + (upper ? 0.15 : 0),
+        Math.max(1.2, (x - 0.4 - pad) / ease),
+      )
+      return { ...station, x, rx, rz: station.rz + (upper ? 0.3 : 0) }
+    })
   for (const side of [-1, 1]) {
     groups.push(group(`bottom-leg-${side < 0 ? 'l' : 'r'}`, 'bottom', loftY(legs, 16, ease, pad, side), {
       texture: 'bottom',
@@ -514,10 +542,14 @@ export function figureGroups(sex, garments) {
   const spec = bodySpec(sex)
   const clothes = clothingGroups(sex, garments)
   const covered = coveredLimbs(garments)
-  const body = bodyGroups(spec).filter((item) => {
-    if (covered.arms && item.id.startsWith('body-arm')) return false
-    if (covered.legs && item.id.startsWith('body-leg')) return false
-    return true
+  const body = bodyGroups(spec).flatMap((item) => {
+    if (covered.arms && item.id.startsWith('body-arm')) return []
+    if (covered.legs && item.id.startsWith('body-leg')) return []
+    if (covered.legs && item.id === 'body-torso') {
+      const visible = item.rings.filter((ring) => ring.center.y >= spec.waistY - 2)
+      return visible.length > 2 ? [{ ...item, rings: visible }] : []
+    }
+    return [item]
   })
   const feet = clothes.some((item) => item.slot === 'shoes') ? [] : footGroups(spec)
   return [...body, ...feet, ...clothes]
@@ -552,6 +584,266 @@ export function groupBounds(group) {
   }
 }
 
+function pixelOpaque(data, index) {
+  return data[index * 4 + 3] > 24
+}
+
+function rowRuns(data, width, y, x0, x1) {
+  const runs = []
+  let start = -1
+  for (let x = x0; x <= x1; x += 1) {
+    const on = pixelOpaque(data, y * width + x)
+    if (on && start < 0) start = x
+    if (!on && start >= 0) {
+      runs.push({ start, end: x - 1 })
+      start = -1
+    }
+  }
+  if (start >= 0) runs.push({ start, end: x1 })
+  return runs
+}
+
+function opaqueBounds(data, width, height) {
+  let x0 = width
+  let y0 = height
+  let x1 = -1
+  let y1 = -1
+  let count = 0
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!pixelOpaque(data, y * width + x)) continue
+      count += 1
+      if (x < x0) x0 = x
+      if (y < y0) y0 = y
+      if (x > x1) x1 = x
+      if (y > y1) y1 = y
+    }
+  }
+  return count ? { x0, y0, x1, y1, count } : null
+}
+
+function insetRect(box, width, height) {
+  const spanX = box.x1 - box.x0 + 1
+  const spanY = box.y1 - box.y0 + 1
+  const ix = Math.min(3, Math.max(0, Math.floor(spanX * 0.03)))
+  const iy = Math.min(3, Math.max(0, Math.floor(spanY * 0.03)))
+  const x0 = Math.min(box.x1, box.x0 + ix)
+  const y0 = Math.min(box.y1, box.y0 + iy)
+  const x1 = Math.max(x0, box.x1 - ix)
+  const y1 = Math.max(y0, box.y1 - iy)
+  return {
+    u0: x0 / width,
+    v0: y0 / height,
+    u1: (x1 + 1) / width,
+    v1: (y1 + 1) / height,
+  }
+}
+
+function analyzeTop(data, width, height, bounds) {
+  const rows = []
+  for (let y = bounds.y0; y <= bounds.y1; y += 1) {
+    let left = -1
+    let right = -1
+    for (let x = bounds.x0; x <= bounds.x1; x += 1) {
+      if (!pixelOpaque(data, y * width + x)) continue
+      if (left < 0) left = x
+      right = x
+    }
+    rows.push({ y, left, right, width: left < 0 ? 0 : right - left + 1 })
+  }
+  const median = (values) => {
+    const sorted = [...values].sort((a, b) => a - b)
+    return sorted[Math.floor(sorted.length / 2)] || 0
+  }
+  const lower = rows.filter((row) => row.width > 0 && row.y >= bounds.y0 + (bounds.y1 - bounds.y0) * 0.55)
+  const upper = rows.filter((row) => row.width > 0 && row.y < bounds.y0 + (bounds.y1 - bounds.y0) * 0.45)
+  const torsoWidth = median((lower.length ? lower : rows.filter((row) => row.width > 0)).map((row) => row.width)) || (bounds.x1 - bounds.x0 + 1)
+  const upperWidth = median(upper.map((row) => row.width)) || torsoWidth
+  let torsoLeft
+  let torsoRight
+  if (upperWidth > torsoWidth * 1.25) {
+    const bodyRows = rows.filter((row) => row.width > 0 && row.width <= torsoWidth * 1.22)
+    const sample = bodyRows.length ? bodyRows : rows.filter((row) => row.width > 0)
+    torsoLeft = median(sample.map((row) => row.left))
+    torsoRight = median(sample.map((row) => row.right))
+  } else {
+    const span = bounds.x1 - bounds.x0 + 1
+    let sideCount = 0
+    for (let y = bounds.y0; y <= bounds.y1; y += 1) {
+      for (let x = bounds.x0; x <= bounds.x1; x += 1) {
+        if (x < bounds.x0 + span * 0.28 || x > bounds.x1 - span * 0.28) {
+          if (pixelOpaque(data, y * width + x)) sideCount += 1
+        }
+      }
+    }
+    if (sideCount > bounds.count * 0.18) {
+      torsoLeft = Math.round(bounds.x0 + span * 0.28)
+      torsoRight = Math.round(bounds.x1 - span * 0.28)
+    } else {
+      torsoLeft = bounds.x0
+      torsoRight = bounds.x1
+    }
+  }
+  let chestTop = bounds.y1
+  let chestBottom = bounds.y0
+  for (let y = bounds.y0; y <= bounds.y1; y += 1) {
+    for (let x = torsoLeft; x <= torsoRight; x += 1) {
+      if (!pixelOpaque(data, y * width + x)) continue
+      if (y < chestTop) chestTop = y
+      if (y > chestBottom) chestBottom = y
+    }
+  }
+  const chest = insetRect({ x0: torsoLeft, y0: chestTop, x1: torsoRight, y1: chestBottom }, width, height)
+  const sleeveBox = (side) => {
+    let x0 = width
+    let y0 = height
+    let x1 = -1
+    let y1 = -1
+    let count = 0
+    for (let y = bounds.y0; y <= bounds.y1; y += 1) {
+      for (let x = bounds.x0; x <= bounds.x1; x += 1) {
+        if (side < 0 ? x >= torsoLeft : x <= torsoRight) continue
+        if (!pixelOpaque(data, y * width + x)) continue
+        count += 1
+        if (x < x0) x0 = x
+        if (y < y0) y0 = y
+        if (x > x1) x1 = x
+        if (y > y1) y1 = y
+      }
+    }
+    if (count < 12) return null
+    return { ...insetRect({ x0, y0, x1, y1 }, width, height), horizontal: (x1 - x0) > (y1 - y0) }
+  }
+  return { kind: 'top', chest, back: chest, sleeveL: sleeveBox(-1), sleeveR: sleeveBox(1) }
+}
+
+function analyzePants(data, width, height, bounds) {
+  const wide = Math.max(4, Math.floor((bounds.x1 - bounds.x0) * 0.06))
+  let splitY = -1
+  for (let y = bounds.y0; y <= bounds.y1; y += 1) {
+    const runs = rowRuns(data, width, y, bounds.x0, bounds.x1).filter((run) => run.end - run.start + 1 >= wide)
+    if (runs.length < 2) continue
+    let persist = 0
+    for (let k = 0; k < 8 && y + k <= bounds.y1; k += 1) {
+      const next = rowRuns(data, width, y + k, bounds.x0, bounds.x1).filter((run) => run.end - run.start + 1 >= wide)
+      if (next.length >= 2) persist += 1
+    }
+    if (persist >= 5) {
+      splitY = y
+      break
+    }
+  }
+  if (splitY < 0) {
+    const full = insetRect(bounds, width, height)
+    const mid = (full.u0 + full.u1) / 2
+    return { kind: 'bottom', hip: full, crotch: full, legL: { ...full, u1: mid }, legR: { ...full, u0: mid }, splitY: -1 }
+  }
+  const splitRuns = rowRuns(data, width, splitY, bounds.x0, bounds.x1).filter((run) => run.end - run.start + 1 >= wide)
+  const leftRun = splitRuns[0]
+  const rightRun = splitRuns[splitRuns.length - 1]
+  const crotchBottom = Math.min(bounds.y1, splitY + Math.max(6, Math.round((bounds.y1 - splitY) * 0.18)))
+  const hip = insetRect({ x0: bounds.x0, y0: bounds.y0, x1: bounds.x1, y1: Math.max(bounds.y0 + 2, splitY - 1) }, width, height)
+  const gap = rightRun.start - leftRun.end
+  const crotch = gap > 4
+    ? insetRect({
+      x0: leftRun.end + 1,
+      y0: splitY,
+      x1: rightRun.start - 1,
+      y1: crotchBottom,
+    }, width, height)
+    : hip
+  const legBox = (side) => {
+    const mid = (bounds.x0 + bounds.x1) / 2
+    let x0 = width
+    let y0 = height
+    let x1 = -1
+    let y1 = -1
+    let count = 0
+    for (let y = splitY; y <= bounds.y1; y += 1) {
+      for (let x = bounds.x0; x <= bounds.x1; x += 1) {
+        if (side < 0 ? x > mid : x < mid) continue
+        if (!pixelOpaque(data, y * width + x)) continue
+        count += 1
+        if (x < x0) x0 = x
+        if (y < y0) y0 = y
+        if (x > x1) x1 = x
+        if (y > y1) y1 = y
+      }
+    }
+    if (!count) return hip
+    return insetRect({ x0, y0, x1, y1 }, width, height)
+  }
+  return { kind: 'bottom', hip, crotch, legL: legBox(-1), legR: legBox(1), splitY }
+}
+
+// Chest, back and sleeves from a flat garment photo. The back is the chest
+// panel mirrored, so the sleeve outline stays on the sleeves.
+export function garmentPanelsFromPixels(data, width, height, slot) {
+  const bounds = opaqueBounds(data, width, height)
+  if (!bounds) return null
+  if (slot === 'bottom') return analyzePants(data, width, height, bounds)
+  return analyzeTop(data, width, height, bounds)
+}
+
+function fabricAt(data, width, height, x, y, dir) {
+  for (let step = 4; step < 16; step += 1) {
+    const sx = x + dir * step
+    if (sx < 0 || sx >= width) break
+    const index = (y * width + sx) * 4
+    if (data[index + 3] > 24) return [data[index], data[index + 1], data[index + 2]]
+  }
+  for (let step = 0; step < 4; step += 1) {
+    const sx = x + dir * step
+    if (sx < 0 || sx >= width) break
+    const index = (y * width + sx) * 4
+    if (data[index + 3] > 24) return [data[index], data[index + 1], data[index + 2]]
+  }
+  const index = (y * width + Math.max(0, Math.min(width - 1, x))) * 4
+  return [data[index], data[index + 1], data[index + 2]]
+}
+
+// Fill only the open gap between the trouser legs with the neighbouring cloth,
+// so the crotch is continuous fabric instead of one flat colour.
+export function stitchCrotchFabric(data, width, height) {
+  const bounds = opaqueBounds(data, width, height)
+  if (!bounds) return 0
+  const layout = analyzePants(data, width, height, bounds)
+  if (layout.splitY < 0) return 0
+  const wide = Math.max(4, Math.floor((bounds.x1 - bounds.x0) * 0.06))
+  let filled = 0
+  for (let y = layout.splitY; y <= bounds.y1; y += 1) {
+    const runs = rowRuns(data, width, y, bounds.x0, bounds.x1).filter((run) => run.end - run.start + 1 >= wide)
+    if (runs.length < 2) continue
+    const left = runs[0]
+    const right = runs[runs.length - 1]
+    if (right.start - left.end < 2) continue
+    for (let x = left.end + 1; x < right.start; x += 1) {
+      const index = (y * width + x) * 4
+      if (data[index + 3] > 24) continue
+      const srcL = fabricAt(data, width, height, left.end, y, -1)
+      const srcR = fabricAt(data, width, height, right.start, y, 1)
+      const t = (x - left.end) / (right.start - left.end)
+      let r = srcL[0] * (1 - t) + srcR[0] * t
+      let g = srcL[1] * (1 - t) + srcR[1] * t
+      let b = srcL[2] * (1 - t) + srcR[2] * t
+      if (y > layout.splitY) {
+        const above = ((y - 1) * width + x) * 4
+        if (data[above + 3] > 24) {
+          r = r * 0.62 + data[above] * 0.38
+          g = g * 0.62 + data[above + 1] * 0.38
+          b = b * 0.62 + data[above + 2] * 0.38
+        }
+      }
+      data[index] = r
+      data[index + 1] = g
+      data[index + 2] = b
+      data[index + 3] = 255
+      filled += 1
+    }
+  }
+  return filled
+}
+
 function garmentV(rings, point) {
   let minY = Infinity
   let maxY = -Infinity
@@ -563,7 +855,75 @@ function garmentV(rings, point) {
   return (point.y - minY) / (maxY - minY)
 }
 
-function uvFor(kind, side, point, rings) {
+function clamp01(value) {
+  return Math.min(1, Math.max(0, value))
+}
+
+function placePanel(rect, across, up) {
+  return [
+    rect.u0 + (rect.u1 - rect.u0) * clamp01(across),
+    rect.v1 - (rect.v1 - rect.v0) * clamp01(up),
+  ]
+}
+
+function frontAcross(point) {
+  const sinA = Math.sin(point.angle)
+  return clamp01(Math.cos(point.angle) >= 0 ? 0.5 + 0.5 * sinA : 0.5 - 0.5 * sinA)
+}
+
+// 0 is the outer cloth, 1 is a narrow inner seam. The middle of the range stays
+// on the leg fabric so the seam is not stretched over the front of the thigh.
+function legAcross(point, side) {
+  const inner = clamp01(0.5 - 0.5 * side * Math.sin(point.angle))
+  const seam = 0.06
+  let span
+  if (inner > 0.84) span = 1 - seam * ((1 - inner) / 0.16)
+  else if (inner < 0.16) span = seam * 0.35 * (inner / 0.16)
+  else span = seam * 0.35 + (1 - seam * 1.35) * ((inner - 0.16) / 0.68)
+  return side < 0 ? span : 1 - span
+}
+
+function panelUv(kind, side, point, rings, layout) {
+  if (!layout) return null
+  const up = garmentV(rings, point)
+  if (layout.kind === 'top' && kind === 'wrap') {
+    const front = Math.cos(point.angle) >= 0
+    return placePanel(front ? layout.chest : layout.back, frontAcross(point), up)
+  }
+  if (layout.kind === 'top' && kind === 'sleeve') {
+    const rect = side < 0 ? layout.sleeveL : layout.sleeveR
+    if (!rect) return null
+    const along = up
+    const around = clamp01(0.5 + 0.5 * Math.sin(point.angle))
+    if (rect.horizontal) {
+      const u = side < 0
+        ? rect.u0 + (rect.u1 - rect.u0) * along
+        : rect.u1 + (rect.u0 - rect.u1) * along
+      return [u, rect.v0 + (rect.v1 - rect.v0) * around]
+    }
+    return [
+      rect.u0 + (rect.u1 - rect.u0) * around,
+      rect.v1 - (rect.v1 - rect.v0) * along,
+    ]
+  }
+  if (layout.kind === 'bottom' && kind === 'wrap') {
+    const across = frontAcross(point)
+    // Only the bridge uses the stitched gap, and only its middle, so the
+    // seam beside the gap is not stretched across the hips.
+    if (layout.crotch && up < 0.2) return placePanel(layout.crotch, 0.3 + 0.4 * across, up / 0.2)
+    return placePanel(layout.hip, across, layout.crotch ? (up - 0.2) / 0.8 : up)
+  }
+  if (layout.kind === 'bottom' && kind === 'leg') {
+    const rect = side < 0 ? layout.legL : layout.legR
+    if (!rect) return null
+    return placePanel(rect, legAcross(point, side), up)
+  }
+  return null
+}
+
+function uvFor(kind, side, point, rings, layout) {
+  const panel = panelUv(kind, side, point, rings, layout)
+  if (panel) return panel
   if (kind === 'shoe') return [point.u, point.v]
   const v = garmentV(rings, point)
   if (kind === 'sleeve') {
@@ -592,9 +952,10 @@ function bakeShoeUv(rings) {
   }
 }
 
-function addLoft(mesh, rings, uvKind, side) {
+function addLoft(mesh, rings, uvKind, side, layout) {
   if (uvKind === 'shoe') bakeShoeUv(rings)
-  const ids = rings.map((ring) => ring.map((point) => mesh.add(point, uvFor(uvKind, side, point, rings))))
+  const direct = Boolean(layout && panelUv(uvKind, side, rings[0][0], rings, layout))
+  const ids = rings.map((ring) => ring.map((point) => mesh.add(point, uvFor(uvKind, side, point, rings, direct ? layout : null))))
   for (let i = 0; i < rings.length - 1; i += 1) {
     for (let j = 0; j < rings[i].length - 1; j += 1) {
       const p00 = rings[i][j]
@@ -628,7 +989,7 @@ function addLoft(mesh, rings, uvKind, side) {
       }
     }
   }
-  return ids
+  return { ids, direct }
 }
 
 function createMesh() {
@@ -683,15 +1044,17 @@ function createMesh() {
   }
 }
 
-export function buildFigureParts(sex, garments) {
+export function buildFigureParts(sex, garments, panels = null) {
   return figureGroups(sex, garments).map((item) => {
     const mesh = createMesh()
-    addLoft(mesh, item.rings, item.uvKind, item.side)
+    const layout = panels?.[item.texture] || null
+    const { direct } = addLoft(mesh, item.rings, item.uvKind, item.side, layout)
     return {
       id: item.id,
       slot: item.slot,
       texture: item.texture,
       color: item.color,
+      directUv: direct,
       ...mesh.finish(),
     }
   })
@@ -766,10 +1129,13 @@ varying vec3 vNormal;
 varying vec2 vUv;
 uniform vec3 uColor;
 uniform vec4 uUvRect;
+uniform float uUvDirect;
 uniform float uUseTexture;
 uniform sampler2D uTex;
 void main() {
-  vec2 uv = vec2(mix(uUvRect.x, uUvRect.z, vUv.x), mix(uUvRect.w, uUvRect.y, vUv.y));
+  vec2 uv = uUvDirect > 0.5
+    ? vUv
+    : vec2(mix(uUvRect.x, uUvRect.z, vUv.x), mix(uUvRect.w, uUvRect.y, vUv.y));
   vec3 color = uColor;
   if (uUseTexture > 0.5) {
     vec4 tex = texture2D(uTex, uv);
@@ -817,6 +1183,7 @@ export function mountWardrobe3D(canvas) {
     far: gl.getUniformLocation(program, 'uFar'),
     color: gl.getUniformLocation(program, 'uColor'),
     uvRect: gl.getUniformLocation(program, 'uUvRect'),
+    uvDirect: gl.getUniformLocation(program, 'uUvDirect'),
     useTexture: gl.getUniformLocation(program, 'uUseTexture'),
   }
   gl.uniform1f(loc.camZ, VIEW.camZ)
@@ -881,7 +1248,11 @@ export function mountWardrobe3D(canvas) {
       resize()
       if (key !== builtKey) {
         releaseBuffers()
-        const parts = buildFigureParts(sex, garments)
+        const panels = {}
+        for (const name of ['top', 'bottom', 'dress', 'outer']) {
+          if (photos?.[name]?.panels) panels[name] = photos[name].panels
+        }
+        const parts = buildFigureParts(sex, garments, panels)
         for (const part of parts) {
           const pos = gl.createBuffer()
           const nrm = gl.createBuffer()
@@ -900,6 +1271,7 @@ export function mountWardrobe3D(canvas) {
             count: part.indices.length,
             color: part.color,
             texture: part.texture,
+            directUv: part.directUv,
           })
         }
         for (const name of ['top', 'bottom', 'dress', 'outer', 'shoes-left', 'shoes-right']) uploadTexture(name, photos?.[name]?.source || null)
@@ -930,6 +1302,7 @@ export function mountWardrobe3D(canvas) {
         gl.uniform3fv(loc.color, photo?.fill || buffer.color)
         const rect = photo?.bounds || { u0: 0, v0: 0, u1: 1, v1: 1 }
         gl.uniform4f(loc.uvRect, rect.u0, rect.v0, rect.u1, rect.v1)
+        gl.uniform1f(loc.uvDirect, buffer.directUv ? 1 : 0)
         if (tex) {
           gl.activeTexture(gl.TEXTURE0)
           gl.bindTexture(gl.TEXTURE_2D, tex)

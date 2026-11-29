@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bodySpec, buildFigureParts, clothingGroups, dominantOpaqueColorFromPixels, groupBounds, projectPoint, widthNear, wrapDegrees } from './wardrobe3dFit.js'
+import { bodySpec, buildFigureParts, clothingGroups, dominantOpaqueColorFromPixels, garmentPanelsFromPixels, groupBounds, projectPoint, stitchCrotchFabric, widthNear, wrapDegrees } from './wardrobe3dFit.js'
 
 const layers = [
   { slot: 'top', type: 'Tröja', color: '#2255aa' },
@@ -111,6 +111,9 @@ describe('wardrobe 3D fit', () => {
     expect(body).toBe(0)
     expect(widthNear(torso, 120)).toBeGreaterThan(bodySpec('woman').torso.find((station) => station.y === 120).rx + 0.8)
     expect(widthNear(torso, 120)).toBeLessThan(widthNear(torso, bodySpec('woman').shoulderY))
+    const shoulder = bodySpec('woman').torso.find((station) => station.y === bodySpec('woman').shoulderY)
+    expect(widthNear(torso, shoulder.y)).toBeGreaterThan(shoulder.rx)
+    expect(widthNear(torso, shoulder.y)).toBeLessThan(shoulder.rx * 1.12)
     expect(groupBounds(torso).minY).toBeGreaterThan(90)
     expect(groupBounds(torso).maxY).toBeLessThan(160)
     expect(groups.filter((item) => item.id.startsWith('top-sleeve'))).toHaveLength(2)
@@ -191,5 +194,97 @@ describe('wardrobe 3D fit', () => {
     const rightLeg = part('woman', layers, 'bottom-leg-r')
     expect(vertex(leftLeg, (point) => -point.u).u).toBeLessThan(0.5)
     expect(vertex(rightLeg, (point) => point.u).u).toBeGreaterThan(0.5)
+  })
+
+  it('splits a sweater into chest, back and sleeves without painting the sleeves on the torso', () => {
+    const width = 80
+    const height = 60
+    const data = new Uint8ClampedArray(width * height * 4)
+    const dot = (x, y) => {
+      const index = (y * width + x) * 4
+      data[index] = 240
+      data[index + 1] = 236
+      data[index + 2] = 228
+      data[index + 3] = 255
+    }
+    for (let y = 8; y <= 54; y += 1) for (let x = 28; x <= 52; x += 1) dot(x, y)
+    for (let y = 10; y <= 24; y += 1) {
+      for (let x = 4; x <= 27; x += 1) dot(x, y)
+      for (let x = 53; x <= 76; x += 1) dot(x, y)
+    }
+    const panels = garmentPanelsFromPixels(data, width, height, 'top')
+    expect(panels.back).toEqual(panels.chest)
+    expect(panels.chest.u0).toBeGreaterThan(0.25)
+    expect(panels.chest.u1).toBeLessThan(0.75)
+    expect(panels.sleeveL.u1).toBeLessThanOrEqual(panels.chest.u0 + 0.05)
+    expect(panels.sleeveR.u0).toBeGreaterThanOrEqual(panels.chest.u1 - 0.05)
+    const worn = buildFigureParts('woman', [{ slot: 'top', type: 'Tröja', color: '#eeeeee' }], { top: panels })
+    const torso = worn.find((item) => item.id === 'top-torso')
+    const sleeve = worn.find((item) => item.id === 'top-sleeve-l')
+    expect(torso.directUv).toBe(true)
+    const front = vertex(torso, (point) => point.z)
+    const side = vertex(torso, (point) => point.x)
+    expect(front.u).toBeGreaterThan(panels.chest.u0)
+    expect(front.u).toBeLessThan(panels.chest.u1)
+    expect(front.u).toBeGreaterThan(panels.sleeveL.u1)
+    expect(side.u).toBeLessThan((panels.sleeveR.u0 + panels.sleeveR.u1) / 2)
+    for (let index = 0; index < sleeve.uvs.length; index += 2) {
+      expect(sleeve.uvs[index]).toBeGreaterThanOrEqual(panels.sleeveL.u0 - 0.001)
+      expect(sleeve.uvs[index]).toBeLessThanOrEqual(panels.sleeveL.u1 + 0.001)
+      expect(sleeve.uvs[index + 1]).toBeGreaterThanOrEqual(panels.sleeveL.v0 - 0.001)
+      expect(sleeve.uvs[index + 1]).toBeLessThanOrEqual(panels.sleeveL.v1 + 0.001)
+    }
+  })
+
+  it('fits the trouser photo to the hip and each leg and stitches the crotch with cloth', () => {
+    const width = 60
+    const height = 90
+    const data = new Uint8ClampedArray(width * height * 4)
+    const dot = (x, y, rgb) => {
+      data.set([rgb[0], rgb[1], rgb[2], 255], (y * width + x) * 4)
+    }
+    for (let y = 4; y <= 28; y += 1) for (let x = 8; x <= 51; x += 1) dot(x, y, [196, 165, 116])
+    for (let y = 29; y <= 84; y += 1) {
+      for (let x = 8; x <= 22; x += 1) dot(x, y, [196, 165, 116])
+      for (let x = 38; x <= 51; x += 1) dot(x, y, [176, 140, 90])
+      dot(22, y, [120, 90, 60])
+    }
+    const panels = garmentPanelsFromPixels(data, width, height, 'bottom')
+    expect(panels.legL.u1).toBeLessThan(panels.legR.u0)
+    expect(stitchCrotchFabric(data, width, height)).toBeGreaterThan(20)
+    const gap = (40 * width + 30) * 4
+    expect(data[gap + 3]).toBe(255)
+    expect(data[gap]).toBeGreaterThan(100)
+    expect(data[gap]).toBeLessThan(210)
+    expect(data[(40 * width + 2) * 4 + 3]).toBe(0)
+    const worn = buildFigureParts('woman', [{ slot: 'bottom', type: 'Byxor', color: '#c4a574' }], { bottom: panels })
+    const pelvis = worn.find((item) => item.id === 'bottom-pelvis')
+    const left = worn.find((item) => item.id === 'bottom-leg-l')
+    const right = worn.find((item) => item.id === 'bottom-leg-r')
+    expect(panels.crotch.u0).toBeGreaterThan(panels.legL.u0)
+    expect(panels.crotch.u1).toBeLessThan(panels.legR.u1)
+    const high = vertex(pelvis, (point) => point.y)
+    const low = vertex(pelvis, (point) => -point.y)
+    expect(high.u).toBeGreaterThan(panels.hip.u0)
+    expect(high.u).toBeLessThan(panels.hip.u1)
+    expect(high.v).toBeGreaterThanOrEqual(panels.hip.v0 - 0.001)
+    expect(high.v).toBeLessThanOrEqual(panels.hip.v1 + 0.001)
+    expect(low.u).toBeGreaterThanOrEqual(panels.crotch.u0 - 0.001)
+    expect(low.u).toBeLessThanOrEqual(panels.crotch.u1 + 0.001)
+    expect(low.v).toBeGreaterThanOrEqual(panels.crotch.v0 - 0.001)
+    expect(low.v).toBeLessThanOrEqual(panels.crotch.v1 + 0.001)
+    const leftFront = vertex(left, (point) => point.z)
+    const rightFront = vertex(right, (point) => point.z)
+    expect(leftFront.u).toBeGreaterThanOrEqual(panels.legL.u0 - 0.001)
+    expect(leftFront.u).toBeLessThanOrEqual(panels.legL.u1 + 0.001)
+    expect(rightFront.u).toBeGreaterThanOrEqual(panels.legR.u0 - 0.001)
+    expect(rightFront.u).toBeLessThanOrEqual(panels.legR.u1 + 0.001)
+    for (const sex of ['woman', 'man']) {
+      const spec = bodySpec(sex)
+      const torso = clothingGroups(sex, [{ slot: 'top', type: 'Tröja', color: '#eeeeee' }]).find((item) => item.id === 'top-torso')
+      const shoulder = spec.torso.find((station) => station.y === spec.shoulderY)
+      expect(widthNear(torso, spec.shoulderY)).toBeGreaterThan(shoulder.rx)
+      expect(widthNear(torso, spec.shoulderY)).toBeLessThan(shoulder.rx * 1.12)
+    }
   })
 })

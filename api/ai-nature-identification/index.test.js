@@ -3,7 +3,7 @@ import handler from '../_shared/aiNatureHttpHandler.js'
 import { setSupabaseAuthVerifierForTests } from '../_shared/verifySupabaseUser.js'
 import { setAiRateLimitAdapterForTests } from '../_shared/aiRateLimiter.js'
 import { computeCanonicalImageHash, issueAnalysisConsentToken } from '../_shared/analysisConsent.js'
-import { setAiNatureBillingRuntimeForTests } from '../_shared/billing/aiNatureLiveBilling.js'
+import { installAiNatureBillingTestRuntime, setAiNatureBillingRuntimeForTests } from '../_shared/billing/aiNatureLiveBilling.js'
 
 const originalSecret = process.env.ANALYSIS_CONSENT_SECRET
 const image = Buffer.from([0xff, 0xd8, 0xff, 0xd9])
@@ -24,6 +24,25 @@ describe('AI Natur: avstängd funktion', () => {
     setAiRateLimitAdapterForTests()
     setAiNatureBillingRuntimeForTests(null)
     vi.restoreAllMocks()
+  })
+
+  it('explains an exhausted shared allowance without dispatching another analysis', async () => {
+    const userId = '11111111-1111-4111-8111-111111111111'
+    process.env.ANALYSIS_CONSENT_SECRET = 'test-secret-longer-than-thirty-two-characters'
+    setSupabaseAuthVerifierForTests(async () => ({ user: { id: userId } }))
+    setAiRateLimitAdapterForTests({ type: 'test', consume: ({ now, windowMs }) => ({ limited: false, remaining: 8, resetAt: now + windowMs }) })
+    const issued = issueAnalysisConsentToken({ imageHash: computeCanonicalImageHash([{ label: 'image', bytes: image }]), purpose: 'ai-nature-identification', userId })
+    installAiNatureBillingTestRuntime({
+      featureControl: { feature_id: 'ai.nature.identification', mode: 'ENABLED' },
+      providerControls: [{ provider_id: 'openai', mode: 'AVAILABLE' }],
+      evaluate: async () => ({ allowed: false, decision: 'DENY_QUOTA' }),
+    })
+    const provider = vi.spyOn(globalThis, 'fetch').mockImplementation(() => { throw new Error('unexpected provider request') })
+    const res = response()
+    await handler({ method: 'POST', headers: { authorization: 'Bearer test-token', 'content-type': 'application/json', 'x-viktkollen-consent-token': issued.token }, body: { mimeType: 'image/jpeg', imageBase64: image.toString('base64') } }, res)
+    expect(res.statusCode).toBe(429)
+    expect(res.body.error).toMatchObject({ code: 'RATE_LIMITED', retryable: false, safeMessage: 'Du har använt alla skanningar för den här perioden. Mat och AI Natur delar samma kvot.' })
+    expect(provider).not.toHaveBeenCalled()
   })
 
   it('nekar en giltigt inloggad användare med giltigt bildsamtycke innan AI-dispatch', async () => {

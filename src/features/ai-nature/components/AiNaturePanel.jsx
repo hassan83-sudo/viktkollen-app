@@ -1,102 +1,95 @@
 import { useEffect, useRef, useState } from 'react'
-import { createCameraSession } from '../../shared/camera/cameraSession.js'
 import { requestNatureIdentification } from '../aiNatureAnalysisService.js'
 import { requestAiNatureConsent } from '../aiNatureConsentService.js'
 import { supabase } from '../../../services/supabaseClient.js'
 
 const safetyMessage = 'Ät aldrig svampar, bär eller växter enbart utifrån en bildidentifiering.'
 
+const animalCategoryLabels = {
+  animal: 'Djur',
+  bird: 'Djur (fågel)',
+  fish: 'Djur (fisk)',
+  insect: 'Insekt',
+}
+
 export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
-  const videoRef = useRef(null)
-  const sessionRef = useRef(null)
-  const [cameraActive, setCameraActive] = useState(false)
-  const [cameraError, setCameraError] = useState('')
+  const fileReaderRef = useRef(null)
+  const [imageError, setImageError] = useState('')
   const [photo, setPhoto] = useState(null)
   const [identification, setIdentification] = useState(null)
   const [busy, setBusy] = useState(false)
   const [previewName, setPreviewName] = useState('')
   const abortRef = useRef(null)
 
-  useEffect(() => {
-    const session = createCameraSession({ facingMode: 'environment' })
-    sessionRef.current = session
-    return () => {
-      session.stop()
-      abortRef.current?.abort()
-      sessionRef.current = null
-    }
+  useEffect(() => () => {
+    fileReaderRef.current?.abort()
+    abortRef.current?.abort()
   }, [])
-
-  async function startCamera() {
-    setCameraError('')
-    const result = await sessionRef.current?.start(videoRef.current)
-    if (!result?.ok) setCameraError(result?.message || 'Kameran kunde inte startas.')
-    setCameraActive(Boolean(result?.ok))
-  }
-
-  function stopCamera() {
-    sessionRef.current?.stop()
-    setCameraActive(false)
-  }
-
-  function takePhoto() {
-    const canvas = sessionRef.current?.captureFrame(videoRef.current)
-    if (!canvas) return setCameraError('Bilden kunde inte tas.')
-    const image = canvas.toDataURL('image/jpeg', 0.85)
-    setPhoto(image)
-    setIdentification(null)
-    stopCamera()
-  }
 
   function selectFile(event) {
     const file = event.target.files?.[0]
+    event.target.value = ''
     if (!file) return
+    fileReaderRef.current?.abort()
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
-      setCameraError('Välj en JPG-, PNG- eller WebP-bild på högst 8 MB.')
+      setImageError('Välj en JPG-, PNG- eller WebP-bild på högst 8 MB.')
       return
     }
     const reader = new FileReader()
+    fileReaderRef.current = reader
     reader.onload = () => {
-      setPhoto(typeof reader.result === 'string' ? reader.result : null)
-      setIdentification(null)
-      setCameraError('')
+      if (typeof reader.result === 'string') showAndAnalyze(reader.result)
+    }
+    reader.onerror = () => setImageError('Bilden kunde inte läsas.')
+    reader.onloadend = () => {
+      if (fileReaderRef.current === reader) fileReaderRef.current = null
     }
     reader.readAsDataURL(file)
   }
 
-  async function identify() {
-    if (!analysisEnabled || busy || !photo) return
+  function showAndAnalyze(image) {
+    setPhoto(image)
+    setIdentification(null)
+    setImageError('')
+    if (analysisEnabled) void identify(image)
+  }
+
+  async function identify(photoDataUrl) {
+    abortRef.current?.abort()
     setPreviewName('')
     setBusy(true)
-    setCameraError('')
     const controller = new AbortController()
     abortRef.current = controller
     try {
       const { data, error } = await supabase.auth.getSession()
       const accessToken = data?.session?.access_token
       if (error || !accessToken) throw new Error('Du behöver vara inloggad för att analysera bilden.')
-      const image = await (await fetch(photo)).blob()
-      // Called only after the user presses the explicit approval button.
-      // Request an image-bound consent token for this exact blob.
+      const image = await (await fetch(photoDataUrl, { signal: controller.signal })).blob()
+      // The labeled image picker approves this exact image for analysis.
       const consentToken = await requestAiNatureConsent({ image, accessToken, signal: controller.signal })
       if (controller.signal.aborted) return
       const result = await requestNatureIdentification({ image, accessToken, consentToken, signal: controller.signal, onProgress: name => { if (!controller.signal.aborted) setPreviewName(name) } })
       if (!controller.signal.aborted) setIdentification(result)
     } catch (error) {
-      if (!controller.signal.aborted) setCameraError(error?.message || 'Analysen kunde inte genomföras.')
+      if (!controller.signal.aborted) setImageError(error?.message || 'Analysen kunde inte genomföras.')
     } finally {
-      if (abortRef.current === controller) abortRef.current = null
-      setPreviewName('')
-      setBusy(false)
+      if (abortRef.current === controller) {
+        abortRef.current = null
+        setPreviewName('')
+        setBusy(false)
+      }
     }
   }
 
   function reset() {
+    fileReaderRef.current?.abort()
     abortRef.current?.abort()
     setPhoto(null)
     setIdentification(null)
-    setCameraError('')
+    setImageError('')
   }
+
+  const categoryLabel = animalCategoryLabels[identification?.category]
 
   return (
     <section className="ai-nature-panel" aria-label="AI Natur mm" style={{ maxWidth: 560, margin: '0 auto', padding: 16, color: 'inherit' }}>
@@ -109,25 +102,39 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
       </header>
 
       <div style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', background: '#14241a', minHeight: 230, display: 'grid', placeItems: 'center' }}>
-        <video ref={videoRef} playsInline muted autoPlay style={{ width: '100%', display: cameraActive ? 'block' : 'none' }} />
-        {photo ? <img src={photo} alt="Vald naturbild" style={{ width: '100%', maxHeight: 400, objectFit: 'contain' }} /> : !cameraActive && <span style={{ color: '#dcefe0', padding: 24, textAlign: 'center' }}>Ta en bild eller välj ett foto från din enhet.</span>}
+        {photo ? <img src={photo} alt="Vald naturbild" style={{ width: '100%', maxHeight: 400, objectFit: 'contain' }} /> : <span style={{ color: '#dcefe0', padding: 24, textAlign: 'center' }}>Ta en bild eller välj ett foto från din enhet.</span>}
       </div>
 
+      <p style={{ fontSize: 13, opacity: 0.85 }}>
+        {analysisEnabled
+          ? 'När du väljer eller tar en bild för AI-analys skickas den direkt för att identifieras.'
+          : 'AI-analysen är ännu inte aktiverad.'}
+      </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-        {!cameraActive && !photo && <button type="button" onClick={startCamera}>Öppna kameran</button>}
-        {cameraActive && <button type="button" onClick={takePhoto}>Ta bild</button>}
-        {cameraActive && <button type="button" onClick={stopCamera}>Stäng kameran</button>}
-        {!cameraActive && <label style={{ cursor: 'pointer', padding: '8px 12px', border: '1px solid currentColor', borderRadius: 8 }}>Välj bild<input type="file" accept="image/jpeg,image/png,image/webp" onChange={selectFile} style={{ display: 'none' }} /></label>}
+        <label style={{ cursor: 'pointer', padding: '8px 12px', border: '1px solid currentColor', borderRadius: 8 }}>{analysisEnabled ? 'Välj bild för AI-analys' : 'Välj bild'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={selectFile} style={{ display: 'none' }} /></label>
         {photo && <button type="button" onClick={reset}>Välj en annan bild</button>}
       </div>
 
-      {cameraError && <p role="alert">{cameraError}</p>}
-      <p style={{ fontSize: 13, opacity: 0.85 }}>Bilden stannar på din enhet tills du uttryckligen godkänner analys. {analysisEnabled ? 'Godkänn endast om du vill skicka bilden för AI-analys.' : 'AI-analysen är ännu inte aktiverad.'}</p>
-      {photo && <button type="button" onClick={identify} disabled={!analysisEnabled || busy} title={!analysisEnabled ? "AI Natur mm är spärrad tills separat kvot och betalningskontroll är verifierade" : undefined}>{busy ? "Identifierar…" : analysisEnabled ? "Godkänn och identifiera med AI" : "Identifiera med AI – kommer snart"}</button>}
+      {imageError && <p role="alert">{imageError}</p>}
       {busy && <p role="status">{previewName ? `Preliminär identifiering: ${previewName}. Hämtar övrig information…` : 'Identifierar art…'}</p>}
       {identification && (
         <article aria-live="polite" style={{ marginTop: 18 }}>
-          <h3>{identification.swedishName}</h3>
+          <h3 style={{
+            display: 'inline-block',
+            maxWidth: '100%',
+            boxSizing: 'border-box',
+            margin: 0,
+            padding: '6px 12px',
+            borderRadius: 8,
+            backgroundColor: '#14241a',
+            color: '#ffda8a',
+            fontFamily: 'Georgia, serif',
+            fontSize: 'clamp(1.25rem, 5vw, 1.75rem)',
+            fontWeight: 700,
+            lineHeight: 1.2,
+            overflowWrap: 'anywhere',
+          }}>{identification.swedishName}</h3>
+          {categoryLabel && <p><strong>Kategori: {categoryLabel}</strong></p>}
           {identification.scientificName && <p><i>{identification.scientificName}</i></p>}
           <p>{identification.description}</p>
           {identification.reproduction && <section aria-label="Fortplantning"><h4>Fortplantning</h4><p>{identification.reproduction}</p></section>}

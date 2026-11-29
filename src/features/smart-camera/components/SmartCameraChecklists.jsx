@@ -88,10 +88,6 @@ export default function SmartCameraChecklists({ onBack, onOpenBank, personalCare
           <button type="button" className="secondary-button" onClick={() => setSelectedId(null)}>← Alla listor</button>
           <h3>{active.title}</h3>
           <p>{active.items.filter((item) => item.done).length} av {active.items.length} klara</p>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-            <button type="button" className="secondary-button" onClick={reset}>Börja om / avmarkera alla</button>
-            <button type="button" className="secondary-button" onClick={() => { if (save([...lists, { ...active, id: uid(), title: (active.title + ' (kopia)').slice(0, 60), items: active.items.map((item) => ({ ...item, id: uid(), done: false })) }])) setSelectedId(null) }} disabled={lists.length >= 50}>Kopiera lista</button>
-          </div>
           <ul style={{ padding: 0, listStyle: 'none', display: 'grid', gap: 8 }}>
             {active.items.map((item) => (
               <li key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#0c1931', border: '1px solid #29416b', borderRadius: 12, padding: 12 }}>
@@ -103,16 +99,20 @@ export default function SmartCameraChecklists({ onBack, onOpenBank, personalCare
               </li>
             ))}
           </ul>
+          <form onSubmit={(event) => { event.preventDefault(); addItem(manual) }} style={{ display: 'grid', gap: 9, marginTop: 16 }}>
+            <label>Egen punkt <input value={manual} maxLength={60} onChange={(event) => setManual(event.target.value)} placeholder="Skriv en egen sak" style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: 12, borderRadius: 12 }} /></label>
+            <button type="submit" className="primary-button" disabled={!manual.trim()}>Lägg till punkt</button>
+          </form>
           <h3>Lägg till från föremålsbanken</h3>
           <input aria-label="Sök i föremålsbanken" placeholder={`Sök bland ${bank.length} föremål`} value={query} onChange={(event) => setQuery(event.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: 12, borderRadius: 12 }} />
           <label style={{ display: 'grid', gap: 6, marginTop: 12 }}>Välj kategori<select value={bankCategory} onChange={(event) => setBankCategory(event.target.value)} style={{ padding: 12, borderRadius: 12 }}>{categories.map((value) => <option key={value}>{value}</option>)}</select></label>
           <p style={{ color: '#b9cae5' }}>Tryck på + för att lägga till ett föremål i listan. Visar högst 100 åt gången – använd sökning eller kategori för fler.</p>
           {results.length > 0 && <ul style={{ padding: 0, listStyle: 'none', maxHeight: 260, overflowY: 'auto' }}>{results.map((item) => <li key={item.id} style={{ padding: 5 }}><button type="button" className="secondary-button" onClick={() => addItem(item.name)}>+ {item.name} · {item.category}</button></li>)}</ul>}
-          <form onSubmit={(event) => { event.preventDefault(); addItem(manual) }} style={{ display: 'grid', gap: 9, marginTop: 16 }}>
-            <label>Egen punkt <input value={manual} maxLength={60} onChange={(event) => setManual(event.target.value)} placeholder="Skriv en egen sak" style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: 12, borderRadius: 12 }} /></label>
-            <button type="submit" className="primary-button" disabled={!manual.trim()}>Lägg till punkt</button>
-          </form>
           <button type="button" className="secondary-button" onClick={onOpenBank} style={{ marginTop: 14 }}>Öppna föremålsbanken för att skapa egna föremål</button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
+            <button type="button" className="secondary-button" onClick={reset}>Börja om / avmarkera alla</button>
+            <button type="button" className="secondary-button" onClick={() => { if (save([...lists, { ...active, id: uid(), title: (active.title + ' (kopia)').slice(0, 60), items: active.items.map((item) => ({ ...item, id: uid(), done: false })) }])) setSelectedId(null) }} disabled={lists.length >= 50}>Kopiera lista</button>
+          </div>
         </>
       ) : (
         <>

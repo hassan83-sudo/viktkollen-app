@@ -85,7 +85,18 @@ async function listRows(query) {
   return data || []
 }
 
-export async function readDurableQuota({
+export async function readDurableQuota(input = {}) {
+  const requestedFeature = resolveFeatureId(input.feature)
+  const sharesFoodQuota = requestedFeature === 'ai.nature.identification'
+  // Match the live nature adapter: inspect the same food ledger, entitlement
+  // and period, while preserving the feature the customer asked about.
+  const result = await readCanonicalDurableQuota(sharesFoodQuota ? { ...input, feature: 'food.scan' } : input)
+  return sharesFoodQuota && result.quota
+    ? { ...result, quota: { ...result.quota, feature: requestedFeature } }
+    : result
+}
+
+async function readCanonicalDurableQuota({
   client = createSupabaseAdminClient(),
   feature,
   now = new Date(),

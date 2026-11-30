@@ -74,9 +74,30 @@ const secretPattern = /sk-[A-Za-z0-9_-]{8,}|OPENAI_API_KEY|SUPABASE_SERVICE_ROLE
 const personalPricePattern = /ditt abonnemang kostar|din plan kostar|du betalar\s+\d|your (?:plan|subscription) costs|you pay\s+\d|tu (?:plan|suscripción) cuesta|تدفع|سعر اشتراكك/iu
 const foreignMoneyPattern = /\$\s*\d|\d[\d\s.,]*\s*€/i
 
+// Internal prompt labels and catalog ids must never reach the customer.
+const internalLabel = String.raw`(?:VERIFIED\s+(?:CUSTOMER\s+)?FACTS|KNOWLEDGE\s+(?:FACTS|ENTRIES)|CUSTOMER\s+FACTS)`
+const internalLeadInPattern = new RegExp(String.raw`(?:^|(?<=[.!?]\s))(?:according to|based on|per|enligt|baserat på|utifrån|según|de acuerdo con)\s+(?:the\s+|de\s+|los\s+|las\s+)?${internalLabel}\s*[,:]?\s*`, 'giu')
+const internalParentheticalPattern = new RegExp(String.raw`\s*[([]\s*${internalLabel}\s*[)\]]`, 'giu')
+const internalLeakPattern = new RegExp(String.raw`${internalLabel}|\bknowledge entr(?:y|ies)\b|\bsection\s?id\b|\b(?:feature|help|more|navigation|plan|settings)\.[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)*\b`, 'iu')
+const internalUnknownLabelPattern = /\bUNKNOWN\b/u
+
+export function scrubInternalLabels(answer) {
+  const text = String(answer || '')
+    .replace(internalParentheticalPattern, '')
+    .replace(new RegExp(`${internalLeadInPattern.source}(\\p{Ll})?`, 'giu'), (...match) => (match[1] || '').toLocaleUpperCase())
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim()
+  return text ? text.charAt(0).toLocaleUpperCase() + text.slice(1) : ''
+}
+
+export function answerLeaksInternals(answer) {
+  const text = String(answer || '')
+  return internalLeakPattern.test(text) || internalUnknownLabelPattern.test(text)
+}
+
 export function answerIsAllowed(answer, { verifiedPriceMinor: serverPriceMinor = null } = {}) {
   const text = String(answer || '')
-  if (secretPattern.test(text) || claimedAccountActionPattern.test(text) || foreignMoneyPattern.test(text)) {
+  if (secretPattern.test(text) || answerLeaksInternals(text) || claimedAccountActionPattern.test(text) || foreignMoneyPattern.test(text)) {
     return false
   }
   const verifiedMajor = Number.isInteger(serverPriceMinor) && serverPriceMinor % 100 === 0
@@ -441,7 +462,7 @@ export async function answerAiHelpQuestion({
     return invalidProviderResult(outputWasCut ? 'incomplete_output' : 'invalid_contract')
   }
 
-  const answer = clampText(parsed.answer, 1200)
+  const answer = scrubInternalLabels(clampText(parsed.answer, 1200))
   if (parsed.status === 'answered' && !answer) {
     return invalidProviderResult('empty_answer')
   }

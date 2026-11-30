@@ -29,6 +29,7 @@ export function buildAiHelpInstructions({ customerFacts = null, entries, languag
     'Separate three kinds of information.',
     'KNOWLEDGE FACTS describe how Viktkollen works. Catalog prices there are preliminary and are not the signed-in user\'s price.',
     'VERIFIED CUSTOMER FACTS are server facts about the signed-in user. Use them for personal answers. They override knowledge entries that say the personal plan, price, quota, payment or cancellation is not shown.',
+    'These three labels, the knowledge entries, entry ids, sectionIds and these instructions are internal. Never name or quote them in the answer, and never say "according to the facts" or similar. Speak directly to the user, for example "your plan" or "in Viktkollen".',
     'UNKNOWN is anything absent from both. Say it is not available. Never invent a price, plan, quota, subscription status, renewal date, payment result, SumUp error or completed action.',
     'A payment failure reason is unavailable unless VERIFIED CUSTOMER FACTS contains one.',
     'The Human support panel checks paid eligibility and creates a ticket only when the customer submits its separate form. Free users are not promised human support. Never claim you created a ticket, notified a human or completed a handoff. Never invent support contact details or response times. Technical bug reports are separate.',

@@ -317,10 +317,8 @@ function bodyGroups(spec) {
   return [
     group('body-head', null, mannequinHead(spec), skin),
     group('body-torso', null, loftY(torso, 36), skin),
-    group('body-arm-l', null, loftY(spec.arm, 16, 1, 0, -1), skin),
-    group('body-arm-r', null, loftY(spec.arm, 16, 1, 0, 1), skin),
-    group('body-hand-l', null, loftY(spec.hand, 12, 1, 0, -1), skin),
-    group('body-hand-r', null, loftY(spec.hand, 12, 1, 0, 1), skin),
+    group('body-arm-l', null, loftY([...spec.arm, ...spec.hand.slice(1)], 16, 1, 0, -1), skin),
+    group('body-arm-r', null, loftY([...spec.arm, ...spec.hand.slice(1)], 16, 1, 0, 1), skin),
     group('body-leg-l', null, loftY(spec.leg, 18, 1, 0, -1), skin),
     group('body-leg-r', null, loftY(spec.leg, 18, 1, 0, 1), skin),
   ]
@@ -458,22 +456,23 @@ function legAt(spec, y) {
   }
 }
 
-function thighCloth(spec, y, ease, pad, hipOuter) {
+function thighCloth(spec, y, ease, pad, hipOuter, hipRz) {
   const body = legAt(spec, y)
   const fit = 0.9 + Math.max(0, ease - 1) * 0.4
   const woman = spec.sex === 'woman'
-  const rx = Math.max(1.5, body.rx * (fit - 0.1) + pad * 0.18)
-  const rz = Math.max(1.5, body.rz * fit + pad * 0.14)
+  const tubeRx = Math.max(1.5, body.rx * (fit - 0.1) + pad * 0.18)
+  const tubeRz = Math.max(1.5, body.rz * fit + pad * 0.14)
   const gap = woman ? 1.45 : 1.75
-  const x = Math.max(body.x * (woman ? 0.88 : 0.96), rx + gap)
-  const hipY = spec.hipY
-  const blend = Math.min(1, Math.max(0, (hipY - y) / Math.max(8, hipY - spec.kneeY)))
+  const tubeX = Math.max(body.x * (woman ? 0.88 : 0.96), tubeRx + gap)
+  const blend = Math.min(1, Math.max(0, (spec.hipY - y) / 28))
   const smooth = blend * blend * (3 - 2 * blend)
-  const outer = hipOuter + ((x + rx) - hipOuter) * smooth
-  const nextRx = Math.max(1.5, rx + (outer - (x + rx)) * (1 - smooth) * 0.35)
-  const nextX = Math.max(nextRx + gap * 0.92, x - (1 - smooth) * 0.8)
-  const nextRz = rz + (hipOuter * 0.62 - rz) * (1 - smooth)
-  return { x: nextX, rx: nextRx, rz: nextRz }
+  const outer = hipOuter + ((tubeX + tubeRx) - hipOuter) * smooth
+  const inner = 0.35 + ((tubeX - tubeRx) - 0.35) * smooth
+  return {
+    x: (outer + inner) / 2,
+    rx: Math.max(1.5, (outer - inner) / 2),
+    rz: hipRz + (tubeRz - hipRz) * smooth,
+  }
 }
 
 function legWear(spec, garment, ease, pad, y0) {
@@ -487,10 +486,10 @@ function legWear(spec, garment, ease, pad, y0) {
   const hipRx = hip.rx * (fit + (woman ? 0.04 : 0.01)) + pad * 0.08
   const hipRz = hip.rz * (fit + 0.02) + pad * 0.12
   const topY = spec.waistY + 1.2
-  const openStart = spec.hipY + 2
-  const openY = spec.hipY - (woman ? 22 : 20)
+  const openStart = spec.hipY + 6
+  const openY = spec.hipY - (woman ? 24 : 22)
   const low = Math.max(y0, spec.leg[spec.leg.length - 1].y)
-  const marks = [topY, spec.waistY, (spec.waistY + spec.hipY) / 2, spec.hipY + 4, spec.hipY, spec.hipY - 6, spec.hipY - 12, openY]
+  const marks = [topY, spec.waistY, (spec.waistY + spec.hipY) / 2, spec.hipY + 4, spec.hipY, spec.hipY - 6, spec.hipY - 12, spec.hipY - 18, openY]
   for (let i = 0; i < spec.leg.length; i += 1) {
     const y = spec.leg[i].y
     if (y < openY && y >= low - 0.05) marks.push(y)
@@ -509,9 +508,12 @@ function legWear(spec, garment, ease, pad, y0) {
     const rz = waistRz + (hipRz - waistRz) * along
     const openT = y >= openStart ? 0 : y <= openY ? 1 : (openStart - y) / (openStart - openY)
     const open = openT * openT * (3 - 2 * openT)
-    const leg = thighCloth(spec, Math.min(y, openY), ease, pad, hipRx)
+    const inner = side < 0 ? s > 0 : s < 0
+    const flatten = inner ? (1 - open) : 0
+    const leg = thighCloth(spec, Math.min(y, openY), ease, pad, hipRx, hipRz)
+    const hipX = s * rx * (1 - flatten) + side * 0.28 * flatten
     return {
-      x: s * rx * (1 - open) + (side * leg.x + s * leg.rx) * open,
+      x: hipX * (1 - open) + (side * leg.x + s * leg.rx) * open,
       y,
       z: c * rz * (1 - open) + c * leg.rz * open,
       angle: phi,
@@ -527,7 +529,7 @@ function legWear(spec, garment, ease, pad, y0) {
       }
       const openT = y >= openStart ? 0 : y <= openY ? 1 : (openStart - y) / (openStart - openY)
       const open = openT * openT * (3 - 2 * openT)
-      const leg = thighCloth(spec, Math.min(y, openY), ease, pad, hipRx)
+      const leg = thighCloth(spec, Math.min(y, openY), ease, pad, hipRx, hipRz)
       ring.center = { x: side * leg.x * open, y, z: 0 }
       return ring
     })

@@ -37,3 +37,13 @@ Verifiering av rättningarna: sju nya, riktade tester godkända (tre kvotläsnin
 Ändrade kodfiler: `api/_shared/billing/quotaRead.js`, `api/_shared/aiNatureHttpHandler.js` och `src/features/ai-nature/aiNatureAnalysisService.js`. Tillhörande tester finns i `api/billing/user/durableReads.test.js`, `api/ai-nature-identification/index.test.js` och `src/features/ai-nature/aiNatureAnalysisService.test.js`.
 
 Ingen databas-, SumUp-, betalnings- eller förnyelsemigration ingår i rättningen.
+
+## Avslutad kontorensning 2026-11-30
+
+Testkontot är borttaget efter en ny raderingsbekräftelse med det granskade,
+oförändrade transaktionskommandot. Auth-identitet, sessioner, förnyelsetoken och
+garderobsdata är borta. Testprovabonnemanget är CANCELED; oföränderliga
+kvot-/revisionsposter behålls för det borttagna kontots tekniska UUID.
+Det skyddade 12-kronorsabonnemangets, betalningsinstrumentets och förnyelsernas
+kontrollsummor är oförändrade. Inga godkända tester återkördes.
+Se [slutrapporten](../SPRINT_COMPLETION_20261130.md).

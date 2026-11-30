@@ -40,7 +40,7 @@ function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
   return <article className="app-information" aria-label={`${chrome.title} ${ticket.id}`}>
     <h4>{chrome[ticket.category]} · {chrome[ticket.status]} · {chrome[ticket.priority]}</h4>
     <small>{Number.isInteger(ticket.queueNumber) ? `Kö ${ticket.queueNumber} · ` : ''}{ticket.id} · {ticket.created_at}</small>
-    {ticket.due ? <p>Ska tas före nyare betalande ärenden.</p> : null}
+    {ticket.due ? <p>Gratiskön har nästa tur efter tre betalande ärenden.</p> : null}
     {ticket.thread.map((item, index) => <p key={index}><strong>{chrome[item.role]}:</strong> {item.message}</p>)}
     {admin && <form onSubmit={(event) => { event.preventDefault(); onCommand({ action: 'update', ticketId: ticket.id, version: ticket.version, priority, status }) }}>
       <label>{chrome.priority}<select value={priority} onChange={(e) => setPriority(e.target.value)}>{['high','normal','low'].map((value) => <option key={value} value={value}>{chrome[value]}</option>)}</select></label>
@@ -76,6 +76,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const [opened, setOpened] = useState(admin || initiallyOpened)
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState('')
   const [loadFailed, setLoadFailed] = useState(false)
   const [message, setMessage] = useState('')
@@ -89,6 +90,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const seen = useRef(new Set())
   const active = useRef(true)
   const inFlight = useRef(false)
+  const loadSequence = useRef(0)
   const chromeRef = useRef(chrome)
   useEffect(() => { chromeRef.current = chrome }, [chrome])
   useEffect(() => { active.current = true; return () => { active.current = false } }, [])
@@ -98,11 +100,12 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
     return () => window.removeEventListener('viktkollen:open-human-support', openSupport)
   }, [])
   const load = useCallback(async () => {
-    if (inFlight.current) return
+    const sequence = ++loadSequence.current
     inFlight.current = true
+    setLoading(true)
     try {
       const result = await requestSupport({ admin, query: admin ? { pagePaid, pageFree } : null })
-      if (!active.current) return
+      if (!active.current || sequence !== loadSequence.current) return
       if (!result.ok) { setData(null); setLoadFailed(true); return }
       if (admin) for (const ticket of result.tickets || []) {
         const key = `${ticket.id}:${ticket.version}`
@@ -119,16 +122,22 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
         }
       }
       setData(result)
+      if (admin && result.queues) {
+        setPagePaid(result.queues.paid.page)
+        setPageFree(result.queues.free.page)
+      }
       if (!admin && userId) for (const ticket of result.tickets || []) markSupportRead(userId, ticket)
       setLoadFailed(false)
-    } finally { inFlight.current = false }
+    } finally {
+      if (sequence === loadSequence.current) { inFlight.current = false; if (active.current) setLoading(false) }
+    }
   }, [admin, userId, pagePaid, pageFree])
   useEffect(() => {
     if (!opened) return undefined
     // Start asynchronously; cleanup prevents a private reply reaching an unmounted/account-switched panel.
     const initial = setTimeout(() => { void load() }, 0)
     const timer = setInterval(() => { void load() }, 30000)
-    return () => { clearTimeout(initial); clearInterval(timer) }
+    return () => { clearTimeout(initial); clearInterval(timer); loadSequence.current += 1 }
   }, [opened, load])
 
   async function command(body) {
@@ -204,9 +213,15 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
       </form>}
       {queueView ? <>
         <p>Väntande totalt: {data.waiting?.total ?? 0}. Betalande: {data.waiting?.paid ?? 0}. Gratis: {data.waiting?.free ?? 0}.</p>
-        {data.next?.queueNumber ? <p>Nästa ärende är könummer {data.next.queueNumber} i {data.next.lane === 'paid' ? 'betalande kön' : 'gratiskön'}.</p> : null}
-        <QueueSection title="Betalande kunder" queue={data.queues.paid} emptyLabel="Inga väntande ärenden." previousLabel="Föregående betalande" nextLabel="Nästa betalande" onPage={setPagePaid} admin={admin} chrome={chrome} busy={busy} eligible={data?.eligible === true} onCommand={command} />
-        <QueueSection title="Gratisanvändare" queue={data.queues.free} emptyLabel="Inga väntande ärenden." previousLabel="Föregående gratis" nextLabel="Nästa gratis" onPage={setPageFree} admin={admin} chrome={chrome} busy={busy} eligible={data?.eligible === true} onCommand={command} />
+        {data.next?.queueNumber ? <>
+          <p>Nästa ärende är könummer {data.next.queueNumber} i {data.next.lane === 'paid' ? 'betalande kön' : 'gratiskön'}.</p>
+          <button type="button" className="secondary-button" disabled={busy || loading} onClick={() => {
+            if (pagePaid === 1 && pageFree === 1) void load()
+            else { setPagePaid(1); setPageFree(1) }
+          }}>Visa nästa ärende</button>
+        </> : null}
+        <p>Betalande har förtur. När båda köerna väntar får gratiskön minst var fjärde tur.</p>
+        {['paid', 'free'].sort((a, b) => Number(b === data.next?.lane) - Number(a === data.next?.lane)).map(lane => <QueueSection key={lane} title={lane === 'paid' ? 'Betalande kunder' : 'Gratisanvändare'} queue={data.queues[lane]} emptyLabel="Inga väntande ärenden." previousLabel={lane === 'paid' ? 'Föregående betalande' : 'Föregående gratis'} nextLabel={lane === 'paid' ? 'Nästa betalande' : 'Nästa gratis'} onPage={lane === 'paid' ? setPagePaid : setPageFree} admin={admin} chrome={chrome} busy={busy || loading} eligible={data?.eligible === true} onCommand={command} />)}
       </> : <>
         {data?.tickets?.length === 0 && <p>{chrome.empty}</p>}
         {(data?.tickets || []).map((ticket) => <Ticket key={`${ticket.id}:${ticket.version}`} ticket={ticket} admin={admin} chrome={chrome} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing'} onCommand={command} />)}

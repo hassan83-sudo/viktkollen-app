@@ -9,8 +9,10 @@ const free = '10000000-0000-4000-8000-000000000012'
 const admin = '10000000-0000-4000-8000-000000000013'
 const migrations = [
   '../../../supabase/migrations/20261017091445_paid_customer_support.sql',
+  '../../../supabase/migrations/20261120120000_support_bulk_delay_notice.sql',
   '../../../supabase/migrations/20261128080300_support_billing_access.sql',
   '../../../supabase/migrations/20261129151000_support_queue_lanes.sql',
+  '../../../supabase/migrations/20261130083020_support_priority_queues.sql',
 ]
 
 async function call(kind, actor, action, body = {}) {
@@ -51,7 +53,7 @@ beforeAll(async () => {
 }, 30000)
 
 afterAll(async () => { await db?.close() })
-beforeEach(async () => { await db.exec('delete from support.tickets') })
+beforeEach(async () => { await db.exec('delete from support.tickets; update support.queue_turn set paid_since_free=0') })
 
 describe('support queue lanes', () => {
   it('keeps paying and free cases in separate oldest-first queues with real totals', async () => {
@@ -71,21 +73,19 @@ describe('support queue lanes', () => {
     expect(list.next).toMatchObject({ id: olderPaid, lane: 'paid', queueNumber: 1 })
   })
 
-  it('gives paying cases a head start without leaving an older free case behind newer paid cases', async () => {
+  it('gives three paid turns then a free turn repeatedly while preserving FIFO', async () => {
     const freeId = await addTicket(free, 120)
-    const olderPaid = await addTicket(paid, 200)
-    await addTicket(paid, 20)
-    await addTicket(paid, 1)
-    const before = await call('admin', admin, 'list')
-    expect(before.queues.free.tickets[0]).toMatchObject({ id: freeId, queueNumber: 1, due: true })
-    expect(before.queues.free.waiting).toBe(1)
-    expect(before.next).toMatchObject({ id: olderPaid, lane: 'paid', queueNumber: 1 })
-    await call('admin', admin, 'update', { ticketId: olderPaid, version: 1, status: 'resolved', priority: 'normal' })
-    const after = await call('admin', admin, 'list')
-    expect(after.waiting).toEqual({ paid: 2, free: 1, total: 3 })
-    expect(after.queues.paid.tickets.map(ticket => ticket.queueNumber)).toEqual([1, 2])
-    expect(after.queues.free.tickets[0].queueNumber).toBe(1)
-    expect(after.next).toMatchObject({ id: freeId, lane: 'free', queueNumber: 1 })
+    await addTicket(free, 100)
+    for (let i = 0; i < 7; i++) await addTicket(paid, 200 - i)
+    for (const lane of ['paid','paid','paid','free','paid','paid','paid','free','paid']) {
+      const list = await call('admin', admin, 'list')
+      expect(list.next.lane).toBe(lane)
+      expect(list.next.id).toBe(list.queues[lane].tickets[0].id)
+      if (lane === 'free') expect(list.queues.free.tickets[0].due).toBe(true)
+      await call('admin', admin, 'update', { ticketId: list.next.id, version: 1, status: 'resolved', priority: 'normal' })
+    }
+    expect((await call('admin', admin, 'list')).waiting.total).toBe(0)
+    expect((await call('customer', free, 'list')).tickets.find(t => t.id === freeId).queueNumber).toBeNull()
   })
 
   it('renumbers a lane when a case is answered and keeps the other lane', async () => {
@@ -152,28 +152,76 @@ describe('support queue lanes', () => {
     expect(page1.tickets).toHaveLength(50)
   })
 
-  it('serves a 10000-case queue without returning more than one page', async () => {
-    const oldestFree = await addTicket(free, 240)
+  it('serves 100000 cases with indexed lightweight classification and bounded thread payloads', async () => {
+    const oldestFree = await addTicket(free, 2000)
+    await db.exec(`insert into auth.users select md5('queue-user-'||g)::uuid from generate_series(1,10000) g;
+      insert into billing.subscriptions select md5('queue-user-'||g)::uuid,'premium','ACTIVE',now()-interval '1 day',now()+interval '1 month',null from generate_series(1,10000) g where g % 2=0`)
     await db.query(
       `insert into support.tickets (user_id, request_id, category, priority, status, thread, created_at)
-       select $1, gen_random_uuid(), 'technical', 'normal', 'open',
+       select md5('queue-user-'||((g-1)%10000+1))::uuid, gen_random_uuid(), 'technical', 'normal', 'open',
          jsonb_build_array(jsonb_build_object('role','customer','message','q','at',now())),
          now() - (g * interval '1 second')
-       from generate_series(1, 10000) g`,
-      [paid],
+       from generate_series(1, 100000) g`,
     )
+    await db.exec('analyze support.tickets; analyze billing.subscriptions')
+    await db.exec('vacuum support.tickets')
+    const started = performance.now()
     const first = await call('admin', admin, 'list', { pagePaid: 1, pageFree: 1 })
-    const last = await call('admin', admin, 'list', { pagePaid: 200, pageFree: 1 })
-    expect(first.waiting).toEqual({ paid: 10000, free: 1, total: 10001 })
-    expect(first.queues.paid.pageCount).toBe(200)
+    const elapsed = performance.now() - started
+    const last = await call('admin', admin, 'list', { pagePaid: 1000, pageFree: 1001 })
+    expect(first.waiting).toEqual({ paid: 50000, free: 50001, total: 100001 })
+    expect(first.queues.paid.pageCount).toBe(1000)
     expect(first.queues.paid.tickets).toHaveLength(50)
     expect(first.queues.free.tickets[0]).toMatchObject({ id: oldestFree, queueNumber: 1 })
-    expect(first.tickets).toHaveLength(51)
+    expect(last.queues.free.tickets[0].queueNumber).toBe(50001)
+    expect(first.tickets).toHaveLength(100)
     expect(last.queues.paid.tickets).toHaveLength(50)
-    expect(last.queues.paid.tickets[0].queueNumber).toBe(9951)
-    expect(last.queues.paid.tickets[49].queueNumber).toBe(10000)
-    expect(first.next.lane).toBe('free')
+    expect(last.queues.paid.tickets[0].queueNumber).toBe(49951)
+    expect(last.queues.paid.tickets[49].queueNumber).toBe(50000)
+    expect(first.next.lane).toBe('paid')
+    const { rows } = await db.query("select prosrc from pg_proc where oid='support.waiting_queue()'::regprocedure")
+    const plan = (await db.query(`explain (analyze, buffers) ${rows[0].prosrc}`)).rows.map(r => r['QUERY PLAN']).join('\n')
+    expect(plan).not.toMatch(/queue_is_paid|SubPlan/)
+    const fifoPlan = (await db.query("explain (analyze, buffers) select id,user_id,created_at from support.tickets where status in ('open','in_progress') order by created_at,id limit 50")).rows.map(r => r['QUERY PLAN']).join('\n')
+    expect(fifoPlan).toMatch(/support_waiting_fifo_covering/)
+    console.info(`100001 support cases / 10002 customers: first list ${Math.round(elapsed)} ms`)
+    expect(elapsed).toBeLessThan(10000)
   }, 120000)
+
+  it('clamps an emptied last page and recalculates numbers after completion and reopening', async () => {
+    await db.query(`insert into support.tickets(user_id,request_id,category,thread,created_at)
+      select $1,gen_random_uuid(),'billing','[{"role":"customer","message":"q"}]'::jsonb,now()-(g*interval '1 second') from generate_series(1,51) g`, [free])
+    const last = await call('admin', admin, 'list', { pageFree: 2 })
+    const id = last.queues.free.tickets[0].id
+    await call('admin', admin, 'update', { ticketId: id, version: 1, status: 'resolved', priority: 'normal' })
+    const clamped = await call('admin', admin, 'list', { pageFree: 2 })
+    expect(clamped.queues.free.page).toBe(1)
+    expect(clamped.queues.free.tickets).toHaveLength(50)
+    expect(clamped.queues.free.tickets.map(t => t.queueNumber)).toEqual(Array.from({length:50},(_,i)=>i+1))
+    await call('admin', admin, 'update', { ticketId: id, version: 2, status: 'open', priority: 'normal' })
+    expect((await call('admin', admin, 'list', { pageFree: 2 })).queues.free.tickets[0]).toMatchObject({ id, queueNumber: 51 })
+  })
+
+  it('only advances the shared turn when waiting work is actually completed', async () => {
+    const id = await addTicket(paid, 30)
+    await addTicket(free, 20)
+    const readTurn = async () => (await db.query('select paid_since_free from support.queue_turn')).rows[0].paid_since_free
+    await call('admin', admin, 'update', { ticketId: id, version: 1, status: 'in_progress', priority: 'high' })
+    expect(await readTurn()).toBe(0)
+    const sent = await db.query('select support.bulk_delay_notice($1,10,null) as result', [admin])
+    expect(sent.rows[0].result.sentCount).toBe(2)
+    expect(await readTurn()).toBe(0)
+    await call('admin', admin, 'reply', { ticketId: id, version: 3, message: 'Svar' })
+    expect(await readTurn()).toBe(1)
+    await call('admin', admin, 'update', { ticketId: id, version: 4, status: 'resolved', priority: 'normal' })
+    expect(await readTurn()).toBe(1)
+    for (const role of ['anon','authenticated']) {
+      await db.exec(`set role ${role}`)
+      await expect(db.query('select * from support.queue_turn')).rejects.toMatchObject({ code: '42501' })
+      await expect(db.query('select * from support.waiting_queue()')).rejects.toMatchObject({ code: '42501' })
+      await db.exec('reset role')
+    }
+  })
 
   it('still lets a free customer open a billing case in the free queue', async () => {
     const created = await call('customer', free, 'create', { requestId: randomUUID(), category: 'billing', message: 'Kvitto saknas' })

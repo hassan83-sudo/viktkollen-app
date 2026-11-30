@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bodySpec, buildFigureParts, clothingGroups, dominantOpaqueColorFromPixels, garmentPanelsFromPixels, groupBounds, projectPoint, stitchCrotchFabric, widthNear, wrapDegrees } from './wardrobe3dFit.js'
+import { bodySpec, buildFigureParts, clothingGroups, dominantOpaqueColorFromPixels, figureGroups, garmentPanelsFromPixels, groupBounds, projectPoint, stitchCrotchFabric, widthNear, wrapDegrees } from './wardrobe3dFit.js'
 
 const layers = [
   { slot: 'top', type: 'Tröja', color: '#2255aa' },
@@ -284,6 +284,22 @@ describe('wardrobe 3D fit', () => {
       const shoulder = spec.torso.find((station) => station.y === spec.shoulderY)
       expect(widthNear(torso, spec.shoulderY)).toBeGreaterThan(shoulder.rx)
       expect(widthNear(torso, spec.shoulderY)).toBeLessThan(shoulder.rx * 1.12)
+    }
+  })
+
+  it('joins the wrist to a palmed hand with fingers and the ankle to a foot', () => {
+    for (const sex of ['woman', 'man']) {
+      const spec = bodySpec(sex)
+      const wrist = spec.arm[spec.arm.length - 1]
+      const palm = spec.hand[0]
+      expect(palm.y).toBe(wrist.y)
+      expect(palm.x).toBe(wrist.x)
+      const parts = figureGroups(sex, [])
+      expect(parts.filter((item) => item.id.startsWith('body-finger-')).length).toBe(10)
+      expect(parts.filter((item) => item.id.startsWith('body-toe-')).length).toBe(10)
+      const ankle = spec.leg[spec.leg.length - 1]
+      const foot = parts.find((item) => item.id === 'body-foot-r')
+      expect(groupBounds(foot).maxY).toBeGreaterThan(ankle.y - 0.2)
     }
   })
 })

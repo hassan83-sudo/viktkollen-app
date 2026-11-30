@@ -85,38 +85,39 @@ export function bodySpec(sex) {
       shoulderY: 145,
       kneeY: 52,
       torso: [
-        { y: 92, rx: 15.0, rz: 10.4 },
-        { y: 100, rx: 16.2, rz: 11.0 },
-        { y: 112, rx: 12.4, rz: 8.4 },
-        { y: 120, rx: 10.5, rz: 7.3 },
-        { y: 130, rx: 13.4, rz: 9.6 },
-        { y: 138, rx: 14.8, rz: 10.6 },
-        { y: 145, rx: 17.4, rz: 9.2 },
-        { y: 148, rx: 11.2, rz: 7.0 },
-        { y: 151, rx: 5.8, rz: 5.2 },
+        { y: 92, rx: 15.2, rz: 10.6 },
+        { y: 100, rx: 16.2, rz: 11.2 },
+        { y: 112, rx: 12.2, rz: 8.6 },
+        { y: 120, rx: 10.5, rz: 7.4 },
+        { y: 128, rx: 12.8, rz: 9.4 },
+        { y: 136, rx: 14.4, rz: 10.8 },
+        { y: 141, rx: 15.2, rz: 10.0 },
+        { y: 145, rx: 16.0, rz: 8.8 },
+        { y: 147.2, rx: 13.0, rz: 7.6 },
+        { y: 149.0, rx: 7.4, rz: 5.8 },
       ],
       neck: [
-        { y: 151, rx: 4.3, rz: 4.5 },
-        { y: 158, rx: 4.2, rz: 4.4 },
+        { y: 149, rx: 4.6, rz: 4.7 },
+        { y: 156, rx: 4.35, rz: 4.5 },
       ],
       head: [
-        { y: 158, rx: 6.6, rz: 7.6 },
-        { y: 165, rx: 8.6, rz: 9.5 },
-        { y: 172, rx: 8.3, rz: 9.2 },
-        { y: 177, rx: 4.8, rz: 5.6 },
+        { y: 156, rx: 6.4, rz: 7.8 },
+        { y: 164, rx: 8.1, rz: 9.6 },
+        { y: 172, rx: 7.6, rz: 9.0 },
+        { y: 178, rx: 4.2, rz: 5.2 },
       ],
       arm: [
-        { y: 143, x: 16.6, rx: 4.7, rz: 4.5 },
-        { y: 128, x: 19.4, rx: 4.0, rz: 3.9 },
-        { y: 112, x: 21.6, rx: 3.5, rz: 3.4 },
-        { y: 96, x: 23.0, rx: 3.0, rz: 2.9 },
-        { y: 88, x: 23.4, rx: 2.7, rz: 2.6 },
-        { y: 80, x: 23.7, rx: 2.55, rz: 2.15 },
+        { y: 144, x: 15.2, rx: 4.4, rz: 4.2 },
+        { y: 130, x: 17.8, rx: 3.7, rz: 3.6 },
+        { y: 114, x: 20.0, rx: 3.2, rz: 3.1 },
+        { y: 98, x: 21.6, rx: 2.8, rz: 2.7 },
+        { y: 88, x: 22.4, rx: 2.5, rz: 2.4 },
+        { y: 80, x: 22.9, rx: 2.25, rz: 2.05 },
       ],
       hand: [
-        { y: 80, x: 23.7, rx: 2.55, rz: 2.15 },
-        { y: 76, x: 23.85, rx: 2.4, rz: 1.75 },
-        { y: 72, x: 24.0, rx: 2.15, rz: 1.3 },
+        { y: 80, x: 22.9, rx: 2.25, rz: 2.05 },
+        { y: 76.5, x: 23.15, rx: 2.45, rz: 1.7 },
+        { y: 73, x: 23.35, rx: 2.55, rz: 1.35 },
       ],
       leg: [
         { y: 100, x: 7.5, rx: 8.5, rz: 8.8 },
@@ -136,38 +137,38 @@ export function bodySpec(sex) {
     shoulderY: 146,
     kneeY: 52,
     torso: [
-      { y: 90, rx: 15.2, rz: 10.8 },
-      { y: 98, rx: 15.8, rz: 11.2 },
-      { y: 112, rx: 14.6, rz: 10.0 },
-      { y: 122, rx: 14.0, rz: 9.6 },
-      { y: 132, rx: 16.8, rz: 11.4 },
-      { y: 140, rx: 19.2, rz: 11.6 },
-      { y: 146, rx: 21.2, rz: 11.4 },
-      { y: 149, rx: 13.4, rz: 8.2 },
-      { y: 152, rx: 6.6, rz: 6.2 },
+      { y: 90, rx: 15.4, rz: 11.0 },
+      { y: 98, rx: 15.8, rz: 11.4 },
+      { y: 112, rx: 14.8, rz: 10.2 },
+      { y: 122, rx: 14.0, rz: 9.7 },
+      { y: 132, rx: 16.6, rz: 11.2 },
+      { y: 140, rx: 18.8, rz: 11.0 },
+      { y: 146, rx: 19.8, rz: 10.2 },
+      { y: 148.2, rx: 15.4, rz: 8.6 },
+      { y: 150.0, rx: 8.2, rz: 6.4 },
     ],
     neck: [
-      { y: 152, rx: 5.6, rz: 5.8 },
-      { y: 159, rx: 5.4, rz: 5.6 },
+      { y: 150, rx: 5.5, rz: 5.6 },
+      { y: 157, rx: 5.25, rz: 5.4 },
     ],
     head: [
-      { y: 159, rx: 7.2, rz: 8.2 },
-      { y: 166, rx: 9.2, rz: 10.0 },
-      { y: 173, rx: 8.8, rz: 9.6 },
-      { y: 178, rx: 5.0, rz: 5.8 },
+      { y: 157, rx: 7.2, rz: 8.6 },
+      { y: 165, rx: 9.0, rz: 10.4 },
+      { y: 173, rx: 8.4, rz: 9.8 },
+      { y: 179, rx: 4.4, rz: 5.4 },
     ],
       arm: [
-        { y: 144, x: 20.4, rx: 6.0, rz: 5.6 },
-        { y: 128, x: 23.2, rx: 5.1, rz: 4.8 },
-        { y: 112, x: 25.0, rx: 4.3, rz: 4.1 },
-        { y: 96, x: 26.0, rx: 3.7, rz: 3.5 },
-        { y: 88, x: 26.3, rx: 3.45, rz: 3.2 },
-        { y: 78, x: 26.55, rx: 3.25, rz: 2.5 },
+        { y: 145, x: 18.8, rx: 5.6, rz: 5.2 },
+        { y: 130, x: 21.4, rx: 4.8, rz: 4.5 },
+        { y: 114, x: 23.4, rx: 4.1, rz: 3.9 },
+        { y: 98, x: 24.6, rx: 3.5, rz: 3.3 },
+        { y: 88, x: 25.2, rx: 3.15, rz: 2.9 },
+        { y: 78, x: 25.6, rx: 2.85, rz: 2.35 },
       ],
       hand: [
-        { y: 78, x: 26.55, rx: 3.25, rz: 2.5 },
-        { y: 74, x: 26.7, rx: 2.95, rz: 1.9 },
-        { y: 70, x: 26.85, rx: 2.55, rz: 1.35 },
+        { y: 78, x: 25.6, rx: 2.85, rz: 2.35 },
+        { y: 74.5, x: 25.85, rx: 3.05, rz: 1.85 },
+        { y: 71, x: 26.05, rx: 3.15, rz: 1.45 },
       ],
     leg: [
       { y: 98, x: 8.2, rx: 8.8, rz: 9.2 },
@@ -242,15 +243,15 @@ function sculptRing(y, rx, rz, segments, shape) {
     const c = Math.cos(phi)
     const front = Math.max(0, c)
     const side = Math.abs(s)
-    const earBand = Math.max(0, (side - 0.38) / 0.62)
-    const ear = (shape.ear || 0) * earBand * earBand * (1.2 - earBand * 0.25)
-    const nose = (shape.nose || 0) * front * front * (1 - side * 0.72)
-    const chin = (shape.chin || 0) * front * front * (1 - side * 0.55)
-    const jaw = (shape.jaw || 0) * side * (1 - front * 0.35)
+    const earBand = Math.max(0, (side - 0.62) / 0.38)
+    const ear = (shape.ear || 0) * earBand * earBand * (1.05 - earBand * 0.2)
+    const nose = (shape.nose || 0) * front * front * front * (1 - side * 0.82)
+    const chin = (shape.chin || 0) * front * front * (1 - side * 0.5)
+    const jaw = (shape.jaw || 0) * side * side * (1 - front * 0.25)
     ring.push({
       x: s * (rx + jaw) + (s < 0 ? -ear : ear),
       y,
-      z: c * rz + nose + chin - ear * 0.28,
+      z: c * rz + nose + chin - ear * 0.55,
       angle: phi,
     })
   }
@@ -265,60 +266,104 @@ function mannequinHead(spec) {
   const segments = 40
   const rows = spec.sex === 'woman'
     ? [
-        { y: 146.8, rx: 13.2, rz: 7.6 },
-        { y: 148.4, rx: 9.6, rz: 6.4 },
-        { y: 150.0, rx: 7.0, rz: 5.6 },
-        { y: 151.6, rx: 5.6, rz: 5.1 },
-        { y: 153.2, rx: 4.9, rz: 4.85 },
-        { y: 154.8, rx: 4.7, rz: 4.9 },
-        { y: 156.2, rx: 5.0, rz: 5.2, chin: 0.85 },
-        { y: 157.8, rx: 5.7, rz: 5.7, chin: 1.45, jaw: 0.22 },
-        { y: 159.6, rx: 6.7, rz: 6.35, chin: 0.9, jaw: 0.38 },
-        { y: 161.6, rx: 7.55, rz: 6.95, jaw: 0.32, ear: 0.55 },
-        { y: 163.8, rx: 8.15, rz: 7.4, jaw: 0.18, ear: 1.35 },
-        { y: 165.8, rx: 8.45, rz: 7.75, ear: 2.35 },
-        { y: 167.6, rx: 8.55, rz: 8.0, ear: 1.7, nose: 1.35 },
-        { y: 169.2, rx: 8.45, rz: 8.15, ear: 0.55, nose: 2.6 },
-        { y: 170.8, rx: 8.25, rz: 8.2, nose: 3.4 },
-        { y: 172.4, rx: 8.0, rz: 7.95, nose: 1.55 },
-        { y: 174.0, rx: 7.4, rz: 7.4 },
-        { y: 175.6, rx: 6.3, rz: 6.5 },
-        { y: 177.2, rx: 4.6, rz: 4.9 },
-        { y: 178.6, rx: 2.5, rz: 2.8 },
+        { y: 149.0, rx: 7.4, rz: 5.8 },
+        { y: 150.6, rx: 5.2, rz: 5.0 },
+        { y: 152.4, rx: 4.55, rz: 4.7 },
+        { y: 154.4, rx: 4.45, rz: 4.85 },
+        { y: 156.4, rx: 5.15, rz: 5.7, chin: 0.7 },
+        { y: 158.4, rx: 6.35, rz: 6.9, chin: 1.05, jaw: 0.18 },
+        { y: 160.6, rx: 7.35, rz: 8.15, chin: 0.45, jaw: 0.28 },
+        { y: 163.0, rx: 7.95, rz: 9.05, jaw: 0.16, ear: 0.45 },
+        { y: 165.4, rx: 8.15, rz: 9.45, ear: 0.95 },
+        { y: 167.6, rx: 8.05, rz: 9.35, ear: 0.7, nose: 0.85 },
+        { y: 169.6, rx: 7.85, rz: 9.15, nose: 1.7 },
+        { y: 171.6, rx: 7.45, rz: 8.7, nose: 0.7 },
+        { y: 173.6, rx: 6.7, rz: 7.85 },
+        { y: 175.6, rx: 5.5, rz: 6.5 },
+        { y: 177.4, rx: 3.8, rz: 4.6 },
+        { y: 178.8, rx: 1.9, rz: 2.4 },
       ]
     : [
-        { y: 147.4, rx: 16.4, rz: 9.2 },
-        { y: 149.0, rx: 12.2, rz: 7.8 },
-        { y: 150.6, rx: 8.8, rz: 6.8 },
-        { y: 152.2, rx: 7.0, rz: 6.2 },
-        { y: 153.8, rx: 6.15, rz: 5.95 },
-        { y: 155.4, rx: 5.9, rz: 5.9 },
-        { y: 156.8, rx: 6.35, rz: 6.15, chin: 1.0 },
-        { y: 158.6, rx: 7.4, rz: 6.7, chin: 1.7, jaw: 0.5 },
-        { y: 160.6, rx: 8.55, rz: 7.35, chin: 1.05, jaw: 0.62 },
-        { y: 162.6, rx: 9.35, rz: 7.95, jaw: 0.48, ear: 0.7 },
-        { y: 164.8, rx: 9.85, rz: 8.45, jaw: 0.28, ear: 1.55 },
-        { y: 166.8, rx: 10.05, rz: 8.85, ear: 2.55 },
-        { y: 168.6, rx: 10.0, rz: 9.15, ear: 1.85, nose: 1.55 },
-        { y: 170.2, rx: 9.8, rz: 9.35, ear: 0.6, nose: 2.85 },
-        { y: 171.8, rx: 9.5, rz: 9.5, nose: 3.7 },
-        { y: 173.4, rx: 9.1, rz: 9.2, nose: 1.7 },
-        { y: 175.0, rx: 8.3, rz: 8.5 },
-        { y: 176.6, rx: 6.8, rz: 7.2 },
-        { y: 178.2, rx: 4.8, rz: 5.2 },
-        { y: 179.6, rx: 2.3, rz: 2.6 },
+        { y: 150.0, rx: 8.2, rz: 6.4 },
+        { y: 151.6, rx: 6.2, rz: 5.7 },
+        { y: 153.4, rx: 5.4, rz: 5.5 },
+        { y: 155.4, rx: 5.35, rz: 5.7 },
+        { y: 157.4, rx: 6.2, rz: 6.6, chin: 0.8 },
+        { y: 159.6, rx: 7.5, rz: 7.9, chin: 1.2, jaw: 0.32 },
+        { y: 162.0, rx: 8.55, rz: 9.15, chin: 0.5, jaw: 0.42 },
+        { y: 164.4, rx: 9.15, rz: 10.05, jaw: 0.22, ear: 0.5 },
+        { y: 166.8, rx: 9.3, rz: 10.45, ear: 1.05 },
+        { y: 169.0, rx: 9.1, rz: 10.3, ear: 0.75, nose: 1.0 },
+        { y: 171.0, rx: 8.8, rz: 10.05, nose: 1.9 },
+        { y: 173.0, rx: 8.25, rz: 9.45, nose: 0.8 },
+        { y: 175.0, rx: 7.3, rz: 8.4 },
+        { y: 177.0, rx: 5.7, rz: 6.7 },
+        { y: 178.8, rx: 3.8, rz: 4.6 },
+        { y: 180.0, rx: 1.8, rz: 2.3 },
       ]
   return rows.map((row) => sculptRing(row.y, row.rx, row.rz, segments, row))
 }
 
+function digitLoft(origin, side, spread, length, radii, zBias) {
+  const steps = radii.length
+  return radii.map((radius, index) => {
+    const t = index / Math.max(1, steps - 1)
+    return {
+      x: origin.x + spread * t,
+      y: origin.y - length * t,
+      z: (origin.z || 0) + zBias * (0.35 + 0.65 * t),
+      rx: radius,
+      rz: radius * 0.72,
+    }
+  })
+}
+
+function handGroups(spec) {
+  const skin = { color: MANNEQUIN, uvKind: 'none', texture: null }
+  const woman = spec.sex === 'woman'
+  const digits = woman
+    ? [
+        { spread: -1.55, length: 5.1, radii: [1.15, 1.05, 0.72], z: 1.55 },
+        { spread: -0.55, length: 6.8, radii: [0.82, 0.7, 0.48], z: 0.45 },
+        { spread: 0.15, length: 7.3, radii: [0.84, 0.72, 0.5], z: 0.2 },
+        { spread: 0.85, length: 6.7, radii: [0.78, 0.66, 0.46], z: 0.28 },
+        { spread: 1.5, length: 5.4, radii: [0.68, 0.55, 0.4], z: 0.55 },
+      ]
+    : [
+        { spread: -1.75, length: 5.6, radii: [1.3, 1.15, 0.8], z: 1.7 },
+        { spread: -0.6, length: 7.4, radii: [0.95, 0.8, 0.55], z: 0.5 },
+        { spread: 0.2, length: 8.0, radii: [0.98, 0.82, 0.56], z: 0.22 },
+        { spread: 0.95, length: 7.3, radii: [0.9, 0.76, 0.52], z: 0.32 },
+        { spread: 1.65, length: 5.8, radii: [0.76, 0.6, 0.44], z: 0.6 },
+      ]
+  const groups = []
+  for (const side of [-1, 1]) {
+    groups.push(group(`body-hand-${side < 0 ? 'l' : 'r'}`, null, loftY(spec.hand, 12, 1, 0, side), skin))
+    const palm = spec.hand[spec.hand.length - 1]
+    digits.forEach((digit, index) => {
+      const stations = digitLoft(
+        { x: palm.x, y: palm.y + 0.2, z: 0.2 },
+        side,
+        digit.spread,
+        digit.length,
+        digit.radii,
+        digit.z,
+      )
+      groups.push(group(`body-finger-${side < 0 ? 'l' : 'r'}-${index}`, null, loftY(stations, 8, 1, 0, side), skin))
+    })
+  }
+  return groups
+}
+
 function bodyGroups(spec) {
   const skin = { color: MANNEQUIN, uvKind: 'none', texture: null }
-  const torso = spec.torso.filter((station) => station.y <= spec.shoulderY)
+  const torso = spec.torso.filter((station) => station.y <= spec.neck[0].y)
   return [
     group('body-head', null, mannequinHead(spec), skin),
     group('body-torso', null, loftY(torso, 36), skin),
-    group('body-arm-l', null, loftY([...spec.arm, ...spec.hand.slice(1)], 16, 1, 0, -1), skin),
-    group('body-arm-r', null, loftY([...spec.arm, ...spec.hand.slice(1)], 16, 1, 0, 1), skin),
+    group('body-arm-l', null, loftY(spec.arm, 16, 1, 0, -1), skin),
+    group('body-arm-r', null, loftY(spec.arm, 16, 1, 0, 1), skin),
+    ...handGroups(spec),
     group('body-leg-l', null, loftY(spec.leg, 18, 1, 0, -1), skin),
     group('body-leg-r', null, loftY(spec.leg, 18, 1, 0, 1), skin),
   ]
@@ -654,10 +699,14 @@ function shoeStations(spec, side) {
 function footStations(spec, side) {
   const ankle = spec.leg[spec.leg.length - 1]
   const x = ankle.x * side
+  const woman = spec.sex === 'woman'
+  const w = woman ? 3.3 : 3.7
   return [
-    { t: 0, z: -2.2, y: 2.4, rx: 3.1, ry: 2.2, x, along: 0 },
-    { t: 0.45, z: 6, y: 2.5, rx: 3.5, ry: 2.5, x, along: 0.45 },
-    { t: 1, z: 16, y: 1.4, rx: 2.2, ry: 1.2, x, along: 1 },
+    { t: 0, z: -2.8, y: ankle.y, rx: ankle.rx * 0.92, ry: ankle.rz * 0.7, x, along: 0 },
+    { t: 0.18, z: -0.6, y: 4.6, rx: w * 0.92, ry: 2.6, x, along: 0.18 },
+    { t: 0.42, z: 5.4, y: 3.2, rx: w, ry: 2.15, x, along: 0.42 },
+    { t: 0.7, z: 11.6, y: 2.3, rx: w * 1.04, ry: 1.55, x, along: 0.7 },
+    { t: 1, z: 16.2, y: 1.5, rx: w * 0.88, ry: 1.05, x, along: 1 },
   ]
 }
 
@@ -672,12 +721,40 @@ function shoeGroups(spec, garment) {
 }
 
 function footGroups(spec) {
-  return [-1, 1].map((side) => group(`body-foot-${side < 0 ? 'l' : 'r'}`, null, footStations(spec, side).map((station) => shoeRing(station, 14)), {
-    color: MANNEQUIN,
-    uvKind: 'none',
-    texture: null,
-    side,
-  }))
+  const skin = { color: MANNEQUIN, uvKind: 'none', texture: null }
+  const woman = spec.sex === 'woman'
+  const toes = woman
+    ? [
+        { spread: -2.0, length: 3.4, radii: [0.7, 0.52, 0.34], z: 16.4 },
+        { spread: -0.95, length: 3.9, radii: [0.68, 0.5, 0.32], z: 16.8 },
+        { spread: 0.05, length: 4.1, radii: [0.7, 0.52, 0.33], z: 17.0 },
+        { spread: 1.0, length: 3.6, radii: [0.64, 0.48, 0.3], z: 16.7 },
+        { spread: 1.9, length: 2.9, radii: [0.55, 0.4, 0.26], z: 16.2 },
+      ]
+    : [
+        { spread: -2.2, length: 3.7, radii: [0.8, 0.58, 0.38], z: 17.2 },
+        { spread: -1.05, length: 4.3, radii: [0.78, 0.56, 0.36], z: 17.6 },
+        { spread: 0.05, length: 4.5, radii: [0.8, 0.58, 0.37], z: 17.8 },
+        { spread: 1.1, length: 4.0, radii: [0.72, 0.52, 0.34], z: 17.4 },
+        { spread: 2.1, length: 3.2, radii: [0.62, 0.44, 0.28], z: 16.8 },
+      ]
+  const groups = []
+  for (const side of [-1, 1]) {
+    groups.push(group(`body-foot-${side < 0 ? 'l' : 'r'}`, null, footStations(spec, side).map((station) => shoeRing(station, 14)), {
+      ...skin,
+      side,
+    }))
+    const ball = spec.leg[spec.leg.length - 1]
+    toes.forEach((toe, index) => {
+      const stations = [
+        { x: ball.x + toe.spread * 0.35, y: 1.7, z: 15.4, rx: toe.radii[0], rz: toe.radii[0] * 0.8 },
+        { x: ball.x + toe.spread * 0.7, y: 1.25, z: toe.z, rx: toe.radii[1], rz: toe.radii[1] * 0.75 },
+        { x: ball.x + toe.spread, y: 0.85, z: toe.z + toe.length * 0.35, rx: toe.radii[2], rz: toe.radii[2] * 0.7 },
+      ]
+      groups.push(group(`body-toe-${side < 0 ? 'l' : 'r'}-${index}`, null, loftY(stations, 8, 1, 0, side), skin))
+    })
+  }
+  return groups
 }
 
 export function clothingGroups(sex, garments) {

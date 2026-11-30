@@ -110,11 +110,13 @@ export function bodySpec(sex) {
         { y: 128, x: 19.4, rx: 4.0, rz: 3.9 },
         { y: 112, x: 21.6, rx: 3.5, rz: 3.4 },
         { y: 96, x: 23.0, rx: 3.0, rz: 2.9 },
-        { y: 84, x: 23.6, rx: 2.6, rz: 2.5 },
+        { y: 88, x: 23.4, rx: 2.7, rz: 2.6 },
+        { y: 80, x: 23.7, rx: 2.55, rz: 2.15 },
       ],
       hand: [
-        { y: 82, x: 23.8, rx: 2.8, rz: 1.6 },
-        { y: 74, x: 24.0, rx: 2.2, rz: 1.2 },
+        { y: 80, x: 23.7, rx: 2.55, rz: 2.15 },
+        { y: 76, x: 23.85, rx: 2.4, rz: 1.75 },
+        { y: 72, x: 24.0, rx: 2.15, rz: 1.3 },
       ],
       leg: [
         { y: 100, x: 7.5, rx: 8.5, rz: 8.8 },
@@ -154,17 +156,19 @@ export function bodySpec(sex) {
       { y: 173, rx: 8.8, rz: 9.6 },
       { y: 178, rx: 5.0, rz: 5.8 },
     ],
-    arm: [
-      { y: 144, x: 20.4, rx: 6.0, rz: 5.6 },
-      { y: 128, x: 23.2, rx: 5.1, rz: 4.8 },
-      { y: 112, x: 25.0, rx: 4.3, rz: 4.1 },
-      { y: 96, x: 26.0, rx: 3.7, rz: 3.5 },
-      { y: 82, x: 26.4, rx: 3.3, rz: 3.1 },
-    ],
-    hand: [
-      { y: 80, x: 26.6, rx: 3.4, rz: 1.8 },
-      { y: 71, x: 26.8, rx: 2.6, rz: 1.3 },
-    ],
+      arm: [
+        { y: 144, x: 20.4, rx: 6.0, rz: 5.6 },
+        { y: 128, x: 23.2, rx: 5.1, rz: 4.8 },
+        { y: 112, x: 25.0, rx: 4.3, rz: 4.1 },
+        { y: 96, x: 26.0, rx: 3.7, rz: 3.5 },
+        { y: 88, x: 26.3, rx: 3.45, rz: 3.2 },
+        { y: 78, x: 26.55, rx: 3.25, rz: 2.5 },
+      ],
+      hand: [
+        { y: 78, x: 26.55, rx: 3.25, rz: 2.5 },
+        { y: 74, x: 26.7, rx: 2.95, rz: 1.9 },
+        { y: 70, x: 26.85, rx: 2.55, rz: 1.35 },
+      ],
     leg: [
       { y: 98, x: 8.2, rx: 8.8, rz: 9.2 },
       { y: 82, x: 8.8, rx: 7.6, rz: 8.0 },
@@ -230,12 +234,89 @@ function group(id, slot, rings, extra) {
   return { id, slot, rings, texture: extra.texture ?? null, color: extra.color, uvKind: extra.uvKind || 'none', side: extra.side || 0 }
 }
 
+function sculptRing(y, rx, rz, segments, shape) {
+  const ring = []
+  for (let j = 0; j <= segments; j += 1) {
+    const phi = Math.PI + (j / segments) * Math.PI * 2
+    const s = Math.sin(phi)
+    const c = Math.cos(phi)
+    const front = Math.max(0, c)
+    const side = Math.abs(s)
+    const earBand = Math.max(0, (side - 0.38) / 0.62)
+    const ear = (shape.ear || 0) * earBand * earBand * (1.2 - earBand * 0.25)
+    const nose = (shape.nose || 0) * front * front * (1 - side * 0.72)
+    const chin = (shape.chin || 0) * front * front * (1 - side * 0.55)
+    const jaw = (shape.jaw || 0) * side * (1 - front * 0.35)
+    ring.push({
+      x: s * (rx + jaw) + (s < 0 ? -ear : ear),
+      y,
+      z: c * rz + nose + chin - ear * 0.28,
+      angle: phi,
+    })
+  }
+  ring.center = { x: 0, y, z: 0 }
+  return ring
+}
+
+// One mesh from the collar through the crown, so the neck does not meet the
+// head on a hard edge. The silhouettes follow the two original mannequins:
+// the woman is rounder and finer, the man broader with a squarer jaw.
+function mannequinHead(spec) {
+  const segments = 40
+  const rows = spec.sex === 'woman'
+    ? [
+        { y: 146.8, rx: 13.2, rz: 7.6 },
+        { y: 148.4, rx: 9.6, rz: 6.4 },
+        { y: 150.0, rx: 7.0, rz: 5.6 },
+        { y: 151.6, rx: 5.6, rz: 5.1 },
+        { y: 153.2, rx: 4.9, rz: 4.85 },
+        { y: 154.8, rx: 4.7, rz: 4.9 },
+        { y: 156.2, rx: 5.0, rz: 5.2, chin: 0.85 },
+        { y: 157.8, rx: 5.7, rz: 5.7, chin: 1.45, jaw: 0.22 },
+        { y: 159.6, rx: 6.7, rz: 6.35, chin: 0.9, jaw: 0.38 },
+        { y: 161.6, rx: 7.55, rz: 6.95, jaw: 0.32, ear: 0.55 },
+        { y: 163.8, rx: 8.15, rz: 7.4, jaw: 0.18, ear: 1.35 },
+        { y: 165.8, rx: 8.45, rz: 7.75, ear: 2.35 },
+        { y: 167.6, rx: 8.55, rz: 8.0, ear: 1.7, nose: 1.35 },
+        { y: 169.2, rx: 8.45, rz: 8.15, ear: 0.55, nose: 2.6 },
+        { y: 170.8, rx: 8.25, rz: 8.2, nose: 3.4 },
+        { y: 172.4, rx: 8.0, rz: 7.95, nose: 1.55 },
+        { y: 174.0, rx: 7.4, rz: 7.4 },
+        { y: 175.6, rx: 6.3, rz: 6.5 },
+        { y: 177.2, rx: 4.6, rz: 4.9 },
+        { y: 178.6, rx: 2.5, rz: 2.8 },
+      ]
+    : [
+        { y: 147.4, rx: 16.4, rz: 9.2 },
+        { y: 149.0, rx: 12.2, rz: 7.8 },
+        { y: 150.6, rx: 8.8, rz: 6.8 },
+        { y: 152.2, rx: 7.0, rz: 6.2 },
+        { y: 153.8, rx: 6.15, rz: 5.95 },
+        { y: 155.4, rx: 5.9, rz: 5.9 },
+        { y: 156.8, rx: 6.35, rz: 6.15, chin: 1.0 },
+        { y: 158.6, rx: 7.4, rz: 6.7, chin: 1.7, jaw: 0.5 },
+        { y: 160.6, rx: 8.55, rz: 7.35, chin: 1.05, jaw: 0.62 },
+        { y: 162.6, rx: 9.35, rz: 7.95, jaw: 0.48, ear: 0.7 },
+        { y: 164.8, rx: 9.85, rz: 8.45, jaw: 0.28, ear: 1.55 },
+        { y: 166.8, rx: 10.05, rz: 8.85, ear: 2.55 },
+        { y: 168.6, rx: 10.0, rz: 9.15, ear: 1.85, nose: 1.55 },
+        { y: 170.2, rx: 9.8, rz: 9.35, ear: 0.6, nose: 2.85 },
+        { y: 171.8, rx: 9.5, rz: 9.5, nose: 3.7 },
+        { y: 173.4, rx: 9.1, rz: 9.2, nose: 1.7 },
+        { y: 175.0, rx: 8.3, rz: 8.5 },
+        { y: 176.6, rx: 6.8, rz: 7.2 },
+        { y: 178.2, rx: 4.8, rz: 5.2 },
+        { y: 179.6, rx: 2.3, rz: 2.6 },
+      ]
+  return rows.map((row) => sculptRing(row.y, row.rx, row.rz, segments, row))
+}
+
 function bodyGroups(spec) {
   const skin = { color: MANNEQUIN, uvKind: 'none', texture: null }
+  const torso = spec.torso.filter((station) => station.y <= spec.shoulderY)
   return [
-    group('body-head', null, loftY(spec.head, 24), skin),
-    group('body-neck', null, loftY(spec.neck, 16), skin),
-    group('body-torso', null, loftY(spec.torso, 32), skin),
+    group('body-head', null, mannequinHead(spec), skin),
+    group('body-torso', null, loftY(torso, 36), skin),
     group('body-arm-l', null, loftY(spec.arm, 16, 1, 0, -1), skin),
     group('body-arm-r', null, loftY(spec.arm, 16, 1, 0, 1), skin),
     group('body-hand-l', null, loftY(spec.hand, 12, 1, 0, -1), skin),
@@ -275,7 +356,7 @@ function sleeveStations(spec, cut, fit = 'close') {
       { y: top.y - 8, x: top.x * 0.96, rx: top.rx + 0.25, rz: top.rz + 0.15 },
     ]
   }
-  const minY = cut === 'short' ? top.y - 18 : spec.arm[spec.arm.length - 1].y - 0.1
+  const minY = cut === 'short' ? top.y - 18 : spec.hand[0].y - 0.05
   const arm = spec.arm.filter((station) => station.y >= minY)
   const chain = arm.length >= 2 ? arm : spec.arm.slice(0, 2)
   if (fit === 'outer') {
@@ -319,10 +400,17 @@ function topGroups(spec, garment) {
   const pad = 0.5
   const color = parseGarmentColor(garment.color, COLORS.top)
   const hip = spec.torso.find((station) => station.y === spec.hipY) || spec.torso[1]
+  const waist = spec.torso.find((station) => station.y === spec.waistY) || spec.torso[3]
+  const hemY = spec.waistY - 5
+  const hemT = (spec.waistY - hemY) / (spec.waistY - spec.hipY)
   const stations = [
-    { y: hip.y - 2, rx: hip.rx * 1.02, rz: hip.rz * 1.01 },
+    {
+      y: hemY,
+      rx: waist.rx + (hip.rx - waist.rx) * hemT,
+      rz: waist.rz + (hip.rz - waist.rz) * hemT,
+    },
     ...spec.torso
-      .filter((station) => station.y >= spec.hipY && station.y <= spec.shoulderY + 6)
+      .filter((station) => station.y >= hemY && station.y <= spec.shoulderY + 6)
       .map((station) => ({ y: station.y, rx: station.rx, rz: station.rz })),
   ]
   const groups = [group('top-torso', 'top', loftY(stations, 32, ease, pad), { texture: 'top', color, uvKind: 'wrap' })]
@@ -346,38 +434,117 @@ function outerGroups(spec, garment) {
   return groups
 }
 
+function legAt(spec, y) {
+  const legs = spec.leg
+  let upper = legs[0]
+  let lower = legs[legs.length - 1]
+  for (let i = 0; i < legs.length - 1; i += 1) {
+    if (y <= legs[i].y && y >= legs[i + 1].y) {
+      upper = legs[i]
+      lower = legs[i + 1]
+      break
+    }
+  }
+  if (y >= legs[0].y) {
+    upper = legs[0]
+    lower = legs[0]
+  }
+  const span = upper.y - lower.y || 1
+  const t = Math.min(1, Math.max(0, (upper.y - y) / span))
+  return {
+    x: upper.x + (lower.x - upper.x) * t,
+    rx: upper.rx + (lower.rx - upper.rx) * t,
+    rz: upper.rz + (lower.rz - upper.rz) * t,
+  }
+}
+
+function thighCloth(spec, y, ease, pad, hipOuter) {
+  const body = legAt(spec, y)
+  const fit = 0.9 + Math.max(0, ease - 1) * 0.4
+  const woman = spec.sex === 'woman'
+  const rx = Math.max(1.5, body.rx * (fit - 0.1) + pad * 0.18)
+  const rz = Math.max(1.5, body.rz * fit + pad * 0.14)
+  const gap = woman ? 1.45 : 1.75
+  const x = Math.max(body.x * (woman ? 0.88 : 0.96), rx + gap)
+  const hipY = spec.hipY
+  const blend = Math.min(1, Math.max(0, (hipY - y) / Math.max(8, hipY - spec.kneeY)))
+  const smooth = blend * blend * (3 - 2 * blend)
+  const outer = hipOuter + ((x + rx) - hipOuter) * smooth
+  const nextRx = Math.max(1.5, rx + (outer - (x + rx)) * (1 - smooth) * 0.35)
+  const nextX = Math.max(nextRx + gap * 0.92, x - (1 - smooth) * 0.8)
+  const nextRz = rz + (hipOuter * 0.62 - rz) * (1 - smooth)
+  return { x: nextX, rx: nextRx, rz: nextRz }
+}
+
 function legWear(spec, garment, ease, pad, y0) {
   const color = parseGarmentColor(garment.color, COLORS.bottom)
   const waist = spec.torso.find((station) => station.y === spec.waistY) || spec.torso[3]
   const hip = spec.torso.find((station) => station.y === spec.hipY) || spec.torso[1]
-  const groups = [group('bottom-pelvis', 'bottom', loftY([
-    // Cloth across the crotch. The lower legs stay apart below this bridge.
-    { y: spec.hipY - 14, rx: hip.rx * 0.86, rz: hip.rz * 1.06 },
-    { y: spec.hipY - 8, rx: hip.rx * 0.98, rz: hip.rz },
-    { y: spec.hipY, rx: hip.rx, rz: hip.rz },
-    { y: spec.waistY, rx: waist.rx, rz: waist.rz },
-  ], 28, ease, pad), { texture: 'bottom', color, uvKind: 'wrap' })]
-  const legs = spec.leg
-    .filter((station) => station.y >= y0 && station.y <= spec.hipY + 1)
-    .map((station) => {
-      const upper = station.y > spec.hipY - 16
-      const x = station.x + 0.55
-      // The cloth stays outside the calf, but the inner edges meet instead of
-      // crossing, so the inseam is not painted across the front of the crotch.
-      const rx = Math.min(
-        station.rx + (upper ? 0.15 : 0),
-        Math.max(1.2, (x - 0.4 - pad) / ease),
-      )
-      return { ...station, x, rx, rz: station.rz + (upper ? 0.3 : 0) }
-    })
+  const fit = 0.9 + Math.max(0, ease - 1) * 0.4
+  const woman = spec.sex === 'woman'
+  const waistRx = waist.rx * fit + pad * 0.2
+  const waistRz = waist.rz * (fit + 0.08) + pad * 0.18
+  const hipRx = hip.rx * (fit + (woman ? 0.04 : 0.01)) + pad * 0.08
+  const hipRz = hip.rz * (fit + 0.02) + pad * 0.12
+  const topY = spec.waistY + 1.2
+  const openStart = spec.hipY + 2
+  const openY = spec.hipY - (woman ? 22 : 20)
+  const low = Math.max(y0, spec.leg[spec.leg.length - 1].y)
+  const marks = [topY, spec.waistY, (spec.waistY + spec.hipY) / 2, spec.hipY + 4, spec.hipY, spec.hipY - 6, spec.hipY - 12, openY]
+  for (let i = 0; i < spec.leg.length; i += 1) {
+    const y = spec.leg[i].y
+    if (y < openY && y >= low - 0.05) marks.push(y)
+    if (i < spec.leg.length - 1) {
+      const mid = (y + spec.leg[i + 1].y) / 2
+      if (mid < openY && mid >= low) marks.push(mid)
+    }
+  }
+  const legYs = [...new Set(marks.map((y) => Math.round(y * 10) / 10))].filter((y) => y >= low - 0.05)
+  legYs.sort((a, b) => b - a)
+  const pointAt = (side, phi, y) => {
+    const s = Math.sin(phi)
+    const c = Math.cos(phi)
+    const along = Math.min(1, Math.max(0, (topY - y) / Math.max(1, topY - spec.hipY)))
+    const rx = waistRx + (hipRx - waistRx) * along
+    const rz = waistRz + (hipRz - waistRz) * along
+    const openT = y >= openStart ? 0 : y <= openY ? 1 : (openStart - y) / (openStart - openY)
+    const open = openT * openT * (3 - 2 * openT)
+    const leg = thighCloth(spec, Math.min(y, openY), ease, pad, hipRx)
+    return {
+      x: s * rx * (1 - open) + (side * leg.x + s * leg.rx) * open,
+      y,
+      z: c * rz * (1 - open) + c * leg.rz * open,
+      angle: phi,
+    }
+  }
+  const groups = []
   for (const side of [-1, 1]) {
-    groups.push(group(`bottom-leg-${side < 0 ? 'l' : 'r'}`, 'bottom', loftY(legs, 16, ease, pad, side), {
+    const rings = legYs.map((y) => {
+      const ring = []
+      for (let j = 0; j <= 28; j += 1) {
+        const phi = Math.PI + (j / 28) * Math.PI * 2
+        ring.push(pointAt(side, phi, y))
+      }
+      const openT = y >= openStart ? 0 : y <= openY ? 1 : (openStart - y) / (openStart - openY)
+      const open = openT * openT * (3 - 2 * openT)
+      const leg = thighCloth(spec, Math.min(y, openY), ease, pad, hipRx)
+      ring.center = { x: side * leg.x * open, y, z: 0 }
+      return ring
+    })
+    groups.push(group(`bottom-leg-${side < 0 ? 'l' : 'r'}`, 'bottom', rings, {
       texture: 'bottom',
       color,
       uvKind: 'leg',
       side,
     }))
   }
+  const band = [0, 1.4, 3.2, 5.4].map((drop, index) => {
+    const y = topY - drop
+    const along = Math.min(1, drop / Math.max(1, topY - spec.hipY))
+    const lip = index === 0 ? 0.18 : 0.06
+    return makeRingXZ(0, y, 0, waistRx + (hipRx - waistRx) * along + lip, waistRz + (hipRz - waistRz) * along + lip * 0.4, 32)
+  })
+  groups.push(group('bottom-pelvis', 'bottom', band, { texture: 'bottom', color, uvKind: 'wrap' }))
   return groups
 }
 
@@ -908,10 +1075,16 @@ function panelUv(kind, side, point, rings, layout) {
   }
   if (layout.kind === 'bottom' && kind === 'wrap') {
     const across = frontAcross(point)
-    // Only the bridge uses the stitched gap, and only its middle, so the
-    // seam beside the gap is not stretched across the hips.
-    if (layout.crotch && up < 0.2) return placePanel(layout.crotch, 0.3 + 0.4 * across, up / 0.2)
-    return placePanel(layout.hip, across, layout.crotch ? (up - 0.2) / 0.8 : up)
+    let minY = Infinity
+    let maxY = -Infinity
+    for (const ring of rings) {
+      minY = Math.min(minY, ring.center.y)
+      maxY = Math.max(maxY, ring.center.y)
+    }
+    // A long hip shell still samples the stitched crotch at its lower edge.
+    // The waistband is a short ring and keeps the waistband photo instead.
+    if (layout.crotch && maxY - minY > 18 && up < 0.2) return placePanel(layout.crotch, 0.3 + 0.4 * across, up / 0.2)
+    return placePanel(layout.hip, across, up)
   }
   if (layout.kind === 'bottom' && kind === 'leg') {
     const rect = side < 0 ? layout.legL : layout.legR

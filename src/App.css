@@ -18113,12 +18113,18 @@ html.viktkollen-halloween-on #app-section-home.is-active::before {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: url('/winter-home-background.png') center center / cover no-repeat;
+  background: url('/winter-home-background-2026.webp') center center / cover no-repeat;
+  background-image: image-set(
+    url('/winter-home-background-2026.avif') type('image/avif'),
+    url('/winter-home-background-2026.webp') type('image/webp')
+  );
 }
 
+/* Wider screens crop the portrait photo to a band: keep the sun, forest and
+   river in view. */
 @media (min-width: 768px) {
   html.viktkollen-halloween-on #app-section-home.is-active::before {
-    background-position: center 35%;
+    background-position: center 45%;
   }
 }
 

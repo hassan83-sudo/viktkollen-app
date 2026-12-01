@@ -7,14 +7,19 @@ const safetyMessage = 'Ät aldrig svampar, bär eller växter enbart utifrån en
 
 // Base64 adds about a third to the upload size. Leave room for the JSON body.
 const maxUploadImageBytes = 3 * 1024 * 1024
+const acceptedUploadTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
 async function prepareImage(photoDataUrl, signal) {
   const image = await (await fetch(photoDataUrl, { signal })).blob()
-  if (image.size <= maxUploadImageBytes) return image
+  if (acceptedUploadTypes.has(image.type) && image.size <= maxUploadImageBytes) return image
 
   const source = new Image()
   source.src = photoDataUrl
-  await source.decode()
+  try {
+    await source.decode()
+  } catch {
+    throw new Error('Bilden kunde inte öppnas för analys. Prova att ta en ny bild eller välj en JPG-bild.')
+  }
   if (signal.aborted) throw signal.reason
 
   const canvas = document.createElement('canvas')
@@ -59,8 +64,8 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
     event.target.value = ''
     if (!file) return
     fileReaderRef.current?.abort()
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size === 0) {
-      setImageError('Välj en giltig JPG-, PNG- eller WebP-bild.')
+    if (file.size === 0 || (file.type && !file.type.startsWith('image/'))) {
+      setImageError('Välj en giltig bild.')
       return
     }
     const reader = new FileReader()
@@ -140,7 +145,7 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
           : 'AI-analysen är ännu inte aktiverad.'}
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-        <label style={{ cursor: 'pointer', padding: '8px 12px', border: '1px solid currentColor', borderRadius: 8 }}>{analysisEnabled ? 'Välj bild för AI-analys' : 'Välj bild'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={selectFile} style={{ display: 'none' }} /></label>
+        <label style={{ cursor: 'pointer', padding: '8px 12px', border: '1px solid currentColor', borderRadius: 8 }}>{analysisEnabled ? 'Välj bild för AI-analys' : 'Välj bild'}<input type="file" accept="image/*" onChange={selectFile} style={{ display: 'none' }} /></label>
         {photo && <button type="button" onClick={reset}>Välj en annan bild</button>}
       </div>
 

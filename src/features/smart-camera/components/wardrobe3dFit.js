@@ -1,6 +1,6 @@
 // Lofted body and garment shells for the wardrobe preview.
-// A garment is the same cross-section as the body, eased outward, with the
-// saved photo wrapped on that surface. Rotating the body rotates the cloth.
+// Trousers use a separate contour-driven pattern; other garments retain their
+// existing lofts. Rotating the body rotates the cloth and its saved photo.
 
 export const VIEW = { camZ: 520, focal: 700, centerY: 90, halfH: 124, near: 160, far: 980 }
 
@@ -547,6 +547,7 @@ function resolvePantsProfile(garment, kind) {
   if (!measured?.name) return fallback
   return {
     name: measured.name,
+    rise: measured.rise,
     bands: { ...fallback.bands, ...measured.bands },
     ease: { ...PANTS_EASE[measured.name], ...measured.ease },
   }
@@ -711,6 +712,89 @@ function skirtStations(spec, hemY, flare) {
   return stations
 }
 
+// Trouser panels use the garment's widths, not a scaled copy of every body ring.
+// Above the fork each leg owns only its half of the pelvis; below it the same
+// vertices open smoothly into two independent tubes. No overlapping hip shells
+// or extra fabric strip down the crotch are needed.
+function smoothPantsValue(points, t) {
+  if (t <= points[0][0]) return points[0][1]
+  for (let i = 1; i < points.length; i += 1) {
+    if (t > points[i][0]) continue
+    const u = (t - points[i - 1][0]) / (points[i][0] - points[i - 1][0])
+    const s = u * u * (3 - 2 * u)
+    return points[i - 1][1] + (points[i][1] - points[i - 1][1]) * s
+  }
+  return points[points.length - 1][1]
+}
+
+function pantsArmLimit(spec, y) {
+  const rows = [...spec.arm, ...spec.hand].map(row => [row.y, row.x - row.rx - 0.65]).sort((a, b) => a[0] - b[0])
+  return y < rows[0][0] || y > rows[rows.length - 1][0] ? Infinity : sampleKeyed(rows, y)
+}
+
+function naturalPantsGroups(spec, garment) {
+  const profile = resolvePantsProfile(garment, 'pants')
+  const room = { slim: 0.65, regular: 1.15, loose: 1.8 }[profile.name] || 1.15
+  const waist = spec.torso.find(row => row.y === spec.waistY)
+  const hip = spec.torso.find(row => row.y === spec.hipY)
+  const top = spec.waistY + 1.2
+  const hem = spec.leg[spec.leg.length - 1].y + 0.8
+  const fork = spec.hipY - 9
+  const thigh = legAt(spec, fork - 12)
+  const thighWidth = thigh.rx + room
+  const hipWidth = Math.min(hip.rx + room, pantsArmLimit(spec, spec.hipY))
+  const hipDepth = hip.rz + room * 0.75
+  const thighDepth = thigh.rz + room * 0.8
+  const bands = profile.bands
+  const widths = [[0, 1], [0.42, bands.knee], [0.72, bands.calf], [1, bands.hem]]
+  const groups = []
+  const steps = 64
+  const segments = 48
+  for (const side of [-1, 1]) {
+    const rings = []
+    const ys = [...new Set([...Array.from({ length: steps + 1 }, (_, i) => top + (hem - top) * i / steps), fork, fork - 14, spec.hipY, spec.kneeY])]
+      .filter(y => y === fork || Math.abs(y - fork) > 0.5).sort((a, b) => b - a)
+    for (const y of ys) {
+      const legT = Math.max(0, Math.min(1, (fork - y) / (fork - hem)))
+      const openT = Math.max(0, Math.min(1, (fork - y) / 14))
+      const open = openT * openT * (3 - 2 * openT)
+      const body = legAt(spec, y)
+      const photoWidth = smoothPantsValue(widths, legT)
+      const rx = Math.max(body.rx + 0.45, thighWidth * photoWidth)
+      const rz = Math.max(body.rz + 0.45, thighDepth * (0.72 + 0.28 * photoWidth))
+      const center = Math.max(body.x, rx + 0.35)
+      const pelvisRx = smoothPantsValue([[spec.hipY, hipWidth], [spec.waistY, waist.rx + room * 0.65], [top, waist.rx + room * 0.65]], y)
+      const pelvisRz = smoothPantsValue([[spec.hipY, hipDepth], [spec.waistY, waist.rz + room * 0.65], [top, waist.rz + room * 0.65]], y)
+      const limit = pantsArmLimit(spec, y)
+      const ring = []
+      for (let j = 0; j <= segments; j++) {
+        const angle = j / segments * Math.PI * 2
+        const s = Math.sin(angle)
+        const c = Math.cos(angle)
+        const upperX = side * s >= 0 ? s * pelvisRx : 0
+        let x = upperX * (1 - open) + (side * center + s * rx) * open
+        // Keep the garment inside the arm clearance, without moving the arm.
+        x = Math.sign(x) * Math.min(Math.abs(x), limit)
+        const z = c * (pelvisRz * (1 - open) + rz * open)
+        ring.push({ x, y, z, angle,
+          pantsAcross: (1 - open) * (0.5 + 0.5 * (side * s >= 0 ? s : 0))
+            + open * (side < 0 ? 0.25 : 0.75),
+          pantsOpen: open,
+          pantsRow: y >= fork
+            ? (top - y) / (top - fork) * (profile.rise || 0.28)
+            : (profile.rise || 0.28) + legT * (1 - (profile.rise || 0.28)),
+        })
+      }
+      ring.center = { x: side * center * open, y, z: 0 }
+      rings.push(ring)
+    }
+    groups.push(group(`bottom-leg-${side < 0 ? 'l' : 'r'}`, 'bottom', rings, {
+      texture: 'bottom', color: parseGarmentColor(garment.color, COLORS.bottom), uvKind: 'pants', side,
+    }))
+  }
+  return groups
+}
+
 function bottomGroups(spec, garment) {
   const cut = bottomCut(garment.type)
   if (cut === 'skirt') {
@@ -723,7 +807,7 @@ function bottomGroups(spec, garment) {
   }
   if (cut === 'shorts') return legWear(spec, garment, 'shorts', spec.kneeY + 16)
   if (cut === 'leggings') return legWear(spec, garment, 'leggings', spec.leg[spec.leg.length - 1].y)
-  return legWear(spec, garment, 'pants', spec.leg[spec.leg.length - 1].y)
+  return naturalPantsGroups(spec, garment)
 }
 
 function dressGroups(spec, garment) {
@@ -1082,9 +1166,29 @@ function bandSpan(data, width, y0, y1, x0, x1) {
   return medianValue(samples)
 }
 
+function pantsContourRows(data, width, height, bounds) {
+  const rows = []
+  for (let i = 0; i <= 128; i++) {
+    const y = Math.round(bounds.y0 + (bounds.y1 - bounds.y0) * i / 128)
+    const runs = rowRuns(data, width, y, bounds.x0, bounds.x1).filter(run => run.end - run.start >= 2)
+    if (!runs.length) continue
+    const a = runs[0]
+    const b = runs[runs.length - 1]
+    const mid = (a.start + b.end) / 2
+    const inset = (lo, hi) => [(lo + 0.65) / width, Math.max(lo + 0.65, hi + 0.35) / width]
+    rows.push({ t: (y - bounds.y0) / Math.max(1, bounds.y1 - bounds.y0), v: (y + 0.5) / height, split: runs.length > 1,
+      whole: inset(a.start, b.end),
+      left: inset(a.start, runs.length > 1 ? a.end : mid),
+      right: inset(runs.length > 1 ? b.start : mid, b.end),
+    })
+  }
+  return rows
+}
+
 export function classifyPantsFit(taper, drape, hipToThigh) {
-  if (taper < 0.64 && drape < 0.70 && hipToThigh < 1.22) return 'slim'
-  if (taper > 0.82 || drape > 0.90 || hipToThigh > 1.38) return 'loose'
+  // The rise/hip width must not turn a tapered trouser into a loose fit.
+  if (taper < 0.66 && drape < 0.72) return 'slim'
+  if (taper > 0.90 || drape > 0.90 || (hipToThigh > 1.50 && taper > 0.82 && drape > 0.82)) return 'loose'
   return 'regular'
 }
 
@@ -1111,6 +1215,8 @@ export function measurePantsFit(data, width, height, bounds, splitY) {
   const name = classifyPantsFit(calf / thigh, hem / thigh, hipW / (2 * thigh))
   return {
     name,
+    rise: Math.max(0.16, Math.min(0.48, (legTop - bounds.y0) / Math.max(1, bounds.y1 - bounds.y0))),
+    contours: pantsContourRows(data, width, height, bounds),
     bands: {
       hip: Math.max(0.85, Math.min(1.45, hipW / (2 * thigh))),
       thigh: 1,
@@ -1290,6 +1396,32 @@ function legAcross(point, side) {
 
 function panelUv(kind, side, point, rings, layout) {
   if (!layout) return null
+  if (kind === 'pants' && layout.kind === 'bottom' && layout.fit?.contours?.length) {
+    const rows = layout.fit.contours
+    const t = clamp01(point.pantsRow)
+    let a = rows[0]
+    let b = rows[rows.length - 1]
+    for (let i = 1; i < rows.length; i++) {
+      if (t <= rows[i].t) { a = rows[i - 1]; b = rows[i]; break }
+    }
+    const mix = clamp01((t - a.t) / (b.t - a.t || 1))
+    const sample = (row) => {
+      if (!row.split && point.pantsOpen === 0) {
+        return [row.whole[0] + (row.whole[1] - row.whole[0]) * point.pantsAcross, row.v]
+      }
+      const rect = side < 0 ? row.left : row.right
+      const s = Math.sin(point.angle)
+      const upperAcross = side < 0 ? clamp01(1 + s) : clamp01(s)
+      const lowerAcross = frontAcross(point)
+      const across = upperAcross * (1 - point.pantsOpen) + lowerAcross * point.pantsOpen
+      return [rect[0] + (rect[1] - rect[0]) * across, row.v]
+    }
+    // Do not interpolate a UV through the transparent fork between two panels.
+    if (a.split !== b.split) return sample(mix < 0.5 ? a : b)
+    const uvA = sample(a)
+    const uvB = sample(b)
+    return [uvA[0] + (uvB[0] - uvA[0]) * mix, uvA[1] + (uvB[1] - uvA[1]) * mix]
+  }
   const up = garmentV(rings, point)
   if (layout.kind === 'top' && kind === 'wrap') {
     const front = Math.cos(point.angle) >= 0
@@ -1373,6 +1505,10 @@ function addLoft(mesh, rings, uvKind, side, layout, twoSided = false) {
         const p01 = rings[i][j + 1]
         const p10 = rings[i + 1][j]
         const p11 = rings[i + 1][j + 1]
+        // The two upper half-panels share their center seams. An internal
+        // diameter wall would create overlapping faces and dark crotch strips.
+        if (uvKind === 'pants' && p00.pantsOpen === 0 && p10.pantsOpen === 0
+          && side * Math.sin((p00.angle + p01.angle) / 2) < 0) continue
         const mid = {
           x: (p00.x + p01.x + p10.x + p11.x) / 4,
           y: (p00.y + p01.y + p10.y + p11.y) / 4,
@@ -1471,7 +1607,7 @@ export function buildFigureParts(sex, garments, panels = null) {
   return figureGroups(sex, fitted).map((item) => {
     const mesh = createMesh()
     const layout = panels?.[item.texture] || null
-    const twoSided = item.slot === 'bottom' && (item.uvKind === 'leg' || item.id === 'bottom-crotch')
+    const twoSided = item.slot === 'bottom' && (item.uvKind === 'leg' || item.uvKind === 'pants' || item.id === 'bottom-crotch')
     const { direct } = addLoft(mesh, item.rings, item.uvKind, item.side, layout, twoSided)
     return {
       id: item.id,

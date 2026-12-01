@@ -172,22 +172,7 @@ function PlannedMealForm({
             {[...primaryMealTypes, ...plannedMealTypes.filter((type) => !primaryMealTypes.includes(type))].map((type) => <option key={type} value={type}>{type === 'Kvällsmål' ? 'Kvällsmat' : type}</option>)}
           </select>
         </label>
-        <label className="field">
-          <span>Tid</span>
-          <input
-            aria-describedby={errors.scheduledTime ? errorId('scheduledTime') : undefined}
-            aria-invalid={errors.scheduledTime ? 'true' : undefined}
-            type="time"
-            value={draft.scheduledTime}
-            onChange={(event) => onChange('scheduledTime', event.target.value)}
-          />
-          {errors.scheduledTime && <small className="form-error" id={errorId('scheduledTime')}>{errors.scheduledTime}</small>}
-        </label>
       </div>
-      <label className="field">
-        <span>Beskrivning</span>
-        <textarea rows="2" value={draft.text} onChange={(event) => onChange('text', event.target.value)} />
-      </label>
       <label className="field">
         <span>Ingredienser</span>
         <textarea rows="2" value={draft.ingredients} onChange={(event) => onChange('ingredients', event.target.value)} placeholder="500 g kyckling, 1 kg potatis" />
@@ -197,7 +182,7 @@ function PlannedMealForm({
         <input value={draft.notes} onChange={(event) => onChange('notes', event.target.value)} />
       </label>
       <div className="nutrition-actions">
-        <button type="submit">{mode === 'edit' ? 'Spara ändring' : 'Lägg till planerad måltid'}</button>
+        <button type="submit">{mode === 'edit' ? 'Spara ändring' : 'Spara måltid'}</button>
         <button className="secondary-button" type="button" onClick={onCancel}>Avbryt</button>
       </div>
     </form>

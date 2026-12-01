@@ -501,38 +501,110 @@ function legAt(spec, y) {
   }
 }
 
-function thighCloth(spec, y, ease, pad, hipOuter, hipRz) {
-  const body = legAt(spec, y)
-  const fit = 0.9 + Math.max(0, ease - 1) * 0.4
-  const woman = spec.sex === 'woman'
-  const tubeRx = Math.max(1.5, body.rx * (fit - 0.1) + pad * 0.18)
-  const tubeRz = Math.max(1.5, body.rz * fit + pad * 0.14)
-  const gap = woman ? 1.45 : 1.75
-  const tubeX = Math.max(body.x * (woman ? 0.88 : 0.96), tubeRx + gap)
-  const blend = Math.min(1, Math.max(0, (spec.hipY - y) / 28))
-  const smooth = blend * blend * (3 - 2 * blend)
-  const outer = hipOuter + ((tubeX + tubeRx) - hipOuter) * smooth
-  const inner = 0.35 + ((tubeX - tubeRx) - 0.35) * smooth
+const PANTS_EASE = {
+  slim: { waist: 1.12, hip: 1.16, thigh: 1.18, knee: 1.20, calf: 1.20, hem: 1.14, pad: 1.2, fall: 0.05 },
+  regular: { waist: 1.20, hip: 1.26, thigh: 1.32, knee: 1.36, calf: 1.32, hem: 1.28, pad: 1.9, fall: 0.20 },
+  loose: { waist: 1.28, hip: 1.36, thigh: 1.48, knee: 1.55, calf: 1.58, hem: 1.64, pad: 2.5, fall: 0.38 },
+}
+
+function sampleKeyed(points, t) {
+  if (t <= points[0][0]) return points[0][1]
+  for (let i = 1; i < points.length; i += 1) {
+    if (t <= points[i][0]) {
+      const span = points[i][0] - points[i - 1][0] || 1
+      const u = (t - points[i - 1][0]) / span
+      return points[i - 1][1] + (points[i][1] - points[i - 1][1]) * u
+    }
+  }
+  return points[points.length - 1][1]
+}
+
+function defaultPantsProfile(kind) {
+  if (kind === 'leggings') {
+    return {
+      name: 'slim',
+      bands: { hip: 0.98, thigh: 1, knee: 0.70, calf: 0.56, hem: 0.50 },
+      ease: { ...PANTS_EASE.slim, pad: 0.55, fall: 0 },
+    }
+  }
+  if (kind === 'shorts') {
+    return {
+      name: 'regular',
+      bands: { hip: 1.02, thigh: 1, knee: 0.94, calf: 0.94, hem: 0.94 },
+      ease: { ...PANTS_EASE.regular, pad: 1.25, fall: 0.08 },
+    }
+  }
   return {
-    x: (outer + inner) / 2,
-    rx: Math.max(1.5, (outer - inner) / 2),
-    rz: hipRz + (tubeRz - hipRz) * smooth,
+    name: 'regular',
+    bands: { hip: 1.04, thigh: 1, knee: 0.80, calf: 0.70, hem: 0.66 },
+    ease: { ...PANTS_EASE.regular },
   }
 }
 
-function legWear(spec, garment, ease, pad, y0) {
+function resolvePantsProfile(garment, kind) {
+  const fallback = defaultPantsProfile(kind)
+  const measured = garment?.pantsFit
+  if (!measured?.name) return fallback
+  return {
+    name: measured.name,
+    bands: { ...fallback.bands, ...measured.bands },
+    ease: { ...PANTS_EASE[measured.name], ...measured.ease },
+  }
+}
+
+function thighCloth(spec, y, profile, hipOuter, hipRz) {
+  const body = legAt(spec, y)
+  const ankleY = spec.leg[spec.leg.length - 1].y
+  const t = Math.min(1, Math.max(0, (spec.hipY - y) / Math.max(1, spec.hipY - ankleY)))
+  const photo = sampleKeyed([
+    [0, profile.bands.hip],
+    [0.18, profile.bands.thigh],
+    [0.48, profile.bands.knee],
+    [0.72, profile.bands.calf],
+    [1, profile.bands.hem],
+  ], t)
+  const mul = sampleKeyed([
+    [0, profile.ease.hip],
+    [0.18, profile.ease.thigh],
+    [0.48, profile.ease.knee],
+    [0.72, profile.ease.calf],
+    [1, profile.ease.hem],
+  ], t)
+  const woman = spec.sex === 'woman'
+  const clearance = profile.name === 'slim' ? 1.05 : 1.25
+  let tubeRx = Math.max(body.rx + clearance, body.rx * mul * Math.max(0.88, photo) + profile.ease.pad * 0.12)
+  let tubeRz = Math.max(body.rz + 0.95, body.rz * mul * 0.94 * Math.max(0.88, photo) + profile.ease.pad * 0.1)
+  tubeRx += body.rx * profile.ease.fall * t * t
+  tubeRz += body.rz * profile.ease.fall * 0.55 * t * t
+  const gap = woman ? 0.72 : 0.88
+  const tubeX = Math.max(body.x * (woman ? 0.9 : 0.96), tubeRx * 0.22 + gap)
+  const inner = Math.max(gap, tubeX - tubeRx)
+  const outer = tubeX + tubeRx
+  const blend = Math.min(1, Math.max(0, (spec.hipY - y) / 28))
+  const smooth = blend * blend * (3 - 2 * blend)
+  const mixedOuter = hipOuter + (outer - hipOuter) * smooth
+  const mixedInner = 0.28 + (inner - 0.28) * smooth
+  return {
+    x: (mixedOuter + mixedInner) / 2,
+    rx: Math.max(body.rx + 0.9, (mixedOuter - mixedInner) / 2),
+    rz: Math.max(body.rz + 0.7, hipRz + (tubeRz - hipRz) * smooth),
+  }
+}
+
+function legWear(spec, garment, kind, y0) {
   const color = parseGarmentColor(garment.color, COLORS.bottom)
+  const profile = resolvePantsProfile(garment, kind)
   const waist = spec.torso.find((station) => station.y === spec.waistY) || spec.torso[3]
   const hip = spec.torso.find((station) => station.y === spec.hipY) || spec.torso[1]
-  const fit = 0.9 + Math.max(0, ease - 1) * 0.4
   const woman = spec.sex === 'woman'
-  const waistRx = waist.rx * fit + pad * 0.2
-  const waistRz = waist.rz * (fit + 0.08) + pad * 0.18
-  const hipRx = hip.rx * (fit + (woman ? 0.04 : 0.01)) + pad * 0.08
-  const hipRz = hip.rz * (fit + 0.02) + pad * 0.12
+  const hipBand = Math.max(0.92, profile.bands.hip)
+  const waistRx = Math.max(waist.rx + 1.05, waist.rx * profile.ease.waist * hipBand + profile.ease.pad * 0.16)
+  const waistRz = Math.max(waist.rz + 0.85, waist.rz * (profile.ease.waist + 0.04) * hipBand + profile.ease.pad * 0.12)
+  const hipRx = Math.max(hip.rx + 1.2, hip.rx * profile.ease.hip * hipBand + profile.ease.pad * 0.1)
+  const hipRz = Math.max(hip.rz + 1.15, hip.rz * profile.ease.hip * 0.98 * hipBand + profile.ease.pad * 0.12)
   const topY = spec.waistY + 1.2
-  const openStart = spec.hipY + 6
-  const openY = spec.hipY - (woman ? 24 : 22)
+  const openStart = spec.hipY - 4
+  const openY = spec.hipY - (woman ? 40 : 38)
   const low = Math.max(y0, spec.leg[spec.leg.length - 1].y)
   const marks = [topY, spec.waistY, (spec.waistY + spec.hipY) / 2, spec.hipY + 4, spec.hipY, spec.hipY - 6, spec.hipY - 12, spec.hipY - 18, openY]
   for (let i = 0; i < spec.leg.length; i += 1) {
@@ -554,13 +626,21 @@ function legWear(spec, garment, ease, pad, y0) {
     const openT = y >= openStart ? 0 : y <= openY ? 1 : (openStart - y) / (openStart - openY)
     const open = openT * openT * (3 - 2 * openT)
     const inner = side < 0 ? s > 0 : s < 0
-    const flatten = inner ? (1 - open) : 0
-    const leg = thighCloth(spec, Math.min(y, openY), ease, pad, hipRx, hipRz)
-    const hipX = s * rx * (1 - flatten) + side * 0.28 * flatten
+    const flatten = inner ? (1 - open * 0.4) : 0
+    const leg = thighCloth(spec, Math.min(y, openY), profile, hipRx, hipRz)
+    const hipX = s * rx * (1 - flatten) + side * 0.9 * flatten
+    let x = hipX * (1 - open) + (side * leg.x + s * leg.rx) * open
+    const z = c * rz * (1 - open) + c * leg.rz * open
+    if (inner) {
+      const wall = side * 1.15
+      const until = spec.kneeY - 4
+      const seam = y >= spec.hipY ? 0.7 : 0.7 * Math.min(1, Math.max(0, (y - until) / Math.max(1, spec.hipY - until)))
+      x = x * (1 - seam) + wall * seam
+    }
     return {
-      x: hipX * (1 - open) + (side * leg.x + s * leg.rx) * open,
+      x,
       y,
-      z: c * rz * (1 - open) + c * leg.rz * open,
+      z,
       angle: phi,
     }
   }
@@ -574,7 +654,7 @@ function legWear(spec, garment, ease, pad, y0) {
       }
       const openT = y >= openStart ? 0 : y <= openY ? 1 : (openStart - y) / (openStart - openY)
       const open = openT * openT * (3 - 2 * openT)
-      const leg = thighCloth(spec, Math.min(y, openY), ease, pad, hipRx, hipRz)
+      const leg = thighCloth(spec, Math.min(y, openY), profile, hipRx, hipRz)
       ring.center = { x: side * leg.x * open, y, z: 0 }
       return ring
     })
@@ -592,6 +672,20 @@ function legWear(spec, garment, ease, pad, y0) {
     return makeRingXZ(0, y, 0, waistRx + (hipRx - waistRx) * along + lip, waistRz + (hipRz - waistRz) * along + lip * 0.4, 32)
   })
   groups.push(group('bottom-pelvis', 'bottom', band, { texture: 'bottom', color, uvKind: 'wrap' }))
+  const bridgeBottom = Math.max(low, spec.kneeY - 6)
+  const bridgeTop = spec.hipY - 1
+  const bridgeYs = []
+  for (let y = bridgeTop; y >= bridgeBottom - 0.05; y -= 4) bridgeYs.push(Math.max(bridgeBottom, y))
+  if (bridgeYs[bridgeYs.length - 1] > bridgeBottom + 0.05) bridgeYs.push(bridgeBottom)
+  const crotch = bridgeYs.map((y) => {
+    const leg = thighCloth(spec, Math.min(y, spec.hipY - 1), profile, hipRx, hipRz)
+    const along = Math.min(1, Math.max(0, (bridgeTop - y) / Math.max(1, bridgeTop - bridgeBottom)))
+    const drop = Math.min(1, Math.max(0, (spec.hipY - y) / 28))
+    const rx = 1.65 - along * 0.4
+    const rz = Math.min(hipRz * 0.58, hipRz * 0.55 * (1 - drop) + leg.rz * 0.9 * drop)
+    return makeRingXZ(0, y, 0, rx, rz, 20)
+  })
+  groups.push(group('bottom-crotch', 'bottom', crotch, { texture: 'bottom', color, uvKind: 'wrap' }))
   return groups
 }
 
@@ -627,9 +721,9 @@ function bottomGroups(spec, garment) {
       uvKind: 'wrap',
     })]
   }
-  if (cut === 'shorts') return legWear(spec, garment, 1.12, 0.7, spec.kneeY + 16)
-  if (cut === 'leggings') return legWear(spec, garment, 1.06, 0.35, spec.leg[spec.leg.length - 1].y)
-  return legWear(spec, garment, 1.14, 0.85, spec.leg[spec.leg.length - 1].y)
+  if (cut === 'shorts') return legWear(spec, garment, 'shorts', spec.kneeY + 16)
+  if (cut === 'leggings') return legWear(spec, garment, 'leggings', spec.leg[spec.leg.length - 1].y)
+  return legWear(spec, garment, 'pants', spec.leg[spec.leg.length - 1].y)
 }
 
 function dressGroups(spec, garment) {
@@ -643,7 +737,7 @@ function dressGroups(spec, garment) {
       neckline(spec, 2.1),
     ], 32, ease, pad), { texture: 'dress', color, uvKind: 'wrap' })]
     pushSleeves(groups, spec, 'dress', 'dress', color, 'long', ease, pad)
-    groups.push(...legWear(spec, { ...garment, color: garment.color }, ease, pad, spec.leg[spec.leg.length - 1].y)
+    groups.push(...legWear(spec, { ...garment, color: garment.color }, 'leggings', spec.leg[spec.leg.length - 1].y)
       .map((item) => ({ ...item, texture: 'dress', slot: 'dress', color })))
     return groups
   }
@@ -963,6 +1057,71 @@ function analyzeTop(data, width, height, bounds) {
   return { kind: 'top', chest, back: chest, sleeveL: sleeveBox(-1), sleeveR: sleeveBox(1) }
 }
 
+function medianValue(values) {
+  if (!values.length) return 0
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted[Math.floor(sorted.length / 2)]
+}
+
+function opaqueSpan(data, width, y, x0, x1) {
+  let count = 0
+  for (let x = x0; x <= x1; x += 1) {
+    if (pixelOpaque(data, y * width + x)) count += 1
+  }
+  return count
+}
+
+function bandSpan(data, width, y0, y1, x0, x1) {
+  const samples = []
+  const lo = Math.min(y0, y1)
+  const hi = Math.max(y0, y1)
+  for (let y = lo; y <= hi; y += 1) {
+    const span = opaqueSpan(data, width, y, x0, x1)
+    if (span > 1) samples.push(span)
+  }
+  return medianValue(samples)
+}
+
+export function classifyPantsFit(taper, drape, hipToThigh) {
+  if (taper < 0.64 && drape < 0.70 && hipToThigh < 1.22) return 'slim'
+  if (taper > 0.82 || drape > 0.90 || hipToThigh > 1.38) return 'loose'
+  return 'regular'
+}
+
+export function measurePantsFit(data, width, height, bounds, splitY) {
+  const fallback = defaultPantsProfile('pants')
+  if (!bounds) return fallback
+  const hipBottom = splitY > 0 ? splitY - 1 : bounds.y0 + Math.round((bounds.y1 - bounds.y0) * 0.32)
+  const hipW = bandSpan(data, width, bounds.y0, hipBottom, bounds.x0, bounds.x1)
+  const legTop = splitY > 0 ? splitY : hipBottom + 1
+  const mid = Math.round((bounds.x0 + bounds.x1) / 2)
+  const legH = Math.max(1, bounds.y1 - legTop)
+  const oneLeg = (t0, t1) => {
+    const y0 = legTop + Math.round(legH * t0)
+    const y1 = legTop + Math.round(legH * t1)
+    return Math.max(
+      bandSpan(data, width, y0, y1, bounds.x0, mid),
+      bandSpan(data, width, y0, y1, mid, bounds.x1),
+    )
+  }
+  const thigh = Math.max(1, oneLeg(0.02, 0.18))
+  const knee = oneLeg(0.40, 0.56)
+  const calf = oneLeg(0.68, 0.84)
+  const hem = oneLeg(0.88, 1)
+  const name = classifyPantsFit(calf / thigh, hem / thigh, hipW / (2 * thigh))
+  return {
+    name,
+    bands: {
+      hip: Math.max(0.85, Math.min(1.45, hipW / (2 * thigh))),
+      thigh: 1,
+      knee: Math.max(0.45, Math.min(1.25, knee / thigh)),
+      calf: Math.max(0.40, Math.min(1.30, calf / thigh)),
+      hem: Math.max(0.40, Math.min(1.35, hem / thigh)),
+    },
+    ease: { ...PANTS_EASE[name] },
+  }
+}
+
 function analyzePants(data, width, height, bounds) {
   const wide = Math.max(4, Math.floor((bounds.x1 - bounds.x0) * 0.06))
   let splitY = -1
@@ -982,7 +1141,7 @@ function analyzePants(data, width, height, bounds) {
   if (splitY < 0) {
     const full = insetRect(bounds, width, height)
     const mid = (full.u0 + full.u1) / 2
-    return { kind: 'bottom', hip: full, crotch: full, legL: { ...full, u1: mid }, legR: { ...full, u0: mid }, splitY: -1 }
+    return { kind: 'bottom', hip: full, crotch: full, legL: { ...full, u1: mid }, legR: { ...full, u0: mid }, splitY: -1, fit: measurePantsFit(data, width, height, bounds, -1) }
   }
   const splitRuns = rowRuns(data, width, splitY, bounds.x0, bounds.x1).filter((run) => run.end - run.start + 1 >= wide)
   const leftRun = splitRuns[0]
@@ -1019,7 +1178,7 @@ function analyzePants(data, width, height, bounds) {
     if (!count) return hip
     return insetRect({ x0, y0, x1, y1 }, width, height)
   }
-  return { kind: 'bottom', hip, crotch, legL: legBox(-1), legR: legBox(1), splitY }
+  return { kind: 'bottom', hip, crotch, legL: legBox(-1), legR: legBox(1), splitY, fit: measurePantsFit(data, width, height, bounds, splitY) }
 }
 
 // Chest, back and sleeves from a flat garment photo. The back is the chest
@@ -1204,42 +1363,50 @@ function bakeShoeUv(rings) {
   }
 }
 
-function addLoft(mesh, rings, uvKind, side, layout) {
+function addLoft(mesh, rings, uvKind, side, layout, twoSided = false) {
   if (uvKind === 'shoe') bakeShoeUv(rings)
   const direct = Boolean(layout && panelUv(uvKind, side, rings[0][0], rings, layout))
-  const ids = rings.map((ring) => ring.map((point) => mesh.add(point, uvFor(uvKind, side, point, rings, direct ? layout : null))))
-  for (let i = 0; i < rings.length - 1; i += 1) {
-    for (let j = 0; j < rings[i].length - 1; j += 1) {
-      const p00 = rings[i][j]
-      const p01 = rings[i][j + 1]
-      const p10 = rings[i + 1][j]
-      const p11 = rings[i + 1][j + 1]
-      const mid = {
-        x: (p00.x + p01.x + p10.x + p11.x) / 4,
-        y: (p00.y + p01.y + p10.y + p11.y) / 4,
-        z: (p00.z + p01.z + p10.z + p11.z) / 4,
-      }
-      const center = {
-        x: (rings[i].center.x + rings[i + 1].center.x) / 2,
-        y: (rings[i].center.y + rings[i + 1].center.y) / 2,
-        z: (rings[i].center.z + rings[i + 1].center.z) / 2,
-      }
-      const nx = (p10.y - p00.y) * (p01.z - p00.z) - (p10.z - p00.z) * (p01.y - p00.y)
-      const ny = (p10.z - p00.z) * (p01.x - p00.x) - (p10.x - p00.x) * (p01.z - p00.z)
-      const nz = (p10.x - p00.x) * (p01.y - p00.y) - (p10.y - p00.y) * (p01.x - p00.x)
-      const outward = nx * (mid.x - center.x) + ny * (mid.y - center.y) + nz * (mid.z - center.z)
-      const a = ids[i][j]
-      const b = ids[i][j + 1]
-      const c = ids[i + 1][j]
-      const d = ids[i + 1][j + 1]
-      if (outward >= 0) {
-        mesh.tri(a, c, b)
-        mesh.tri(b, c, d)
-      } else {
-        mesh.tri(a, b, c)
-        mesh.tri(b, d, c)
+  const stitch = (ids, flip) => {
+    for (let i = 0; i < rings.length - 1; i += 1) {
+      for (let j = 0; j < rings[i].length - 1; j += 1) {
+        const p00 = rings[i][j]
+        const p01 = rings[i][j + 1]
+        const p10 = rings[i + 1][j]
+        const p11 = rings[i + 1][j + 1]
+        const mid = {
+          x: (p00.x + p01.x + p10.x + p11.x) / 4,
+          y: (p00.y + p01.y + p10.y + p11.y) / 4,
+          z: (p00.z + p01.z + p10.z + p11.z) / 4,
+        }
+        const center = {
+          x: (rings[i].center.x + rings[i + 1].center.x) / 2,
+          y: (rings[i].center.y + rings[i + 1].center.y) / 2,
+          z: (rings[i].center.z + rings[i + 1].center.z) / 2,
+        }
+        const nx = (p10.y - p00.y) * (p01.z - p00.z) - (p10.z - p00.z) * (p01.y - p00.y)
+        const ny = (p10.z - p00.z) * (p01.x - p00.x) - (p10.x - p00.x) * (p01.z - p00.z)
+        const nz = (p10.x - p00.x) * (p01.y - p00.y) - (p10.y - p00.y) * (p01.x - p00.x)
+        const outward = nx * (mid.x - center.x) + ny * (mid.y - center.y) + nz * (mid.z - center.z)
+        const a = ids[i][j]
+        const b = ids[i][j + 1]
+        const c = ids[i + 1][j]
+        const d = ids[i + 1][j + 1]
+        const front = outward >= 0
+        if ((!flip && front) || (flip && !front)) {
+          mesh.tri(a, c, b)
+          mesh.tri(b, c, d)
+        } else {
+          mesh.tri(a, b, c)
+          mesh.tri(b, d, c)
+        }
       }
     }
+  }
+  const ids = rings.map((ring) => ring.map((point) => mesh.add(point, uvFor(uvKind, side, point, rings, direct ? layout : null))))
+  stitch(ids, false)
+  if (twoSided) {
+    const back = rings.map((ring) => ring.map((point) => mesh.add(point, uvFor(uvKind, side, point, rings, direct ? layout : null))))
+    stitch(back, true)
   }
   return { ids, direct }
 }
@@ -1297,10 +1464,15 @@ function createMesh() {
 }
 
 export function buildFigureParts(sex, garments, panels = null) {
-  return figureGroups(sex, garments).map((item) => {
+  const fitted = (garments || []).map((item) => {
+    if (item.slot !== 'bottom' || !panels?.bottom?.fit) return item
+    return { ...item, pantsFit: panels.bottom.fit }
+  })
+  return figureGroups(sex, fitted).map((item) => {
     const mesh = createMesh()
     const layout = panels?.[item.texture] || null
-    const { direct } = addLoft(mesh, item.rings, item.uvKind, item.side, layout)
+    const twoSided = item.slot === 'bottom' && (item.uvKind === 'leg' || item.id === 'bottom-crotch')
+    const { direct } = addLoft(mesh, item.rings, item.uvKind, item.side, layout, twoSided)
     return {
       id: item.id,
       slot: item.slot,

@@ -287,6 +287,41 @@ describe('wardrobe 3D fit', () => {
     }
   })
 
+  it('gives trousers room from the photo silhouette instead of a tight tube', () => {
+    const paint = (hip, legHalf) => {
+      const width = 80
+      const height = 100
+      const data = new Uint8ClampedArray(width * height * 4)
+      const set = (x, y) => {
+        if (x < 0 || x >= width) return
+        data.set([180, 140, 90, 255], (y * width + x) * 4)
+      }
+      for (let y = 4; y <= 28; y += 1) for (let x = hip[0]; x <= hip[1]; x += 1) set(x, y)
+      for (let y = 29; y <= 94; y += 1) {
+        const t = (y - 29) / 65
+        const half = Math.round(legHalf(t))
+        for (let x = 26 - half; x <= 26 + half; x += 1) set(x, y)
+        for (let x = 53 - half; x <= 53 + half; x += 1) set(x, y)
+      }
+      return garmentPanelsFromPixels(data, width, height, 'bottom')
+    }
+    const slim = paint([22, 57], (t) => 9 - t * 5)
+    const loose = paint([10, 69], (t) => 13 + t * 3)
+    const tapered = paint([18, 61], (t) => 10 - t * 2.2)
+    expect(slim.fit.name).toBe('slim')
+    expect(loose.fit.name).toBe('loose')
+    expect(tapered.fit.name).toBe('regular')
+    const spec = bodySpec('woman')
+    const thigh = spec.leg.find((station) => station.y === 84)
+    const knee = spec.leg.find((station) => station.y === spec.kneeY)
+    const calf = spec.leg.find((station) => station.y === 16)
+    const left = clothingGroups('woman', [{ slot: 'bottom', type: 'Byxor', color: '#c4a574', pantsFit: tapered.fit }]).find((item) => item.id === 'bottom-leg-l')
+    expect(widthNear(left, 84)).toBeGreaterThan(thigh.rx + 1)
+    expect(widthNear(left, spec.kneeY)).toBeGreaterThan(knee.rx + 1)
+    expect(widthNear(left, 16)).toBeGreaterThan(calf.rx + 1)
+    expect(widthNear(left, spec.kneeY)).toBeGreaterThan(widthNear(left, 16) * 0.92)
+  })
+
   it('joins the wrist to a palmed hand with fingers and the ankle to a foot', () => {
     for (const sex of ['woman', 'man']) {
       const spec = bodySpec(sex)

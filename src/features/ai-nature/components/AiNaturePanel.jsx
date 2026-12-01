@@ -60,12 +60,35 @@ function TreeReferencePhoto({ scientificName, swedishName }) {
       if (!response.ok) return
       const { results } = await response.json()
       const taxon = results?.find(item => item.name === taxonName && item.iconic_taxon_name === 'Plantae')
-      const image = taxon?.default_photo
-      if (!image?.attribution || !['cc0', 'cc-by', 'cc-by-sa'].includes(image.license_code)) return
-      const url = new URL(image.medium_url)
+      if (!taxon) return
+      const isReusable = image => image?.attribution && ['cc0', 'cc-by', 'cc-by-sa'].includes(image.license_code)
+      let image = taxon.default_photo
+      let sourceUrl = `https://www.inaturalist.org/taxa/${taxon.id}`
+      let photoTaxon = taxonName
+      if (!isReusable(image)) {
+        const observationParams = new URLSearchParams({
+          taxon_id: String(taxon.id), quality_grade: 'research', photos: 'true',
+          photo_license: 'cc0,cc-by,cc-by-sa', per_page: '12',
+        })
+        const observations = await fetch(`https://api.inaturalist.org/v1/observations?${observationParams}`, {
+          signal: controller.signal,
+          referrerPolicy: 'no-referrer',
+        })
+        if (!observations.ok) return
+        const data = await observations.json()
+        const observation = data.results?.find(item =>
+          (item.taxon?.id === taxon.id || (taxon.rank === 'genus' && item.taxon?.ancestor_ids?.includes(taxon.id)))
+          && item.photos?.some(isReusable))
+        image = observation?.photos.find(isReusable)
+        if (!image) return
+        sourceUrl = `https://www.inaturalist.org/observations/${observation.id}`
+        photoTaxon = observation.taxon.name
+      }
+      const url = new URL(image.medium_url || image.url)
       if (url.protocol !== 'https:' || !['static.inaturalist.org', 'inaturalist-open-data.s3.amazonaws.com'].includes(url.hostname)) return
+      url.pathname = url.pathname.replace(/\/square\./, '/medium.')
       if (!controller.signal.aborted) {
-        setPhoto({ url: url.href, taxonId: taxon.id, attribution: image.attribution })
+        setPhoto({ url: url.href, sourceUrl, photoTaxon, attribution: image.attribution })
       }
     }
     void loadPhoto().catch(() => {})
@@ -75,10 +98,10 @@ function TreeReferencePhoto({ scientificName, swedishName }) {
   if (!photo) return null
   return (
     <figure style={{ width: 'min(38%, 160px)', minWidth: 0, margin: 0 }}>
-      <a href={`https://www.inaturalist.org/taxa/${photo.taxonId}`} target="_blank" rel="noreferrer">
+      <a href={photo.sourceUrl} target="_blank" rel="noreferrer">
         <img src={photo.url} alt={`Referensbild för ${swedishName}`} referrerPolicy="no-referrer"
           onError={() => setPhoto(null)} style={{ width: '100%', maxHeight: 160, objectFit: 'contain', borderRadius: 10, display: 'block' }} />
-        Referensbild
+        Referensbild{photo.photoTaxon !== taxonName && <> · <i>{photo.photoTaxon}</i></>}
       </a>
       <figcaption style={{ fontSize: 11, overflowWrap: 'anywhere' }}>{photo.attribution}</figcaption>
     </figure>

@@ -18103,7 +18103,7 @@ html:has(#app-section-more.is-active),
   flex-basis: 17px;
 }
 
-/* Halloween background on Home, only while the Halloween switch is on. A fixed
+/* Winter background on Home, controlled by the existing seasonal switch. A fixed
    layer behind the Home content (its only child, .home-overview-shell, is
    positioned and paints above it), so the picture covers the screen on mobile
    while the cards scroll over it. */
@@ -18113,7 +18113,13 @@ html.viktkollen-halloween-on #app-section-home.is-active::before {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: url('/halloween-home-background.webp') center center / cover no-repeat;
+  background: url('/winter-home-background.png') center center / cover no-repeat;
+}
+
+@media (min-width: 768px) {
+  html.viktkollen-halloween-on #app-section-home.is-active::before {
+    background-position: center 35%;
+  }
 }
 
 /* Keep the top status strip (Online pill), which comes before Home in the

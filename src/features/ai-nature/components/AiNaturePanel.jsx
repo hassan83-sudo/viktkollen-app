@@ -5,6 +5,34 @@ import { supabase } from '../../../services/supabaseClient.js'
 
 const safetyMessage = 'Ät aldrig svampar, bär eller växter enbart utifrån en bildidentifiering.'
 
+// Base64 adds about a third to the upload size. Leave room for the JSON body.
+const maxUploadImageBytes = 3 * 1024 * 1024
+
+async function prepareImage(photoDataUrl, signal) {
+  const image = await (await fetch(photoDataUrl, { signal })).blob()
+  if (image.size <= maxUploadImageBytes) return image
+
+  const source = new Image()
+  source.src = photoDataUrl
+  await source.decode()
+  if (signal.aborted) throw signal.reason
+
+  const canvas = document.createElement('canvas')
+  const scale = Math.min(1, 1600 / Math.max(source.naturalWidth, source.naturalHeight))
+  canvas.width = Math.max(1, Math.round(source.naturalWidth * scale))
+  canvas.height = Math.max(1, Math.round(source.naturalHeight * scale))
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Bilden kunde inte förberedas för analys.')
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.drawImage(source, 0, 0, canvas.width, canvas.height)
+  const compressed = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+  if (!compressed || compressed.size > maxUploadImageBytes) {
+    throw new Error('Bilden är för stor för analys. Välj en mindre bild.')
+  }
+  return compressed
+}
+
 const animalCategoryLabels = {
   animal: 'Djur',
   bird: 'Djur (fågel)',
@@ -31,8 +59,8 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
     event.target.value = ''
     if (!file) return
     fileReaderRef.current?.abort()
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
-      setImageError('Välj en JPG-, PNG- eller WebP-bild på högst 8 MB.')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size === 0) {
+      setImageError('Välj en giltig JPG-, PNG- eller WebP-bild.')
       return
     }
     const reader = new FileReader()
@@ -64,8 +92,9 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
       const { data, error } = await supabase.auth.getSession()
       const accessToken = data?.session?.access_token
       if (error || !accessToken) throw new Error('Du behöver vara inloggad för att analysera bilden.')
-      const image = await (await fetch(photoDataUrl, { signal: controller.signal })).blob()
-      // The labeled image picker approves this exact image for analysis.
+      const image = await prepareImage(photoDataUrl, controller.signal)
+      if (controller.signal.aborted) return
+      // Hash the prepared image so consent covers the exact bytes sent for analysis.
       const consentToken = await requestAiNatureConsent({ image, accessToken, signal: controller.signal })
       if (controller.signal.aborted) return
       const result = await requestNatureIdentification({ image, accessToken, consentToken, signal: controller.signal, onProgress: name => { if (!controller.signal.aborted) setPreviewName(name) } })

@@ -44,10 +44,14 @@ export default async function handler(request, response) {
   }
   const auth = await verifySupabaseUser(request, { requestId })
   if (!auth.authenticated) return response.status(auth.status).json({ ok: false, error: auth.error })
-  const limited = checkAiRouteRateLimit({ route: 'aiNature', userId: auth.user.id, limit: 8 })
-  if (limited.limited) {
-    response.setHeader('Retry-After', String(limited.retryAfterSeconds))
-    return fail(response, requestId, aiRouteErrorCodes.RATE_LIMITED, 429)
+  const ownerUnlimited = auth.user.emailConfirmed
+    && auth.user.email.toLowerCase() === UNLIMITED_NATURE_SCAN_EMAIL
+  if (!ownerUnlimited) {
+    const limited = checkAiRouteRateLimit({ route: 'aiNature', userId: auth.user.id, limit: 8 })
+    if (limited.limited) {
+      response.setHeader('Retry-After', String(limited.retryAfterSeconds))
+      return fail(response, requestId, aiRouteErrorCodes.RATE_LIMITED, 429)
+    }
   }
   const contentType = String(request.headers?.['content-type'] || '')
   if (!contentType.startsWith('application/json')) {
@@ -115,8 +119,6 @@ export default async function handler(request, response) {
   let analysis = null
   let providerError = null
   let providerInvoked = false
-  const ownerUnlimited = auth.user.emailConfirmed
-    && auth.user.email.toLowerCase() === UNLIMITED_NATURE_SCAN_EMAIL
   const { billing } = await executeAiNatureMeteredOperation({
     operationId,
     instanceKey: requestId,

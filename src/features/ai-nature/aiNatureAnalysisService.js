@@ -39,6 +39,11 @@ export async function requestNatureIdentification({
     cache: 'no-store',
     credentials: 'same-origin',
   })
+  const vercelRequestId = response.headers.get('x-vercel-id')
+  const reference = vercelRequestId ? ` Referens ${vercelRequestId}.` : ''
+  if (response.status === 413) {
+    throw new Error(`Bilden är för stor för att skickas till analys (413).${reference}`)
+  }
   if (response.ok && response.headers.get('content-type')?.includes('text/event-stream')) {
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
@@ -56,7 +61,7 @@ export async function requestNatureIdentification({
           const event = JSON.parse(frame.slice(6))
           if (event.type === 'progress') onProgress?.(event.name)
           if (event.type === 'result' && event.ok === true) finalResult = event.result
-          if (event.type === 'error') throw new Error('AI Natur är inte tillgänglig just nu.')
+          if (event.type === 'error') throw new Error(`Bildanalysen avbröts efter uppladdningen.${reference}`)
         }
       }
     } finally { reader.releaseLock() }
@@ -65,7 +70,8 @@ export async function requestNatureIdentification({
   }
   const result = await response.json().catch(() => null)
   if (!response.ok || result?.ok !== true || !result?.result) {
-    throw new Error(result?.error?.safeMessage || result?.message || 'AI Natur är inte tillgänglig just nu.')
+    const message = result?.error?.safeMessage || result?.message || 'AI Natur är inte tillgänglig just nu.'
+    throw new Error(`${message} (HTTP ${response.status})${reference}`)
   }
   return result.result
 }

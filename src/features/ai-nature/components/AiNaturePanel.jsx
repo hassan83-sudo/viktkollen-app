@@ -45,6 +45,46 @@ const animalCategoryLabels = {
   insect: 'Insekt',
 }
 
+function TreeReferencePhoto({ scientificName, swedishName }) {
+  const [photo, setPhoto] = useState(null)
+  const taxonName = scientificName?.trim().replace(/\s+spp?\.?$/i, '')
+  useEffect(() => {
+    if (!taxonName || !/^[A-Z][a-z]+(?: [a-z-]+){0,2}$/.test(taxonName)) return
+    const controller = new AbortController()
+    const params = new URLSearchParams({ q: taxonName, is_active: 'true', per_page: '30' })
+    async function loadPhoto() {
+      const response = await fetch(`https://api.inaturalist.org/v1/taxa?${params}`, {
+        signal: controller.signal,
+        referrerPolicy: 'no-referrer',
+      })
+      if (!response.ok) return
+      const { results } = await response.json()
+      const taxon = results?.find(item => item.name === taxonName && item.iconic_taxon_name === 'Plantae')
+      const image = taxon?.default_photo
+      if (!image?.attribution || !['cc0', 'cc-by', 'cc-by-sa'].includes(image.license_code)) return
+      const url = new URL(image.medium_url)
+      if (url.protocol !== 'https:' || !['static.inaturalist.org', 'inaturalist-open-data.s3.amazonaws.com'].includes(url.hostname)) return
+      if (!controller.signal.aborted) {
+        setPhoto({ url: url.href, taxonId: taxon.id, attribution: image.attribution })
+      }
+    }
+    void loadPhoto().catch(() => {})
+    return () => controller.abort()
+  }, [taxonName])
+
+  if (!photo) return null
+  return (
+    <figure style={{ width: 'min(38%, 160px)', minWidth: 0, margin: 0 }}>
+      <a href={`https://www.inaturalist.org/taxa/${photo.taxonId}`} target="_blank" rel="noreferrer">
+        <img src={photo.url} alt={`Referensbild för ${swedishName}`} referrerPolicy="no-referrer"
+          onError={() => setPhoto(null)} style={{ width: '100%', maxHeight: 160, objectFit: 'contain', borderRadius: 10, display: 'block' }} />
+        Referensbild
+      </a>
+      <figcaption style={{ fontSize: 11, overflowWrap: 'anywhere' }}>{photo.attribution}</figcaption>
+    </figure>
+  )
+}
+
 export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
   const fileReaderRef = useRef(null)
   const [imageError, setImageError] = useState('')
@@ -153,23 +193,30 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
       {busy && <p role="status">{previewName ? `Preliminär identifiering: ${previewName}. Hämtar övrig information…` : 'Identifierar art…'}</p>}
       {identification && (
         <article aria-live="polite" style={{ marginTop: 18 }}>
-          <h3 style={{
-            display: 'inline-block',
-            maxWidth: '100%',
-            boxSizing: 'border-box',
-            margin: 0,
-            padding: '6px 12px',
-            borderRadius: 8,
-            backgroundColor: '#14241a',
-            color: '#ffda8a',
-            fontFamily: 'Georgia, serif',
-            fontSize: 'clamp(1.25rem, 5vw, 1.75rem)',
-            fontWeight: 700,
-            lineHeight: 1.2,
-            overflowWrap: 'anywhere',
-          }}>{identification.swedishName}</h3>
-          {categoryLabel && <p><strong>Kategori: {categoryLabel}</strong></p>}
-          {identification.scientificName && <p><i>{identification.scientificName}</i></p>}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+            <div style={{ minWidth: 0 }}>
+              <h3 style={{
+                display: 'inline-block',
+                maxWidth: '100%',
+                boxSizing: 'border-box',
+                margin: 0,
+                padding: '6px 12px',
+                borderRadius: 8,
+                backgroundColor: '#14241a',
+                color: '#ffda8a',
+                fontFamily: 'Georgia, serif',
+                fontSize: 'clamp(1.25rem, 5vw, 1.75rem)',
+                fontWeight: 700,
+                lineHeight: 1.2,
+                overflowWrap: 'anywhere',
+              }}>{identification.swedishName}</h3>
+              {categoryLabel && <p><strong>Kategori: {categoryLabel}</strong></p>}
+              {identification.scientificName && <p><i>{identification.scientificName}</i></p>}
+            </div>
+            {identification.category === 'tree' && (
+              <TreeReferencePhoto key={identification.scientificName} scientificName={identification.scientificName} swedishName={identification.swedishName} />
+            )}
+          </div>
           <p>{identification.description}</p>
           {identification.reproduction && <section aria-label="Fortplantning"><h4>Fortplantning</h4><p>{identification.reproduction}</p></section>}
           {identification.rootSpread && <section aria-label="Rötter under marken"><h4>Rötter under marken</h4><p>{identification.rootSpread}</p></section>}

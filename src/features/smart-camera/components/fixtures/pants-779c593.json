@@ -1,0 +1,76 @@
+{
+  "commit": "779c593",
+  "profiles": {
+    "slim": {
+      "knee": 0.66,
+      "calf": 0.55,
+      "hem": 0.48
+    },
+    "regular": {
+      "knee": 0.85,
+      "calf": 0.78,
+      "hem": 0.73
+    },
+    "loose": {
+      "knee": 1.02,
+      "calf": 1.03,
+      "hem": 1.05
+    }
+  },
+  "figures": {
+    "woman-slim": {
+      "top": 121.2,
+      "hip": 16.849999999999998,
+      "knee": 10.700000000000003,
+      "hem": 7.242000000000001,
+      "forkFrontX": 0,
+      "thighFrontX": -8.275,
+      "kneeFrontZ": 6.962618881130859
+    },
+    "woman-regular": {
+      "top": 121.2,
+      "hip": 17.349999999999998,
+      "knee": 13.594829225097655,
+      "hem": 11.743875,
+      "forkFrontX": 0,
+      "thighFrontX": -8.275,
+      "kneeFrontZ": 7.761739177935546
+    },
+    "woman-loose": {
+      "top": 121.2,
+      "hip": 17.900000000000002,
+      "knee": 17.747531959472653,
+      "hem": 18.256875,
+      "forkFrontX": 0,
+      "thighFrontX": -9.10511454277699,
+      "kneeFrontZ": 8.68380660735742
+    },
+    "man-slim": {
+      "top": 123.2,
+      "hip": 16.45,
+      "knee": 11.7,
+      "hem": 7.588888888888889,
+      "forkFrontX": 0,
+      "thighFrontX": -8.975,
+      "kneeFrontZ": 7.359802347544349
+    },
+    "man-regular": {
+      "top": 123.2,
+      "hip": 16.95,
+      "knee": 14.191726329975968,
+      "hem": 12.2275,
+      "forkFrontX": 0,
+      "thighFrontX": -8.975,
+      "kneeFrontZ": 8.179571606991074
+    },
+    "man-loose": {
+      "top": 123.2,
+      "hip": 17.6,
+      "knee": 18.41804660762417,
+      "hem": 18.9525,
+      "forkFrontX": 0,
+      "thighFrontX": -9.441279049030767,
+      "kneeFrontZ": 9.116754897477653
+    }
+  }
+}

@@ -732,12 +732,16 @@ function pantsArmLimit(spec, y) {
   return y < rows[0][0] || y > rows[rows.length - 1][0] ? Infinity : sampleKeyed(rows, y)
 }
 
+function pantsWaistY(spec) {
+  return spec.waistY - 6
+}
+
 function naturalPantsGroups(spec, garment) {
   const profile = resolvePantsProfile(garment, 'pants')
   const room = { slim: 0.65, regular: 1.15, loose: 1.8 }[profile.name] || 1.15
   const waist = spec.torso.find(row => row.y === spec.waistY)
   const hip = spec.torso.find(row => row.y === spec.hipY)
-  const top = spec.waistY + 1.2
+  const top = pantsWaistY(spec)
   const hem = spec.leg[spec.leg.length - 1].y + 0.8
   const fork = spec.hipY - 9
   const thigh = legAt(spec, fork - 12)
@@ -763,22 +767,33 @@ function naturalPantsGroups(spec, garment) {
       const rx = Math.max(body.rx + 0.45, thighWidth * photoWidth)
       const rz = Math.max(body.rz + 0.45, thighDepth * (0.72 + 0.28 * photoWidth))
       const center = Math.max(body.x, rx + 0.35)
-      const pelvisRx = smoothPantsValue([[spec.hipY, hipWidth], [spec.waistY, waist.rx + room * 0.65], [top, waist.rx + room * 0.65]], y)
-      const pelvisRz = smoothPantsValue([[spec.hipY, hipDepth], [spec.waistY, waist.rz + room * 0.65], [top, waist.rz + room * 0.65]], y)
+      const pelvisRx = smoothPantsValue([[spec.hipY, hipWidth], [spec.waistY, waist.rx + room * 0.65]], y)
+      const pelvisRz = smoothPantsValue([[spec.hipY, hipDepth], [spec.waistY, waist.rz + room * 0.65]], y)
       const limit = pantsArmLimit(spec, y)
       const ring = []
       for (let j = 0; j <= segments; j++) {
         const angle = j / segments * Math.PI * 2
         const s = Math.sin(angle)
         const c = Math.cos(angle)
-        const upperX = side * s >= 0 ? s * pelvisRx : 0
+        // Give the outer panel 3/4 of the ring. Its front/back thigh points
+        // already sit halfway across the hip, rather than fanning out from
+        // the fly into a sharp triangular fork. Only the remaining 1/4 is
+        // the shared internal seam, omitted above the fork when triangulating.
+        const phase = ((side * angle + Math.PI / 4) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI)
+        const outer = phase <= Math.PI * 1.5 + 1e-8
+        const theta = phase / 1.5
+        const upperX = outer ? side * Math.sin(theta) * pelvisRx : 0
+        const upperZ = outer ? Math.cos(theta) * pelvisRz : pelvisRz * (-1 + 2 * (phase - Math.PI * 1.5) / (Math.PI * 0.5))
         let x = upperX * (1 - open) + (side * center + s * rx) * open
         // Keep the garment inside the arm clearance, without moving the arm.
         x = Math.sign(x) * Math.min(Math.abs(x), limit)
-        const z = c * (pelvisRz * (1 - open) + rz * open)
+        const hanging = Math.sin(Math.PI * legT) ** 2
+        const fall = hanging * (0.18 + room * 0.06) * Math.sin(legT * Math.PI * 5 + side * 0.4)
+        const kneeFold = Math.exp(-(((y - spec.kneeY) / 8) ** 2)) * (0.20 + room * 0.08) * Math.sin((y - spec.kneeY) * 0.7)
+        const drape = (fall + kneeFold) * c * c
+        const z = upperZ * (1 - open) + c * (rz + drape) * open
         ring.push({ x, y, z, angle,
-          pantsAcross: (1 - open) * (0.5 + 0.5 * (side * s >= 0 ? s : 0))
-            + open * (side < 0 ? 0.25 : 0.75),
+          pantsAcross: 0.5 + upperX / (2 * pelvisRx),
           pantsOpen: open,
           pantsRow: y >= fork
             ? (top - y) / (top - fork) * (profile.rise || 0.28)
@@ -966,11 +981,16 @@ export function figureGroups(sex, garments) {
   const spec = bodySpec(sex)
   const clothes = clothingGroups(sex, garments)
   const covered = coveredLimbs(garments)
+  const trousers = !(garments || []).some(item => item.slot === 'dress')
+    && (garments || []).some(item => item.slot === 'bottom' && bottomCut(item.type) === 'pants')
   const body = bodyGroups(spec).flatMap((item) => {
     if (covered.arms && item.id.startsWith('body-arm')) return []
     if (covered.legs && item.id.startsWith('body-leg')) return []
     if (covered.legs && item.id === 'body-torso') {
-      const visible = item.rings.filter((ring) => ring.center.y >= spec.waistY - 2)
+      const lower = trousers
+        ? Math.max(...item.rings.filter(ring => ring.center.y <= pantsWaistY(spec)).map(ring => ring.center.y))
+        : spec.waistY - 2
+      const visible = item.rings.filter((ring) => ring.center.y >= lower)
       return visible.length > 2 ? [{ ...item, rings: visible }] : []
     }
     return [item]
@@ -1411,8 +1431,8 @@ function panelUv(kind, side, point, rings, layout) {
       }
       const rect = side < 0 ? row.left : row.right
       const s = Math.sin(point.angle)
-      const upperAcross = side < 0 ? clamp01(1 + s) : clamp01(s)
-      const lowerAcross = frontAcross(point)
+      const upperAcross = side < 0 ? clamp01(point.pantsAcross * 2) : clamp01((point.pantsAcross - 0.5) * 2)
+      const lowerAcross = clamp01(0.5 + 0.5 * s)
       const across = upperAcross * (1 - point.pantsOpen) + lowerAcross * point.pantsOpen
       return [rect[0] + (rect[1] - rect[0]) * across, row.v]
     }
@@ -1507,8 +1527,10 @@ function addLoft(mesh, rings, uvKind, side, layout, twoSided = false) {
         const p11 = rings[i + 1][j + 1]
         // The two upper half-panels share their center seams. An internal
         // diameter wall would create overlapping faces and dark crotch strips.
-        if (uvKind === 'pants' && p00.pantsOpen === 0 && p10.pantsOpen === 0
-          && side * Math.sin((p00.angle + p01.angle) / 2) < 0) continue
+        if (uvKind === 'pants' && p00.pantsOpen === 0 && p10.pantsOpen === 0) {
+          const phase = ((side * (p00.angle + p01.angle) / 2 + Math.PI / 4) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI)
+          if (phase > Math.PI * 1.5) continue
+        }
         const mid = {
           x: (p00.x + p01.x + p10.x + p11.x) / 4,
           y: (p00.y + p01.y + p10.y + p11.y) / 4,

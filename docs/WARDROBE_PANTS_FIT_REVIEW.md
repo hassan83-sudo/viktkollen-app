@@ -58,3 +58,41 @@ Förhandsvisningsfiler och de faktiska skärmbilderna finns lokalt i
 `pants-fit-preview.html`, `pants-fit-preview.js` och `pants-fit-review/`.
 De är inte produktionsfunktioner och ingår inte i appbygget. Servern lämnas igång.
 Visuellt godkännande krävs före merge till main.
+
+## Uppföljning från 779c593 – 2026-12-02
+
+Övre panelens vinkelparametrisering är omfördelad så att lårens främre punkter
+redan ligger framför låret före grendelningen. Den stora triangulära utspänningen
+från gylfen ersätts av en kortare, sammanhängande övergång. Övre panelen upptar
+tre fjärdedelar av respektive ring, och den återstående interna mittsömmen
+utelämnas som tidigare ovanför grenen. UV-koordinaterna följer samma nya paneler.
+
+Midjan har sänkts 7,2 modell-enheter jämfört med 779c593. Befintliga kroppsrader
+under den lägre linningen visas så att inget glapp uppstår. Inga kroppsformer,
+armar, huvuden, kamerainställningar eller rotationsfunktioner har ändrats.
+En liten variation i plaggets djup ger mjukare fall och knäveck utan att ändra
+bredden över höft, knä eller fåll.
+
+Fyra nya tester i `wardrobePantsDrape.test.js` är godkända. Måttreferenser i
+`fixtures/pants-779c593.json` är hämtade från just 779c593 och jämför de tre
+passformerna på båda dockorna. Testerna verifierar lägre midja med oförändrade
+bredder, minskad främre utspänning vid grenen, korrekt kroppstäckning under
+linningen med orörda arm-/huvuddelar och begränsad variation i djupet.
+Tidigare godkända tester, inklusive de fem från förra delsteget, kördes inte om.
+Bygge, riktad ESLint och diffkontroll är godkända.
+
+Visuell granskning använder nu ett riktigt jeansfoto:
+[Jeans.jpg, Oktaeder, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Jeans.jpg),
+public domain. Mattbakgrunden är frilagd lokalt för förhandsvisningen; inga
+tygpixlar har AI-genererats och inga betal-/AI-tjänster används. Originalfotot
+med bakgrund finns lokalt i `pants-fit-review/jeans-original-photo.jpg`.
+Förhandsvisningens lokala friläggning ändrar inte appens bildhantering eller
+användarens sparade kläder. Baksidan återanvänder fortfarande frontfotot och
+är inte ett påstående om hur verkliga bakfickor ser ut.
+
+Faktiska sexvyer finns i `pants-fit-review/jeans-after-six-views.jpg`.
+Före-jämförelsen använder exakt 779c593 med samma foto och finns i
+`pants-fit-review/jeans-before-779c593.jpg`. Enskilda vyer heter
+`jeans-v2-{woman,man}-{front,side,back}.png`.
+Den lokala förhandsvisningen på port 5282 är igång i bakgrunden och öppnar
+jeansfotot som standard. Inget är mergat till main.

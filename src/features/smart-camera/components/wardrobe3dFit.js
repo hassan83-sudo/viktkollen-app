@@ -1,6 +1,7 @@
 // Lofted body and garment shells for the wardrobe preview.
-// Trousers use a separate contour-driven pattern; other garments retain their
-// existing lofts. Rotating the body rotates the cloth and its saved photo.
+// Trousers and shirts use separate contour-driven patterns; other garments
+// retain their existing lofts. Rotating the body rotates the cloth and its photo.
+import { measureShirtFit, resolveShirtProfile, shirtPanelUv, shirtShellRings, shirtSleeveRings } from './wardrobeShirtFit.js'
 
 export const VIEW = { camZ: 520, focal: 700, centerY: 90, halfH: 124, near: 160, far: 980 }
 
@@ -437,8 +438,59 @@ function pushSleeves(groups, spec, slot, texture, color, cut, ease, pad, fit = '
   }
 }
 
-function topGroups(spec, garment) {
+// Trouser surface the shirt hem must hang outside of, if trousers are worn.
+function underLayer(spec, bottom) {
+  if (!bottom) return null
+  const waist = spec.torso.find(row => row.y === spec.waistY)
+  const hip = spec.torso.find(row => row.y === spec.hipY)
+  if (bottomCut(bottom.type) === 'pants') {
+    const profile = resolvePantsProfile(bottom, 'pants')
+    const room = { slim: 0.65, regular: 1.15, loose: 1.8 }[profile.name] || 1.15
+    const hipWidth = Math.min(hip.rx + room, pantsArmLimit(spec, spec.hipY))
+    return (y) => y > pantsWaistY(spec) + 0.5 ? null : {
+      rx: smoothPantsValue([[spec.hipY, hipWidth], [spec.waistY, waist.rx + room * 0.65]], y),
+      rz: smoothPantsValue([[spec.hipY, hip.rz + room * 0.75], [spec.waistY, waist.rz + room * 0.65]], y),
+    }
+  }
+  return (y) => {
+    if (y > spec.waistY + 1.5) return null
+    const t = Math.min(1, Math.max(0, (spec.waistY - y) / (spec.waistY - spec.hipY)))
+    return { rx: (waist.rx + (hip.rx - waist.rx) * t) * 1.4 + 0.4, rz: (waist.rz + (hip.rz - waist.rz) * t) * 1.4 + 0.3 }
+  }
+}
+
+// Inner surface of a jacket or vest worn over the shirt, if any.
+function overLayer(spec, outer) {
+  if (!outer) return null
+  const torso = outerGroups(spec, outer).find((item) => item.id === 'outer-torso')
+  const rows = torso.rings.map((ring) => [ring.center.y, Math.max(...ring.map((p) => Math.abs(p.x))), Math.max(...ring.map((p) => Math.abs(p.z)))])
+  const minY = rows[0][0]
+  const maxY = rows[rows.length - 1][0]
+  return {
+    sleeves: outerCut(outer.type) === 'jacket',
+    at: (y) => y < minY || y > maxY ? null : {
+      rx: sampleKeyed(rows.map((r) => [r[0], r[1]]), y),
+      rz: sampleKeyed(rows.map((r) => [r[0], r[2]]), y),
+    },
+  }
+}
+
+function naturalShirtGroups(spec, garment, cut, bottom, outer) {
+  const color = parseGarmentColor(garment.color, COLORS.top)
+  const over = overLayer(spec, outer)
+  const { rings } = shirtShellRings(spec, garment, cut, underLayer(spec, bottom), over)
+  const groups = [group('top-torso', 'top', rings, { texture: 'top', color, uvKind: 'shirt' })]
+  for (const side of [-1, 1]) {
+    groups.push(group(`top-sleeve-${side < 0 ? 'l' : 'r'}`, 'top', shirtSleeveRings(spec, garment, cut, side, over), {
+      texture: 'top', color, uvKind: 'shirtSleeve', side,
+    }))
+  }
+  return groups
+}
+
+function topGroups(spec, garment, bottom = null, outer = null) {
   const cut = sleeveCut(garment.type)
+  if (cut !== 'none') return naturalShirtGroups(spec, garment, cut, bottom, outer)
   const ease = 1.045
   const pad = 0.5
   const color = parseGarmentColor(garment.color, COLORS.top)
@@ -960,7 +1012,7 @@ export function clothingGroups(sex, garments) {
   const groups = []
   if (bySlot.bottom && !bySlot.dress) groups.push(...bottomGroups(spec, bySlot.bottom))
   if (bySlot.dress) groups.push(...dressGroups(spec, bySlot.dress))
-  if (bySlot.top) groups.push(...topGroups(spec, bySlot.top))
+  if (bySlot.top) groups.push(...topGroups(spec, bySlot.top, bySlot.dress ? null : bySlot.bottom, bySlot.outer))
   if (bySlot.outer) groups.push(...outerGroups(spec, bySlot.outer))
   if (bySlot.shoes) groups.push(...shoeGroups(spec, bySlot.shoes))
   return groups
@@ -969,7 +1021,8 @@ export function clothingGroups(sex, garments) {
 function coveredLimbs(garments) {
   const bySlot = {}
   for (const garment of garments || []) if (garment?.slot) bySlot[garment.slot] = garment
-  const arms = (bySlot.top && sleeveCut(bySlot.top.type) === 'long')
+  const topCut = bySlot.top ? sleeveCut(bySlot.top.type) : 'none'
+  const arms = (topCut !== 'none' && resolveShirtProfile(bySlot.top, topCut).sleeve === 'long')
     || (bySlot.outer && outerCut(bySlot.outer.type) === 'jacket')
     || (bySlot.dress && dressCut(bySlot.dress.type) === 'jumpsuit')
   const legs = (bySlot.bottom && bottomCut(bySlot.bottom.type) !== 'skirt')
@@ -1158,7 +1211,7 @@ function analyzeTop(data, width, height, bounds) {
     if (count < 12) return null
     return { ...insetRect({ x0, y0, x1, y1 }, width, height), horizontal: (x1 - x0) > (y1 - y0) }
   }
-  return { kind: 'top', chest, back: chest, sleeveL: sleeveBox(-1), sleeveR: sleeveBox(1) }
+  return { kind: 'top', chest, back: chest, sleeveL: sleeveBox(-1), sleeveR: sleeveBox(1), fit: measureShirtFit(data, width, height, bounds) }
 }
 
 function medianValue(values) {
@@ -1416,6 +1469,7 @@ function legAcross(point, side) {
 
 function panelUv(kind, side, point, rings, layout) {
   if (!layout) return null
+  if (kind === 'shirt' || kind === 'shirtSleeve') return layout.kind === 'top' ? shirtPanelUv(kind, side, point, layout.fit) : null
   if (kind === 'pants' && layout.kind === 'bottom' && layout.fit?.contours?.length) {
     const rows = layout.fit.contours
     const t = clamp01(point.pantsRow)
@@ -1489,6 +1543,8 @@ function uvFor(kind, side, point, rings, layout) {
   if (panel) return panel
   if (kind === 'shoe') return [point.u, point.v]
   const v = garmentV(rings, point)
+  if (kind === 'shirt') kind = 'wrap'
+  if (kind === 'shirtSleeve') kind = 'sleeve'
   if (kind === 'sleeve') {
     const edge = side < 0 ? 0.28 : 0.72
     return [Math.min(0.9, Math.max(0.1, edge + Math.sin(point.angle) * 0.08)), 0.18 + v * 0.64]
@@ -1623,13 +1679,15 @@ function createMesh() {
 
 export function buildFigureParts(sex, garments, panels = null) {
   const fitted = (garments || []).map((item) => {
+    if (item.slot === 'top' && panels?.top?.fit) return { ...item, shirtFit: panels.top.fit }
     if (item.slot !== 'bottom' || !panels?.bottom?.fit) return item
     return { ...item, pantsFit: panels.bottom.fit }
   })
   return figureGroups(sex, fitted).map((item) => {
     const mesh = createMesh()
     const layout = panels?.[item.texture] || null
-    const twoSided = item.slot === 'bottom' && (item.uvKind === 'leg' || item.uvKind === 'pants' || item.id === 'bottom-crotch')
+    const twoSided = (item.slot === 'bottom' && (item.uvKind === 'leg' || item.uvKind === 'pants' || item.id === 'bottom-crotch'))
+      || item.uvKind === 'shirt' || item.uvKind === 'shirtSleeve'
     const { direct } = addLoft(mesh, item.rings, item.uvKind, item.side, layout, twoSided)
     return {
       id: item.id,

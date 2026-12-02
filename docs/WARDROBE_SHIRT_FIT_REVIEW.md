@@ -89,7 +89,41 @@ värden kontrollerades med en separat beräkning; själva testerna kördes inte 
   ärmkoordinater (5 %) ligger strax utanför den gamla ärmrektangeln, eftersom
   ärmen nu följer ärmens kontur i stället för rektangeln.
 
-De behöver uppdateras med användarens godkännande före en merge till main.
+### Övertagande efter `f97e84d`
+
+Axelgeometrin är bevarad. Det gamla måttet mot enbart bålens axel har
+ersatts med ett mått mot överarmens faktiska ytterkontur: skalet måste
+täcka armen och får ha högst två enheters extra axelvidd. Samma duplicerade
+axelpåstående i byxtestets avslutande tröjkontroll använder den fysiska
+gränsen; inga byxpåståenden har ändrats och byxtestet har inte körts om.
+
+Ärmmappningen hade ett verkligt fel: den raka axeln mot fotots yttersta hörn
+kunde lämna tyget, och en påtvingad minimividd lade då UV-koordinater på
+bakgrunden eller framstycket. Mätningen söker nu det sammanhängande
+tygintervallet tvärs ärmaxeln, använder dess mitt och håller sig innanför
+dess kanter. Saknade ändprover hämtas från närmaste giltiga tygintervall.
+Geometrins axlar, tygfall och ärmkonstruktion är bevarade.
+
+De gamla rektangelgränserna för ärmtexturen finns kvar. Dessutom kontrolleras
+varje ärmkoordinat på båda dockorna mot verklig ogenomskinlig ärmvävnad på
+rätt sida av fotot. Minsta UV-utbredning förhindrar att en enda upprepad
+säker pixel klarar testet. En separat diagnos av den gamla fixturen visade
+66 bakgrundsträffar och 82 träffar på fel panel före rättningen, noll efter.
+
+Endast de två berörda testerna kördes: **2 godkända, 9 överhoppade** i
+`wardrobe3dFit.test.js`, filtrerade med
+`-t "fits a sweater outside the torso|splits a sweater into chest"`.
+Claudes sju redan godkända tester och övriga tidigare tester kördes inte om.
+
+Den faktiska visuella granskningen omfattar tolv WebGL-vyer: kortärmad
+T-shirt med tryck och långärmad blå tröja med tryck, båda dockorna framifrån,
+från sidan och bakifrån. Samma fria originalfoton som ovan används.
+Granskningsbilderna är lokala och ingår inte i produktionskoden.
+
+Riktad ESLint för den rättade modulen och testfilen samt `npm run build`
+passerade efter övertagandet. Bygget ger fortsatt den befintliga varningen
+om stora chunkar. Förhandsvisningen rapporterade inga konsolfel.
+Endast feature-grenen pushas; main och Production inväntar visuell acceptans.
 
 ## Faktiska renderade vyer
 

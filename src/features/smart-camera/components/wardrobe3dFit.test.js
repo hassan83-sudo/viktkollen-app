@@ -113,7 +113,11 @@ describe('wardrobe 3D fit', () => {
     expect(widthNear(torso, 120)).toBeLessThan(widthNear(torso, bodySpec('woman').shoulderY))
     const shoulder = bodySpec('woman').torso.find((station) => station.y === bodySpec('woman').shoulderY)
     expect(widthNear(torso, shoulder.y)).toBeGreaterThan(shoulder.rx)
-    expect(widthNear(torso, shoulder.y)).toBeLessThan(shoulder.rx * 1.12)
+    // A sewn shoulder must cover the upper arm as well as the torso. Bound
+    // its ease against that physical silhouette, rather than the old torso loft.
+    const arm = bodySpec('woman').arm[0]
+    expect(widthNear(torso, arm.y)).toBeGreaterThan(arm.x + arm.rx)
+    expect(widthNear(torso, shoulder.y)).toBeLessThan(arm.x + arm.rx + 2)
     expect(groupBounds(torso).minY).toBeGreaterThan(90)
     expect(groupBounds(torso).maxY).toBeLessThan(160)
     expect(groups.filter((item) => item.id.startsWith('top-sleeve'))).toHaveLength(2)
@@ -234,6 +238,27 @@ describe('wardrobe 3D fit', () => {
       expect(sleeve.uvs[index + 1]).toBeGreaterThanOrEqual(panels.sleeveL.v0 - 0.001)
       expect(sleeve.uvs[index + 1]).toBeLessThanOrEqual(panels.sleeveL.v1 + 0.001)
     }
+    // Keep the rectangular guard above and also verify the actual cloth mask:
+    // contour mapping must never sample the background or the body panel.
+    for (const sex of ['woman', 'man']) {
+      const meshes = buildFigureParts(sex, [{ slot: 'top', type: 'Tröja', color: '#eeeeee' }], { top: panels })
+      for (const side of ['l', 'r']) {
+        const mesh = meshes.find((item) => item.id === `top-sleeve-${side}`)
+        const us = []; const vs = []
+        for (let i = 0; i < mesh.uvs.length; i += 2) {
+          const u = mesh.uvs[i]; const v = mesh.uvs[i + 1]
+          expect(Number.isFinite(u) && Number.isFinite(v)).toBe(true)
+          const x = Math.floor(u * width); const y = Math.floor(v * height)
+          expect(data[(y * width + x) * 4 + 3]).toBe(255)
+          if (side === 'l') expect(x).toBeLessThan(28)
+          else expect(x).toBeGreaterThan(52)
+          us.push(u); vs.push(v)
+        }
+        // A single repeated safe pixel must not satisfy the texture guard.
+        expect(Math.max(...us) - Math.min(...us)).toBeGreaterThan(0.2)
+        expect(Math.max(...vs) - Math.min(...vs)).toBeGreaterThan(0.15)
+      }
+    }
   })
 
   it('fits the trouser photo to the hip and each leg and stitches the crotch with cloth', () => {
@@ -283,7 +308,10 @@ describe('wardrobe 3D fit', () => {
       const torso = clothingGroups(sex, [{ slot: 'top', type: 'Tröja', color: '#eeeeee' }]).find((item) => item.id === 'top-torso')
       const shoulder = spec.torso.find((station) => station.y === spec.shoulderY)
       expect(widthNear(torso, spec.shoulderY)).toBeGreaterThan(shoulder.rx)
-      expect(widthNear(torso, spec.shoulderY)).toBeLessThan(shoulder.rx * 1.12)
+      // Same sewn-shoulder bound as the shirt test; trouser assertions stay intact.
+      const arm = spec.arm[0]
+      expect(widthNear(torso, arm.y)).toBeGreaterThan(arm.x + arm.rx)
+      expect(widthNear(torso, spec.shoulderY)).toBeLessThan(arm.x + arm.rx + 2)
     }
   })
 

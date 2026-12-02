@@ -461,30 +461,39 @@ function measureSleeve(data, width, height, bounds, side, band, topY, len, chest
   if (L < chestW * 0.08) return null
   const d = { x: (E.x - S.x) / L, y: (E.y - S.y) / L }
   const n = side < 0 ? { x: -d.y, y: d.x } : { x: d.y, y: -d.x }
-  const reach = (p, dir) => {
-    let k = 0
-    while (k < chestW) {
-      const x = Math.round(p.x + dir.x * (k + 1))
-      const y = Math.round(p.y + dir.y * (k + 1))
-      if (x < 0 || y < 0 || x >= width || y > bounds.y1 || !mask[y * width + x]) break
-      k += 1
-    }
-    return k
-  }
+  // The axis towards the farthest corner can leave the cloth, especially at
+  // the shoulder and cuff. Find the actual mask interval across that axis;
+  // never manufacture a minimum width outside it or across the body panel.
   const raw = []
-  for (let k = 0; k <= 16; k += 1) {
-    const t = k / 16
-    const p = { x: S.x + d.x * L * Math.min(t, 0.97), y: S.y + d.y * L * Math.min(t, 0.97) }
-    raw.push({ t, x: p.x, y: p.y, o: reach(p, n), i: reach(p, { x: -n.x, y: -n.y }) })
+  for (let k = 0; k <= 64; k += 1) {
+    const t = k / 64
+    const along = 0.03 + t * 0.91
+    const p = { x: S.x + d.x * L * along, y: S.y + d.y * L * along }
+    const runs = []
+    let start = null
+    for (let q = -Math.ceil(chestW); q <= Math.ceil(chestW) + 1; q += 1) {
+      const x = Math.round(p.x + n.x * q)
+      const y = Math.round(p.y + n.y * q)
+      const on = x >= 0 && x < width && y >= 0 && y <= bounds.y1 && mask[y * width + x]
+      if (on && start === null) start = q
+      if (!on && start !== null) {
+        if (q - start >= 3) runs.push([start, q - 1])
+        start = null
+      }
+    }
+    if (!runs.length) { raw.push(null); continue }
+    runs.sort((a, b) => Math.abs((a[0] + a[1]) / 2) - Math.abs((b[0] + b[1]) / 2))
+    const [lo, hi] = runs[0]
+    const mid = (lo + hi) / 2
+    const radius = Math.max(0, (hi - lo) / 2 - Math.min(2, (hi - lo) * 0.25))
+    raw.push({ t, x: p.x + n.x * mid, y: p.y + n.y * mid, o: radius, i: radius })
   }
-  const typical = median(raw.filter((r) => r.t >= 0.3 && r.t <= 0.9).map((r) => r.o + r.i)) || chestW * 0.3
-  const samples = raw.map((r) => ({
-    t: r.t,
-    x: r.x,
-    y: r.y,
-    o: Math.max(1, clamp(r.o, typical * 0.15, typical * 0.75) - 2),
-    i: Math.max(1, clamp(r.i, typical * 0.15, typical * 0.75) - 2),
-  }))
+  const valid = raw.filter(Boolean)
+  if (!valid.length) return null
+  const samples = raw.map((r, k) => r || {
+    ...valid.reduce((best, next) => Math.abs(next.t - k / 64) < Math.abs(best.t - k / 64) ? next : best),
+    t: k / 64,
+  })
   const cuff = samples.filter((r) => r.t >= 0.8 && r.t <= 0.92)
   return {
     nx: n.x,

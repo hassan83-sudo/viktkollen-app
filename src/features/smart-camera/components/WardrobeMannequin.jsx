@@ -103,7 +103,7 @@ function imageToCanvas(image) {
 
 let textureSerial = 0
 
-async function textureFromSrc(src, slot) {
+async function textureFromSrc(src, slot, type) {
   const splitShoes = slot === 'shoes'
   let isolated
   try { isolated = await isolateLightBackground(src, { splitShoes }) } catch { isolated = null }
@@ -113,7 +113,7 @@ async function textureFromSrc(src, slot) {
     const ctx = main.getContext('2d', { willReadFrequently: true })
     const image = ctx.getImageData(0, 0, main.width, main.height)
     panels = garmentPanelsFromPixels(image.data, main.width, main.height, slot === 'bottom' ? 'bottom' : 'top')
-    if (slot === 'bottom' && stitchCrotchFabric(image.data, main.width, main.height)) ctx.putImageData(image, 0, 0)
+    if (slot === 'bottom' && !['Byxor', 'Jeans'].includes(type) && stitchCrotchFabric(image.data, main.width, main.height)) ctx.putImageData(image, 0, 0)
   }
   const texture = { source: main, bounds: opaqueUvRect(main), fill: dominantOpaqueColor(main), token: ++textureSerial, panels }
   if (!splitShoes) return texture
@@ -187,7 +187,7 @@ function Wardrobe3DPreview({ body, garments }) {
     let active = true
     const selected = Object.entries(slots).filter(([, item]) => isWardrobePhoto(item.image))
     Promise.all(selected.map(async ([slot, item]) => {
-      try { return [slot, await textureFromSrc(item.image, slot)] } catch { return null }
+      try { return [slot, await textureFromSrc(item.image, slot, item.type)] } catch { return null }
     })).then((results) => {
       if (active) setPhotos(Object.fromEntries(results.filter(Boolean)))
     })

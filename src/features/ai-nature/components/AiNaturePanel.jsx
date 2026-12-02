@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { requestNatureIdentification } from '../aiNatureAnalysisService.js'
 import { requestAiNatureConsent } from '../aiNatureConsentService.js'
+import { findNatureReferencePhoto, kingdomForCategory, taxonNameFrom } from '../natureReferencePhoto.js'
 import { supabase } from '../../../services/supabaseClient.js'
 
 const safetyMessage = 'Ät aldrig svampar, bär eller växter enbart utifrån en bildidentifiering.'
@@ -45,65 +46,79 @@ const animalCategoryLabels = {
   insect: 'Insekt',
 }
 
-function TreeReferencePhoto({ scientificName, swedishName }) {
+// Approved tree source, kept as a second source when Commons has no usable photo.
+async function loadInaturalistTreePhoto(taxonName, signal) {
+  if (!taxonName || !/^[A-Z][a-z]+(?: [a-z-]+){0,2}$/.test(taxonName)) return null
+  const params = new URLSearchParams({ q: taxonName, is_active: 'true', per_page: '30' })
+  const response = await fetch(`https://api.inaturalist.org/v1/taxa?${params}`, { signal, referrerPolicy: 'no-referrer' })
+  if (!response.ok) return null
+  const { results } = await response.json()
+  const taxon = results?.find(item => item.name === taxonName && item.iconic_taxon_name === 'Plantae')
+  if (!taxon) return null
+  const isReusable = image => image?.attribution && ['cc0', 'cc-by', 'cc-by-sa'].includes(image.license_code)
+  let image = taxon.default_photo
+  let sourceUrl = `https://www.inaturalist.org/taxa/${taxon.id}`
+  let photoTaxon = taxonName
+  if (!isReusable(image)) {
+    const observationParams = new URLSearchParams({
+      taxon_id: String(taxon.id), quality_grade: 'research', photos: 'true',
+      photo_license: 'cc0,cc-by,cc-by-sa', per_page: '12',
+    })
+    const observations = await fetch(`https://api.inaturalist.org/v1/observations?${observationParams}`, { signal, referrerPolicy: 'no-referrer' })
+    if (!observations.ok) return null
+    const data = await observations.json()
+    const observation = data.results?.find(item =>
+      (item.taxon?.id === taxon.id || (taxon.rank === 'genus' && item.taxon?.ancestor_ids?.includes(taxon.id)))
+      && item.photos?.some(isReusable))
+    image = observation?.photos.find(isReusable)
+    if (!image) return null
+    sourceUrl = `https://www.inaturalist.org/observations/${observation.id}`
+    photoTaxon = observation.taxon.name
+  }
+  const url = new URL(image.medium_url || image.url)
+  if (url.protocol !== 'https:' || !['static.inaturalist.org', 'inaturalist-open-data.s3.amazonaws.com'].includes(url.hostname)) return null
+  url.pathname = url.pathname.replace(/\/square\./, '/medium.')
+  return { url: url.href, sourceUrl, photoTaxon, credit: image.attribution, source: 'iNaturalist' }
+}
+
+// A real photograph of the identified taxon, matched by its scientific name,
+// with author, licence and source. Nothing is shown when no correct photo exists.
+export function NatureReferencePhoto({ scientificName, swedishName, category }) {
   const [photo, setPhoto] = useState(null)
-  const taxonName = scientificName?.trim().replace(/\s+spp?\.?$/i, '')
   useEffect(() => {
-    if (!taxonName || !/^[A-Z][a-z]+(?: [a-z-]+){0,2}$/.test(taxonName)) return
     const controller = new AbortController()
-    const params = new URLSearchParams({ q: taxonName, is_active: 'true', per_page: '30' })
     async function loadPhoto() {
-      const response = await fetch(`https://api.inaturalist.org/v1/taxa?${params}`, {
-        signal: controller.signal,
-        referrerPolicy: 'no-referrer',
-      })
-      if (!response.ok) return
-      const { results } = await response.json()
-      const taxon = results?.find(item => item.name === taxonName && item.iconic_taxon_name === 'Plantae')
-      if (!taxon) return
-      const isReusable = image => image?.attribution && ['cc0', 'cc-by', 'cc-by-sa'].includes(image.license_code)
-      let image = taxon.default_photo
-      let sourceUrl = `https://www.inaturalist.org/taxa/${taxon.id}`
-      let photoTaxon = taxonName
-      if (!isReusable(image)) {
-        const observationParams = new URLSearchParams({
-          taxon_id: String(taxon.id), quality_grade: 'research', photos: 'true',
-          photo_license: 'cc0,cc-by,cc-by-sa', per_page: '12',
-        })
-        const observations = await fetch(`https://api.inaturalist.org/v1/observations?${observationParams}`, {
-          signal: controller.signal,
-          referrerPolicy: 'no-referrer',
-        })
-        if (!observations.ok) return
-        const data = await observations.json()
-        const observation = data.results?.find(item =>
-          (item.taxon?.id === taxon.id || (taxon.rank === 'genus' && item.taxon?.ancestor_ids?.includes(taxon.id)))
-          && item.photos?.some(isReusable))
-        image = observation?.photos.find(isReusable)
-        if (!image) return
-        sourceUrl = `https://www.inaturalist.org/observations/${observation.id}`
-        photoTaxon = observation.taxon.name
+      const commons = await findNatureReferencePhoto({ scientificName, category, signal: controller.signal }).catch(() => null)
+      if (controller.signal.aborted) return
+      if (commons) {
+        setPhoto({ ...commons, photoTaxon: commons.taxon, source: 'Wikimedia Commons' })
+        return
       }
-      const url = new URL(image.medium_url || image.url)
-      if (url.protocol !== 'https:' || !['static.inaturalist.org', 'inaturalist-open-data.s3.amazonaws.com'].includes(url.hostname)) return
-      url.pathname = url.pathname.replace(/\/square\./, '/medium.')
-      if (!controller.signal.aborted) {
-        setPhoto({ url: url.href, sourceUrl, photoTaxon, attribution: image.attribution })
-      }
+      if (category !== 'tree') return
+      const tree = await loadInaturalistTreePhoto(taxonNameFrom(scientificName), controller.signal).catch(() => null)
+      if (tree && !controller.signal.aborted) setPhoto({ ...tree, taxon: taxonNameFrom(scientificName) })
     }
-    void loadPhoto().catch(() => {})
+    void loadPhoto()
     return () => controller.abort()
-  }, [taxonName])
+  }, [scientificName, category])
 
   if (!photo) return null
   return (
     <figure style={{ width: 'min(38%, 160px)', minWidth: 0, margin: 0 }}>
       <a href={photo.sourceUrl} target="_blank" rel="noreferrer">
-        <img src={photo.url} alt={`Referensbild för ${swedishName}`} referrerPolicy="no-referrer"
+        <img src={photo.url} alt={`Referensfoto av ${swedishName} (${photo.photoTaxon})`} referrerPolicy="no-referrer"
           onError={() => setPhoto(null)} style={{ width: '100%', maxHeight: 160, objectFit: 'contain', borderRadius: 10, display: 'block' }} />
-        Referensbild{photo.photoTaxon !== taxonName && <> · <i>{photo.photoTaxon}</i></>}
+        Referensbild{photo.photoTaxon !== photo.taxon && <> · <i>{photo.photoTaxon}</i></>}
       </a>
-      <figcaption style={{ fontSize: 11, overflowWrap: 'anywhere' }}>{photo.attribution}</figcaption>
+      <figcaption style={{ fontSize: 11, overflowWrap: 'anywhere' }}>
+        {photo.source === 'Wikimedia Commons'
+          ? <>
+            {photo.artist ? `Foto: ${photo.artist} · ` : ''}
+            {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noreferrer license">{photo.license}</a> : photo.license}
+            {' · '}<a href={photo.sourceUrl} target="_blank" rel="noreferrer">Wikimedia Commons</a>
+          </>
+          : <>{photo.credit} · {photo.source}</>}
+      </figcaption>
     </figure>
   )
 }
@@ -236,8 +251,9 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
               {categoryLabel && <p><strong>Kategori: {categoryLabel}</strong></p>}
               {identification.scientificName && <p><i>{identification.scientificName}</i></p>}
             </div>
-            {identification.category === 'tree' && (
-              <TreeReferencePhoto key={identification.scientificName} scientificName={identification.scientificName} swedishName={identification.swedishName} />
+            {identification.category in kingdomForCategory && (
+              <NatureReferencePhoto key={`${identification.category}:${identification.scientificName}`} scientificName={identification.scientificName}
+                swedishName={identification.swedishName} category={identification.category} />
             )}
           </div>
           <p>{identification.description}</p>

@@ -367,14 +367,14 @@ function WeeklyMealPlanner({
   function addTemplate(template, date = draft.date) {
     const result = createPlannedMealFromTemplate(template, { date })
     if (!result.meal) return
-    savePlans(addPlannedMeal(plans, weekStart, result.meal))
+    savePlans(addPlannedMeal(plans, getMealPlanWeekStart(result.meal.date), result.meal))
     setStatus(`${result.meal.title} lades till i planen.`)
   }
 
   function addRecipe(recipe, date = draft.date) {
     const result = recipeToPlannedMeal(recipe, { date })
     if (!result.meal) return
-    savePlans(addPlannedMeal(plans, weekStart, result.meal))
+    savePlans(addPlannedMeal(plans, getMealPlanWeekStart(result.meal.date), result.meal))
     setStatus(`${result.meal.title} lades till från recept.`)
   }
 
@@ -398,9 +398,12 @@ function WeeklyMealPlanner({
       savePlans(updatePlannedMeal(plans, weekStart, editingMealId, result.meal))
       setStatus('Planerad måltid uppdaterad.')
     } else {
-      savePlans(addPlannedMeal(plans, weekStart, result.meal))
+      savePlans(addPlannedMeal(plans, getMealPlanWeekStart(result.meal.date), result.meal))
       setStatus('Planerad måltid tillagd.')
     }
+    setWeekStart(getMealPlanWeekStart(result.meal.date))
+    setVisibleMonth(result.meal.date.slice(0, 7))
+    setExpandedMealType(result.meal.mealType)
     resetForm(result.meal.date)
   }
 

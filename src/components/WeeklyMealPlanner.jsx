@@ -292,6 +292,7 @@ function WeeklyMealPlanner({
   const [weekStart, setWeekStart] = useState(() => getMealPlanWeekStart())
   const [visibleMonth, setVisibleMonth] = useState(() => getLocalDateString().slice(0, 7))
   const [draft, setDraft] = useState(() => emptyDraft(getLocalDateString()))
+  const [expandedMealType, setExpandedMealType] = useState(null)
   const [editingMealId, setEditingMealId] = useState('')
   const [errors, setErrors] = useState({})
   const [recipeSearch, setRecipeSearch] = useState('')
@@ -566,11 +567,19 @@ function WeeklyMealPlanner({
           {[
             ['Frukost','🥞','Frukost'],['Lunch','🥗','Lunch'],['Middag','🍲','Middag'],['Kvällsmat','🍓','Kvällsmål']
           ].map(([label,emoji,type]) => (
-            <button key={label} type="button" onClick={() => { setWeekStart(getMealPlanWeekStart(draft.date)); setEditingMealId(''); setDraft({...emptyDraft(draft.date),mealType:type}); document.getElementById('matkalender-meal-form')?.scrollIntoView({behavior:'smooth',block:'start'}) }}
-              style={{ display:'flex',alignItems:'center',gap:14,minHeight:55,width:'100%',padding:'5px 9px',borderRadius:28,border:'1px solid #48546f',background:'linear-gradient(90deg,#141e33,#080e1e)',color:'#fff',cursor:'pointer',textAlign:'left' }}>
-              <span aria-hidden="true" style={{fontSize:26}}>{emoji}</span><strong style={{flex:1}}>{label}</strong>
-              <span aria-hidden="true" style={{display:'grid',placeItems:'center',borderRadius:'50%',width:36,height:36,background:'#24ddea',color:'#001522',fontSize:26,fontWeight:800}}>+</span>
-            </button>
+            <div key={label}>
+              <div style={{display:'flex',alignItems:'center',gap:6,minHeight:55,padding:'5px 9px',borderRadius:28,border:'1px solid #48546f',background:'linear-gradient(90deg,#141e33,#080e1e)'}}>
+                <button type="button" aria-expanded={expandedMealType===type} aria-controls={`calendar-meals-${type}`} onClick={() => setExpandedMealType(current => current===type ? null : type)} style={{display:'flex',alignItems:'center',gap:14,flex:1,minWidth:0,background:'transparent',border:0,color:'#fff',textAlign:'left'}}>
+                  <span aria-hidden="true" style={{fontSize:26}}>{emoji}</span><strong>{label}</strong>
+                </button>
+                <button type="button" aria-label={`Lägg till ${label.toLowerCase()}`} onClick={() => { setExpandedMealType(type); setWeekStart(getMealPlanWeekStart(draft.date)); setEditingMealId(''); setDraft({...emptyDraft(draft.date),mealType:type}); document.getElementById('matkalender-meal-form')?.scrollIntoView({behavior:'smooth',block:'start'}) }} style={{display:'grid',placeItems:'center',borderRadius:'50%',width:36,height:36,padding:0,background:'#24ddea',color:'#001522',fontSize:26,fontWeight:800}}>+</button>
+              </div>
+              <div id={`calendar-meals-${type}`} hidden={expandedMealType!==type}>
+                {(calendarMeals[draft.date] || []).filter(meal => meal.mealType===type || (type==='Kvällsmål' && meal.mealType==='Kvällsmat')).length ? (calendarMeals[draft.date] || []).filter(meal => meal.mealType===type || (type==='Kvällsmål' && meal.mealType==='Kvällsmat')).map(meal => (
+                  <PlannedMealCard key={meal.id} meal={meal} weekDates={weekDates} onEdit={editMeal} onMove={moveMeal} onRegister={registerAsMeal} onRemove={removeMeal} />
+                )) : <p style={{padding:'8px 12px'}}>Ingen planerad måltid.</p>}
+              </div>
+            </div>
           ))}
         </div>
         <div style={{ display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:7,marginTop:18 }}>
@@ -582,16 +591,6 @@ function WeeklyMealPlanner({
 
       {status && <p className="nutrition-edit-status" role="status">{status}</p>}
 
-      <section aria-label="Måltider för valt datum" style={{marginTop:12}}>
-        {(calendarMeals[draft.date] || []).length > 0 && (
-          <div style={{display:'grid',gap:8}}>
-            {(calendarMeals[draft.date] || []).map(meal => (
-              <PlannedMealCard key={meal.id} meal={meal} weekDates={weekDates}
-                onEdit={editMeal} onMove={moveMeal} onRegister={registerAsMeal} onRemove={removeMeal} />
-            ))}
-          </div>
-        )}
-      </section>
       <div className="meal-planner-layout">
         <aside className="meal-planner-sidebar">
           <section id="matkalender-meal-form" className="nutrition-card" style={{ scrollMarginTop: 16 }}>

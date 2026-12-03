@@ -10,9 +10,12 @@ export async function loadSubscriptionAccess() {
     const subscription = payload.subscription
     return {
       state: 'allowed',
-      expiresAt: subscription.status === 'PAST_DUE'
-        ? Math.min(Date.parse(subscription.current_period_end), Date.parse(subscription.past_due_grace_until))
-        : Date.parse(subscription.current_period_end),
+      expiresAt: Date.parse(
+        subscription.access_until
+        || (subscription.status === 'PAST_DUE'
+          ? Math.min(Date.parse(subscription.current_period_end), Date.parse(subscription.past_due_grace_until))
+          : subscription.current_period_end),
+      ),
     }
   } catch {
     return 'locked'

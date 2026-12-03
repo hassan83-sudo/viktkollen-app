@@ -1,4 +1,5 @@
 import { SUBSCRIPTION_STATUS } from './catalog.js'
+import { isScheduledRenewalBridge } from './paidPeriod.js'
 import { getPlanById } from './planCatalog.js'
 
 export const BASELINE_PLAN_ID = 'plan.free'
@@ -11,14 +12,16 @@ function inPeriod(row, nowDate) {
 }
 
 export function isEntitledStatus(row, nowDate) {
-  if (!inPeriod(row, nowDate)) return false
-  if (row.status === SUBSCRIPTION_STATUS.TRIALING) return true
-  if (row.status === SUBSCRIPTION_STATUS.ACTIVE) return true
-  if (row.status === SUBSCRIPTION_STATUS.PAST_DUE) {
-    if (!row.past_due_grace_until) return false
-    return nowDate.getTime() < new Date(row.past_due_grace_until).getTime()
+  if (inPeriod(row, nowDate)) {
+    if (row.status === SUBSCRIPTION_STATUS.TRIALING) return true
+    if (row.status === SUBSCRIPTION_STATUS.ACTIVE) return true
+    if (row.status === SUBSCRIPTION_STATUS.PAST_DUE) {
+      if (!row.past_due_grace_until) return false
+      return nowDate.getTime() < new Date(row.past_due_grace_until).getTime()
+    }
+    return false
   }
-  return false
+  return isScheduledRenewalBridge(row, nowDate)
 }
 
 function pickDeterministic(rows) {
@@ -32,7 +35,8 @@ function pickDeterministic(rows) {
 /**
  * Server-authoritative effective plan. Ignores client claims.
  * Open uniqueness (DB): TRIALING, ACTIVE, PAST_DUE, PAUSED.
- * Entitled: TRIALING/ACTIVE in period; PAST_DUE only with explicit grace.
+ * Entitled: TRIALING/ACTIVE in period; ACTIVE auto-renew until the next
+ * SumUp cron after period end; PAST_DUE only with explicit grace.
  * PAUSED is open (blocks a second create) but not entitled.
  * Historical subscriptions may keep inactive plan_id; resolver still uses that
  * snapshot for entitlement until the period ends. New assignments must not

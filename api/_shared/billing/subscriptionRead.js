@@ -1,5 +1,6 @@
 import { createSupabaseAdminClient } from '../supabaseServer.js'
-import { BASELINE_PLAN_ID } from '../../../src/services/billing/effectivePlan.js'
+import { BASELINE_PLAN_ID, isEntitledStatus } from '../../../src/services/billing/effectivePlan.js'
+import { scheduledRenewalAccessUntil } from '../../../src/services/billing/paidPeriod.js'
 
 const OPEN_STATUS = new Set(['TRIALING', 'ACTIVE', 'PAST_DUE', 'PAUSED'])
 const SUBSCRIPTION_COLUMNS = 'subscription_id, status, plan_id, current_period_start, current_period_end, pending_plan_id, cancel_at_period_end, past_due_grace_until'
@@ -10,6 +11,7 @@ const SUBSCRIPTION_COLUMNS = 'subscription_id, status, plan_id, current_period_s
  */
 export function emptySubscriptionDto() {
   return {
+    access_until: null,
     cancel_at_period_end: false,
     current_period_end: null,
     current_period_start: null,
@@ -20,12 +22,31 @@ export function emptySubscriptionDto() {
   }
 }
 
-export function toPublicSubscription(row) {
+function publicAccessUntil(row, now) {
+  if (!row) return null
+  if (isEntitledStatus(row, now) && Date.parse(row.current_period_end) <= now.getTime()) {
+    const until = scheduledRenewalAccessUntil(row.current_period_end)
+    return Number.isFinite(until) ? new Date(until).toISOString() : row.current_period_end
+  }
+  if (row.status === 'PAST_DUE' && row.past_due_grace_until) {
+    const grace = Date.parse(row.past_due_grace_until)
+    const end = Date.parse(row.current_period_end)
+    if (Number.isFinite(grace) && Number.isFinite(end)) return new Date(Math.min(grace, end)).toISOString()
+  }
+  return row.current_period_end || null
+}
+
+export function toPublicSubscription(row, now = new Date()) {
   if (!row) return emptySubscriptionDto()
-  if (row.plan_id === 'plan.trial.30days' && Date.parse(row.current_period_end) <= Date.now()) {
+  const at = now instanceof Date ? now : new Date(now)
+  if (row.plan_id === 'plan.trial.30days' && Date.parse(row.current_period_end) <= at.getTime()) {
+    return { ...emptySubscriptionDto(), status: 'EXPIRED' }
+  }
+  if (row.cancel_at_period_end === true && Date.parse(row.current_period_end) <= at.getTime()) {
     return { ...emptySubscriptionDto(), status: 'EXPIRED' }
   }
   return {
+    access_until: publicAccessUntil(row, at),
     cancel_at_period_end: row.cancel_at_period_end === true,
     current_period_end: row.current_period_end || null,
     current_period_start: row.current_period_start || null,

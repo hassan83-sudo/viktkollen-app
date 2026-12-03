@@ -54,7 +54,10 @@ describe('paid period access in PostgreSQL and display reads', () => {
     expect((await inspect()).limit).toBe(limit)
     const subscription = (await db.query('select * from billing.subscriptions')).rows[0]
     const now = (await db.query('select now() as at')).rows[0].at
-    expect(planIdForSubscription({ assignedPlanId: PAID, subscription, now })).toBe(limit === 10 ? PAID : 'plan.free')
+    const jsPlan = planIdForSubscription({ assignedPlanId: PAID, subscription, now })
+    if (limit === 10) expect(jsPlan).toBe(PAID)
+    else if (status === 'ACTIVE' && end === '0 seconds') expect(jsPlan).toBe(PAID)
+    else expect(jsPlan).toBe('plan.free')
     expect((await db.query('select plan_id from billing.user_plan_assignments')).rows[0].plan_id).toBe(PAID)
   })
   it('keeps the one-time window at exactly 30 days', async () => {

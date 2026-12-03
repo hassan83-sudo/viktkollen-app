@@ -250,6 +250,7 @@ describe('BILL-7X1 durable billing reads', () => {
     }), response)
     expect(response.statusCode).toBe(200)
     expect(response.body.subscription).toEqual({
+      access_until: '2026-10-03T12:00:00.000Z',
       cancel_at_period_end: true,
       current_period_end: paidSubscription.current_period_end,
       current_period_start: paidSubscription.current_period_start,
@@ -269,6 +270,7 @@ describe('BILL-7X1 durable billing reads', () => {
     await handler(createRequest(), response)
     expect(response.statusCode).toBe(200)
     expect(response.body.subscription).toEqual({
+      access_until: null,
       cancel_at_period_end: false,
       current_period_end: null,
       current_period_start: null,

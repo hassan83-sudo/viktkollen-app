@@ -434,7 +434,7 @@ describe('BILL-3A resolver matrix and concurrency', () => {
       [{ ...base, status: 'EXPIRED' }, 'plan.free'],
       [{ ...base, status: 'PAST_DUE', past_due_grace_until: null }, 'plan.free'],
       [{ ...base, status: 'PAST_DUE', past_due_grace_until: '2026-04-20T00:00:00.000Z' }, PAID],
-      [{ ...base, status: 'ACTIVE', current_period_end: '2026-04-15T00:00:00.000Z' }, 'plan.free'],
+      [{ ...base, status: 'ACTIVE', current_period_end: '2026-04-13T00:00:00.000Z' }, 'plan.free'],
     ]
     for (const [row, planId] of cases) {
       const effective = resolveEffectivePlan({

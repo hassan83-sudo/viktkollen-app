@@ -1,13 +1,18 @@
 /**
  * A paid assignment grants access only while its period end is still ahead.
  * A missing end is left unchanged here so older in-memory fixtures keep working.
- * PostgreSQL reserve_quota does not use that exception: a paid plan without an
- * open subscription period is the free plan.
+ * PostgreSQL reserve_quota uses the same verified SumUp bridge as JS reads
+ * after 20261203110000. A paid plan without an open period or that bridge
+ * is the free plan. Period rows and quota amounts are not rewritten.
  *
- * ACTIVE subscriptions that still auto-renew also keep access from period end
- * until the next SumUp cron in vercel.json (15 3 * * * UTC) plus job slack.
- * Trials and cancel-at-period-end never use that bridge.
+ * ACTIVE SumUp subscriptions with a verified stored instrument also keep
+ * access from period end until the next SumUp cron in vercel.json
+ * (15 3 * * * UTC) plus job slack. ACTIVE alone is not enough. Trials,
+ * cancel-at-period-end, and rows without a verified instrument never use
+ * that bridge.
  */
+
+export const SUMUP_AUTO_RENEW_PROVIDER = 'sumup'
 
 /** Must match vercel.json crons path /api/billing/sumup-renewal. */
 export const SUMUP_RENEWAL_CRON_UTC = Object.freeze({ hour: 3, minute: 15 })
@@ -26,11 +31,17 @@ export function scheduledRenewalAccessUntil(periodEnd) {
   return Math.min(end + RENEWAL_BRIDGE_MAX_MS, firstSumUpRenewalAtOrAfter(end) + RENEWAL_JOB_SLACK_MS)
 }
 
-export function isScheduledRenewalBridge(subscription, now = new Date()) {
+export function hasVerifiedSumUpAutoRenewal(subscription) {
   if (!subscription || subscription.status !== 'ACTIVE') return false
   if (subscription.cancel_at_period_end === true) return false
+  if (subscription.provider !== SUMUP_AUTO_RENEW_PROVIDER) return false
+  if (subscription.sumup_renewal_verified !== true) return false
   const planId = subscription.plan_id || ''
-  if (!planId || planId === 'plan.free' || planId === 'plan.trial.30days') return false
+  return Boolean(planId) && planId !== 'plan.free' && planId !== 'plan.trial.30days'
+}
+
+export function isScheduledRenewalBridge(subscription, now = new Date()) {
+  if (!hasVerifiedSumUpAutoRenewal(subscription)) return false
   const at = new Date(now).getTime()
   const start = new Date(subscription.current_period_start || '').getTime()
   const end = new Date(subscription.current_period_end || '').getTime()

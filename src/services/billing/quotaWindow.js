@@ -1,4 +1,5 @@
 import { periodBounds } from './period.js'
+import { isScheduledRenewalBridge } from './paidPeriod.js'
 
 /**
  * Free plans and recurring subscriptions stay on the calendar interval.
@@ -18,7 +19,8 @@ export function quotaPeriodForPlan({
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end.getTime() <= start.getTime()) {
     return calendar
   }
-  if (at.getTime() < start.getTime() || at.getTime() >= end.getTime()) return calendar
+  if (at.getTime() < start.getTime()) return calendar
+  if (at.getTime() >= end.getTime() && !isScheduledRenewalBridge(subscription, at)) return calendar
   return {
     period_end: end.toISOString(),
     period_start: start.toISOString(),

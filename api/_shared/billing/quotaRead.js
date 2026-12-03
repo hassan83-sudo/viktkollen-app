@@ -3,6 +3,7 @@ import { QUOTA_STATUS } from '../../../src/services/billing/catalog.js'
 import { resolveFeatureId } from '../../../src/services/billing/features.js'
 import { planIdForSubscription } from '../../../src/services/billing/paidPeriod.js'
 import { quotaPeriodForPlan, reservationCountsTowardQuota } from '../../../src/services/billing/quotaWindow.js'
+import { loadAssignedBillingSubscription } from './subscriptionRead.js'
 
 /**
  * Same feature set as billing.reserve_quota. A display read must not call
@@ -114,20 +115,11 @@ async function readCanonicalDurableQuota({
       billing.from('user_plan_assignments').select('plan_id, plan_version, source').eq('user_id', userId),
     )
     const assignedPlanId = assignment?.plan_id || 'plan.free'
-    const openPeriods = assignedPlanId === 'plan.free' ? [] : await listRows(
-      billing.from('subscriptions')
-        .select('current_period_end, current_period_start, plan_id, quota_window, status, past_due_grace_until')
-        .eq('user_id', userId)
-        .eq('plan_id', assignedPlanId)
-        .in('status', ['TRIALING', 'ACTIVE', 'PAST_DUE'])
-        .gt('current_period_end', (now instanceof Date ? now : new Date(now)).toISOString())
-        .order('current_period_end', { ascending: false })
-        .limit(1),
-    )
+    const subscription = await loadAssignedBillingSubscription(client, { assignedPlanId, userId })
     const planId = planIdForSubscription({
       assignedPlanId,
       source: assignment?.source,
-      subscription: openPeriods[0],
+      subscription,
       now: now,
     })
     const plan = await maybeSingle(
@@ -139,7 +131,7 @@ async function readCanonicalDurableQuota({
     const period = quotaPeriodForPlan({
       now,
       planInterval: plan.billing_interval,
-      subscription: planId === 'plan.free' ? null : openPeriods[0],
+      subscription: planId === 'plan.free' ? null : subscription,
     })
     const entitlement = await maybeSingle(
       billing.from('plan_entitlements').select('enabled, limit_kind, limit_value, unit').eq('plan_id', plan.plan_id).eq('feature', featureId),

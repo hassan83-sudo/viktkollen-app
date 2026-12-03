@@ -1,9 +1,10 @@
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { BASELINE_PLAN_ID, isEntitledStatus } from '../../../src/services/billing/effectivePlan.js'
-import { scheduledRenewalAccessUntil } from '../../../src/services/billing/paidPeriod.js'
+import { hasVerifiedSumUpAutoRenewal, scheduledRenewalAccessUntil } from '../../../src/services/billing/paidPeriod.js'
+import { withSumUpRenewalVerification } from './sumupRenewalPresence.js'
 
 const OPEN_STATUS = new Set(['TRIALING', 'ACTIVE', 'PAST_DUE', 'PAUSED'])
-const SUBSCRIPTION_COLUMNS = 'subscription_id, status, plan_id, current_period_start, current_period_end, pending_plan_id, cancel_at_period_end, past_due_grace_until'
+const SUBSCRIPTION_COLUMNS = 'subscription_id, provider, status, plan_id, current_period_start, current_period_end, pending_plan_id, cancel_at_period_end, past_due_grace_until, quota_window'
 
 /**
  * Authenticated user with no billing.subscriptions row.
@@ -24,6 +25,10 @@ export function emptySubscriptionDto() {
 
 function publicAccessUntil(row, now) {
   if (!row) return null
+  if (hasVerifiedSumUpAutoRenewal(row)) {
+    const until = scheduledRenewalAccessUntil(row.current_period_end)
+    if (Number.isFinite(until)) return new Date(until).toISOString()
+  }
   if (isEntitledStatus(row, now) && Date.parse(row.current_period_end) <= now.getTime()) {
     const until = scheduledRenewalAccessUntil(row.current_period_end)
     return Number.isFinite(until) ? new Date(until).toISOString() : row.current_period_end
@@ -68,6 +73,28 @@ function pickSubscription(rows) {
   })[0] || null
 }
 
+const ASSIGNED_STATUS = ['TRIALING', 'ACTIVE', 'PAST_DUE']
+const ASSIGNED_COLUMNS = 'subscription_id, provider, cancel_at_period_end, current_period_end, current_period_start, plan_id, quota_window, status, past_due_grace_until'
+
+export async function loadAssignedBillingSubscription(client, { assignedPlanId, userId } = {}) {
+  if (!client || !assignedPlanId || assignedPlanId === 'plan.free' || !userId) return null
+  const { data, error } = await client
+    .schema('billing')
+    .from('subscriptions')
+    .select(ASSIGNED_COLUMNS)
+    .eq('user_id', userId)
+    .eq('plan_id', assignedPlanId)
+    .in('status', ASSIGNED_STATUS)
+    .order('current_period_end', { ascending: false })
+    .limit(5)
+  if (error) {
+    const wrapped = new Error('subscription_read_failed')
+    wrapped.code = 'subscription_read_failed'
+    throw wrapped
+  }
+  return withSumUpRenewalVerification(client, pickSubscription(data || []))
+}
+
 async function listSubscriptions(client, userId) {
   const { data, error } = await client
     .schema('billing')
@@ -90,7 +117,7 @@ export async function readDurableUserSubscription(userId, client = createSupabas
   if (!client || typeof client.schema !== 'function') return { unavailable: true }
   try {
     const rows = await listSubscriptions(client, userId)
-    const row = pickSubscription(rows)
+    const row = await withSumUpRenewalVerification(client, pickSubscription(rows))
     return {
       subscription: toPublicSubscription(row),
       subscriptionId: row?.subscription_id || null,

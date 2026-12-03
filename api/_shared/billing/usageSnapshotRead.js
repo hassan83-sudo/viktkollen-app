@@ -3,6 +3,7 @@ import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { getPlanById } from '../../../src/services/billing/planCatalog.js'
 import { periodBounds } from '../../../src/services/billing/period.js'
 import { quotaPeriodForPlan } from '../../../src/services/billing/quotaWindow.js'
+import { loadAssignedBillingSubscription } from './subscriptionRead.js'
 import {
   buildUsageSnapshot,
   entitlementsFromPlan,
@@ -86,20 +87,11 @@ export async function readPostgresUsageSnapshot(client, userId) {
     client.schema('billing').from('user_plan_assignments').select('plan_id, source').eq('user_id', userId),
   )
   const assignedPlanId = assignment?.plan_id || 'plan.free'
-  const openPeriods = assignedPlanId === 'plan.free' ? [] : await listRows(
-    client.schema('billing').from('subscriptions')
-      .select('current_period_end, current_period_start, plan_id, quota_window, status, past_due_grace_until')
-      .eq('user_id', userId)
-      .eq('plan_id', assignedPlanId)
-      .in('status', ['TRIALING', 'ACTIVE', 'PAST_DUE'])
-      .gt('current_period_end', new Date().toISOString())
-      .order('current_period_end', { ascending: false })
-      .limit(1),
-  )
+  const subscription = await loadAssignedBillingSubscription(client, { assignedPlanId, userId })
   const planId = planIdForSubscription({
     assignedPlanId,
     source: assignment?.source,
-    subscription: openPeriods[0],
+    subscription,
     now: new Date(),
   })
   const plan = await maybeSingle(
@@ -112,15 +104,15 @@ export async function readPostgresUsageSnapshot(client, userId) {
   const period = quotaPeriodForPlan({
     planInterval: plan.billing_interval,
     subscription: planId === 'plan.free' ? null : {
-      ...openPeriods[0],
-      plan_id: openPeriods[0]?.plan_id || planId,
+      ...subscription,
+      plan_id: subscription?.plan_id || planId,
     },
   })
   const reservations = await listRows(
     client.schema('billing').from('quota_reservations').select('feature, unit, status, quantity, actual_quantity, expires_at, period_start, plan_id, created_at').eq('user_id', userId),
   )
   return buildUsageSnapshot({
-    accessPeriodEnd: planId === 'plan.free' ? null : openPeriods[0]?.current_period_end,
+    accessPeriodEnd: planId === 'plan.free' ? null : subscription?.current_period_end,
     entitlements,
     period,
     plan: { id: plan.plan_id, price_minor: plan.price_minor },

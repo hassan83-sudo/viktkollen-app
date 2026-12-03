@@ -1,4 +1,6 @@
 import { callOpenAiJson, getAiGatewayConfig } from './openaiGateway.js'
+import { providerFoundPerson, PERSON_DETECTED_PROVIDER_CODE } from './personInImageCheck.js'
+import { personPolicyInstruction } from '../../src/services/imageSafety/personPolicy.js'
 
 /**
  * AI Natur: isolated species-identification contract.
@@ -20,7 +22,9 @@ const clean = (value, max = 300) => String(value ?? '')
 
 export const natureIdentificationInstructions = [
   'Identify the visible wild plant, tree, flower, fungus, berry, bird, insect, animal, fish, rock, mineral or geological material from the photograph.',
-  'Return one JSON object with swedishName FIRST, scientificName SECOND, description THIRD, then category, facts,',
+  personPolicyInstruction,
+  'If containsPerson is true, return only {"containsPerson":true} and nothing else.',
+  'Otherwise return one JSON object with containsPerson FIRST (false), swedishName SECOND, scientificName THIRD, description FOURTH, then category, facts,',
   'confidence (high, medium or low), uncertain, potentiallyPoisonous, safetyNote, reproduction and rootSpread.',
   'reproduction: a short Swedish explanation of how the identified organism reproduces, including egg-laying frequency or season only when reliably known; use an empty string when not applicable or unknown.',
   'rootSpread: for trees and rooted plants only, a short Swedish explanation of typical lateral root spread beneath the soil relative to the crown and approximate depth only when reliably supported; distinguish species-level estimates from measurements and explain that soil, moisture and age affect spread. Do not invent exact metres from a photo. For other categories return an empty string.',
@@ -108,5 +112,6 @@ export async function identifyNatureImage({ imageBytes, mimeType, userId, usageR
     usageRepository,
   })
   if (!result.ok) return { ok: false, code: result.error?.code || 'providerUnavailable' }
+  if (providerFoundPerson(result.value)) return { ok: false, code: PERSON_DETECTED_PROVIDER_CODE }
   return { ok: true, identification: normalizeNatureIdentification(result.value) }
 }

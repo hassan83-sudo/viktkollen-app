@@ -12,6 +12,7 @@ import {
   withAnalysisConsentTokenHeader,
 } from './security/analysisConsentProof.js'
 import { extractStreamingIngredientNames } from './nutritionPhotoStreamingIngredients.js'
+import { PERSON_DETECTED_ERROR_CODE, PERSON_IN_IMAGE_MESSAGE } from './imageSafety/personPolicy.js'
 
 export const nutritionPhotoProviderTypes = ['mock', 'remote']
 export const nutritionPhotoAnalysisTimeoutMs = 60000
@@ -159,6 +160,7 @@ async function createRemoteFormData(input = {}) {
 }
 
 function safeRemoteWarning(status, errorCode) {
+  if (errorCode === PERSON_DETECTED_ERROR_CODE) return PERSON_IN_IMAGE_MESSAGE
   if ([aiAuthErrorCode.AUTH_REQUIRED, 'AUTH_REQUIRED', 'AUTH_INVALID', 'AUTH_EXPIRED'].includes(errorCode) || status === 401) {
     return 'Logga in igen för att använda remote bildanalys.'
   }
@@ -334,6 +336,31 @@ export async function analyzeNutritionPhoto(input = {}, options = {}) {
         ok: false,
         providerType,
         warning: 'Bekräfta samtycket i det synliga godkännandesteget innan bilden skickas för analys.',
+      }
+    }
+
+    // On-device person check before any consent token or upload. A photo
+    // with a person, or a photo that could not be checked, is never sent.
+    try {
+      const { assertNoPersonInImage } = await import('./imageSafety/localPersonDetection.js')
+      await assertNoPersonInImage(input.preprocessedImage, { signal: options.signal })
+    } catch (error) {
+      const personDetected = error?.code === 'person-detected'
+      logRemoteDiagnostic('person-check-blocked', {
+        fallbackReason: personDetected ? 'person_detected' : 'person_check_unavailable',
+        fallbackUsed: false,
+        requestedMode: providerType,
+      })
+      return {
+        analysis: null,
+        debug: {
+          ...debug,
+          fallbackReason: personDetected ? 'person_detected' : 'person_check_unavailable',
+        },
+        errorCode: personDetected ? PERSON_DETECTED_ERROR_CODE : 'PERSON_CHECK_UNAVAILABLE',
+        ok: false,
+        providerType,
+        warning: personDetected ? PERSON_IN_IMAGE_MESSAGE : (error?.message || 'Bilden kunde inte kontrolleras och skickades inte.'),
       }
     }
 
@@ -517,6 +544,7 @@ export async function analyzeNutritionPhoto(input = {}, options = {}) {
         debug,
         ok: false,
         providerType,
+        ...(errorCode === PERSON_DETECTED_ERROR_CODE ? { errorCode } : {}),
         retryable: payload?.error?.retryable === true || response.status >= 500 || response.status === 429,
         warning: safeRemoteWarning(response.status, errorCode),
       }

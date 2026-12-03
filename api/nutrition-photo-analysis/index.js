@@ -4,6 +4,8 @@ import {
 } from '../_shared/openaiGateway.js'
 import { extractStreamingIngredientNames } from '../../src/services/nutritionPhotoStreamingIngredients.js'
 import { aiRouteErrorCodes, mapGatewayErrorCode, sendSafeAiError, setNoStoreHeaders } from '../_shared/aiRouteErrors.js'
+import { personBlockedHttpError, personBlockedProviderResult, providerFoundPerson } from '../_shared/personInImageCheck.js'
+import { personPolicyInstruction } from '../../src/services/imageSafety/personPolicy.js'
 import { checkAiRouteRateLimit } from '../_shared/aiRateLimiter.js'
 import { createImageFingerprint, runDedupedAiRequest } from '../_shared/aiRequestDeduper.js'
 import { verifySupabaseUser, verifySupabaseUserInternals } from '../_shared/verifySupabaseUser.js'
@@ -215,8 +217,10 @@ function createPrompt(mealType) {
   return [
     'Viktkollen food photo analysis. Reply with compact JSON only, no markdown:',
     'Determine dishShape from the PHOTO before estimating portions, but emit dishShape AFTER items in JSON so ingredient names stream first. For one triangular wedge of pizza on a plate (pointed tip and wide crust end), dishShape MUST be pizza_slice. For a complete circular pizza, dishShape MUST be whole_pizza. Do not call a single wedge whole_pizza. For pizza with unclear shape use unknown. For all other foods use unknown. This is a visual portion classification, independent of the ingredient names.',
-    'Emit the items array as the FIRST JSON property. For each item, fill the name field first with the short Swedish food name before other fields so names appear early in the stream. Never invent hidden foods.',
-    `{"items":[{"name":"","bank":"","cat":"","cook":"","g":[0,0],"conf":"","gconf":"","alt":[],"per100":[0,0,0,0]}],"dishShape":"unknown","quality":"","conf":"","wholeG":[0,0],"note":""}`,
+    personPolicyInstruction,
+    'If containsPerson is true, reply with only {"containsPerson":true} and nothing else.',
+    'Otherwise start the JSON with "containsPerson":false and then emit the items array as the next property. For each item, fill the name field first with the short Swedish food name before other fields so names appear early in the stream. Never invent hidden foods.',
+    `{"containsPerson":false,"items":[{"name":"","bank":"","cat":"","cook":"","g":[0,0],"conf":"","gconf":"","alt":[],"per100":[0,0,0,0]}],"dishShape":"unknown","quality":"","conf":"","wholeG":[0,0],"note":""}`,
     `1. One item per visually distinct food, max ${NUTRITION_PHOTO_MAX_COMPONENTS}. Keep every visible sauce, dressing, dip, oil/butter, bread, breading and topping as its own item; split dishes into their visible parts (burger: bun, patty, cheese, vegetables, sauce). Recognize the complete dish first: pizza (including pizza with meat and vegetables), lasagne, soup or stew must be named as that dish, never as its first topping or ingredient. For pizza, the first item must be named 'Pizzabotten med tomatsås' and represent ONLY the baked dough and thin tomato sauce layer in its grams. Set its bank field to 'Pizzadeg tillagad hemlagad' so the server can match baked pizza dough rather than a complete pizza including toppings. This is an approximation for the dough-dominant base; if tomato sauce is substantial, return it as a separate ingredient and exclude it from the base grams. Never use a whole-pizza food-bank entry for the base. Never name this ingredient after the complete pizza, since a whole-pizza database match would include toppings twice. Return visible toppings (meat, cheese, vegetables, sauces) as SEPARATE subsequent items with their own grams and nutrition. Never include toppings in the first item's weight or nutrition, and never count any food twice. This keeps the meal title correct while retaining ingredient details. Do not merge separate foods; do not count the same food twice.`,
     '2. name: short Swedish name for the user. bank: Swedish name in Livsmedelsverket style, main food first, then cut/type, then cooking, e.g. "Kyckling bröstfilé stekt", "Ris vitt kokt", "Broccoli kokt", "Pommes frites ugnsstekta", "Lax ugnsstekt", "Nötfärs stekt", "Potatis kokt", "Bearnaisesås".',
     '3. cat: protein|carbohydrate|vegetables|sauce|fat|drink|unknown. cook: fried|breaded|grilled|boiled|baked|steamed|raw or "" - only with visible cues (browning, crust, grill marks, breading, oil sheen).',
@@ -609,6 +613,9 @@ async function callOpenAi(image, mealType, {
     throw error
   }
 
+  // Second line of defence: the analysis call itself reports a visible person.
+  if (providerFoundPerson(result.value)) return { ok: false, personDetected: true }
+
   const expanded = await expandCompactPayload(result.value, { accessToken })
   const validated = validateProviderPayload(expanded.payload)
   if (expanded.foodBank) {
@@ -797,6 +804,8 @@ export default async function handler(request, response) {
         try {
           const providerResult = await providerPromise
           photoResult = providerResult
+          // A person in the photo is a confirmed, non-billable rejection.
+          if (providerResult.personDetected === true) return personBlockedProviderResult()
           if (!providerResult.ok) {
             return { ok: false, code: 'invalidProviderResponse', providerRequestStarted: true }
           }
@@ -850,6 +859,26 @@ export default async function handler(request, response) {
         }
       },
     })
+
+    if (photoResult?.personDetected === true) {
+      console.info('[api/nutrition-photo-analysis] Person in photo rejected', {
+        clientAttemptId,
+        dispatch_state: billing?.dispatch_state,
+        operationId,
+        requestId,
+      })
+      if (streamStarted) {
+        writeSseEvent(response, {
+          error: { code: personBlockedHttpError.code, retryable: false, safeMessage: personBlockedHttpError.safeMessage },
+          ok: false,
+          requestId,
+          type: 'error',
+        })
+        response.end()
+        return undefined
+      }
+      return sendSafeAiError(response, { ...personBlockedHttpError, requestId })
+    }
 
     const mapped = mapFoodScanBillingHttp(billing, {
       analysisOk: photoResult?.ok === true && Boolean(photoResult?.analysis),

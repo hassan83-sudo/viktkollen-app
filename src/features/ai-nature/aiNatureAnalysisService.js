@@ -1,3 +1,5 @@
+import { PERSON_DETECTED_ERROR_CODE, PERSON_IN_IMAGE_MESSAGE } from '../../services/imageSafety/personPolicy.js'
+
 /**
  * AI Natur network adapter. No automatic uploads or background analysis.
  * The caller must obtain an image-bound consent token only after a visible
@@ -61,6 +63,7 @@ export async function requestNatureIdentification({
           const event = JSON.parse(frame.slice(6))
           if (event.type === 'progress') onProgress?.(event.name)
           if (event.type === 'result' && event.ok === true) finalResult = event.result
+          if (event.type === 'error' && event.code === PERSON_DETECTED_ERROR_CODE) throw new Error(PERSON_IN_IMAGE_MESSAGE)
           if (event.type === 'error') throw new Error(`Bildanalysen avbröts efter uppladdningen.${reference}`)
         }
       }
@@ -69,6 +72,7 @@ export async function requestNatureIdentification({
     return finalResult
   }
   const result = await response.json().catch(() => null)
+  if (result?.error?.code === PERSON_DETECTED_ERROR_CODE) throw new Error(PERSON_IN_IMAGE_MESSAGE)
   if (!response.ok || result?.ok !== true || !result?.result) {
     const message = result?.error?.safeMessage || result?.message || 'AI Natur är inte tillgänglig just nu.'
     throw new Error(`${message} (HTTP ${response.status})${reference}`)

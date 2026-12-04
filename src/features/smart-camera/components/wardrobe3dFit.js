@@ -2,7 +2,7 @@
 // Trousers and shirts use separate contour-driven patterns; other garments
 // retain their existing lofts. Rotating the body rotates the cloth and its photo.
 import { measureShirtFit, resolveShirtProfile, shirtPanelUv, shirtShellRings, shirtSleeveRings } from './wardrobeShirtFit.js'
-import { autoPanelUv, clipBodyLeg, fitShell, fitShorts, fitSleeve, fitShoes, measureAutoFit, shortsHem, pantsHem } from './wardrobeAutoFit.js'
+import { autoPanelUv, clipBodyLeg, fitShell, fitShorts, fitSleeve, fitOuterGroups, fitShoes, measureAutoFit, shortsHem, pantsHem } from './wardrobeAutoFit.js'
 
 export const VIEW = { camZ: 520, focal: 700, centerY: 90, halfH: 124, near: 160, far: 980 }
 
@@ -514,7 +514,7 @@ function topGroups(spec, garment, bottom = null, outer = null) {
   return groups
 }
 
-function outerGroups(spec, garment) {
+function outerGroups(spec, garment, obstacles = []) {
   const cut = outerCut(garment.type)
   const ease = cut === 'vest' ? 1.2 : 1.3
   const pad = cut === 'vest' ? 1.2 : 1.7
@@ -528,8 +528,7 @@ function outerGroups(spec, garment) {
   const groups = [group('outer-torso', 'outer', loftY(stations, 32, ease, pad), { texture: 'outer', color, uvKind: 'wrap' })]
   if (cut !== 'vest') pushSleeves(groups, spec, 'outer', 'outer', color, 'long', ease, pad + 0.15, 'outer')
   if (!garment.autoFit) return groups
-  return groups.map((item) => item.id === 'outer-torso'
-    ? fitShell(item, spec, garment.autoFit) : fitSleeve(item, spec, garment.autoFit)).filter(Boolean)
+  return fitOuterGroups(groups, spec, garment.autoFit, obstacles, cut === 'vest')
 }
 
 function legAt(spec, y) {
@@ -973,7 +972,7 @@ function shoeGroups(spec, garment) {
     uvKind: 'shoe',
     side,
   }))
-  return garment.shoeFits ? fitShoes(groups, spec, garment.shoeFits) : groups
+  return garment.shoeFits ? fitShoes(groups, spec, garment.shoeFits, footGroups(spec)) : groups
 }
 
 function footGroups(spec) {
@@ -1024,7 +1023,7 @@ export function clothingGroups(sex, garments) {
   if (bySlot.bottom && !bySlot.dress) groups.push(...bottomGroups(spec, bySlot.bottom))
   if (bySlot.dress) groups.push(...dressGroups(spec, bySlot.dress))
   if (bySlot.top) groups.push(...topGroups(spec, bySlot.top, bySlot.dress ? null : bySlot.bottom, bySlot.outer))
-  if (bySlot.outer) groups.push(...outerGroups(spec, bySlot.outer))
+  if (bySlot.outer) groups.push(...outerGroups(spec, bySlot.outer, groups.filter((g) => !g.id.includes('sleeve'))))
   if (bySlot.shoes) groups.push(...shoeGroups(spec, bySlot.shoes))
   return groups
 }
@@ -1034,7 +1033,7 @@ function coveredLimbs(garments) {
   for (const garment of garments || []) if (garment?.slot) bySlot[garment.slot] = garment
   const topCut = bySlot.top ? sleeveCut(bySlot.top.type) : 'none'
   const arms = (topCut !== 'none' && resolveShirtProfile(bySlot.top, topCut).sleeve === 'long')
-    || (bySlot.outer && outerCut(bySlot.outer.type) === 'jacket' && (!bySlot.outer.autoFit || bySlot.outer.autoFit.sleeve?.sleeve === 'long'))
+    || (bySlot.outer && outerCut(bySlot.outer.type) === 'jacket' && (!bySlot.outer.autoFit || bySlot.outer.autoFit.sleeve?.sleeve !== 'short'))
     || (bySlot.dress?.autoFit?.sleeve?.sleeve === 'long')
     || (bySlot.dress && dressCut(bySlot.dress.type) === 'jumpsuit')
   const legs = (bySlot.bottom && bottomCut(bySlot.bottom.type) !== 'skirt')

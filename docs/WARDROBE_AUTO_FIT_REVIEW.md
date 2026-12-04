@@ -63,11 +63,9 @@ Appens befintliga friläggning används fortfarande i själva appflödet.
 
 ## Kvarstående visuell kontroll och begränsningar
 
-Webbläsarverktyget blockerar nya anrop med att en annan begäran redan är
-aktiv. Inga nya skärmbilder eller visuella godkännanden har därför kunnat
-verifieras i denna körning. Den gemensamma sidan är tillgänglig för manuell
-granskning. Merge till main ska invänta denna kontroll och användarens
-visuella godkännande.
+Webbläsarblockeringen från den första körningen är löst. Uppföljningen
+nedan omfattar faktiska renderade vyer. Merge till main inväntar fortfarande
+användarens visuella godkännande.
 
 Ett enda foto anger inte absoluta mått eller verkligt djup. Mätningen ger
 proportioner med säker frigång på den befintliga dockan, inte fysisk
@@ -76,3 +74,48 @@ hälkonstruktion, huva eller annan dold geometri kan inte återskapas från
 silhuetten. Foton utan tillförlitligt separerad kontur behåller den
 befintliga modellen. De frilagda granskningsfotona verifierar inte appens
 friläggning av godtyckliga mörka bakgrunder.
+
+## Kategorirättningar efter visuell granskning av `325dff7`
+
+- **Jacka:** den gamla breda halsringen och rörärmarna ersätts i det mätta
+  ytterplagget med anrop till den godkända tröjans `shirtShellRings` och
+  `shirtSleeveRings`. Originalfunktionerna är oförändrade. Bålens fotopanel
+  separeras från sammanhängande ärmrader, så ärmarna inte breddar skalet
+  eller sträcks över bröstet. Axelkupan använder ärmens eget tyg.
+- **Kappa:** samma isydda ärmar, med handledslångt slut när fotot inte ger
+  säker kort ärm. Skalet provas mot de faktiska byx-/innerplaggsytorna,
+  inklusive diagonala punkter mellan maxbredd och maxdjup.
+- **Klänning:** median över ett smalt konturband stabiliserar fållens mått.
+  Enstaka smala kantpixlar får inte dra ihop nederkanten. Vidd ger inte
+  samtidigt ett uppblåst djup. Bål och ben kontrolleras även där dockans
+  nedre bål fortsätter under höftleden.
+- **Kjol:** hela tvärsnittet av de två förskjutna benen och bålen måste
+  ligga innanför tyget, inte bara axlarnas största radier.
+- **Skor:** vertikala foton mappas häl till häl och tå till tå. Tätare ringar
+  täcker de verkliga fot- och tåytorna. Häl och tå sluts. Fotots centrala
+  hälöppning/innersula läggs inte på utsidan; en sammanhängande remsa från
+  den synliga ytterkanten används där. Även trianglarnas inre UV-punkter
+  kontrolleras, så interpolation inte passerar genom innersulan.
+
+Rättningar beror på plaggkategori, kontur och geometri. Inga bild-id:n,
+referensbildsmått eller fotofärger finns i produktionslogiken.
+
+### Ny verifiering
+
+`wardrobeFitCorrections.test.js` innehåller **9 nya kontroller**, samtliga
+godkända över riktade körningar. Endast kontroller berörda av efterföljande
+rättningar kördes igen under utvecklingen. De tidigare godkända filerna
+`wardrobeAutoFit.test.js`, `wardrobeShirtFit.test.js` och
+`wardrobe3dFit.test.js` har inte körts om.
+
+En separat jämförelse mot exakt `325dff7` gav identiska SHA-256 för
+positioner, normaler, UV, index och meshmetadata i kortärmat, långärmat,
+jeans och shorts på båda dockorna (8 fall). Tröjmodulen, dockornas
+källgeometri, kameran, rotationen och lagringen av sparade plagg är inte
+ändrade.
+
+Den befintliga lokala förhandsvisningen är uppdaterad. Nio kategorival med
+sex vinklar finns kvar. **Visa korrigerade kategorier** samlar de fem
+rättade kategorierna på båda dockorna; skovalet visar också en närbild.
+Faktiska före-/efterbilder och detaljvyer finns lokalt i `auto-fit-review`.
+Inga konsolfel observerades i slutvyn. Ingen merge till main är gjord.

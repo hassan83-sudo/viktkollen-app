@@ -41,5 +41,6 @@ export function reservationCountsTowardQuota(row, { period, planId = null } = {}
   const created = new Date(row.created_at || '').getTime()
   const start = new Date(period.period_start).getTime()
   const end = new Date(period.period_end || '').getTime()
-  return !Number.isNaN(created) && created >= start && created < end
+  const previousEnd = new Date(row.period_end || '').getTime()
+  return !Number.isNaN(created) && previousEnd > start && created >= start && created < end
 }

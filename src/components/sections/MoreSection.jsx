@@ -23,6 +23,7 @@ import AppSection from '../app/AppSection.jsx'
 import GlobalSearch from '../app/GlobalSearch.jsx'
 import LazySectionFallback from '../app/LazySectionFallback.jsx'
 import { resolveMoreFolderFromTarget } from '../../services/more/moreFolders.js'
+import { isCustomerVisibleMoreFolder, visibleMoreHubFolders } from '../../services/customerSurface.js'
 import { sumUpSandboxRequested } from '../../services/billing/sumupWidgetMount.js'
 import {
   clearLocalViktkollenData,
@@ -39,6 +40,7 @@ function MoreSection({
   authLoading,
   email,
   healthSnapshot,
+  isAdmin = false,
   isAuthenticated,
   language,
   navigationIntent,
@@ -90,11 +92,17 @@ function MoreSection({
     : readNutritionRemoteConsent(userId)
 
   useEffect(() => {
+    if (activeFolder && !isCustomerVisibleMoreFolder(activeFolder, isAdmin)) {
+      setActiveFolder(null)
+    }
+  }, [activeFolder, isAdmin])
+
+  useEffect(() => {
     if (activeSection !== 'more') return
 
     const targetId = navigationIntent?.targetId || String(window.location.hash || '').replace(/^#/, '')
     const folder = resolveMoreFolderFromTarget(targetId)
-    if (!folder) return
+    if (!folder || !isCustomerVisibleMoreFolder(folder, isAdmin)) return
 
     const timer = window.setTimeout(() => {
       setActiveFolder(folder)
@@ -104,17 +112,17 @@ function MoreSection({
     }, 0)
 
     return () => window.clearTimeout(timer)
-  }, [activeSection, navigationIntent, onNavigationIntentConsumed])
+  }, [activeSection, isAdmin, navigationIntent, onNavigationIntentConsumed])
 
   useEffect(() => {
     function syncFolderFromHash() {
       const folder = resolveMoreFolderFromTarget(String(window.location.hash || '').replace(/^#/, ''))
-      if (folder) setActiveFolder(folder)
+      if (folder && isCustomerVisibleMoreFolder(folder, isAdmin)) setActiveFolder(folder)
     }
 
     window.addEventListener('hashchange', syncFolderFromHash)
     return () => window.removeEventListener('hashchange', syncFolderFromHash)
-  }, [])
+  }, [isAdmin])
 
   useEffect(() => {
     if (activeSection !== 'more' || !activeFolder) return
@@ -192,10 +200,13 @@ function MoreSection({
     >
       <MoreHub
         activeFolder={activeFolder}
+        folders={visibleMoreHubFolders(isAdmin)}
         isAuthenticated={isAuthenticated}
         syncStatus={syncStatus}
         onBack={handleBackToHub}
-        onOpen={setActiveFolder}
+        onOpen={(folderId) => {
+          if (isCustomerVisibleMoreFolder(folderId, isAdmin)) setActiveFolder(folderId)
+        }}
         onOpenEye={onOpenEye}
       >
         {sumUpSandboxRequested(window.location.search) ? (

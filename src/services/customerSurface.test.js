@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import {
+  isCustomerVisibleAppSection,
+  isCustomerVisibleMoreFolder,
+  isCustomerVisibleSmartCameraMode,
+  visibleMoreHubFolders,
+} from './customerSurface.js'
+
+describe('customer surface', () => {
+  it('keeps the approved home destinations for ordinary customers', () => {
+    expect(isCustomerVisibleAppSection('home')).toBe(true)
+    expect(isCustomerVisibleAppSection('support')).toBe(true)
+    expect(isCustomerVisibleAppSection('journey')).toBe(true)
+    expect(isCustomerVisibleAppSection('social')).toBe(true)
+    expect(isCustomerVisibleAppSection('more')).toBe(true)
+    expect(isCustomerVisibleAppSection('redo')).toBe(true)
+    expect(isCustomerVisibleAppSection('place')).toBe(false)
+    expect(isCustomerVisibleAppSection('notices')).toBe(false)
+    expect(isCustomerVisibleAppSection('place', true)).toBe(true)
+  })
+
+  it('hides extra Mer folders without deleting them', () => {
+    const customer = visibleMoreHubFolders(false).map((folder) => folder.id)
+    const admin = visibleMoreHubFolders(true).map((folder) => folder.id)
+
+    expect(customer).toEqual(['mat', 'accessibility', 'sakerhet-backup', 'installningar'])
+    expect(customer).not.toContain('ai-coach')
+    expect(customer).not.toContain('ekonomi')
+    expect(customer).not.toContain('animal-world')
+    expect(customer).not.toContain('testa-viktkollen')
+    expect(admin).toContain('ai-coach')
+    expect(admin).toContain('testa-viktkollen')
+    expect(isCustomerVisibleMoreFolder('ekonomi')).toBe(false)
+    expect(isCustomerVisibleMoreFolder('ekonomi', true)).toBe(true)
+  })
+
+  it('keeps wardrobe, packing and checklists for customers', () => {
+    expect(isCustomerVisibleSmartCameraMode('outfit')).toBe(true)
+    expect(isCustomerVisibleSmartCameraMode('pack')).toBe(true)
+    expect(isCustomerVisibleSmartCameraMode('checklists-bank')).toBe(true)
+    expect(isCustomerVisibleSmartCameraMode('ai-ear')).toBe(false)
+    expect(isCustomerVisibleSmartCameraMode('forgotten')).toBe(false)
+    expect(isCustomerVisibleSmartCameraMode('ai-ear', true)).toBe(true)
+  })
+})

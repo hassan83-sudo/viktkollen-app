@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 
 import { getFeatureFlags, isFeatureEnabled } from '../../featureRegistry.js'
 import { getSmartCameraMode } from '../smartCameraModes.js'
+import { isCustomerVisibleSmartCameraMode } from '../../../services/customerSurface.js'
 import SmartCameraHub from './SmartCameraHub.jsx'
 import SmartCameraObjectBank from './SmartCameraObjectBank.jsx'
 import SmartCameraChecklists from './SmartCameraChecklists.jsx'
@@ -17,6 +18,7 @@ function PaidCameraTest({ children, onBack }) {
 export default function SmartCameraStage({
   adapters = {},
   featureFlags,
+  isAdmin = false,
   initialMode = '',
   isMicrophoneActive = false,
   onClose,
@@ -25,9 +27,14 @@ export default function SmartCameraStage({
   voiceBar = null,
 }) {
   const flags = featureFlags || getFeatureFlags()
-  const [modeId, setModeId] = useState(initialMode)
+  const [modeId, setModeId] = useState(
+    isCustomerVisibleSmartCameraMode(initialMode, isAdmin) ? initialMode : '',
+  )
   const [cameraActive, setCameraActive] = useState(false)
   const mode = ['eyes', 'object-scan'].includes(modeId) ? null : getSmartCameraMode(modeId, flags)
+  const selectMode = (id) => {
+    if (!id || isCustomerVisibleSmartCameraMode(id, isAdmin)) setModeId(id)
+  }
   const backToHub = () => setModeId('')
   const modeView = mode && <SmartCameraModeViews adapters={adapters} mode={mode} voiceBar={voiceBar} onBack={backToHub} onCameraActive={setCameraActive} />
   const subscriptionMode = ['outfit', 'grooming', 'items', 'pack', 'get-ready', 'carry-lists', 'last-check', 'routines'].includes(modeId)
@@ -74,7 +81,7 @@ export default function SmartCameraStage({
             : mode?.id === 'forgotten'
               ? <PaidCameraTest onBack={backToHub}>{modeView}</PaidCameraTest>
               : subscriptionMode ? <SubscriptionGate key={modeId} onBack={backToHub}>{modeView}</SubscriptionGate>
-                : modeView || <SmartCameraHub flags={flags} onSelectMode={setModeId} />}
+                : modeView || <SmartCameraHub flags={flags} isAdmin={isAdmin} onSelectMode={selectMode} />}
         <SmartCameraPrivacyCard
           aiReceivesFrame={false}
           audioToServer={mode?.id === 'ai-ear'}

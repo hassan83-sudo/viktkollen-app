@@ -1292,6 +1292,7 @@ function OverviewDashboard({
   goalsHabits,
   healthScore,
   healthSnapshot,
+  isAdmin = false,
   isAiSpeaking,
   isAuthenticated = false,
   isListening,
@@ -1627,6 +1628,7 @@ function OverviewDashboard({
         </button>
       </div>
 
+      {isAdmin && (
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8, marginBottom: 14 }}>
         <button type="button" onClick={() => {
           setBodyScanOpen(false)
@@ -1647,7 +1649,9 @@ function OverviewDashboard({
           </button>
         )}
       </div>
+      )}
 
+      {isAdmin && (
       <section className="overview-home-section" aria-labelledby="overview-today-title">
         <h2 id="overview-today-title">{t('home:todayMood')}</h2>
         <OverviewTodayMood
@@ -1690,7 +1694,9 @@ function OverviewDashboard({
           <OverviewBodyScanAction onOpenBodyScan={() => setBodyCaptureOpen(true)} />
         </div>
       </section>
+      )}
 
+      {isAdmin && (
       <section className="overview-home-section" aria-labelledby="overview-advice-title">
         <h2 id="overview-advice-title">{t('home:adviceAndNotices')}</h2>
         <div className="overview-attention-grid">
@@ -1724,12 +1730,15 @@ function OverviewDashboard({
         </div>
       </div>
       </section>
+      )}
 
       {/* A11Y-8G: SmartFeedCard is the named "Viktkollen Live" region; this
           wrapper stays unnamed so the name is not duplicated. */}
+      {isAdmin && (
       <section className="overview-home-section">
         <SmartFeedCard liveContext={liveContext} />
       </section>
+      )}
 
       {weatherDayOpen && (
         <WeatherDayDetail
@@ -1812,6 +1821,7 @@ function OverviewDashboard({
             weather,
           }}
           featureFlags={flags}
+          isAdmin={isAdmin}
           initialMode={smartCameraInitialMode}
           isMicrophoneActive={Boolean(isVoiceConversationActive) && !isVoiceMuted}
           voiceBar={(

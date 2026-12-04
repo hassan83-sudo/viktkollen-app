@@ -1,0 +1,50 @@
+import { moreHubFolders } from './more/moreFolders.js'
+
+/** Bottom-nav and home shortcuts that are on the approved customer screenshot. */
+export const CUSTOMER_APP_SECTION_IDS = Object.freeze([
+  'home',
+  'support',
+  'journey',
+  'social',
+  'more',
+  'redo',
+])
+
+/**
+ * Mer-mappar som vanliga kunder behöver: konto, betalning, kvoter, mat
+ * och tillgänglighet. Övriga mappar finns kvar i koden och visas för admin.
+ */
+export const CUSTOMER_MORE_FOLDER_IDS = Object.freeze([
+  'installningar',
+  'mat',
+  'sakerhet-backup',
+  'accessibility',
+])
+
+/** Smart-kamerafunktioner som har en genväg på den godkända Hem-skärmen. */
+export const CUSTOMER_SMART_CAMERA_MODE_IDS = Object.freeze([
+  'outfit',
+  'pack',
+  'checklists-bank',
+  'food',
+])
+
+export function isCustomerVisibleAppSection(sectionId, isAdmin = false) {
+  if (isAdmin) return true
+  return CUSTOMER_APP_SECTION_IDS.includes(String(sectionId || ''))
+}
+
+export function visibleMoreHubFolders(isAdmin = false, folders = moreHubFolders) {
+  if (isAdmin) return folders
+  return folders.filter((folder) => CUSTOMER_MORE_FOLDER_IDS.includes(folder.id))
+}
+
+export function isCustomerVisibleMoreFolder(folderId, isAdmin = false) {
+  if (isAdmin) return true
+  return CUSTOMER_MORE_FOLDER_IDS.includes(String(folderId || ''))
+}
+
+export function isCustomerVisibleSmartCameraMode(modeId, isAdmin = false) {
+  if (isAdmin) return Boolean(modeId)
+  return CUSTOMER_SMART_CAMERA_MODE_IDS.includes(String(modeId || ''))
+}

@@ -34,9 +34,9 @@ function folderCopy(t, folder) {
   }
 }
 
-function MoreHub({ activeFolder, children, isAuthenticated, onBack, onOpen, onOpenEye, syncStatus = {} }) {
+function MoreHub({ activeFolder, children, folders = moreHubFolders, isAuthenticated, onBack, onOpen, onOpenEye, syncStatus = {} }) {
   const { t } = useTranslation('settings')
-  const folder = moreHubFolders.find((entry) => entry.id === activeFolder) || null
+  const folder = folders.find((entry) => entry.id === activeFolder) || null
   const online = syncStatus.online !== false
   const statusLabel = !isAuthenticated
     ? t('more.signInForCloud')
@@ -106,7 +106,7 @@ function MoreHub({ activeFolder, children, isAuthenticated, onBack, onOpen, onOp
         <p className="more-hub-kategorier">{t('more.categories')}</p>
       </header>
       <nav className="more-hub-folders" aria-label={`${t('more.heading')} ${t('more.categories').toLocaleLowerCase()}`}>
-        {moreHubFolders.map((entry) => {
+        {folders.map((entry) => {
           const { description, title } = folderCopy(t, entry)
           return (
             // A11Y-8G (WCAG 2.5.3): name from content (title + description;

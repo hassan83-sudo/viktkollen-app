@@ -129,6 +129,11 @@ import { syncLegacyReminderSettingsToV2 } from './services/reminders/reminderLeg
 import { applyDueNotificationPlan } from './services/notifications/notificationSchedulerBridge.js'
 import { logNavigationOrigin } from './services/navigation/navigationOriginDiagnostics.js'
 import { resolveMoreFolderFromTarget } from './services/more/moreFolders.js'
+import { loadIsBillingAdmin } from './services/billing/loadIsBillingAdmin.js'
+import {
+  isCustomerVisibleAppSection,
+  isCustomerVisibleMoreFolder,
+} from './services/customerSurface.js'
 import { restorePendingHomeFoodScan } from './services/nutritionScanHomeCapture.js'
 import i18n, { changeAppLanguage, getActiveLanguageCode } from './i18n/index.js'
 import { getFeatureFlags, isFeatureEnabled } from './features/featureRegistry.js'
@@ -916,6 +921,16 @@ function App() {
   const [authSession, setAuthSession] = useState(null)
   const authStatus = useMemo(() => getAuthStatus(), [])
   const authUserId = getAuthSessionUserId(authSession)
+  const [isBillingAdmin, setIsBillingAdmin] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    loadIsBillingAdmin().then((value) => {
+      if (!cancelled) setIsBillingAdmin(value === true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [authUserId])
   const userDataScope = useMemo(() => userDataRepository.createUserDataScopeFromAuth({
     authLoading,
     userId: authUserId,
@@ -2862,10 +2877,12 @@ function App() {
       }
       const moreFolder = resolveMoreFolderFromTarget(nextSectionId)
       if (moreFolder) {
+        if (!isCustomerVisibleMoreFolder(moreFolder, isBillingAdmin)) return false
         setMoreIntent({ id: Date.now(), targetId: moreFolder })
         setActiveAppSection('more')
         return true
       }
+      if (!isCustomerVisibleAppSection(nextSectionId, isBillingAdmin)) return false
       if (nextSectionId === 'notices' && !reminderHubUiEnabled) return false
 
       logNavigationOrigin('app-section-change:before', { sectionId: nextSectionId })
@@ -3223,14 +3240,14 @@ function App() {
     <main className="app-shell">
         <PwaExperience showDiagnostics={showInternalTools} />
         <GlobalSyncStatus />
-        {authSession && <div style={{display:'flex',justifyContent:'flex-end',padding:'4px 12px'}}><SupportInboxButton key={authUserId} userId={authUserId} onOpen={() => { handleAppSectionChange('support'); setTimeout(() => window.dispatchEvent(new Event('viktkollen:open-human-support')), 0) }} /></div>}
-        <ReminderBanner
+        {authSession && isBillingAdmin && <div style={{display:'flex',justifyContent:'flex-end',padding:'4px 12px'}}><SupportInboxButton key={authUserId} userId={authUserId} onOpen={() => { handleAppSectionChange('support'); setTimeout(() => window.dispatchEvent(new Event('viktkollen:open-human-support')), 0) }} /></div>}
+        {isBillingAdmin && <ReminderBanner
           dueReminders={dueReminders}
           onComplete={handleReminderComplete}
           onOpenCenter={openReminderCenter}
           onSkip={handleReminderSkip}
           onSnooze={handleReminderSnooze}
-        />
+        />}
         {showInternalTools && (
           <Suspense fallback={null}>
             <LaunchReadinessPanel
@@ -3262,6 +3279,7 @@ function App() {
             goalsHabits={goalsHabits}
             healthDashboardPeriod={healthDashboardPeriod}
             healthSnapshot={healthSnapshot}
+            isAdmin={isBillingAdmin}
             isAiSpeaking={isAiSpeaking}
             isAuthenticated={Boolean(authSession)}
             isListening={isListening}
@@ -3340,7 +3358,7 @@ function App() {
             activeSection={activeAppSection}
             onNavigateSection={handleAppSectionChange}
             onOpenCompanion={() => setAiCoachOverlayOpen(true)}
-            onOpenEye={isFeatureEnabled('smartCamera', featureFlags) ? () => {
+            onOpenEye={isBillingAdmin && isFeatureEnabled('smartCamera', featureFlags) ? () => {
               setHomeIntent({ id: Date.now(), mode: 'forgotten' })
               setActiveAppSection('home')
             } : undefined}
@@ -3360,7 +3378,7 @@ function App() {
           </AppSection>
         )}
 
-        {activeAppSection === 'place' && (
+        {activeAppSection === 'place' && isBillingAdmin && (
           <PlaceSection activeSection={activeAppSection} />
         )}
 
@@ -3376,7 +3394,7 @@ function App() {
           />
         )}
 
-        {activeAppSection === 'notices' && reminderHubUiEnabled && (
+        {activeAppSection === 'notices' && isBillingAdmin && reminderHubUiEnabled && (
           <NoticesSection
             activeSection={activeAppSection}
             onRemindersChange={handleReminderStateChange}
@@ -3394,6 +3412,7 @@ function App() {
   email={authSession?.user?.email || ''}
   goalsHabits={goalsHabits}
   healthSnapshot={healthSnapshot}
+  isAdmin={isBillingAdmin}
   isAuthenticated={Boolean(authSession)}
   language={currentLanguage}
   meals={meals}
@@ -3404,11 +3423,11 @@ function App() {
   onEditProfile={() => setShowOnboarding(true)}
   onLanguageChange={handleLanguageChange}
   onOpenAiCoach={() => setAiCoachOverlayOpen(true)}
-  onOpenEar={isFeatureEnabled('smartCamera', featureFlags) ? () => {
+  onOpenEar={isBillingAdmin && isFeatureEnabled('smartCamera', featureFlags) ? () => {
     setHomeIntent({ id: Date.now(), mode: 'ai-ear' })
     setActiveAppSection('home')
   } : undefined}
-  onOpenEye={isFeatureEnabled('smartCamera', featureFlags) ? () => {
+  onOpenEye={isBillingAdmin && isFeatureEnabled('smartCamera', featureFlags) ? () => {
     setHomeIntent({ id: Date.now(), mode: 'forgotten' })
     setActiveAppSection('home')
   } : undefined}

@@ -45,7 +45,7 @@ const animalCategoryLabels = {
   insect: 'Insekt',
 }
 
-function TreeReferencePhoto({ scientificName, swedishName }) {
+function SpeciesReferencePhoto({ scientificName, swedishName }) {
   const [photo, setPhoto] = useState(null)
   const taxonName = scientificName?.trim().replace(/\s+spp?\.?$/i, '')
   useEffect(() => {
@@ -59,7 +59,7 @@ function TreeReferencePhoto({ scientificName, swedishName }) {
       })
       if (!response.ok) return
       const { results } = await response.json()
-      const taxon = results?.find(item => item.name === taxonName && item.iconic_taxon_name === 'Plantae')
+      const taxon = results?.find(item => item.name === taxonName)
       if (!taxon) return
       const isReusable = image => image?.attribution && ['cc0', 'cc-by', 'cc-by-sa'].includes(image.license_code)
       let image = taxon.default_photo
@@ -241,8 +241,8 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
               {categoryLabel && <p><strong>Kategori: {categoryLabel}</strong></p>}
               {identification.scientificName && <p><i>{identification.scientificName}</i></p>}
             </div>
-            {identification.category === 'tree' && (
-              <TreeReferencePhoto key={identification.scientificName} scientificName={identification.scientificName} swedishName={identification.swedishName} />
+            {identification.scientificName && (
+              <SpeciesReferencePhoto key={identification.scientificName} scientificName={identification.scientificName} swedishName={identification.swedishName} />
             )}
           </div>
           <p>{identification.description}</p>

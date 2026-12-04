@@ -162,6 +162,11 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
       if (error || !accessToken) throw new Error('Du behöver vara inloggad för att analysera bilden.')
       const image = await prepareImage(photoDataUrl, controller.signal)
       if (controller.signal.aborted) return
+      // On-device person check before consent and upload; throws the message
+      // to show when a person is visible or the check cannot run.
+      const { assertNoPersonInImage } = await import('../../../services/imageSafety/localPersonDetection.js')
+      await assertNoPersonInImage(image, { signal: controller.signal })
+      if (controller.signal.aborted) return
       // Hash the prepared image so consent covers the exact bytes sent for analysis.
       const consentToken = await requestAiNatureConsent({ image, accessToken, signal: controller.signal })
       if (controller.signal.aborted) return

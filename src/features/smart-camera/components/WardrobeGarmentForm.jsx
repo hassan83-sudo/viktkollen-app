@@ -25,8 +25,13 @@ export default function WardrobeGarmentForm({ onAdd }) {
       if (current !== generation.current) return
       setImage(photo)
       setNotice('Bilden är klar att sparas. Ange plaggets namn.')
-    } catch {
-      if (current === generation.current) setNotice('Bilden kunde inte läsas. Välj JPG, PNG eller WebP, högst 8 MB.')
+    } catch (error) {
+      if (current !== generation.current) return
+      if (['person-detected', 'check-unavailable'].includes(error?.code)) {
+        setNotice(error.message)
+      } else {
+        setNotice('Bilden kunde inte läsas. Välj JPG, PNG eller WebP, högst 8 MB.')
+      }
     } finally {
       if (current === generation.current) setBusy(false)
     }
@@ -52,7 +57,7 @@ export default function WardrobeGarmentForm({ onAdd }) {
   return <form className="wardrobe-form" onSubmit={(event) => { event.preventDefault(); save(false) }} aria-label="Lägg till plagg">
     <h4>Lägg till plagg</h4>
     <p>Fotografera ett plagg eller välj en bild. Ange namn, typ och färg. Ingen AI-analys används.</p>
-    <p>Bilden förminskas och GPS-metadata tas bort. Plagget sparas endast i den här webbläsaren.</p>
+    <p>Bilden kontrolleras lokalt för människor, förminskas och får GPS-metadata borttagen. Plagget sparas endast i den här webbläsaren.</p>
     <label>Ta bild med kameran<input ref={cameraInput} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={choosePhoto} disabled={busy} /></label>
     <label>Fotografera eller välj bild<input type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} disabled={busy} /></label>
     {image && <>

@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+// The on-device person check needs MediaPipe/WebAssembly in a browser. Here it
+// is cleared so these tests keep covering the upload path; the blocking cases
+// are covered in imageSafety/uploadPersonGuard.test.js.
+vi.mock('./imageSafety/localPersonDetection.js', () => ({ assertNoPersonInImage: vi.fn(async () => {}) }))
+
 vi.mock('./ai/aiAuthTransport.js', () => ({
   aiAuthErrorCode: {
     AUTH_REQUIRED: 'AUTH_REQUIRED',

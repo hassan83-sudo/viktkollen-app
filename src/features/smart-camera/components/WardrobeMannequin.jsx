@@ -108,20 +108,22 @@ async function textureFromSrc(src, slot, type) {
   let isolated
   try { isolated = await isolateLightBackground(src, { splitShoes }) } catch { isolated = null }
   const main = imageToCanvas(await loadImage(isolated?.image || src))
-  let panels = null
-  if (slot !== 'shoes') {
-    const ctx = main.getContext('2d', { willReadFrequently: true })
-    const image = ctx.getImageData(0, 0, main.width, main.height)
-    panels = garmentPanelsFromPixels(image.data, main.width, main.height, slot === 'bottom' ? 'bottom' : 'top')
-    if (slot === 'bottom' && !['Byxor', 'Jeans'].includes(type) && stitchCrotchFabric(image.data, main.width, main.height)) ctx.putImageData(image, 0, 0)
-  }
+  const ctx = main.getContext('2d', { willReadFrequently: true })
+  const image = ctx.getImageData(0, 0, main.width, main.height)
+  const panels = slot === 'shoes' ? null : garmentPanelsFromPixels(image.data, main.width, main.height, slot, type)
+  // The new measured models sample the original cloth. Retain the legacy
+  // repair only for unsupported bottom types using their existing model.
+  if (slot === 'bottom' && panels?.autoFit == null && !['Byxor', 'Jeans', 'Kjol', 'Shorts', 'Badbyxor'].includes(type)
+    && stitchCrotchFabric(image.data, main.width, main.height)) ctx.putImageData(image, 0, 0)
   const texture = { source: main, bounds: opaqueUvRect(main), fill: dominantOpaqueColor(main), token: ++textureSerial, panels }
   if (!splitShoes) return texture
   if (isolated?.shoes?.length === 2) {
     const pair = []
     for (const url of isolated.shoes) {
       const canvas = imageToCanvas(await loadImage(url))
-      pair.push({ source: canvas, bounds: opaqueUvRect(canvas), fill: dominantOpaqueColor(canvas), token: ++textureSerial })
+      const pixels = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, canvas.width, canvas.height)
+      pair.push({ source: canvas, bounds: opaqueUvRect(canvas), fill: dominantOpaqueColor(canvas), token: ++textureSerial,
+        panels: garmentPanelsFromPixels(pixels.data, canvas.width, canvas.height, slot, type) })
     }
     return { ...texture, left: pair[0], right: pair[1] }
   }

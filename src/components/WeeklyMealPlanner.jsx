@@ -93,8 +93,6 @@ function PlannedMealCard({
 }) {
   const [moveDate, setMoveDate] = useState(meal.date)
   const [showDetails, setShowDetails] = useState(false)
-  const [editingTitle, setEditingTitle] = useState(false)
-  const [title, setTitle] = useState(meal.title)
 
   return (
     <article className="planned-meal-card">
@@ -105,11 +103,6 @@ function PlannedMealCard({
         </div>
         <span>{meal.scheduledTime || 'Tid saknas'}</span>
       </button>
-      {editingTitle && <form onSubmit={event => { event.preventDefault(); if (!title.trim()) return; onEdit(meal, title.trim()); setEditingTitle(false); setShowDetails(false) }} style={{display:'flex',gap:8,marginTop:8}}>
-        <input aria-label="Redigera maträtt" value={title} onChange={event => setTitle(event.target.value)} required style={{flex:1,minWidth:0,width:0}} />
-        <button type="submit" disabled={!title.trim()} style={{flexShrink:0,padding:'8px 12px'}}>Spara</button>
-        <button type="button" className="secondary-button" onClick={() => setEditingTitle(false)}>Avbryt</button>
-      </form>}
       <div hidden={!showDetails} style={{display:showDetails ? undefined : 'none'}}>
       <p>{meal.text || 'Ingen beskrivning.'}</p>
       <dl className="meal-template-preview">
@@ -132,7 +125,7 @@ function PlannedMealCard({
       </div>
       <div className="nutrition-actions">
         <button type="button" onClick={() => onRegister(meal)}>Registrera som måltid</button>
-        <button className="secondary-button" type="button" onClick={() => { setTitle(meal.title); setEditingTitle(true); setShowDetails(false) }}>Redigera</button>
+        <button className="secondary-button" type="button" onClick={() => { onEdit(meal); setShowDetails(false) }}>Redigera</button>
         <button className="secondary-button danger-button" type="button" aria-label={`Ta bort ${meal.title}`} onClick={() => onRemove(meal.id)}>Ta bort</button>
       </div>
       </div>
@@ -305,6 +298,7 @@ function WeeklyMealPlanner({
   const [expandedMealType, setExpandedMealType] = useState(null)
   const [quickType, setQuickType] = useState(null)
   const [quickTitle, setQuickTitle] = useState('')
+  const [quickEdit, setQuickEdit] = useState(null)
   const [showFullForm, setShowFullForm] = useState(false)
   const [showRecipes, setShowRecipes] = useState(false)
   const [editingMealId, setEditingMealId] = useState('')
@@ -370,6 +364,7 @@ function WeeklyMealPlanner({
 
   function resetForm(date = weekDates[0]) {
     setQuickType(null)
+    setQuickEdit(null)
     setQuickTitle('')
     setShowFullForm(false)
     setDraft(emptyDraft(date))
@@ -427,6 +422,13 @@ function WeeklyMealPlanner({
   function saveQuickMeal(event, type) {
     event.preventDefault()
     if (!quickTitle.trim()) return
+    if (quickEdit) {
+      editMeal(quickEdit, quickTitle.trim())
+      setQuickEdit(null)
+      setQuickType(null)
+      setQuickTitle('')
+      return
+    }
     const result = createPlannedMealFromDraft({ ...emptyDraft(draft.date), mealType: type, title: quickTitle.trim(), ingredients: [] })
     if (!result.meal) { setStatus('Måltiden kunde inte sparas.'); return }
     savePlans(addPlannedMeal(plans, getMealPlanWeekStart(result.meal.date), result.meal))
@@ -443,18 +445,10 @@ function WeeklyMealPlanner({
       setStatus("Planerad måltid uppdaterad.")
       return
     }
-    setShowFullForm(true)
-    setQuickType(null)
-    setEditingMealId(meal.id)
-    setDraft({
-      date: meal.date,
-      ingredients: meal.ingredients.join(', '),
-      mealType: meal.mealType,
-      notes: meal.notes,
-      scheduledTime: meal.scheduledTime,
-      text: meal.text,
-      title: meal.title,
-    })
+    setShowFullForm(false)
+    setQuickEdit(meal)
+    setQuickType(meal.mealType === 'Kvällsmat' ? 'Kvällsmål' : meal.mealType)
+    setQuickTitle(meal.title)
   }
 
   function plannedMealDate(mealId) {
@@ -612,11 +606,12 @@ function WeeklyMealPlanner({
                 <button type="button" aria-expanded={expandedMealType===type} aria-controls={`calendar-meals-${type}`} onClick={() => setExpandedMealType(current => current===type ? null : type)} style={{display:'flex',alignItems:'center',gap:14,flex:1,minWidth:0,background:'transparent',border:0,color:'#fff',textAlign:'left'}}>
                   <span aria-hidden="true" style={{fontSize:26}}>{emoji}</span><strong>{label}</strong><span aria-hidden="true" style={{marginLeft:'auto'}}>{expandedMealType===type ? '▴' : '▾'}</span>
                 </button>
-                <button type="button" aria-label={`Lägg till ${label.toLowerCase()}`} aria-expanded={quickType===type} onClick={() => { setQuickType(current => current===type ? null : type); setQuickTitle(''); setShowFullForm(false) }} style={{display:'grid',placeItems:'center',borderRadius:'50%',width:36,height:36,padding:0,background:'#24ddea',color:'#001522',fontSize:26,fontWeight:800}}>+</button>
+                <button type="button" aria-label={`Lägg till ${label.toLowerCase()}`} aria-expanded={quickType===type} onClick={() => { setQuickType(current => current===type && !quickEdit ? null : type); setQuickEdit(null); setQuickTitle(''); setShowFullForm(false) }} style={{display:'grid',placeItems:'center',borderRadius:'50%',width:36,height:36,padding:0,background:'#24ddea',color:'#001522',fontSize:26,fontWeight:800}}>+</button>
               </div>
-              {quickType===type && <form onSubmit={event => saveQuickMeal(event, type)} style={{display:'flex',gap:8,padding:10,border:'1px solid #24ddea',borderRadius:14,marginTop:5}}>
-                <input aria-label={`Skriv ${label.toLowerCase()}`} placeholder="Skriv maten här …" value={quickTitle} onChange={event => setQuickTitle(event.target.value)} required style={{flex:1,minWidth:0,width:0}} />
+              {quickType===type && <form onSubmit={event => saveQuickMeal(event, type)} style={{display:'flex',flexWrap:'wrap',gap:8,padding:10,border:'1px solid #24ddea',borderRadius:14,marginTop:5}}>
+                <textarea rows={2} aria-label={`Skriv ${label.toLowerCase()}`} placeholder="Skriv maten här …" value={quickTitle} onChange={event => setQuickTitle(event.target.value)} required style={{flex:'1 1 60%',minWidth:0,width:0}} />
                 <button type="submit" disabled={!quickTitle.trim()} style={{flexShrink:0,background:'#24ddea',color:'#001522',padding:'8px 12px'}}>Spara</button>
+                {quickEdit && <button type="button" className="secondary-button" style={{flexBasis:'100%'}} onClick={() => { setQuickEdit(null); setQuickType(null); setQuickTitle('') }}>Avbryt</button>}
               </form>}
               <div id={`calendar-meals-${type}`} hidden={expandedMealType!==type} style={{display: expandedMealType===type ? undefined : 'none'}}>
                 {(calendarMeals[draft.date] || []).filter(meal => meal.mealType===type || (type==='Kvällsmål' && meal.mealType==='Kvällsmat')).length ? (calendarMeals[draft.date] || []).filter(meal => meal.mealType===type || (type==='Kvällsmål' && meal.mealType==='Kvällsmat')).map(meal => (

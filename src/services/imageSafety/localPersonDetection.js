@@ -1,9 +1,13 @@
 // On-device check for people in a photo before it is uploaded for analysis or
 // saved in Digital garderob (Matskanning, AI Natur and Digital garderob).
 // Runs MediaPipe Tasks Vision 0.10.35 - the same
-// pinned library as the local body scan - with two Apache-2.0 detectors:
+// pinned library as the local body scan - with Apache-2.0 detectors:
 //   - EfficientDet-Lite0 (COCO) object detector, only the "person" class
 //   - BlazeFace short-range face detector (detection boxes only)
+//   - Selfie Multiclass segmenter (hair / face skin / body skin / clothes),
+//     loaded only when a large person box has no face. It tells a hand or an
+//     open palm holding the food, mushroom or garment apart from a person:
+//     only the share of each class inside the box is used.
 // Model and WASM files are Vite assets served from the app's own origin. The
 // photo never leaves the device for this check, and only a yes/no answer is
 // kept: no landmarks, no face crops, no recognition or identification.
@@ -13,6 +17,7 @@
 
 import personModelUrl from './assets/efficientdet_lite0.tflite?url'
 import faceModelUrl from './assets/blaze_face_short_range.tflite?url'
+import partsModelUrl from './assets/selfie_multiclass_256x256.tflite?url'
 import wasmLoaderUrl from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
 import wasmBinaryUrl from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
 import wasmNoSimdLoaderUrl from '@mediapipe/tasks-vision/vision_wasm_nosimd_internal.js?url'
@@ -34,11 +39,18 @@ export const personDetectionModels = Object.freeze({
     license: 'Apache-2.0',
     sha256: 'b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f',
   }),
+  parts: Object.freeze({
+    file: 'selfie_multiclass_256x256.tflite',
+    variant: 'float32',
+    license: 'Apache-2.0',
+    sha256: 'c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0',
+  }),
 })
 
 export const personDetectionAssetUrls = Object.freeze({
   personModel: personModelUrl,
   faceModel: faceModelUrl,
+  partsModel: partsModelUrl,
   wasmLoader: wasmLoaderUrl,
   wasmBinary: wasmBinaryUrl,
   wasmNoSimdLoader: wasmNoSimdLoaderUrl,
@@ -53,6 +65,21 @@ export const personDetectionThresholds = Object.freeze({
   maxSide: 1024,
   // Small faces are found by also checking overlapping quarters of the photo.
   tileMinSide: 480,
+  // A person box without a face is only checked for being a hand when it is a
+  // close-up (at least this share of the photo). Smaller boxes always block,
+  // so distant people and people in the background are never exempted.
+  handBoxMinArea: 0.3,
+  // Inside such a box, any face skin, a head of hair, worn clothes or a large
+  // area of bare body skin still means a person. Hair has a little more room
+  // because shiny brown objects (acorns, mushroom caps) are sometimes read as hair.
+  handMaxFace: 0.01,
+  handMaxHair: 0.05,
+  handMaxClothes: 0.25,
+  handMaxBodySkin: 0.4,
+  // Digital garderob only: a garment on its own, or held up by a hanger or
+  // fingertips, shows almost no skin. A worn garment shows the wearer's hands,
+  // arms or neck. Used only when the caller photographs clothes.
+  garmentMaxBodySkin: 0.03,
   loadTimeoutMs: 20000,
 })
 
@@ -81,16 +108,49 @@ export function isSameOriginAssetUrl(url, origin = globalThis.location?.origin |
   }
 }
 
+function boxArea(box) {
+  return box ? Math.max(0, box.width) * Math.max(0, box.height) : 0
+}
+
 /**
- * Pure decision on detector output. A person box or a face above its score
- * threshold means the photo shows a person.
+ * Is this person box only a hand (or palm) holding the subject? `parts` are
+ * the shares of hair, face skin, body skin and clothes inside the box.
  */
-export function decidePersonPresence({ objects = [], faces = [] } = {}, thresholds = personDetectionThresholds) {
-  const person = objects.some((item) => item?.category === 'person' && Number(item.score) >= thresholds.personScore)
-  if (person) return { person: true, reason: 'person' }
+export function isHandOnly(item, thresholds = personDetectionThresholds) {
+  const parts = item?.parts
+  if (!parts || boxArea(item.box) < thresholds.handBoxMinArea) return false
+  return (Number(parts.face) || 0) < thresholds.handMaxFace
+    && (Number(parts.hair) || 0) < thresholds.handMaxHair
+    && (Number(parts.clothes) || 0) < thresholds.handMaxClothes
+    && (Number(parts.body) || 0) < thresholds.handMaxBodySkin
+}
+
+/**
+ * Is this person box (Digital garderob only) a garment without a wearer?
+ * No face, no head of hair and almost no skin, however much cloth it shows.
+ */
+export function isGarmentOnly(item, thresholds = personDetectionThresholds) {
+  const parts = item?.parts
+  if (!parts || boxArea(item.box) < thresholds.handBoxMinArea) return false
+  return (Number(parts.face) || 0) < thresholds.handMaxFace
+    && (Number(parts.hair) || 0) < thresholds.handMaxHair
+    && (Number(parts.body) || 0) < thresholds.garmentMaxBodySkin
+}
+
+/**
+ * Pure decision on detector output. A face above its threshold means a
+ * person. So does every person box above its threshold, unless it is a
+ * close-up of only a hand (or, with `garments`, a garment without a wearer).
+ * A box that was not checked for parts blocks.
+ */
+export function decidePersonPresence({ objects = [], faces = [] } = {}, thresholds = personDetectionThresholds, { garments = false } = {}) {
   const face = faces.some((item) => Number(item?.score) >= thresholds.faceScore)
   if (face) return { person: true, reason: 'face' }
-  return { person: false, reason: 'none' }
+  const people = objects.filter((item) => item?.category === 'person' && Number(item.score) >= thresholds.personScore)
+  if (!people.length) return { person: false, reason: 'none' }
+  const notPerson = (item) => isHandOnly(item, thresholds) || (garments && isGarmentOnly(item, thresholds))
+  if (people.some((item) => !notPerson(item))) return { person: true, reason: 'person' }
+  return { person: false, reason: people.some((item) => isHandOnly(item, thresholds)) ? 'hand' : 'garment' }
 }
 
 function withTimeout(promise, ms) {
@@ -146,21 +206,79 @@ export async function createPersonDetector({
   const faceScores = (canvas) => (faceDetector.detect(canvas)?.detections || [])
     .map((item) => ({ score: Number(item?.categories?.[0]?.score) || 0 }))
 
+  // The part segmenter is only needed for a large person box without a face.
+  // If it cannot be loaded, the box keeps blocking.
+  let segmenter = null
+  let segmenterLoad = null
+  const loadSegmenter = () => {
+    segmenterLoad ||= withTimeout((async () => {
+      const { FilesetResolver, ImageSegmenter } = await importVision()
+      const simd = await FilesetResolver.isSimdSupported().catch(() => false)
+      const fileset = simd
+        ? { wasmBinaryPath: urls.wasmBinary, wasmLoaderPath: urls.wasmLoader }
+        : { wasmBinaryPath: urls.wasmNoSimdBinary, wasmLoaderPath: urls.wasmNoSimdLoader }
+      segmenter = await ImageSegmenter.createFromOptions(fileset, {
+        baseOptions: { delegate: 'CPU', modelAssetPath: urls.partsModel },
+        outputCategoryMask: true,
+        outputConfidenceMasks: false,
+        runningMode: 'IMAGE',
+      })
+      return segmenter
+    })(), thresholds.loadTimeoutMs).catch(() => { segmenterLoad = null; return null })
+    return segmenterLoad
+  }
+  // Shares of [background, hair, body skin, face skin, clothes, other] inside the box.
+  const partsIn = (model, canvas, box) => {
+    const x = Math.max(0, Math.floor(box.x * canvas.width))
+    const y = Math.max(0, Math.floor(box.y * canvas.height))
+    const crop = document.createElement('canvas')
+    crop.width = roundTo4(Math.min(canvas.width - x, box.width * canvas.width))
+    crop.height = roundTo4(Math.min(canvas.height - y, box.height * canvas.height))
+    crop.getContext('2d').drawImage(canvas, x, y, crop.width, crop.height, 0, 0, crop.width, crop.height)
+    const result = model.segment(crop)
+    const mask = result?.categoryMask
+    try {
+      const values = mask.getAsUint8Array()
+      const counts = [0, 0, 0, 0, 0, 0]
+      for (const value of values) counts[value] = (counts[value] || 0) + 1
+      const share = (index) => counts[index] / Math.max(1, values.length)
+      return { hair: share(1), body: share(2), face: share(3), clothes: share(4) }
+    } finally {
+      mask?.close?.()
+    }
+  }
+
   return {
-    detect(canvas) {
-      const objects = (objectDetector.detect(canvas)?.detections || []).map((item) => ({
-        category: item?.categories?.[0]?.categoryName || '',
-        score: Number(item?.categories?.[0]?.score) || 0,
-      }))
+    async detect(canvas) {
+      const objects = (objectDetector.detect(canvas)?.detections || []).map((item) => {
+        const b = item?.boundingBox
+        return {
+          category: item?.categories?.[0]?.categoryName || '',
+          score: Number(item?.categories?.[0]?.score) || 0,
+          box: b ? { x: b.originX / canvas.width, y: b.originY / canvas.height, width: b.width / canvas.width, height: b.height / canvas.height } : null,
+        }
+      })
       const faces = faceScores(canvas)
       if (Math.min(canvas.width, canvas.height) >= thresholds.tileMinSide) {
         for (const tile of overlappingQuarters(canvas)) faces.push(...faceScores(tile))
+      }
+      const face = faces.some((item) => item.score >= thresholds.faceScore)
+      const closeUps = objects.filter((item) => item.category === 'person' && item.score >= thresholds.personScore
+        && boxArea(item.box) >= thresholds.handBoxMinArea)
+      if (!face && closeUps.length) {
+        const model = await loadSegmenter()
+        if (model) {
+          for (const item of closeUps) {
+            try { item.parts = partsIn(model, canvas, item.box) } catch { item.parts = null }
+          }
+        }
       }
       return { objects, faces }
     },
     close() {
       try { objectDetector?.close?.() } catch { /* ignore */ }
       try { faceDetector?.close?.() } catch { /* ignore */ }
+      try { segmenter?.close?.() } catch { /* ignore */ }
     },
   }
 }
@@ -241,6 +359,8 @@ export async function assertNoPersonInImage(source, {
   createDetector = createPersonDetector,
   toCanvas = imageToDetectionCanvas,
   thresholds = personDetectionThresholds,
+  // "garment" for Digital garderob: clothes photographed on their own.
+  subject = 'any',
   signal,
 } = {}) {
   let verdict
@@ -249,7 +369,7 @@ export async function assertNoPersonInImage(source, {
     if (signal?.aborted) throw signal.reason
     const canvas = await toCanvas(source, thresholds.maxSide)
     if (signal?.aborted) throw signal.reason
-    verdict = decidePersonPresence(detector.detect(canvas), thresholds)
+    verdict = decidePersonPresence(await detector.detect(canvas), thresholds, { garments: subject === 'garment' })
   } catch (error) {
     if (signal?.aborted) throw error
     throw error instanceof PersonCheckError

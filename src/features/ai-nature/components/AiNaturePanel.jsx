@@ -114,6 +114,7 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
   const [imageError, setImageError] = useState('')
   const [photo, setPhoto] = useState(null)
   const [identification, setIdentification] = useState(null)
+  const [scanSeconds, setScanSeconds] = useState(null)
   const [busy, setBusy] = useState(false)
   const [previewName, setPreviewName] = useState('')
   const abortRef = useRef(null)
@@ -147,6 +148,7 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
   function showAndAnalyze(image) {
     setPhoto(image)
     setIdentification(null)
+    setScanSeconds(null)
     setImageError('')
     if (analysisEnabled) void identify(image)
   }
@@ -154,6 +156,7 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
   async function identify(photoDataUrl) {
     abortRef.current?.abort()
     setPreviewName('')
+    const startedAt = performance.now()
     setBusy(true)
     const controller = new AbortController()
     abortRef.current = controller
@@ -171,7 +174,10 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
       const consentToken = await requestAiNatureConsent({ image, accessToken, signal: controller.signal })
       if (controller.signal.aborted) return
       const result = await requestNatureIdentification({ image, accessToken, consentToken, signal: controller.signal, onProgress: name => { if (!controller.signal.aborted) setPreviewName(name) } })
-      if (!controller.signal.aborted) setIdentification(result)
+      if (!controller.signal.aborted) {
+        setScanSeconds((performance.now() - startedAt) / 1000)
+        setIdentification(result)
+      }
     } catch (error) {
       if (!controller.signal.aborted) setImageError(error?.message || 'Analysen kunde inte genomföras.')
     } finally {
@@ -188,6 +194,7 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
     abortRef.current?.abort()
     setPhoto(null)
     setIdentification(null)
+    setScanSeconds(null)
     setImageError('')
   }
 
@@ -241,7 +248,7 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
                 fontWeight: 700,
                 lineHeight: 1.2,
                 overflowWrap: 'anywhere',
-              }}>{identification.swedishName}</h3>
+              }}>{identification.swedishName}{scanSeconds !== null && <span style={{ fontFamily: 'inherit', fontSize: '0.55em', fontWeight: 400, opacity: 0.85, whiteSpace: 'nowrap' }}> · {scanSeconds.toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} sek</span>}</h3>
               {categoryLabel && <p><strong>Kategori: {categoryLabel}</strong></p>}
               {identification.scientificName && <p><i>{identification.scientificName}</i></p>}
             </div>

@@ -1,14 +1,16 @@
-# Människoblockering i Matskanning och AI Natur
+# Människoblockering i Matskanning, AI Natur och Digital garderob
 
-Gren: `feature/scan-person-protection`, bas `48465d0` (main).
+Gren: `feature/scan-person-protection`, uppdaterad mot `243b87d` (main).
 Inte mergad till main. Väntar på godkännande.
 
 ## Två skyddslager
 
 1. **Lokal kontroll före uppladdning** (`src/services/imageSafety/`).
    Kontrollen körs på enheten innan något samtycke begärs och innan någon bild
-   skickas, i både Matskanning (`nutritionPhotoAnalysisProvider.js`) och AI Natur
-   (`AiNaturePanel.jsx`). Den använder befintliga `@mediapipe/tasks-vision`
+   skickas eller sparas, i Matskanning (`nutritionPhotoAnalysisProvider.js`),
+   AI Natur (`AiNaturePanel.jsx`) och Digital garderob (`wardrobePhoto.js`).
+   Garderoben har ingen serveruppladdning; där stoppas bilden före lokal
+   bearbetning och lagring. Kontrollen använder befintliga `@mediapipe/tasks-vision`
    0.10.35 (samma låsta version som Kroppsscanningen, utan telemetri) och två
    Apache-2.0-modeller från Google MediaPipe, som serveras från appens egen origin:
    - EfficientDet-Lite0 int8 (COCO): endast klassen `person`, tröskel 0,50.
@@ -42,7 +44,8 @@ användes inte. Livscykeln gör då `rollback` av reservationen i stället för
 `commit`. Testerna visar att `food.scan` och `ai.nature.identification`
 fortfarande står på 0 efter en vägrad bild och på 1 efter en godkänd bild.
 
-En lokal blockering når aldrig servern och förbrukar därför ingen kvot.
+En lokal blockering når aldrig servern och förbrukar därför ingen kvot. I
+Digital garderob sparas inte heller någon bild när kontrollen blockerar.
 Tokenkostnaden för en servervägran loggas som vanligt i AI-gatewayen för
 kostnadsskyddet. Varken betalningssystemet, kvotgränserna eller Kroppsscanningen
 har ändrats.

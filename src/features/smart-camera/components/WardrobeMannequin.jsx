@@ -251,6 +251,7 @@ function Wardrobe3DPreview({ body, garments }) {
 export default function WardrobeMannequin({ garments }) {
   const [body, setBody] = useState('woman')
   const [preview3D, setPreview3D] = useState(true)
+  const [withoutDoll, setWithoutDoll] = useState(false)
   const mannequin = MANNEQUINS[body]
   const [cutouts, setCutouts] = useState({})
   const onCutout = useCallback((id, result) => setCutouts((current) => current[id] === result ? current : { ...current, [id]: result }), [])
@@ -269,6 +270,11 @@ export default function WardrobeMannequin({ garments }) {
   }
   return <section className="wardrobe-mannequin" aria-label="Vald outfit">
     <h4>Din outfit</h4>
+    <div className="wardrobe-body-choice" role="group" aria-label="Visningsläge">
+      <button type="button" aria-pressed={!withoutDoll} onClick={() => setWithoutDoll(false)}>Med docka</button>
+      <button type="button" aria-pressed={withoutDoll} onClick={() => setWithoutDoll(true)}>Utan docka</button>
+    </div>
+    <div hidden={withoutDoll} style={withoutDoll ? { display: 'none' } : undefined}>
     <div className="wardrobe-body-choice" role="group" aria-label="Välj docka">
       <button type="button" aria-pressed={body === 'woman'} onClick={() => setBody('woman')}>Kvinna</button>
       <button type="button" aria-pressed={body === 'man'} onClick={() => setBody('man')}>Man</button>
@@ -286,9 +292,10 @@ export default function WardrobeMannequin({ garments }) {
       {layers.map(({ slot, garment, image }) => <div key={slot} className={`wardrobe-doll-layer wardrobe-doll-layer-${slot}`}><img src={image} alt={`${garment.name} på dockan (ungefärlig förhandsvisning)`} /></div>)}
     </div>}
     {!preview3D && <p className="wardrobe-doll-note">Valda plagg med ljus bakgrund kan visas ungefärligt på originaldockan. Plagg utan frilagd bild visas under Valda plagg.</p>}
+    </div>
     <p className="wardrobe-doll-note">Dina sparade kläder ändras inte.</p>
     {!ordered.length && <p>Välj plagg i garderoben för att skapa en outfit.</p>}
-    {!!ordered.length && <details><summary>Valda plagg</summary><ul className="wardrobe-outfit-stack-list">{ordered.map((garment) => <OutfitGarment key={garment.id} garment={garment} onCutout={onCutout} />)}</ul></details>}
+    {!!ordered.length && <details key={withoutDoll ? 'flat' : 'doll'} open={withoutDoll ? true : undefined}><summary>Valda plagg</summary><ul className="wardrobe-outfit-stack-list">{ordered.map((garment) => <OutfitGarment key={garment.id} garment={garment} onCutout={onCutout} />)}</ul></details>}
   </section>
 }
 

@@ -1,5 +1,6 @@
-// On-device check for people in a photo before it is uploaded for analysis
-// (Matskanning and AI Natur). Runs MediaPipe Tasks Vision 0.10.35 - the same
+// On-device check for people in a photo before it is uploaded for analysis or
+// saved in Digital garderob (Matskanning, AI Natur and Digital garderob).
+// Runs MediaPipe Tasks Vision 0.10.35 - the same
 // pinned library as the local body scan - with two Apache-2.0 detectors:
 //   - EfficientDet-Lite0 (COCO) object detector, only the "person" class
 //   - BlazeFace short-range face detector (detection boxes only)

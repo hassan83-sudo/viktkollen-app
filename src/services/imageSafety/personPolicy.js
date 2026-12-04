@@ -1,5 +1,6 @@
-// Shared person-in-image policy for photo uploads (Matskanning and AI Natur).
-// Used both by the on-device check before upload and by the server check.
+// Shared person-in-image policy for Matskanning, AI Natur and Digital garderob.
+// Used by the on-device check before upload/local save and by server checks for
+// the two AI analysis flows.
 // Detection only answers "is a person visible?" - no face recognition, no
 // identity, no landmarks or face data are kept or sent anywhere.
 

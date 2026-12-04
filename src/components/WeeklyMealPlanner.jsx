@@ -92,16 +92,18 @@ function PlannedMealCard({
   weekDates,
 }) {
   const [moveDate, setMoveDate] = useState(meal.date)
+  const [showDetails, setShowDetails] = useState(false)
 
   return (
     <article className="planned-meal-card">
-      <div className="planned-meal-heading">
+      <button type="button" className="planned-meal-heading" aria-expanded={showDetails} onClick={() => setShowDetails(current => !current)} style={{width:"100%",textAlign:"left",background:"transparent",border:0,color:"inherit",padding:0,overflowWrap:"anywhere"}}>
         <div>
           <span className="nutrition-pill">{meal.mealType}</span>
           <h5>{meal.title}</h5>
         </div>
         <span>{meal.scheduledTime || 'Tid saknas'}</span>
-      </div>
+      </button>
+      <div hidden={!showDetails} style={{display:showDetails ? undefined : 'none'}}>
       <p>{meal.text || 'Ingen beskrivning.'}</p>
       <dl className="meal-template-preview">
         <div><dt>Planerat protein</dt><dd>{formatNumber(meal.nutritionPreview?.protein, 'g')}</dd></div>
@@ -125,6 +127,7 @@ function PlannedMealCard({
         <button type="button" onClick={() => onRegister(meal)}>Registrera som måltid</button>
         <button className="secondary-button" type="button" onClick={() => onEdit(meal)}>Redigera</button>
         <button className="secondary-button danger-button" type="button" aria-label={`Ta bort ${meal.title}`} onClick={() => onRemove(meal.id)}>Ta bort</button>
+      </div>
       </div>
     </article>
   )

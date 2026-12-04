@@ -65,7 +65,7 @@ async function cacheAppAssetsFromHtml(response) {
   const html = await response.clone().text().catch(() => '')
   const assetPaths = [...html.matchAll(/(?:href|src)="([^"]+)"/g)]
     .map((match) => match[1])
-    .filter((path) => path.startsWith('/assets/'))
+    .filter((path) => path.startsWith('/assets/') && !path.toLowerCase().endsWith('.js'))
 
   if (assetPaths.length === 0) return
 
@@ -98,6 +98,26 @@ async function staleWhileRevalidate(request, cacheName) {
   return cached || fetched
 }
 
+async function purgeStaleAssetCache() {
+  try {
+    const response = await fetch('/index.html', { cache: 'reload' })
+    if (!response.ok) return
+    const html = await response.clone().text()
+    await cacheAppAssetsFromHtml(response)
+    const wanted = new Set([...html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)].map((match) => match[1]))
+    const cache = await caches.open(ASSET_CACHE)
+    const keys = await cache.keys()
+    await Promise.all(keys.map((cached) => {
+      const path = new URL(cached.url).pathname
+      if (!path.startsWith('/assets/')) return undefined
+      if (path.toLowerCase().endsWith('.js') || !wanted.has(path)) return cache.delete(cached)
+      return undefined
+    }))
+  } catch {
+    // Offline activate keeps whatever is already cached.
+  }
+}
+
 async function networkFirstAppShell(request) {
   const cache = await caches.open(APP_SHELL_CACHE)
 
@@ -124,8 +144,7 @@ self.addEventListener('install', (event) => {
         if (response.ok) return cacheAppAssetsFromHtml(response)
         return undefined
       })
-      .catch(() => undefined)
-      .then(() => self.skipWaiting()),
+      .catch(() => undefined),
   )
 })
 
@@ -137,6 +156,7 @@ self.addEventListener('activate', (event) => {
           .filter((key) => key.startsWith('viktkollen-') && !CACHE_NAMES.includes(key))
           .map((key) => caches.delete(key)),
       ))
+      .then(() => purgeStaleAssetCache())
       .then(() => self.clients.claim()),
   )
 })

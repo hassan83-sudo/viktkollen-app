@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useAppUpdateBlock } from '../../../services/appUpdateGate.js'
 import { garmentTypes } from '../../../services/wardrobeStorage.js'
 import { createWardrobePhoto } from '../../../services/wardrobePhoto.js'
 
@@ -12,6 +13,8 @@ export default function WardrobeGarmentForm({ onAdd }) {
   const [notice, setNotice] = useState('')
   const cameraInput = useRef(null)
   const generation = useRef(0)
+  useAppUpdateBlock('scan', busy)
+  useAppUpdateBlock('unsaved', Boolean(image) && !busy)
 
   async function choosePhoto(event) {
     const file = event.target.files?.[0]

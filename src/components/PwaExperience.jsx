@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   applyServiceWorkerUpdate,
+  canApplyAppUpdate,
   controllerChangeReloadAction,
   isNativeCaptureActive,
   isStandaloneDisplayMode,
@@ -11,6 +12,7 @@ import {
   requestServiceWorkerUpdate,
   trackNativeCapture,
 } from '../registerServiceWorker.js'
+import { isAppUpdateBlocked, subscribeAppUpdateGate } from '../services/appUpdateGate.js'
 
 function getInitialOnlineStatus() {
   return typeof navigator === 'undefined' ? true : navigator.onLine !== false
@@ -100,11 +102,21 @@ function PwaExperience({ showDiagnostics = false }) {
     const hadControllerAtStart = typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller)
     let deferredReload = false
 
-    function applyAvailableUpdate(registration) {
-      setUpdateRegistration(registration)
+    function tryApplyWaitingUpdate(registration) {
+      if (!registration?.waiting) return false
+      if (!canApplyAppUpdate({
+        activeElement: document.activeElement,
+        blocked: isAppUpdateBlocked(),
+        captureActive: isNativeCaptureActive(),
+      })) return false
       setServiceWorkerStatus('updating')
       updateRequestedRef.current = true
-      applyServiceWorkerUpdate(registration)
+      return applyServiceWorkerUpdate(registration)
+    }
+
+    function applyAvailableUpdate(registration) {
+      setUpdateRegistration(registration)
+      tryApplyWaitingUpdate(registration)
     }
 
     registerServiceWorker({
@@ -118,20 +130,31 @@ function PwaExperience({ showDiagnostics = false }) {
       requestServiceWorkerUpdate(result.registration)
       updateInterval = window.setInterval(() => {
         requestServiceWorkerUpdate(registrationRef.current)
+        tryApplyWaitingUpdate(registrationRef.current)
       }, 5 * 60 * 1000)
     })
 
     const stopTrackingNativeCapture = trackNativeCapture(document)
+    const stopGate = subscribeAppUpdateGate(() => {
+      tryApplyWaitingUpdate(registrationRef.current)
+    })
 
     function handleVisibilityChange() {
-      // Kameran eller bildväljaren döljer sidan: vänta tills bilden är vald eller avbruten.
-      if (document.visibilityState === 'hidden' && deferredReload && !isNativeCaptureActive()) {
+      // Dold sida: inmatning är redan avbruten. Vänta bara på kamera, skanning
+      // eller betalning så att bilden/köpet inte tappas.
+      if (
+        document.visibilityState === 'hidden'
+        && deferredReload
+        && !isNativeCaptureActive()
+        && !isAppUpdateBlocked()
+      ) {
         deferredReload = false
         reloadPage()
         return
       }
       if (document.visibilityState === 'visible') {
         requestServiceWorkerUpdate(registrationRef.current)
+        tryApplyWaitingUpdate(registrationRef.current)
       }
     }
 
@@ -148,6 +171,7 @@ function PwaExperience({ showDiagnostics = false }) {
       controllerChangeHandledRef.current = true
       const action = controllerChangeReloadAction({
         activeElement: document.activeElement,
+        blocked: isAppUpdateBlocked(),
         captureActive: isNativeCaptureActive(),
         hadControllerAtStart,
       })
@@ -160,6 +184,7 @@ function PwaExperience({ showDiagnostics = false }) {
 
     return () => {
       stopTrackingNativeCapture()
+      stopGate()
       cleanupRegistration()
       if (updateInterval) window.clearInterval(updateInterval)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
@@ -190,10 +215,14 @@ function PwaExperience({ showDiagnostics = false }) {
   function updateNow() {
     const registration = updateRegistration || registrationRef.current
     if (!registration) return
+    if (!canApplyAppUpdate({
+      activeElement: document.activeElement,
+      blocked: isAppUpdateBlocked(),
+      captureActive: isNativeCaptureActive(),
+    })) return
 
     updateRequestedRef.current = true
     setServiceWorkerStatus('updating')
-
     const requested = applyServiceWorkerUpdate(registration)
     if (!requested) requestServiceWorkerUpdate(registration)
   }

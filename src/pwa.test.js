@@ -97,6 +97,13 @@ describe('PWA V2 contract', () => {
     const postMessage = vi.fn()
 
     expect(serviceWorker).toContain("event.data?.type === 'SKIP_WAITING'")
+    expect(serviceWorker).toContain('purgeStaleAssetCache')
+    expect(serviceWorker).toContain(".endsWith('.js')")
+    const install = serviceWorker.slice(
+      serviceWorker.indexOf("addEventListener('install'"),
+      serviceWorker.indexOf("addEventListener('activate'"),
+    )
+    expect(install).not.toContain('skipWaiting')
     expect(applyServiceWorkerUpdate({ waiting: { postMessage } })).toBe(true)
     expect(postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
     expect(applyServiceWorkerUpdate({})).toBe(false)
@@ -115,6 +122,7 @@ describe('PWA V2 contract', () => {
 
   it('registers and watches the service worker in production when supported', async () => {
     const registration = makeEventTarget()
+    registration.update = vi.fn().mockResolvedValue(undefined)
     const register = vi.fn().mockResolvedValue(registration)
     const onStatusChange = vi.fn()
     const result = await registerServiceWorker({
@@ -123,7 +131,7 @@ describe('PWA V2 contract', () => {
       serviceWorker: { register },
     })
 
-    expect(register).toHaveBeenCalledWith('/sw.js')
+    expect(register).toHaveBeenCalledWith('/sw.js', { scope: '/', updateViaCache: 'none' })
     expect(result).toMatchObject({ registered: true, registration })
     expect(onStatusChange).toHaveBeenCalledWith('registered')
     expect(registration.addEventListener).toHaveBeenCalledWith('updatefound', expect.any(Function))
@@ -177,12 +185,12 @@ describe('PWA V2 contract', () => {
 
     expect(source).toContain('beforeinstallprompt')
     expect(source).toContain('appinstalled')
-    expect(source).toContain('Ny version finns')
+    expect(source).toContain('Ny version hämtas')
     expect(source).toContain('Uppdatera nu')
     expect(source).toContain('Offline')
     expect(source).toContain('role="status"')
     expect(source).toContain('aria-live="polite"')
     expect(source).toContain('PWA diagnostics')
-    expect(PWA_CACHE_VERSION).toBe('v2')
+    expect(PWA_CACHE_VERSION).toBe('v5')
   })
 })

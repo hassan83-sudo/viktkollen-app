@@ -1,4 +1,5 @@
 import { Component, useEffect, useState } from 'react'
+import { useAppUpdateBlock } from '../../services/appUpdateGate.js'
 import { supabase } from '../../services/supabaseClient.js'
 import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
 import { openHostedCheckout, readReturnedCheckoutId } from '../../services/billing/checkoutReturn.js'
@@ -72,6 +73,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
   const [checkout, setCheckout] = useState({ pending: null, error: '' })
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
   const [reloadKey, setReloadKey] = useState(0)
+  useAppUpdateBlock('payment', Boolean(checkout.pending))
 
   async function buyOnce(offerKey) {
     if (!supabase || checkout.pending) return

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { requestNatureIdentification } from '../aiNatureAnalysisService.js'
 import { requestAiNatureConsent } from '../aiNatureConsentService.js'
 import { assertNoPersonInImage } from '../../../services/imageSafety/localPersonDetection.js'
+import { useAppUpdateBlock } from '../../../services/appUpdateGate.js'
 import { supabase } from '../../../services/supabaseClient.js'
 
 const safetyMessage = 'Ät aldrig svampar, bär eller växter enbart utifrån en bildidentifiering.'
@@ -118,6 +119,8 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
   const [busy, setBusy] = useState(false)
   const [previewName, setPreviewName] = useState('')
   const abortRef = useRef(null)
+  useAppUpdateBlock('scan', busy)
+  useAppUpdateBlock('unsaved', Boolean(photo) && !busy)
 
   useEffect(() => () => {
     fileReaderRef.current?.abort()

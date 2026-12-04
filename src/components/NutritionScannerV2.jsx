@@ -1,5 +1,6 @@
 import './NutritionScannerAnalysisStatus.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAppUpdateBlock } from '../services/appUpdateGate.js'
 import { currentCameraEpoch, releaseCameraStream, releaseVideoElement, retainCameraStream } from '../features/shared/camera/cameraLifecycle.js'
 import { createPortal } from 'react-dom'
 import { getFoodEmoji } from '../services/nutrition/foodEmoji.js'
@@ -864,6 +865,8 @@ function NutritionScannerV2({
       currentImageRef.current?.revoke?.()
     }
   }, [])
+
+  useAppUpdateBlock('scan', isAnalyzing)
 
   useEffect(() => {
     if (!isAnalyzing) return undefined

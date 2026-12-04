@@ -1,4 +1,6 @@
-export const PWA_CACHE_VERSION = 'v3'
+import { isAppUpdateBlocked } from './services/appUpdateGate.js'
+
+export const PWA_CACHE_VERSION = 'v5'
 export const PWA_APP_VERSION = import.meta.env.VITE_APP_VERSION || '0.0.0'
 
 export function shouldRegisterServiceWorker({
@@ -24,6 +26,8 @@ export function watchForServiceWorkerUpdate(registration, {
   if (waitingWorker && hasController) {
     onStatusChange?.('update-ready')
     onUpdateAvailable?.(registration)
+  } else if (waitingWorker && !hasController) {
+    applyServiceWorkerUpdate(registration)
   }
 
   function handleUpdateFound() {
@@ -35,9 +39,9 @@ export function watchForServiceWorkerUpdate(registration, {
     worker.addEventListener('statechange', () => {
       onStatusChange?.(worker.state)
 
-      if (worker.state === 'installed' && hasController) {
-        onUpdateAvailable?.(registration)
-      }
+      if (worker.state !== 'installed') return
+      if (hasController) onUpdateAvailable?.(registration)
+      else applyServiceWorkerUpdate(registration)
     })
   }
 
@@ -93,9 +97,22 @@ export function applyServiceWorkerUpdate(registration) {
 //   ett flimmer på inloggningssidan och tömde e-postfältet medan man skrev.
 // - Byte från en äldre service worker: ladda om, men inte mitt i inmatning.
 //   Då skjuts omladdningen upp tills sidan döljs.
-export function controllerChangeReloadAction({ activeElement = null, captureActive = false, hadControllerAtStart = false } = {}) {
+export function canApplyAppUpdate({
+  activeElement = null,
+  blocked = isAppUpdateBlocked(),
+  captureActive = false,
+} = {}) {
+  return !blocked && !captureActive && !isEditingElement(activeElement)
+}
+
+export function controllerChangeReloadAction({
+  activeElement = null,
+  blocked = isAppUpdateBlocked(),
+  captureActive = false,
+  hadControllerAtStart = false,
+} = {}) {
   if (!hadControllerAtStart) return 'none'
-  return captureActive || isEditingElement(activeElement) ? 'defer' : 'now'
+  return canApplyAppUpdate({ activeElement, blocked, captureActive }) ? 'now' : 'defer'
 }
 
 // Telefonens kamera eller bildväljare lämnar sidan. En omladdning medan den är

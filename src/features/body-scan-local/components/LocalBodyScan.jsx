@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useAppUpdateBlock } from '../../../services/appUpdateGate.js'
 import {
   defaultBodyScanFacingMode,
   getBodyScanVideoConstraints,
@@ -247,6 +248,7 @@ export default function LocalBodyScan({
   const [countdown, setCountdown] = useState(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  useAppUpdateBlock('scan', busy || countdown !== null)
   const [records, setRecords] = useState(() => loadLocalScanRecords(scope))
   const [saved, setSaved] = useState(false)
   const [comparison, setComparison] = useState(null)

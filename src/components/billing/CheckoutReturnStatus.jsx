@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useAppUpdateBlock } from '../../services/appUpdateGate.js'
 import { supabase } from '../../services/supabaseClient.js'
 
 // Visas när kunden kommer tillbaka från SumUp (?vk_checkout=<köp-id>).
@@ -59,6 +60,7 @@ export default function CheckoutReturnStatus({ checkoutId, onPaid, fetchImpl = f
   const [round, setRound] = useState(0)
   const polls = useRef(0)
   const active = useRef(true)
+  useAppUpdateBlock('payment', status.state === 'pending')
 
   const check = useCallback(async () => {
     let result

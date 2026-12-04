@@ -93,6 +93,8 @@ function PlannedMealCard({
 }) {
   const [moveDate, setMoveDate] = useState(meal.date)
   const [showDetails, setShowDetails] = useState(false)
+  const [editingTitle, setEditingTitle] = useState(false)
+  const [title, setTitle] = useState(meal.title)
 
   return (
     <article className="planned-meal-card">
@@ -103,6 +105,11 @@ function PlannedMealCard({
         </div>
         <span>{meal.scheduledTime || 'Tid saknas'}</span>
       </button>
+      {editingTitle && <form onSubmit={event => { event.preventDefault(); if (!title.trim()) return; onEdit(meal, title.trim()); setEditingTitle(false); setShowDetails(false) }} style={{display:'flex',gap:8,marginTop:8}}>
+        <input aria-label="Redigera maträtt" value={title} onChange={event => setTitle(event.target.value)} required style={{flex:1,minWidth:0,width:0}} />
+        <button type="submit" disabled={!title.trim()} style={{flexShrink:0,padding:'8px 12px'}}>Spara</button>
+        <button type="button" className="secondary-button" onClick={() => setEditingTitle(false)}>Avbryt</button>
+      </form>}
       <div hidden={!showDetails} style={{display:showDetails ? undefined : 'none'}}>
       <p>{meal.text || 'Ingen beskrivning.'}</p>
       <dl className="meal-template-preview">
@@ -125,7 +132,7 @@ function PlannedMealCard({
       </div>
       <div className="nutrition-actions">
         <button type="button" onClick={() => onRegister(meal)}>Registrera som måltid</button>
-        <button className="secondary-button" type="button" onClick={() => onEdit(meal)}>Redigera</button>
+        <button className="secondary-button" type="button" onClick={() => { setTitle(meal.title); setEditingTitle(true); setShowDetails(false) }}>Redigera</button>
         <button className="secondary-button danger-button" type="button" aria-label={`Ta bort ${meal.title}`} onClick={() => onRemove(meal.id)}>Ta bort</button>
       </div>
       </div>
@@ -430,7 +437,12 @@ function WeeklyMealPlanner({
     setStatus('Planerad måltid tillagd.')
   }
 
-  function editMeal(meal) {
+  function editMeal(meal, title) {
+    if (typeof title === "string") {
+      savePlans(updatePlannedMeal(plans, getMealPlanWeekStart(meal.date), meal.id, { title, ...(meal.text === meal.title ? { text: title } : {}) }))
+      setStatus("Planerad måltid uppdaterad.")
+      return
+    }
     setShowFullForm(true)
     setQuickType(null)
     setEditingMealId(meal.id)

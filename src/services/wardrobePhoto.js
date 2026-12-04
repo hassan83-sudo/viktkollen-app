@@ -8,7 +8,7 @@ export async function createWardrobePhoto(file) {
   // Matskanning and AI Natur. Fail closed before the photo is processed or
   // can be saved in the wardrobe.
   const { assertNoPersonInImage } = await import('./imageSafety/localPersonDetection.js')
-  await assertNoPersonInImage(file)
+  await assertNoPersonInImage(file, { subject: 'garment' })
   const image = await createProfilePhotoFromFile(file)
   if (!isWardrobePhoto(image)) throw new Error('invalid_photo')
   return image

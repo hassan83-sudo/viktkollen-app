@@ -16,6 +16,6 @@ export const PERSON_DETECTED_ERROR_CODE = 'PERSON_DETECTED'
 export const personPolicyInstruction = [
   'Person check: set containsPerson to true if the photo shows a human being:',
   'a face (real, partly visible or in profile), a head, a human body or a substantial part of one (torso, person in the background, a person on a screen, poster or photo).',
-  'Hands, fingers or feet that only hold, touch or point at the subject do not count; set containsPerson to false for them.',
+  'Hands, fingers, an open palm or feet that only hold, carry, touch or point at the subject (food, fruit, a mushroom, a natural object or a garment) do not count; set containsPerson to false for them.',
   'Do not recognise, identify or describe any person.',
 ].join(' ')

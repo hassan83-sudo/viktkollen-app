@@ -30,7 +30,7 @@ describe('Digital garderob: människospärr före lokal lagring', () => {
 
   it('kontrollerar bilden innan den bearbetas och sparas', async () => {
     await expect(createWardrobePhoto(file)).resolves.toBe('data:image/jpeg;base64,photo')
-    expect(mocks.assertNoPersonInImage).toHaveBeenCalledWith(file)
+    expect(mocks.assertNoPersonInImage).toHaveBeenCalledWith(file, { subject: 'garment' })
     expect(mocks.assertNoPersonInImage.mock.invocationCallOrder[0])
       .toBeLessThan(mocks.createProfilePhotoFromFile.mock.invocationCallOrder[0])
   })

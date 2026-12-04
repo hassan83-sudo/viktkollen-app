@@ -194,13 +194,14 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
   const categoryLabel = animalCategoryLabels[identification?.category]
 
   return (
-    <section className="ai-nature-panel" aria-label="AI Natur mm" style={{ maxWidth: 560, margin: '0 auto', padding: 16, color: 'inherit' }}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <div>
-          <h2 style={{ margin: 0 }}>AI Natur mm</h2>
-          <p style={{ margin: '6px 0 16px' }}>Upptäck träd, blommor, växter, frukt, grönsaker, svampar, fåglar, insekter, djur, fiskar och stenar.</p>
+    <section className="ai-nature-panel" aria-label="AI Natur mm" style={{ maxWidth: 560, margin: '0 auto', padding: 16, paddingTop: 'max(16px, env(safe-area-inset-top))', color: 'inherit' }}>
+      <header>
+        {/* The close button shares the title row and never squeezes the description. */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <h2 style={{ margin: 0, minWidth: 0 }}>AI Natur mm</h2>
+          {onClose && <button type="button" onClick={onClose} aria-label="Stäng AI Natur mm" style={{ flexShrink: 0, whiteSpace: 'nowrap', minWidth: 44, minHeight: 44, padding: '0 16px' }}>Stäng</button>}
         </div>
-        {onClose && <button type="button" onClick={onClose} aria-label="Stäng AI Natur mm">Stäng</button>}
+        <p style={{ margin: '6px 0 16px' }}>Upptäck träd, blommor, växter, frukt, grönsaker, svampar, fåglar, insekter, djur, fiskar och stenar.</p>
       </header>
 
       <div style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', background: '#14241a', minHeight: 230, display: 'grid', placeItems: 'center' }}>

@@ -151,10 +151,19 @@ export default async function handler(request, response) {
     analysisOk: Boolean(analysis), providerAttempted: providerInvoked,
   })
   const personBlocked = providerError === PERSON_DETECTED_PROVIDER_CODE
+  if (mapped.kind !== 'success' && providerError && !personBlocked) {
+    // Enum-like codes only; never images, user IDs or model output.
+    console.warn('[ai-nature] provider failure', { code: String(providerError).slice(0, 40), requestId, streaming })
+  }
   if (streaming) {
+    const errorCode = personBlocked
+      ? personBlockedHttpError.code
+      : providerError === 'timeout'
+        ? aiRouteErrorCodes.PROVIDER_TIMEOUT
+        : mapped.code || aiRouteErrorCodes.PROVIDER_UNAVAILABLE
     emit(mapped.kind === 'success'
       ? { type: 'result', ok: true, result: analysis }
-      : { type: 'error', ok: false, ...(personBlocked ? { code: personBlockedHttpError.code, safeMessage: personBlockedHttpError.safeMessage } : {}) })
+      : { type: 'error', ok: false, code: errorCode, ...(personBlocked ? { safeMessage: personBlockedHttpError.safeMessage } : {}) })
     return response.end()
   }
   if (personBlocked) return sendSafeAiError(response, { ...personBlockedHttpError, requestId })

@@ -64,7 +64,8 @@ export async function requestNatureIdentification({
           if (event.type === 'progress') onProgress?.(event.name)
           if (event.type === 'result' && event.ok === true) finalResult = event.result
           if (event.type === 'error' && event.code === PERSON_DETECTED_ERROR_CODE) throw new Error(PERSON_IN_IMAGE_MESSAGE)
-          if (event.type === 'error') throw new Error(`Bildanalysen avbröts efter uppladdningen.${reference}`)
+          if (event.type === 'error' && event.code === 'PROVIDER_TIMEOUT') throw new Error(`Analysen tog för lång tid och avbröts. Försök igen.${reference}`)
+          if (event.type === 'error') throw new Error(`Bildanalysen avbröts efter uppladdningen${event.code ? ` (${String(event.code).slice(0, 40)})` : ''}.${reference}`)
         }
       }
     } finally { reader.releaseLock() }

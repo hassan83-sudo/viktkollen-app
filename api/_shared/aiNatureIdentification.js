@@ -86,6 +86,12 @@ export function normalizeNatureIdentification(input) {
  * image-bound explicit consent, enforce rate limits and reserve billing
  * before invoking this function. Never expose this function as an API route.
  */
+// Same limits as Matskanning's photo analysis. The gateway's 15 s photo
+// default aborted long answers (animals, fish, insects) after the preliminary
+// name had already been streamed with HTTP 200, so the user saw an error.
+export const NATURE_IDENTIFICATION_TIMEOUT_MS = 45000
+export const NATURE_IDENTIFICATION_MAX_OUTPUT_TOKENS = 1400
+
 export async function identifyNatureImage({ imageBytes, mimeType, userId, usageRepository, onTextDelta } = {}) {
   const supported = new Set(['image/jpeg', 'image/png', 'image/webp'])
   if (!supported.has(mimeType) || !Buffer.isBuffer(imageBytes) || !imageBytes.length ||
@@ -104,9 +110,9 @@ export async function identifyNatureImage({ imageBytes, mimeType, userId, usageR
       ],
     }],
     onTextDelta,
-    maxOutputTokens: 900,
+    maxOutputTokens: NATURE_IDENTIFICATION_MAX_OUTPUT_TOKENS,
     model: config.model,
-    timeoutMs: config.timeoutMs,
+    timeoutMs: Number(process.env.NUTRITION_PHOTO_TIMEOUT_MS || NATURE_IDENTIFICATION_TIMEOUT_MS),
     type: 'photo',
     userId,
     usageRepository,

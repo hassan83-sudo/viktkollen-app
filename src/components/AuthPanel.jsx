@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { supabase } from '../services/supabaseClient.js'
 import {
   completePasswordRecovery,
   getAuthErrorMessage,
@@ -158,7 +159,8 @@ function AuthPanel({
       }
 
       setPassword('')
-      setMode('sign-in')
+      setMode(data?.session ? 'sign-in' : 'confirm-email')
+      setResetCooldown(data?.session ? 0 : PASSWORD_RESET_COOLDOWN_SECONDS)
       setFormNotice(
         data?.session
           ? 'Kontot är skapat och du är inloggad.'
@@ -168,6 +170,48 @@ function AuthPanel({
     }
 
     await onSignIn({ email: normalizedEmail, password })
+  }
+
+  async function resendConfirmation() {
+    if (!supabase || isBusy || resetCooldown > 0) return
+    setResetLoading(true)
+    setFormError('')
+    setFormNotice('')
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() })
+      if (error) {
+        setFormError(getAuthErrorMessage(error))
+      } else {
+        setFormNotice('En ny bekräftelselänk har begärts. Kontrollera din e-post.')
+      }
+      setResetCooldown(PASSWORD_RESET_COOLDOWN_SECONDS)
+    } catch (error) {
+      setFormError(getAuthErrorMessage(error))
+    } finally {
+      setResetLoading(false)
+    }
+  }
+
+  if (mode === 'confirm-email') {
+    return (
+      <main className="app-shell welcome-shell">
+        <section className="welcome-card">
+          <div aria-hidden="true" style={{ color: '#34f5b0', textAlign: 'center', fontSize: '2.5rem' }}>✓</div>
+          <h1>Ditt konto är skapat!</h1>
+          <p className="welcome-subtitle">Kontrollera din e-post för att bekräfta kontot.</p>
+          <p className="welcome-note" style={{ overflowWrap: 'anywhere' }}>{email.trim()}</p>
+          <p className="welcome-note">Bekräfta din e-postadress för att börja använda Viktkollen. Kontrollera även skräpposten.</p>
+          <div className="onboarding-form">
+            <button className="secondary-button" type="button" onClick={resendConfirmation} disabled={!isConfigured || isBusy || resetCooldown > 0}>
+              {isBusy ? 'Skickar...' : resetCooldown > 0 ? `Skicka igen om ${resetCooldown} s` : 'Skicka bekräftelsemejl igen'}
+            </button>
+            <button type="button" onClick={() => changeMode('sign-in')} disabled={isBusy}>Tillbaka till inloggning</button>
+          </div>
+          {formNotice && !formNotice.startsWith('Kontot är skapat') && <p className="welcome-note" role="status">{formNotice}</p>}
+          {formError && <p className="form-error" role="alert">{formError}</p>}
+        </section>
+      </main>
+    )
   }
 
   return (

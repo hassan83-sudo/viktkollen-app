@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../../services/supabaseClient.js'
 import '../SocialWatch.css'
 
-const ADMIN_USER_ID = 'd449f4d1-d2c7-41fd-8c74-e8b1bbe46f89'
+const ADMIN_USER_ID = '672091cf-6625-4ba9-add4-b77ef833c835'
 const VIDEO_BUCKET = 'social-admin-videos'
 
 function parseVideo(urlValue, platformValue = '') {

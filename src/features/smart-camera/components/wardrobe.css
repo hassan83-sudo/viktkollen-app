@@ -128,15 +128,24 @@
 .digital-wardrobe .wardrobe-3d-toggle { width: 100%; margin: 8px 0; border-radius: 10px; border: 1px solid #54607b; background: #1d2436; color: #fff; }
 
 /* Flat outfit: original photos retain their own aspect ratio and colours. */
-.digital-wardrobe .wardrobe-flat-outfit { display: grid; gap: 10px; padding: 12px; border: 1px solid #303b54; border-radius: 16px; background: #101523; }
-.digital-wardrobe .wardrobe-flat-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-width: 0; }
+.digital-wardrobe .wardrobe-flat-outfit { padding: 6px; border: 1px solid #303b54; border-radius: 16px; background: #101523; }
+.digital-wardrobe .wardrobe-flat-frame { position: relative; }
+.digital-wardrobe .wardrobe-flat-layout { display: grid; justify-items: center; gap: 2px; width: 100%; transform-origin: 50% 0; }
+.digital-wardrobe .wardrobe-flat-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-width: 0; width: 100%; }
 .digital-wardrobe .wardrobe-flat-upper { align-items: flex-end; }
 .digital-wardrobe .wardrobe-flat-lower, .digital-wardrobe .wardrobe-flat-full { align-items: flex-start; }
-.digital-wardrobe .wardrobe-flat-piece { flex: 0 1 calc(50% - 4px); min-width: 0; max-width: 190px; margin: 0; text-align: center; }
+.digital-wardrobe .wardrobe-flat-piece { flex: 0 1 calc(50% - 1px); min-width: 0; max-width: 190px; margin: 0; text-align: center; }
 .digital-wardrobe .wardrobe-flat-piece:only-child { flex-basis: 68%; }
 .digital-wardrobe .wardrobe-flat-piece img { display: block; width: 100%; height: auto; object-fit: contain; }
-.digital-wardrobe .wardrobe-flat-piece figcaption { margin-top: 3px; font-size: .72rem; color: #c5cce0; }
-.digital-wardrobe .wardrobe-flat-feet .wardrobe-flat-piece { max-width: 120px; flex-basis: 42%; }
+.digital-wardrobe .wardrobe-flat-piece figcaption { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.digital-wardrobe .wardrobe-flat-feet .wardrobe-flat-piece { max-width: 130px; flex-basis: 52%; }
+.digital-wardrobe .wardrobe-flat-shoe-pair { display: flex; align-items: flex-start; justify-content: space-between; gap: 8%; }
+.digital-wardrobe .wardrobe-flat-shoe-pair img { width: 46%; height: auto; object-fit: contain; }
+.digital-wardrobe .wardrobe-flat-with-outer { grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; }
+.digital-wardrobe .wardrobe-flat-with-outer .wardrobe-flat-row { grid-column: 2; }
+.digital-wardrobe .wardrobe-flat-with-outer .wardrobe-flat-piece:only-child { flex-basis: 100%; }
+.digital-wardrobe .wardrobe-flat-with-outer .wardrobe-flat-feet .wardrobe-flat-piece:only-child { flex-basis: 76%; }
+.digital-wardrobe .wardrobe-flat-side { grid-column: 1; grid-row: 1 / span 3; width: 100%; display: grid; gap: 2px; justify-items: center; }
 .digital-wardrobe .wardrobe-flat-color { width: 100%; aspect-ratio: 4 / 5; border-radius: 8px; }
 
 /* Keep the outfit preview above the garment picker on all screen sizes. */

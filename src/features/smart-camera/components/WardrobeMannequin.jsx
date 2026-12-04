@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { garmentSlot, isWardrobePhoto } from '../../../services/wardrobeStorage.js'
 import { cutoutLightBackground, cutoutShoePair, splitShoePair } from './wardrobeCutout.js'
 import { dominantOpaqueColor, garmentPanelsFromPixels, mountWardrobe3D, opaqueUvRect, stitchCrotchFabric, wrapDegrees } from './wardrobe3dFit.js'
+import WardrobeFlatOutfit from './WardrobeFlatOutfit.jsx'
 
 const priority = { outer: 0, top: 1, dress: 1, bottom: 2, shoes: 3, accessory: 4 }
 const MANNEQUINS = {
@@ -272,8 +273,9 @@ export default function WardrobeMannequin({ garments }) {
     <h4>Din outfit</h4>
     <div className="wardrobe-body-choice" role="group" aria-label="Visningsläge">
       <button type="button" aria-pressed={!withoutDoll} onClick={() => setWithoutDoll(false)}>Med docka</button>
-      <button type="button" aria-pressed={withoutDoll} onClick={() => setWithoutDoll(true)}>Utan docka</button>
+      <button type="button" aria-pressed={withoutDoll} onClick={() => setWithoutDoll(true)}>Visa utan docka</button>
     </div>
+    {withoutDoll && !!ordered.length && <WardrobeFlatOutfit garments={ordered} />}
     <div hidden={withoutDoll} style={withoutDoll ? { display: 'none' } : undefined}>
     <div className="wardrobe-body-choice" role="group" aria-label="Välj docka">
       <button type="button" aria-pressed={body === 'woman'} onClick={() => setBody('woman')}>Kvinna</button>
@@ -295,7 +297,7 @@ export default function WardrobeMannequin({ garments }) {
     </div>
     <p className="wardrobe-doll-note">Dina sparade kläder ändras inte.</p>
     {!ordered.length && <p>Välj plagg i garderoben för att skapa en outfit.</p>}
-    {!!ordered.length && <details key={withoutDoll ? 'flat' : 'doll'} open={withoutDoll ? true : undefined}><summary>Valda plagg</summary><ul className="wardrobe-outfit-stack-list">{ordered.map((garment) => <OutfitGarment key={garment.id} garment={garment} onCutout={onCutout} />)}</ul></details>}
+    {!!ordered.length && <details><summary>Valda plagg</summary><ul className="wardrobe-outfit-stack-list">{ordered.map((garment) => <OutfitGarment key={garment.id} garment={garment} onCutout={onCutout} />)}</ul></details>}
   </section>
 }
 

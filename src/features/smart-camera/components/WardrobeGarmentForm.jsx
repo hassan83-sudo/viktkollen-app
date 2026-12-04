@@ -11,6 +11,14 @@ export default function WardrobeGarmentForm({ onAdd }) {
   const [image, setImage] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [tipsVisible, setTipsVisible] = useState(() => {
+    try { return localStorage.getItem('wardrobe-photo-tips-hidden') !== 'true' } catch { return true }
+  })
+  function toggleTips() {
+    const next = !tipsVisible
+    setTipsVisible(next)
+    try { localStorage.setItem('wardrobe-photo-tips-hidden', String(!next)) } catch { /* Storage may be unavailable. */ }
+  }
   const cameraInput = useRef(null)
   const generation = useRef(0)
   useAppUpdateBlock('scan', busy)
@@ -61,6 +69,22 @@ export default function WardrobeGarmentForm({ onAdd }) {
     <h4>Lägg till plagg</h4>
     <p>Fotografera ett plagg eller välj en bild. Ange namn, typ och färg. Ingen AI-analys används.</p>
     <p>Bilden kontrolleras lokalt för människor, förminskas och får GPS-metadata borttagen. Plagget sparas endast i den här webbläsaren.</p>
+    <section aria-label="Fototips">
+      <button type="button" aria-expanded={tipsVisible} aria-controls="wardrobe-photo-tips" onClick={toggleTips}>
+        Tips för bästa bildresultat – {tipsVisible ? 'Dölj' : 'Visa'}
+      </button>
+      <div id="wardrobe-photo-tips" hidden={!tipsVisible}>
+        <ul>
+          <li>Mörka kläder – vit eller ljus bakgrund.</li>
+          <li>Vita kläder – mörk bakgrund.</li>
+          <li>Färgade kläder – neutral, enfärgad bakgrund.</li>
+          <li>Lägg plagget plant med tydliga konturer.</li>
+          <li>Undvik andra kläder och föremål runt plagget.</li>
+          <li>Använd bra belysning.</li>
+        </ul>
+        <p>Tipsen är rekommendationer, inte krav.</p>
+      </div>
+    </section>
     <label>Ta bild med kameran<input ref={cameraInput} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={choosePhoto} disabled={busy} /></label>
     <label>Fotografera eller välj bild<input type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} disabled={busy} /></label>
     {image && <>

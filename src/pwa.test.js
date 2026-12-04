@@ -72,7 +72,7 @@ describe('PWA V2 contract', () => {
   it('separates service worker caches and avoids dynamic data', () => {
     const serviceWorker = rootFile('public/sw.js')
 
-    expect(serviceWorker).toContain("const CACHE_VERSION = 'v2'")
+    expect(serviceWorker).toContain("const CACHE_VERSION = 'v5'")
     expect(serviceWorker).toContain('viktkollen-app-shell-')
     expect(serviceWorker).toContain('viktkollen-assets-')
     expect(serviceWorker).toContain('viktkollen-images-')

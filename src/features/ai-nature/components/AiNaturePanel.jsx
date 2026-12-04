@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { requestNatureIdentification } from '../aiNatureAnalysisService.js'
 import { requestAiNatureConsent } from '../aiNatureConsentService.js'
+import { assertNoPersonInImage } from '../../../services/imageSafety/localPersonDetection.js'
 import { supabase } from '../../../services/supabaseClient.js'
 
 const safetyMessage = 'Ät aldrig svampar, bär eller växter enbart utifrån en bildidentifiering.'
@@ -164,7 +165,6 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
       if (controller.signal.aborted) return
       // On-device person check before consent and upload; throws the message
       // to show when a person is visible or the check cannot run.
-      const { assertNoPersonInImage } = await import('../../../services/imageSafety/localPersonDetection.js')
       await assertNoPersonInImage(image, { signal: controller.signal })
       if (controller.signal.aborted) return
       // Hash the prepared image so consent covers the exact bytes sent for analysis.
@@ -200,7 +200,11 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
           <h2 style={{ margin: 0 }}>AI Natur mm</h2>
           <p style={{ margin: '6px 0 16px' }}>Upptäck träd, blommor, växter, frukt, grönsaker, svampar, fåglar, insekter, djur, fiskar och stenar.</p>
         </div>
-        {onClose && <button type="button" onClick={onClose} aria-label="Stäng AI Natur mm">Stäng</button>}
+        {onClose && (
+          <button type="button" className="ai-nature-close" onClick={onClose} aria-label="Stäng AI Natur mm">
+            Stäng
+          </button>
+        )}
       </header>
 
       <div style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', background: '#14241a', minHeight: 230, display: 'grid', placeItems: 'center' }}>

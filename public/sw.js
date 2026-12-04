@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v4'
+const CACHE_VERSION = 'v5'
 const APP_SHELL_CACHE = `viktkollen-app-shell-${CACHE_VERSION}`
 const ASSET_CACHE = `viktkollen-assets-${CACHE_VERSION}`
 const IMAGE_CACHE = `viktkollen-images-${CACHE_VERSION}`
@@ -18,8 +18,16 @@ function isSameOrigin(requestUrl) {
   return requestUrl.origin === self.location.origin
 }
 
-function shouldBypassCache(requestUrl) {
+function shouldBypassCache(requestUrl, request) {
   const path = requestUrl.pathname.toLowerCase()
+  const destination = request?.destination || ''
+
+  // Classic <script> (MediaPipe WASM glue) and ES modules must not go through
+  // Cache Storage on iOS Safari: a stored "basic" response breaks
+  // crossOrigin=anonymous, and the library then import()s a non-module
+  // vision_wasm_internal.js ("Importing a module script failed.").
+  if (destination === 'script' || destination === 'worker') return true
+  if (path.endsWith('.wasm') || path.includes('vision_wasm')) return true
 
   if (path.startsWith('/assets/')) return false
 
@@ -65,11 +73,22 @@ async function cacheAppAssetsFromHtml(response) {
   await Promise.allSettled([...new Set(assetPaths)].map((path) => cache.add(path)))
 }
 
+function isCacheableAssetResponse(requestUrl, response) {
+  if (!response?.ok) return false
+  const type = String(response.headers.get('content-type') || '').toLowerCase()
+  if (type.includes('text/html')) return false
+  if (requestUrl.pathname.toLowerCase().endsWith('.js')) {
+    return type.includes('javascript') || type.includes('ecmascript')
+  }
+  return true
+}
+
 async function staleWhileRevalidate(request, cacheName) {
   const cache = await caches.open(cacheName)
+  const requestUrl = new URL(request.url)
   const cached = await cache.match(request)
   const fetched = fetch(request).then((response) => {
-    if (response.ok) {
+    if (isCacheableAssetResponse(requestUrl, response)) {
       cache.put(request, response.clone())
     }
 
@@ -131,7 +150,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
 
   const requestUrl = new URL(request.url)
-  if (shouldBypassCache(requestUrl)) return
+  if (shouldBypassCache(requestUrl, request)) return
 
   if (isAppShellNavigation(request)) {
     event.respondWith(networkFirstAppShell(request))

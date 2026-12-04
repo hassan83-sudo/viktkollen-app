@@ -10,7 +10,7 @@ import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from './aiRoute
 
 // AI Natur remains fail-closed until its own operational control is enabled.
 // Free nature scans share the food.scan monthly quota, not AI Eye credits.
-const UNLIMITED_NATURE_SCAN_EMAIL = 'hassan83@live.se'
+const UNLIMITED_NATURE_SCAN_EMAIL = 'sebastian86_4@outlook.com'
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 const IMAGE_TYPES = {
   'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8,

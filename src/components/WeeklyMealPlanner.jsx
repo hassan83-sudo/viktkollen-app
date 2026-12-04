@@ -293,6 +293,10 @@ function WeeklyMealPlanner({
   const [visibleMonth, setVisibleMonth] = useState(() => getLocalDateString().slice(0, 7))
   const [draft, setDraft] = useState(() => emptyDraft(getLocalDateString()))
   const [expandedMealType, setExpandedMealType] = useState(null)
+  const [quickType, setQuickType] = useState(null)
+  const [quickTitle, setQuickTitle] = useState('')
+  const [showFullForm, setShowFullForm] = useState(false)
+  const [showRecipes, setShowRecipes] = useState(false)
   const [editingMealId, setEditingMealId] = useState('')
   const [errors, setErrors] = useState({})
   const [recipeSearch, setRecipeSearch] = useState('')
@@ -355,6 +359,9 @@ function WeeklyMealPlanner({
   }
 
   function resetForm(date = weekDates[0]) {
+    setQuickType(null)
+    setQuickTitle('')
+    setShowFullForm(false)
     setDraft(emptyDraft(date))
     setEditingMealId('')
     setErrors({})
@@ -407,7 +414,22 @@ function WeeklyMealPlanner({
     resetForm(result.meal.date)
   }
 
+  function saveQuickMeal(event, type) {
+    event.preventDefault()
+    if (!quickTitle.trim()) return
+    const result = createPlannedMealFromDraft({ ...emptyDraft(draft.date), mealType: type, title: quickTitle.trim(), ingredients: [] })
+    if (!result.meal) { setStatus('Måltiden kunde inte sparas.'); return }
+    savePlans(addPlannedMeal(plans, getMealPlanWeekStart(result.meal.date), result.meal))
+    setWeekStart(getMealPlanWeekStart(result.meal.date))
+    setExpandedMealType(type)
+    setQuickType(null)
+    setQuickTitle('')
+    setStatus('Planerad måltid tillagd.')
+  }
+
   function editMeal(meal) {
+    setShowFullForm(true)
+    setQuickType(null)
     setEditingMealId(meal.id)
     setDraft({
       date: meal.date,
@@ -544,7 +566,7 @@ function WeeklyMealPlanner({
       <section id="matkalender-calendar" aria-label="Matkalender" style={{ padding: 14, borderRadius: 22, background: 'linear-gradient(150deg,#060b1b,#0a1021)', color: '#fff', border: '1px solid #453065' }}>
         <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
           <strong style={{ fontSize: '1.25rem' }}>♧ Matkalender</strong>
-          <button type="button" className="secondary-button" aria-label="Lägg till måltid" onClick={() => document.getElementById('matkalender-meal-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} style={{ borderRadius: '50%', background: '#27e2ed', color: '#04101e', fontSize: 24, minWidth: 44, minHeight: 44 }}>+</button>
+          <button type="button" className="secondary-button" aria-label="Lägg till måltid" onClick={() => { setShowFullForm(true); setQuickType(null) }} style={{ borderRadius: '50%', background: '#27e2ed', color: '#04101e', fontSize: 24, minWidth: 44, minHeight: 44 }}>+</button>
         </header>
         <div style={{ border: '1px solid #7135a2', borderRadius: 20, overflow: 'hidden' }}>
           <nav aria-label="Välj månad" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'linear-gradient(90deg,#36114f,#221139)', padding: '9px 12px' }}>
@@ -575,8 +597,12 @@ function WeeklyMealPlanner({
                 <button type="button" aria-expanded={expandedMealType===type} aria-controls={`calendar-meals-${type}`} onClick={() => setExpandedMealType(current => current===type ? null : type)} style={{display:'flex',alignItems:'center',gap:14,flex:1,minWidth:0,background:'transparent',border:0,color:'#fff',textAlign:'left'}}>
                   <span aria-hidden="true" style={{fontSize:26}}>{emoji}</span><strong>{label}</strong><span aria-hidden="true" style={{marginLeft:'auto'}}>{expandedMealType===type ? '▴' : '▾'}</span>
                 </button>
-                <button type="button" aria-label={`Lägg till ${label.toLowerCase()}`} onClick={() => { setExpandedMealType(type); setWeekStart(getMealPlanWeekStart(draft.date)); setEditingMealId(''); setDraft({...emptyDraft(draft.date),mealType:type}); document.getElementById('matkalender-meal-form')?.scrollIntoView({behavior:'smooth',block:'start'}) }} style={{display:'grid',placeItems:'center',borderRadius:'50%',width:36,height:36,padding:0,background:'#24ddea',color:'#001522',fontSize:26,fontWeight:800}}>+</button>
+                <button type="button" aria-label={`Lägg till ${label.toLowerCase()}`} aria-expanded={quickType===type} onClick={() => { setQuickType(current => current===type ? null : type); setQuickTitle(''); setShowFullForm(false) }} style={{display:'grid',placeItems:'center',borderRadius:'50%',width:36,height:36,padding:0,background:'#24ddea',color:'#001522',fontSize:26,fontWeight:800}}>+</button>
               </div>
+              {quickType===type && <form onSubmit={event => saveQuickMeal(event, type)} style={{display:'flex',gap:8,padding:10,border:'1px solid #24ddea',borderRadius:14,marginTop:5}}>
+                <input aria-label={`Skriv ${label.toLowerCase()}`} placeholder="Skriv maten här …" value={quickTitle} onChange={event => setQuickTitle(event.target.value)} required style={{flex:1,minWidth:0,width:0}} />
+                <button type="submit" disabled={!quickTitle.trim()} style={{flexShrink:0,background:'#24ddea',color:'#001522',padding:'8px 12px'}}>Spara</button>
+              </form>}
               <div id={`calendar-meals-${type}`} hidden={expandedMealType!==type} style={{display: expandedMealType===type ? undefined : 'none'}}>
                 {(calendarMeals[draft.date] || []).filter(meal => meal.mealType===type || (type==='Kvällsmål' && meal.mealType==='Kvällsmat')).length ? (calendarMeals[draft.date] || []).filter(meal => meal.mealType===type || (type==='Kvällsmål' && meal.mealType==='Kvällsmat')).map(meal => (
                   <PlannedMealCard key={meal.id} meal={meal} weekDates={weekDates} onEdit={editMeal} onMove={moveMeal} onRegister={registerAsMeal} onRemove={removeMeal} />
@@ -587,8 +613,8 @@ function WeeklyMealPlanner({
         </div>
         <div style={{ display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:7,marginTop:18 }}>
           <button type="button" className="secondary-button" aria-current="page">▣ Almanacka</button>
-          <button type="button" className="secondary-button" onClick={() => document.getElementById('matkalender-recipes')?.scrollIntoView({behavior:'smooth'})}>♧ Mina recept</button>
-          <button type="button" className="secondary-button" onClick={() => document.getElementById('matkalender-meal-form')?.scrollIntoView({behavior:'smooth'})}>＋ Lägg till</button>
+          <button type="button" className="secondary-button" onClick={() => setShowRecipes(current => !current)}>♧ Mina recept</button>
+          <button type="button" className="secondary-button" onClick={() => { setShowFullForm(current => !current); setQuickType(null) }}>＋ Lägg till</button>
         </div>
       </section>
 
@@ -596,7 +622,7 @@ function WeeklyMealPlanner({
 
       <div className="meal-planner-layout">
         <aside className="meal-planner-sidebar">
-          <section id="matkalender-meal-form" className="nutrition-card" style={{ scrollMarginTop: 16 }}>
+          <section id="matkalender-meal-form" className="nutrition-card" hidden={!showFullForm} style={{ scrollMarginTop: 16, display: showFullForm ? undefined : 'none' }}>
             <div className="nutrition-card-heading">
               <div>
                 <p className="eyebrow">Lägg till</p>
@@ -614,7 +640,7 @@ function WeeklyMealPlanner({
             />
           </section>
 
-          <section className="nutrition-card">
+          <section className="nutrition-card" hidden={!showFullForm} style={{display:showFullForm ? undefined : 'none'}}>
             <div className="nutrition-card-heading">
               <div>
                 <p className="eyebrow">Mallar</p>
@@ -636,7 +662,7 @@ function WeeklyMealPlanner({
             </div>
           </section>
 
-          <section id="matkalender-recipes" className="nutrition-card">
+          <section id="matkalender-recipes" className="nutrition-card" hidden={!showRecipes} style={{display:showRecipes ? undefined : 'none'}}>
             <div className="nutrition-card-heading">
               <div>
                 <p className="eyebrow">Recept</p>

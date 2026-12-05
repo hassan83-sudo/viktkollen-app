@@ -636,8 +636,7 @@ function WeeklyMealPlanner({
         </div>
         ) : (
           <label className="field" style={{marginTop:18}}>
-            <span>Sök mat</span>
-            <input type="search" placeholder="Sök mat eller recept" value={recipeSearch} onChange={event => { setRecipeSearch(event.target.value); setShowRecipes(Boolean(event.target.value.trim())) }} />
+            <input aria-label="Sök mat" type="search" placeholder="Sök mat eller recept" value={recipeSearch} onChange={event => { setRecipeSearch(event.target.value); setShowRecipes(Boolean(event.target.value.trim())) }} />
           </label>
         )}
       </section>

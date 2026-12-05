@@ -351,6 +351,7 @@ function NutritionSection({
         >
           <Suspense fallback={<div className="lazy-section-fallback" role="status">{t('loadingMealCenter')}</div>}>
             <MealLogger
+            isAdmin={isAdmin}
             displayPhotoMeals={displayPhotoMeals}
             favoriteMeals={favoriteMeals}
             foodPhotoPreview={foodPhotoPreview}

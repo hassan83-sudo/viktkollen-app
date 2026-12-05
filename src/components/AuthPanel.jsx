@@ -147,6 +147,10 @@ function AuthPanel({
     }
 
     if (isSigningUp) {
+      if (!confirmPassword || password !== confirmPassword) {
+        setFormError('Lösenorden matchar inte.')
+        return
+      }
       setResetLoading(true)
       const { data, error } = await signUpWithEmail({
         email: normalizedEmail,
@@ -161,6 +165,7 @@ function AuthPanel({
       }
 
       setPassword('')
+      setConfirmPassword('')
       setMode(data?.session ? 'sign-in' : 'confirm-email')
       setResetCooldown(data?.session ? 0 : PASSWORD_RESET_COOLDOWN_SECONDS)
       setFormNotice(
@@ -263,9 +268,9 @@ function AuthPanel({
             </label>
           )}
 
-          {isChoosingNewPassword && (
+          {(isChoosingNewPassword || isSigningUp) && (
             <label className="field">
-              <span>Upprepa nytt lösenord</span>
+              <span>{isChoosingNewPassword ? 'Upprepa nytt lösenord' : 'Bekräfta lösenord'}</span>
               <input type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Skriv lösenordet igen" disabled={!isConfigured || isBusy} required />
             </label>
           )}

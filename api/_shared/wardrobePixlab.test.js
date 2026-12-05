@@ -25,8 +25,8 @@ describe('wardrobe PixLab integration (mock provider only)',()=>{
       expect(fetchImpl).toHaveBeenCalledTimes(1)
     }
   })
-  it('blocks production, missing configuration, unauthenticated and unchecked or malformed photos before the provider',async()=>{
-    for(const overrides of [{env:{...env,VERCEL_ENV:'production'}},{env:{...env,PIXLAB_API_KEY:''}},{authenticate:async()=>({authenticated:false,status:401})},{body:{image,personCheck:'failed'}},{body:{image:'data:image/png;base64,AAAA',personCheck:'passed'}}]){
+  it('blocks disabled environments, missing configuration, unauthenticated and unchecked or malformed photos before the provider',async()=>{
+    for(const overrides of [{env:{...env,VERCEL_ENV:'production',WARDROBE_PIXLAB_ENABLED:'false'}},{env:{...env,PIXLAB_API_KEY:''}},{authenticate:async()=>({authenticated:false,status:401})},{body:{image,personCheck:'failed'}},{body:{image:'data:image/png;base64,AAAA',personCheck:'passed'}}]){
       const remove=vi.fn(); const response=res();const req=request()
       if(overrides.body)req.body=overrides.body
       await createWardrobePixlabHandler({env,authenticate,remove,limits:new Map(),...overrides})(req,response)

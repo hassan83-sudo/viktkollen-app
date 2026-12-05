@@ -1,6 +1,6 @@
 # Digital garderob – PixLab på Staging
 
-Separat gren: `codex/wardrobe-pixlab-staging`. Ingen merge till main.
+Staging-gren: `codex/wardrobe-pixlab-staging`.
 Vercel-projekt: `viktkollen-app`, endast Preview för denna gren.
 
 Grenens Preview-miljö behöver:
@@ -20,7 +20,10 @@ nycklar returneras eller loggas inte. Bilder lagras inte av vår server.
 PixLabs egen hantering omfattas av deras villkor. Bilden skickas bara efter
 att användaren valt den i det beskrivna fotoflödet.
 
-Serverrouten är avstängd i Production även om en flagga skulle bli fel.
+Production aktiveras separat efter godkänd publicering: båda aktiveringsflaggorna
+ovan måste vara `true` för Production och `PIXLAB_API_KEY` måste vara en ny,
+giltig serverhemlighet för Production. Återanvänd aldrig en exponerad nyckel.
+Miljöer utan serverflagga eller servernyckel avvisas säkert.
 Den använder befintlig inloggningsverifierare, men inga betalnings-, abonnemangs-
 eller skanningskvotfunktioner. En separat processlokal burstgräns begränsar
 anrop till 10 per användare/timme och samtidiga identiska anrop samordnas inom

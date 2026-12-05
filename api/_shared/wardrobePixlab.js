@@ -31,8 +31,8 @@ export function createWardrobePixlabHandler({ env = process.env, authenticate = 
   return async (request, response) => {
     response.setHeader('Cache-Control', 'no-store')
     if (request.method !== 'POST') { response.setHeader('Allow', 'POST'); return response.status(405).json({error:'METHOD_NOT_ALLOWED'}) }
-    // This sprint is deliberately enabled only on the dedicated Preview branch.
-    if (env.VERCEL_ENV !== 'preview' || env.WARDROBE_PIXLAB_ENABLED !== 'true') return response.status(503).json({error:'NOT_CONFIGURED'})
+    // Each deployed environment needs its own explicit flag and server secret.
+    if (!['preview', 'production'].includes(env.VERCEL_ENV) || env.WARDROBE_PIXLAB_ENABLED !== 'true') return response.status(503).json({error:'NOT_CONFIGURED'})
     const auth = await authenticate(request)
     if (!auth.authenticated) return response.status(auth.status || 401).json({error:'AUTH_REQUIRED'})
     if (!env.PIXLAB_API_KEY) return response.status(503).json({error:'NOT_CONFIGURED'})

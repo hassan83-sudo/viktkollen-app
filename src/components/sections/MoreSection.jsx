@@ -225,6 +225,7 @@ function MoreSection({
             {NutritionSectionComponent && (
               <NutritionSectionComponent
                 {...nutritionSectionProps}
+                onCalendarBack={handleBackToHub}
                 activeSection="nutrition"
                 navigationIntent={nutritionNavigationIntent || navigationIntent}
               />

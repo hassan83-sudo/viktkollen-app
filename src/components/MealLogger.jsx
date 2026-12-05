@@ -161,6 +161,7 @@ function MealLogger({
   importSummary,
   initialPanel = 'overview',
   isAdmin = false,
+  onCalendarBack,
   navigationIntent,
   meals,
   nutritionGoals,
@@ -804,6 +805,7 @@ function MealLogger({
             <SubscriptionGate feature="mealCalendar">
             <WeeklyMealPlanner
               isAdmin={isAdmin}
+              onCalendarBack={onCalendarBack}
               calendarNavigationId={navigationIntent?.panel === 'plan' ? navigationIntent.id : null}
               dietaryPreferences={dietaryPreferences}
               meals={normalizedMeals}

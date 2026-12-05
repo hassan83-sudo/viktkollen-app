@@ -270,6 +270,7 @@ function WeeklyMealPlanner({
   calendarNavigationId,
   dietaryPreferences,
   isAdmin = false,
+  onCalendarBack,
   meals,
   nutritionGoals,
   onMealsChange,
@@ -638,6 +639,9 @@ function WeeklyMealPlanner({
           <label className="field" style={{marginTop:18}}>
             <input aria-label="Sök mat" type="search" placeholder="Sök mat eller recept" value={recipeSearch} onChange={event => { setRecipeSearch(event.target.value); setShowRecipes(Boolean(event.target.value.trim())) }} />
           </label>
+        )}
+        {!isAdmin && onCalendarBack && (
+          <button className="more-hub-back" style={{ marginTop: 8 }} type="button" onClick={onCalendarBack}>← Tillbaka</button>
         )}
       </section>
 

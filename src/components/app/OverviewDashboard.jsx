@@ -1872,61 +1872,59 @@ function OverviewDashboard({
         />
       )}
 
-      <section className="overview-more-section home-last-content" aria-labelledby="overview-more-title">
-        <h2 id="overview-more-title">{t('home:moreForToday')}</h2>
-        <CollapsibleDashboardSection id="meal-planner" title={t('home:mealPlanTitle')}>
-          <SubscriptionGate feature="mealCalendar">
-          <DailyMealPlannerCard
-            date={selectedDate}
-            meals={meals}
-            nutritionGoals={nutritionGoals}
-          />
-          </SubscriptionGate>
-        </CollapsibleDashboardSection>
-        {isAdmin && (
-          <>
-            <CollapsibleDashboardSection id="weekly-progress" title={t('home:last7Days')}>
-              <WeeklyProgressSection
-                checkIn={checkIn}
-                foods={foods}
-                healthSnapshot={healthSnapshot}
-                meals={meals}
-                nutritionGoals={nutritionGoals}
-                selectedDate={selectedDate}
-              />
-            </CollapsibleDashboardSection>
-            <CollapsibleDashboardSection id="achievements" title={t('home:achievementsTitle')}>
-              <AchievementPreviewCard
-                adaptiveCoachFeedback={adaptiveCoachFeedback}
-                analysisDate={selectedDate}
-                checkIn={checkIn}
-                goalsHabits={goalsHabits}
-                healthSnapshot={healthSnapshot}
-                meals={meals}
-                nutritionGoals={nutritionGoals}
-                profile={profile}
-                reminderState={reminderState}
-                weights={weights}
-              />
-            </CollapsibleDashboardSection>
-            <CollapsibleDashboardSection id="health-prediction" title={t('home:healthPredictionTitle')}>
-              <HealthPredictionCard
-                adaptiveCoachFeedback={adaptiveCoachFeedback}
-                analysisDate={selectedDate}
-                checkIn={checkIn}
-                foods={foods}
-                goalsHabits={goalsHabits}
-                healthSnapshot={healthSnapshot}
-                meals={meals}
-                nutritionGoals={nutritionGoals}
-                profile={profile}
-                reminderState={reminderState}
-                weights={weights}
-              />
-            </CollapsibleDashboardSection>
-          </>
-        )}
-      </section>
+      {isAdmin && (
+        <section className="overview-more-section home-last-content" aria-labelledby="overview-more-title">
+          <h2 id="overview-more-title">{t('home:moreForToday')}</h2>
+          <CollapsibleDashboardSection id="meal-planner" title={t('home:mealPlanTitle')}>
+            <SubscriptionGate feature="mealCalendar">
+            <DailyMealPlannerCard
+          date={selectedDate}
+          meals={meals}
+          nutritionGoals={nutritionGoals}
+            />
+            </SubscriptionGate>
+          </CollapsibleDashboardSection>
+          <CollapsibleDashboardSection id="weekly-progress" title={t('home:last7Days')}>
+            <WeeklyProgressSection
+              checkIn={checkIn}
+              foods={foods}
+              healthSnapshot={healthSnapshot}
+              meals={meals}
+              nutritionGoals={nutritionGoals}
+              selectedDate={selectedDate}
+            />
+          </CollapsibleDashboardSection>
+          <CollapsibleDashboardSection id="achievements" title={t('home:achievementsTitle')}>
+            <AchievementPreviewCard
+              adaptiveCoachFeedback={adaptiveCoachFeedback}
+              analysisDate={selectedDate}
+              checkIn={checkIn}
+              goalsHabits={goalsHabits}
+              healthSnapshot={healthSnapshot}
+              meals={meals}
+              nutritionGoals={nutritionGoals}
+              profile={profile}
+              reminderState={reminderState}
+              weights={weights}
+            />
+          </CollapsibleDashboardSection>
+          <CollapsibleDashboardSection id="health-prediction" title={t('home:healthPredictionTitle')}>
+            <HealthPredictionCard
+              adaptiveCoachFeedback={adaptiveCoachFeedback}
+              analysisDate={selectedDate}
+              checkIn={checkIn}
+              foods={foods}
+              goalsHabits={goalsHabits}
+              healthSnapshot={healthSnapshot}
+              meals={meals}
+              nutritionGoals={nutritionGoals}
+              profile={profile}
+              reminderState={reminderState}
+              weights={weights}
+            />
+          </CollapsibleDashboardSection>
+        </section>
+      )}
     </div>
   )
 }

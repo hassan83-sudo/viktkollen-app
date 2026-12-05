@@ -77,6 +77,7 @@ function NutritionSection({
   handleFoodPhotoChange,
   healthSnapshot,
   isAdmin = false,
+  onCalendarBack,
   mealHistoryImportSummary,
   meals,
   navigationIntent,
@@ -352,6 +353,7 @@ function NutritionSection({
           <Suspense fallback={<div className="lazy-section-fallback" role="status">{t('loadingMealCenter')}</div>}>
             <MealLogger
             isAdmin={isAdmin}
+            onCalendarBack={onCalendarBack}
             displayPhotoMeals={displayPhotoMeals}
             favoriteMeals={favoriteMeals}
             foodPhotoPreview={foodPhotoPreview}

@@ -44,6 +44,7 @@ function MoreSection({
   isAuthenticated,
   language,
   navigationIntent,
+  onReturnHome,
   onDataRestored,
   onNavigationIntentConsumed,
   onEditProfile,
@@ -80,6 +81,7 @@ function MoreSection({
   const DataImportCenter = DataImportCenterComponent
   const SyncHealthDashboard = SyncHealthDashboardComponent
   const [activeFolder, setActiveFolder] = useState(null)
+  const [returnHomeFromMat, setReturnHomeFromMat] = useState(false)
   const [deleteConfirmation, setDeleteConfirmation] = useState('')
   const [deleteStatus, setDeleteStatus] = useState('')
   const [isDeletingAccount, setIsDeletingAccount] = useState(false)
@@ -106,6 +108,7 @@ function MoreSection({
 
     const timer = window.setTimeout(() => {
       setActiveFolder(folder)
+      setReturnHomeFromMat(folder === 'mat' && navigationIntent?.returnTo === 'home')
       // Consume the intent so a later plain tap on Mer does not reopen this
       // folder again - it should only fire once per explicit navigation.
       onNavigationIntentConsumed?.()
@@ -174,15 +177,18 @@ function MoreSection({
   }
 
   function handleBackToHub() {
+    const goHome = activeFolder === 'mat' && returnHomeFromMat
+    setReturnHomeFromMat(false)
     setActiveFolder(null)
     const hash = String(window.location.hash || '').replace(/^#/, '')
     if (resolveMoreFolderFromTarget(hash) && hash !== 'app-section-more') {
       window.history.replaceState(
         null,
         '',
-        `${window.location.pathname}${window.location.search}#app-section-more`,
+        `${window.location.pathname}${window.location.search}#app-section-${goHome ? 'home' : 'more'}`,
       )
     }
+    if (goHome) onReturnHome?.()
   }
 
   function handleRevokeNutritionRemoteConsent() {
@@ -206,6 +212,7 @@ function MoreSection({
         syncStatus={syncStatus}
         onBack={handleBackToHub}
         onOpen={(folderId) => {
+          setReturnHomeFromMat(false)
           if (isCustomerVisibleMoreFolder(folderId, isAdmin)) setActiveFolder(folderId)
         }}
         onOpenEye={onOpenEye}

@@ -265,9 +265,11 @@ function PwaExperience({ showDiagnostics = false }) {
         </p>
       )}
 
+      {(!online || showDiagnostics) && (
       <div className={`pwa-network-pill ${online ? 'is-online' : 'is-offline'}`} aria-live="polite">
         {online ? 'Online' : 'Offline'}
       </div>
+      )}
 
       <PwaDiagnostics
         installed={installed}

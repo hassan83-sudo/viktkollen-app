@@ -34,7 +34,7 @@ function folderCopy(t, folder) {
   }
 }
 
-function MoreHub({ activeFolder, children, folders = moreHubFolders, isAuthenticated, onBack, onOpen, onOpenEye, syncStatus = {} }) {
+function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = false, isAuthenticated, onBack, onOpen, onOpenEye, syncStatus = {} }) {
   const { t } = useTranslation('settings')
   const folder = folders.find((entry) => entry.id === activeFolder) || null
   const online = syncStatus.online !== false
@@ -75,10 +75,12 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAuthentic
         <button className="more-hub-back" type="button" onClick={onBack}>
           ← {t('more.back')}
         </button>
+        {(isAdmin || folder.id !== 'mat') && (
         <header className="more-hub-view-heading">
           <p className="eyebrow">{t('more.heading')}</p>
           <h1>{title}</h1>
         </header>
+        )}
         {folder.id === 'senior-65-plus' ? (
           <SeniorEverydaySection onOpenEye={onOpenEye} />
         ) : folder.id === 'aktivitet' ? (

@@ -2859,7 +2859,7 @@ function App() {
         return true
       }
       if (nextSectionId === 'nutrition') {
-        setMoreIntent({ id: Date.now(), targetId: 'mat' })
+        setMoreIntent({ id: Date.now(), targetId: 'mat', returnTo: activeAppSection === 'home' ? 'home' : 'more' })
         setActiveAppSection('more')
         return true
       }
@@ -2983,7 +2983,7 @@ function App() {
       setMoreIntent({ id: Date.now(), targetId: targetId || 'mal-framsteg' })
       setActiveAppSection('more')
     } else if (sectionId === 'nutrition') {
-      setMoreIntent({ id: Date.now(), targetId: targetId === 'plan' ? 'mat' : (targetId || 'mat') })
+      setMoreIntent({ id: Date.now(), targetId: targetId === 'plan' ? 'mat' : (targetId || 'mat'), returnTo: activeAppSection === 'home' ? 'home' : 'more' })
       setActiveAppSection('more')
     } else if (sectionId === 'coach') {
       setMoreIntent({ id: Date.now(), targetId: targetId || 'ai-coach' })
@@ -3424,6 +3424,7 @@ function App() {
   nutritionGoals={nutritionGoals}
   onDataRestored={refreshAppStateFromStorage}
   onNavigationIntentConsumed={() => setMoreIntent(null)}
+  onReturnHome={() => handleAppSectionChange('home')}
   onEditProfile={() => setShowOnboarding(true)}
   onLanguageChange={handleLanguageChange}
   onOpenAiCoach={() => setAiCoachOverlayOpen(true)}

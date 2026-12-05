@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getActiveLanguageCode } from '../i18n/index.js'
 import {
   completePasswordRecovery,
   getAuthErrorMessage,
@@ -149,6 +150,7 @@ function AuthPanel({
       const { data, error } = await signUpWithEmail({
         email: normalizedEmail,
         password,
+        languageCode: getActiveLanguageCode(),
       })
       setResetLoading(false)
 

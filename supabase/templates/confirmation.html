@@ -1,0 +1,223 @@
+{{ if eq .Data.locale "en" }}<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Confirm your email for Viktkollen</title>
+</head>
+<body style="margin:0;padding:0;background:#030711;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+          <tr>
+            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
+              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="Viktkollen" style="display:block;margin:0 auto 12px;border-radius:16px;" />
+              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">VIKTKOLLEN</p>
+            </td>
+          </tr>
+          <tr>
+            <td dir="ltr" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:left;">
+              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">Welcome to Viktkollen</h1>
+              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">Tap the button to confirm your email address and open the app.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" align="left">
+                <tr>
+                  <td style="border-radius:12px;background:#168b9c;">
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">Confirm email</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">If you did not create this account, you can ignore this email.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>{{ else }}{{ if eq .Data.locale "ar" }}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>أكد بريدك الإلكتروني في فيكتكولن</title>
+</head>
+<body style="margin:0;padding:0;background:#030711;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+          <tr>
+            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
+              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="Viktkollen" style="display:block;margin:0 auto 12px;border-radius:16px;" />
+              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">VIKTKOLLEN</p>
+            </td>
+          </tr>
+          <tr>
+            <td dir="rtl" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:right;">
+              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">مرحبًا بك في فيكتكولن</h1>
+              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">اضغط على الزر لتأكيد بريدك الإلكتروني وفتح التطبيق.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" align="right">
+                <tr>
+                  <td style="border-radius:12px;background:#168b9c;">
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">تأكيد البريد الإلكتروني</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">إذا لم تُنشئ هذا الحساب يمكنك تجاهل هذه الرسالة.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>{{ else }}{{ if eq .Data.locale "es" }}<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Confirma tu correo de Viktkollen</title>
+</head>
+<body style="margin:0;padding:0;background:#030711;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+          <tr>
+            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
+              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="Viktkollen" style="display:block;margin:0 auto 12px;border-radius:16px;" />
+              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">VIKTKOLLEN</p>
+            </td>
+          </tr>
+          <tr>
+            <td dir="ltr" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:left;">
+              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">Bienvenido a Viktkollen</h1>
+              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">Pulsa el botón para confirmar tu correo electrónico y abrir la aplicación.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" align="left">
+                <tr>
+                  <td style="border-radius:12px;background:#168b9c;">
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">Confirmar correo</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">Si no creaste esta cuenta, puedes ignorar este correo.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>{{ else }}{{ if eq .Data.locale "zh-CN" }}<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>确认你的 Viktkollen 邮箱</title>
+</head>
+<body style="margin:0;padding:0;background:#030711;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+          <tr>
+            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
+              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="Viktkollen" style="display:block;margin:0 auto 12px;border-radius:16px;" />
+              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">VIKTKOLLEN</p>
+            </td>
+          </tr>
+          <tr>
+            <td dir="ltr" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:left;">
+              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">欢迎使用 Viktkollen</h1>
+              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">点击按钮确认你的电子邮箱并打开应用。</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" align="left">
+                <tr>
+                  <td style="border-radius:12px;background:#168b9c;">
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">确认邮箱</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">如果你没有创建此账户，可以忽略这封邮件。</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>{{ else }}{{ if eq .Data.locale "zh-TW" }}<!DOCTYPE html>
+<html lang="zh-TW" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>確認你的 Viktkollen 電子郵件</title>
+</head>
+<body style="margin:0;padding:0;background:#030711;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+          <tr>
+            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
+              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="Viktkollen" style="display:block;margin:0 auto 12px;border-radius:16px;" />
+              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">VIKTKOLLEN</p>
+            </td>
+          </tr>
+          <tr>
+            <td dir="ltr" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:left;">
+              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">歡迎使用 Viktkollen</h1>
+              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">點選按鈕確認你的電子郵件並開啟應用程式。</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" align="left">
+                <tr>
+                  <td style="border-radius:12px;background:#168b9c;">
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">確認電子郵件</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">如果你沒有建立此帳戶，可以忽略這封郵件。</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>{{ else }}<!DOCTYPE html>
+<html lang="sv" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bekräfta din e-post till Viktkollen</title>
+</head>
+<body style="margin:0;padding:0;background:#030711;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+          <tr>
+            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
+              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="Viktkollen" style="display:block;margin:0 auto 12px;border-radius:16px;" />
+              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">VIKTKOLLEN</p>
+            </td>
+          </tr>
+          <tr>
+            <td dir="ltr" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:left;">
+              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">Välkommen till Viktkollen</h1>
+              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">Klicka på knappen för att bekräfta din e-postadress och öppna appen.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" align="left">
+                <tr>
+                  <td style="border-radius:12px;background:#168b9c;">
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">Bekräfta e-post</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">Om du inte skapade kontot kan du ignorera det här mejlet.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>{{ end }}{{ end }}{{ end }}{{ end }}{{ end }}

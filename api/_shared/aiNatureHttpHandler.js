@@ -2,6 +2,7 @@ import { identifyNatureImage } from './aiNatureIdentification.js'
 import { personBlockedHttpError, personBlockedProviderResult, PERSON_DETECTED_PROVIDER_CODE } from './personInImageCheck.js'
 import { createAiNatureOperationId, executeAiNatureMeteredOperation, mapAiNatureBillingHttp, resolveAiNatureBillingRuntime } from './billing/aiNatureLiveBilling.js'
 import { withOwnerUnlimitedQuota } from './billing/foodScanOwnerExemption.js'
+import { isUnlimitedScanAccount } from './billing/scanOwnerAccounts.js'
 import { DISPATCH_CAS_RESULT } from '../../src/services/billing/durableOperationStore.js'
 import { verifySupabaseUser } from './verifySupabaseUser.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
@@ -10,7 +11,6 @@ import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from './aiRoute
 
 // AI Natur remains fail-closed until its own operational control is enabled.
 // Free nature scans share the food.scan monthly quota, not AI Eye credits.
-const UNLIMITED_NATURE_SCAN_EMAIL = 'sebastian86_4@outlook.com'
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 const IMAGE_TYPES = {
   'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8,
@@ -45,8 +45,7 @@ export default async function handler(request, response) {
   }
   const auth = await verifySupabaseUser(request, { requestId })
   if (!auth.authenticated) return response.status(auth.status).json({ ok: false, error: auth.error })
-  const ownerUnlimited = auth.user.emailConfirmed
-    && auth.user.email.toLowerCase() === UNLIMITED_NATURE_SCAN_EMAIL
+  const ownerUnlimited = isUnlimitedScanAccount(auth.user)
   if (!ownerUnlimited) {
     const limited = checkAiRouteRateLimit({ route: 'aiNature', userId: auth.user.id, limit: 8 })
     if (limited.limited) {

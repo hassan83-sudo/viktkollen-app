@@ -1,4 +1,5 @@
 import { checkAiRouteRateLimit } from '../_shared/aiRateLimiter.js'
+import { isUnlimitedScanAccount } from '../_shared/billing/scanOwnerAccounts.js'
 import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../_shared/aiRouteErrors.js'
 import { verifySupabaseUser } from '../_shared/verifySupabaseUser.js'
 import { analysisConsentPurposes, isAllowedAnalysisConsentPurpose, issueAnalysisConsentToken } from '../_shared/analysisConsent.js'
@@ -40,11 +41,15 @@ export default async function handler(request, response) {
     })
   }
 
-  const rateLimit = checkAiRouteRateLimit({
-    limit: process.env.ANALYSIS_CONSENT_RATE_LIMIT_MAX,
-    route: 'analysisConsent',
-    userId: auth.user.id,
-  })
+  // The shared consent step must not cap the unlimited scan accounts below
+  // their scan routes; a token is image-bound and starts no AI request.
+  const rateLimit = isUnlimitedScanAccount(auth.user)
+    ? { limited: false }
+    : checkAiRouteRateLimit({
+      limit: process.env.ANALYSIS_CONSENT_RATE_LIMIT_MAX,
+      route: 'analysisConsent',
+      userId: auth.user.id,
+    })
   if (rateLimit.limited) {
     response.setHeader('Retry-After', String(rateLimit.retryAfterSeconds))
     return sendSafeAiError(response, {

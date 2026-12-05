@@ -1,3 +1,4 @@
+import { resolveConfirmationEmailLocale } from './auth/confirmationEmail.js'
 import {
   getSupabaseStatus,
   isSupabaseConfigured,
@@ -136,14 +137,19 @@ export function subscribeToAuthChanges(onChange) {
   }
 }
 
-export async function signUpWithEmail({ email, password }) {
+export async function signUpWithEmail({ email, password, languageCode } = {}) {
   if (!supabase) {
     return getAuthUnavailableResult()
   }
 
+  const locale = resolveConfirmationEmailLocale(languageCode)
+
   return supabase.auth.signUp({
     email,
     password,
+    options: {
+      data: { locale },
+    },
   })
 }
 

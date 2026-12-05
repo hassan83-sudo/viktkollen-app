@@ -2238,7 +2238,10 @@ function App() {
     setAuthLoading(true)
     clearSharedAnalyticsCache()
 
-    const { data, error } = await signUpWithEmail(credentials)
+    const { data, error } = await signUpWithEmail({
+      ...credentials,
+      languageCode: currentLanguage,
+    })
 
     if (error) {
       setAuthError(getAuthErrorMessage(error))

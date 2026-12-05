@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getActiveLanguageCode } from '../i18n/index.js'
 import { supabase } from '../services/supabaseClient.js'
 import {
   completePasswordRecovery,
@@ -150,6 +151,7 @@ function AuthPanel({
       const { data, error } = await signUpWithEmail({
         email: normalizedEmail,
         password,
+        languageCode: getActiveLanguageCode(),
       })
       setResetLoading(false)
 

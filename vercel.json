@@ -23,9 +23,6 @@
     }
   ],
   "functions": {
-    "api/wardrobe-background/index.js": {
-      "maxDuration": 40
-    },
     "api/ai-ear/interpret/index.js": {
       "maxDuration": 30
     }
@@ -37,6 +34,14 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/wardrobe-background",
+      "destination": "/api/ai?__vk_route=wardrobe-background"
+    },
+    {
+      "source": "/api/wardrobe-background/",
+      "destination": "/api/ai?__vk_route=wardrobe-background"
+    },
     {
       "source": "/api/billing/trial",
       "destination": "/api/billing/user?__vk_route=start_trial"

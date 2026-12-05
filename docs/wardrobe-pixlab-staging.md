@@ -25,6 +25,8 @@ Den använder befintlig inloggningsverifierare, men inga betalnings-, abonnemang
 eller skanningskvotfunktioner. En separat processlokal burstgräns begränsar
 anrop till 10 per användare/timme och samtidiga identiska anrop samordnas inom
 processen. Detta är inte en global kvot eller distribuerad kostnadsgräns.
+Routen går via befintlig `api/ai`-dispatch och en Vercel-rewrite. Antalet
+serverfunktioner ökar inte (Hobby-planens gräns behålls).
 
 De tre godkända riktiga PixLab-testerna körs inte om. Nya integrationstester
 använder mockad provider. En kontroll av avstängd/oautentiserad Staging-route

@@ -76,6 +76,7 @@ function NutritionSection({
   foodScore,
   handleFoodPhotoChange,
   healthSnapshot,
+  isAdmin = false,
   mealHistoryImportSummary,
   meals,
   navigationIntent,
@@ -183,6 +184,8 @@ function NutritionSection({
       label={t('sectionLabel')}
     >
       <div className="nutrition-premium-shell is-design-7" id="mat">
+        {isAdmin && (
+          <>
         <header className="nutrition-page-header">
           <p className="eyebrow">{t('eyebrow')}</p>
           <h2>{t('title')}</h2>
@@ -337,6 +340,9 @@ function NutritionSection({
             onUpdateCheckIn={onUpdateCheckIn}
           />
         </details>
+
+          </>
+        )}
 
         <AppErrorBoundary
           area="nutrition"

@@ -3,6 +3,7 @@ import { garmentSlot, isWardrobePhoto } from '../../../services/wardrobeStorage.
 import { cutoutLightBackground, cutoutShoePair, splitShoePair } from './wardrobeCutout.js'
 import { dominantOpaqueColor, garmentPanelsFromPixels, mountWardrobe3D, opaqueUvRect, stitchCrotchFabric, wrapDegrees } from './wardrobe3dFit.js'
 import WardrobeFlatOutfit from './WardrobeFlatOutfit.jsx'
+import { transparentGarmentBounds } from './wardrobeTransparency.js'
 
 const priority = { outer: 0, top: 1, dress: 1, bottom: 2, shoes: 3, accessory: 4 }
 const MANNEQUINS = {
@@ -33,6 +34,8 @@ async function isolateLightBackground(src, { splitShoes = false } = {}) {
   if (!ctx) return null
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
   const original = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const alphaBounds = transparentGarmentBounds(original.data, canvas.width, canvas.height)
+  if (alphaBounds) return { image: cropToDataUrl(canvas, alphaBounds), shoes: null }
   const frame = ctx.getImageData(0, 0, canvas.width, canvas.height)
   const box = cutoutLightBackground(frame.data, canvas.width, canvas.height)
   let wholeImage = null

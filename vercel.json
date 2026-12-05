@@ -23,6 +23,9 @@
     }
   ],
   "functions": {
+    "api/wardrobe-background/index.js": {
+      "maxDuration": 40
+    },
     "api/ai-ear/interpret/index.js": {
       "maxDuration": 30
     }

@@ -1,4 +1,5 @@
 import { Component, useEffect, useState } from 'react'
+import { isCustomerVisibleQuotaMeter } from '../../services/customerSurface.js'
 import { supabase } from '../../services/supabaseClient.js'
 import './PlanUsagePanel.css'
 
@@ -6,6 +7,7 @@ const LABELS = Object.freeze({
   ai_coach: 'AI-coach',
   ai_ear: 'AI-Örat',
   ai_eye: 'AI-Ögat',
+  ai_nature: 'AI Natur',
   body_scan: 'Kroppsscanning',
   food_scan: 'Matscanning',
   friend_chat: 'Vänchatt',
@@ -58,6 +60,7 @@ function formatQuotaReset(periodEnd) {
 
 // Funktioner där servern kan ge ägarkontot obegränsad månadskvot.
 const OWNER_UNLIMITED_NOUNS = {
+  ai_nature: 'AI Natur',
   body_scan: 'kroppsscanning',
   food_scan: 'matscanning',
 }
@@ -93,7 +96,19 @@ function presentQuota(row) {
   }
 }
 
-function PlanUsagePanel({ authLoading = false, isAuthenticated = false }) {
+function rowsWithSharedScanQuota(rows) {
+  const food = rows.find((row) => row.key === 'food_scan')
+  if (!food) return rows
+  const nature = {
+    ...food,
+    key: 'ai_nature',
+    label: LABELS.ai_nature,
+    noun: food.ownerUnlimited ? OWNER_UNLIMITED_NOUNS.ai_nature : food.noun,
+  }
+  return rows.flatMap((row) => (row.key === 'food_scan' ? [row, nature] : [row]))
+}
+
+function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated = false }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
   const [remote, setRemote] = useState({ authKey, snapshot: null, status: 'idle' })
   if (remote.authKey !== authKey) {
@@ -149,9 +164,10 @@ function PlanUsagePanel({ authLoading = false, isAuthenticated = false }) {
   const resetLabel = snapshot?.period?.end ? formatQuotaReset(snapshot.period.end) : ''
   const accessLabel = snapshot?.access?.end ? formatQuotaReset(snapshot.access.end) : ''
   const quotas = Array.isArray(snapshot?.quotas)
-    ? snapshot.quotas.map(presentQuota).filter((row) => row?.label)
+    ? rowsWithSharedScanQuota(snapshot.quotas.map(presentQuota).filter((row) => row?.label))
+      .filter((row) => isCustomerVisibleQuotaMeter(row.key, isAdmin))
     : []
-  const unlimited = Array.isArray(snapshot?.unlimited)
+  const unlimited = isAdmin && Array.isArray(snapshot?.unlimited)
     ? snapshot.unlimited.map((row) => LABELS[row?.key]).filter(Boolean)
     : []
 

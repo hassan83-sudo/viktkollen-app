@@ -374,7 +374,7 @@ function MoreSection({
 
             <details open className="app-information">
               <summary style={{ cursor: "pointer", fontWeight: 700 }}>{t("usageToggle")}</summary>
-              <PlanUsagePanel authLoading={authLoading} isAuthenticated={isAuthenticated} />
+              <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
             </details>
             <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
             <PlanComparison authLoading={authLoading} isAuthenticated={isAuthenticated} />

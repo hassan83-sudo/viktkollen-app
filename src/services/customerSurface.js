@@ -48,3 +48,14 @@ export function isCustomerVisibleSmartCameraMode(modeId, isAdmin = false) {
   if (isAdmin) return Boolean(modeId)
   return CUSTOMER_SMART_CAMERA_MODE_IDS.includes(String(modeId || ''))
 }
+
+/** Usage meters ordinary customers see. Other meters stay in the snapshot for admins. */
+export const CUSTOMER_QUOTA_METER_KEYS = Object.freeze([
+  'food_scan',
+  'ai_nature',
+])
+
+export function isCustomerVisibleQuotaMeter(key, isAdmin = false) {
+  if (isAdmin) return Boolean(key)
+  return CUSTOMER_QUOTA_METER_KEYS.includes(String(key || ''))
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isCustomerVisibleAppSection,
   isCustomerVisibleMoreFolder,
+  isCustomerVisibleQuotaMeter,
   isCustomerVisibleSmartCameraMode,
   visibleMoreHubFolders,
 } from './customerSurface.js'
@@ -41,5 +42,16 @@ describe('customer surface', () => {
     expect(isCustomerVisibleSmartCameraMode('ai-ear')).toBe(false)
     expect(isCustomerVisibleSmartCameraMode('forgotten')).toBe(false)
     expect(isCustomerVisibleSmartCameraMode('ai-ear', true)).toBe(true)
+  })
+
+  it('keeps food scan and AI nature meters for customers and the rest for admins', () => {
+    expect(isCustomerVisibleQuotaMeter('food_scan')).toBe(true)
+    expect(isCustomerVisibleQuotaMeter('ai_nature')).toBe(true)
+    expect(isCustomerVisibleQuotaMeter('ai_coach')).toBe(false)
+    expect(isCustomerVisibleQuotaMeter('body_scan')).toBe(false)
+    expect(isCustomerVisibleQuotaMeter('ai_eye')).toBe(false)
+    expect(isCustomerVisibleQuotaMeter('ai_coach', true)).toBe(true)
+    expect(isCustomerVisibleQuotaMeter('body_scan', true)).toBe(true)
+    expect(isCustomerVisibleQuotaMeter('ai_eye', true)).toBe(true)
   })
 })

@@ -58,13 +58,14 @@ describe('PlanUsagePanel', () => {
     localStorage.setItem('viktkollen.plan', 'plan.prelim.sek.month.99')
     localStorage.setItem('plan_id', 'plan.prelim.sek.month.99')
     mockSnapshot({ ok: true, snapshot })
-    const { container } = render(<PlanUsagePanel isAuthenticated />)
+    const { container } = render(<PlanUsagePanel isAdmin isAuthenticated />)
 
     expect(await screen.findByText('AI-coach')).toBeTruthy()
     expect(screen.getByText('4 av 20 använda')).toBeTruthy()
     expect(screen.getByText('16 kvar')).toBeTruthy()
-    expect(screen.getByText('2 av 5 använda')).toBeTruthy()
-    expect(screen.getByText('3 kvar')).toBeTruthy()
+    expect(screen.getByText('AI Natur')).toBeTruthy()
+    expect(screen.getAllByText('2 av 5 använda')).toHaveLength(2)
+    expect(screen.getAllByText('3 kvar')).toHaveLength(2)
     expect(screen.getByText('1 av 3 använda')).toBeTruthy()
     expect(screen.getByText('2 kvar')).toBeTruthy()
     expect(screen.getByText('7 av 25 använda')).toBeTruthy()
@@ -86,6 +87,34 @@ describe('PlanUsagePanel', () => {
     expect(screen.queryByText('99 kr/mån')).toBeNull()
     expect(container.textContent).not.toMatch(/ai\.text\.request|food\.scan|body\.scan|ai\.eye\.analysis|tts\.request|gps_standard|ready_avatar|smart_ai/)
     expect(container.querySelector('.plan-usage').scrollWidth).toBeLessThanOrEqual(390)
+  })
+
+  it('shows only the shared food and nature meter for customers using the server limit', async () => {
+    mockSnapshot({
+      ok: true,
+      snapshot: {
+        ...snapshot,
+        quotas: [
+          { key: 'ai_coach', limit: 90, remaining: 90, used: 0 },
+          { key: 'food_scan', limit: 150, remaining: 138, used: 12 },
+          { key: 'body_scan', limit: 10, remaining: 10, used: 0 },
+          { key: 'ai_eye', limit: 100, remaining: 100, used: 0 },
+        ],
+      },
+    })
+    const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'PlanUsagePanel.jsx'), 'utf8')
+    render(<PlanUsagePanel isAuthenticated />)
+
+    expect(await screen.findByText('Matscanning')).toBeTruthy()
+    expect(screen.getByText('AI Natur')).toBeTruthy()
+    expect(screen.getAllByText('12 av 150 använda')).toHaveLength(2)
+    expect(screen.getAllByText('138 kvar')).toHaveLength(2)
+    expect(screen.queryByText('AI-coach')).toBeNull()
+    expect(screen.queryByText('Kroppsscanning')).toBeNull()
+    expect(screen.queryByText('AI-Ögat')).toBeNull()
+    expect(screen.queryByText('Ingår utan användningsgräns')).toBeNull()
+    expect(source).not.toMatch(/limit:\s*150|150 kr|hardcoded/)
+    expect(source).toMatch(/row\?\.limit/)
   })
 
   it('shows the paid access date separately from the calendar quota reset', async () => {
@@ -114,11 +143,11 @@ describe('PlanUsagePanel', () => {
         ],
       },
     })
-    render(<PlanUsagePanel isAuthenticated />)
+    render(<PlanUsagePanel isAdmin isAuthenticated />)
     expect(await screen.findByText('0 av 20 använda')).toBeTruthy()
     expect(screen.getAllByText(/0 kvar/).length).toBeGreaterThan(0)
-    expect(screen.getByText('5 av 5 använda')).toBeTruthy()
-    expect(screen.getAllByText(/0 kvar\. Kvoten är slut/)).toHaveLength(2)
+    expect(screen.getAllByText('5 av 5 använda')).toHaveLength(2)
+    expect(screen.getAllByText(/0 kvar\. Kvoten är slut/).length).toBeGreaterThan(1)
     expect(screen.queryByText(/-\d+ kvar/)).toBeNull()
   })
 
@@ -154,9 +183,10 @@ describe('PlanUsagePanel', () => {
     render(<PlanUsagePanel isAuthenticated />)
 
     expect(await screen.findByText('Obegränsad matscanning – max 100 per 24 timmar')).toBeTruthy()
-    expect(screen.getByText(/12 de senaste 24 timmarna/)).toBeTruthy()
+    expect(screen.getByText(/Obegränsad AI Natur – max 100 per 24 timmar/)).toBeTruthy()
+    expect(screen.getAllByText(/12 de senaste 24 timmarna/)).toHaveLength(2)
     expect(screen.queryByText(/Kvoten är slut/)).toBeNull()
-    expect(screen.getByText('4 av 20 använda')).toBeTruthy()
+    expect(screen.queryByText('AI-coach')).toBeNull()
   })
 
   it('keeps the normal exhausted-quota text for regular users', async () => {
@@ -166,7 +196,7 @@ describe('PlanUsagePanel', () => {
     })
     render(<PlanUsagePanel isAuthenticated />)
 
-    expect(await screen.findByText(/Kvoten är slut/)).toBeTruthy()
+    expect(await screen.findAllByText(/Kvoten är slut/)).toHaveLength(2)
     expect(screen.queryByText(/Obegränsad matscanning/)).toBeNull()
   })
 })

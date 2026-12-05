@@ -1,7 +1,10 @@
 import { cutoutLightBackground, cutoutShoePair } from './wardrobeCutout.js'
+import { transparentGarmentBounds } from './wardrobeTransparency.js'
 
 export function prepareFlatPixels(original, width, height, shoes = false) {
   const data = original.slice()
+  const alphaBounds = transparentGarmentBounds(data, width, height)
+  if (alphaBounds) return {data,box:alphaBounds,parts:null}
   // Shoes first: this path also preserves white uppers inside a dark outline.
   const pair = shoes ? cutoutShoePair(data, width, height) : null
   if (!pair) cutoutLightBackground(data, width, height)

@@ -9,6 +9,8 @@ export async function createWardrobePhoto(file) {
   // can be saved in the wardrobe.
   const { assertNoPersonInImage } = await import('./imageSafety/localPersonDetection.js')
   await assertNoPersonInImage(file, { subject: 'garment' })
+  const { wardrobePixlabEnabled, removeWardrobeBackground } = await import('./wardrobePixlab.js')
+  if (wardrobePixlabEnabled()) return removeWardrobeBackground(file)
   const image = await createProfilePhotoFromFile(file)
   if (!isWardrobePhoto(image)) throw new Error('invalid_photo')
   return image

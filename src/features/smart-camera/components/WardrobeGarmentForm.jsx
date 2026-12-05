@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useAppUpdateBlock } from '../../../services/appUpdateGate.js'
 import { garmentTypes } from '../../../services/wardrobeStorage.js'
 import { createWardrobePhoto } from '../../../services/wardrobePhoto.js'
+import { wardrobePixlabEnabled } from '../../../services/wardrobePixlab.js'
 
 export default function WardrobeGarmentForm({ onAdd }) {
   const nameInput = useRef(null)
@@ -30,16 +31,21 @@ export default function WardrobeGarmentForm({ onAdd }) {
     if (!file || busy) return
     const current = ++generation.current
     setBusy(true)
+    setImage('')
     setNotice('')
     try {
       const photo = await createWardrobePhoto(file)
       if (current !== generation.current) return
       setImage(photo)
-      setNotice('Bilden är klar att sparas. Ange plaggets namn.')
+      setNotice(wardrobePixlabEnabled() ? 'Bakgrunden är borttagen. Granska plagget innan du sparar.' : 'Bilden är klar att sparas. Ange plaggets namn.')
     } catch (error) {
       if (current !== generation.current) return
       if (['person-detected', 'check-unavailable'].includes(error?.code)) {
         setNotice(error.message)
+      } else if (error?.code === 'wardrobe-login-required') {
+        setNotice('Logga in för att ta bort bakgrunden.')
+      } else if (['background-removal-failed', 'background-image-too-large'].includes(error?.code)) {
+        setNotice('Bakgrunden kunde inte tas bort. Ingen ny bild har sparats. Välj en annan bild eller försök igen.')
       } else {
         setNotice('Bilden kunde inte läsas. Välj JPG, PNG eller WebP, högst 8 MB.')
       }
@@ -67,8 +73,8 @@ export default function WardrobeGarmentForm({ onAdd }) {
 
   return <form className="wardrobe-form" onSubmit={(event) => { event.preventDefault(); save(false) }} aria-label="Lägg till plagg">
     <h4>Lägg till plagg</h4>
-    <p>Fotografera ett plagg eller välj en bild. Ange namn, typ och färg. Ingen AI-analys används.</p>
-    <p>Bilden kontrolleras lokalt för människor, förminskas och får GPS-metadata borttagen. Plagget sparas endast i den här webbläsaren.</p>
+    <p>Fotografera ett plagg eller välj en bild. Ange namn, typ och färg.{!wardrobePixlabEnabled() && ' Ingen AI-analys används.'}</p>
+    <p>{wardrobePixlabEnabled() ? 'Bilden kontrolleras lokalt för människor och får metadata borttagen innan den skickas till PixLab för bakgrundsborttagning. Granska resultatet innan plagget sparas i den här webbläsaren.' : 'Bilden kontrolleras lokalt för människor, förminskas och får GPS-metadata borttagen. Plagget sparas endast i den här webbläsaren.'}</p>
     <section aria-label="Fototips">
       <button type="button" aria-expanded={tipsVisible} aria-controls="wardrobe-photo-tips" onClick={toggleTips}>
         Tips för bästa bildresultat – {tipsVisible ? 'Dölj' : 'Visa'}
@@ -97,6 +103,6 @@ export default function WardrobeGarmentForm({ onAdd }) {
     <label>Färg på dockan<input type="color" value={color} onChange={(e) => setColor(e.target.value)} /></label>
     <button type="submit" disabled={!canSave}>Spara plagg</button>
     <button type="button" disabled={!canSave} onClick={() => save(true)}>Spara och fota nästa</button>
-    <p role="status">{busy ? 'Läser bilden…' : notice}</p>
+    <p role="status">{busy ? (wardrobePixlabEnabled() ? 'Kontrollerar bilden och tar bort bakgrunden…' : 'Läser bilden…') : notice}</p>
   </form>
 }

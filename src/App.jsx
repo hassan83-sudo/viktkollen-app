@@ -3097,6 +3097,7 @@ function App() {
   }
 
   const nutritionSectionProps = {
+    isAdmin: isBillingAdmin,
     barcodeInput,
     barcodeScannerActive,
     barcodeStatus,

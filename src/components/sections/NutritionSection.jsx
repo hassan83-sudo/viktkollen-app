@@ -76,6 +76,7 @@ function NutritionSection({
   foodScore,
   handleFoodPhotoChange,
   healthSnapshot,
+  isAdmin = false,
   mealHistoryImportSummary,
   meals,
   navigationIntent,
@@ -183,6 +184,8 @@ function NutritionSection({
       label={t('sectionLabel')}
     >
       <div className="nutrition-premium-shell is-design-7" id="mat">
+        {isAdmin && (
+          <>
         <header className="nutrition-page-header">
           <p className="eyebrow">{t('eyebrow')}</p>
           <h2>{t('title')}</h2>
@@ -338,6 +341,9 @@ function NutritionSection({
           />
         </details>
 
+          </>
+        )}
+
         <AppErrorBoundary
           area="nutrition"
           resetKey={`${selectedMealDate}-${meals.length}-${displayPhotoMeals.length}`}
@@ -345,6 +351,7 @@ function NutritionSection({
         >
           <Suspense fallback={<div className="lazy-section-fallback" role="status">{t('loadingMealCenter')}</div>}>
             <MealLogger
+            isAdmin={isAdmin}
             displayPhotoMeals={displayPhotoMeals}
             favoriteMeals={favoriteMeals}
             foodPhotoPreview={foodPhotoPreview}
@@ -377,6 +384,8 @@ function NutritionSection({
           </Suspense>
         </AppErrorBoundary>
 
+        {isAdmin && (
+          <>
         <details className="nutrition-fold" id="nutrition-patterns">
           <summary>{t('patternsHistory')}</summary>
           <button className="nutrition-text-link" type="button" onClick={() => showPanel('history')}>
@@ -410,6 +419,8 @@ function NutritionSection({
           />
           </Suspense>
         </details>
+          </>
+        )}
       </div>
     </AppSection>
   )

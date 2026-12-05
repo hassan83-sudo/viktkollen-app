@@ -207,7 +207,7 @@ function AuthPanel({
           <h1>Ditt konto är skapat!</h1>
           <p className="welcome-subtitle">Kontrollera din e-post för att bekräfta kontot.</p>
           <p className="welcome-note" style={{ overflowWrap: 'anywhere' }}>{email.trim()}</p>
-          <p className="welcome-note">Bekräfta din e-postadress för att börja använda Viktkollen. Kontrollera även skräpposten.</p>
+          <p className="welcome-note">Bekräfta din e-postadress för att börja använda AppsOnTheGo. Kontrollera även skräpposten.</p>
           <div className="onboarding-form">
             <button className="secondary-button" type="button" onClick={resendConfirmation} disabled={!isConfigured || isBusy || resetCooldown > 0}>
               {isBusy ? 'Skickar...' : resetCooldown > 0 ? `Skicka igen om ${resetCooldown} s` : 'Skicka bekräftelsemejl igen'}
@@ -224,7 +224,7 @@ function AuthPanel({
   return (
     <main className="app-shell welcome-shell">
       <section className="welcome-card">
-        <p className="eyebrow">Viktkollen</p>
+        <p className="eyebrow">AppsOnTheGo</p>
         {(mode === 'sign-in' || isSigningUp) && (
           <div role="group" aria-label="Kontoval" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
             {[ ['sign-in', 'Logga in'], ['sign-up', 'Skapa konto'] ].map(([value, label]) => (

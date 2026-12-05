@@ -201,6 +201,7 @@ function MoreSection({
       <MoreHub
         activeFolder={activeFolder}
         folders={visibleMoreHubFolders(isAdmin)}
+        isAdmin={isAdmin}
         isAuthenticated={isAuthenticated}
         syncStatus={syncStatus}
         onBack={handleBackToHub}

@@ -1,0 +1,6 @@
+# Only the confirmation mail is declared so config push leaves other Production auth settings unchanged.
+project_id = "bxmdlckrlwzdtcxnsqqr"
+
+[auth.email.template.confirmation]
+content_path = "./supabase/templates/confirmation.html"
+subject = """{{ if eq .Data.locale "en" }}Confirm your email for Viktkollen{{ else }}{{ if eq .Data.locale "ar" }}أكد بريدك الإلكتروني في فيكتكولن{{ else }}{{ if eq .Data.locale "es" }}Confirma tu correo de Viktkollen{{ else }}{{ if eq .Data.locale "zh-CN" }}确认你的 Viktkollen 邮箱{{ else }}{{ if eq .Data.locale "zh-TW" }}確認你的 Viktkollen 電子郵件{{ else }}Bekräfta din e-post till Viktkollen{{ end }}{{ end }}{{ end }}{{ end }}{{ end }}"""

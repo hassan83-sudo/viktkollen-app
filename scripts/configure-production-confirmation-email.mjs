@@ -1,4 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import process from 'node:process'
 import {
   buildConfirmationEmailHtmlTemplate,
@@ -25,18 +27,27 @@ function envValue(...names) {
     const value = typeof process.env[name] === 'string' ? process.env[name].trim() : ''
     if (value) return value
   }
-  const files = [
-    '.env.local',
-    '.env.production.local',
-    'C:/Users/hassa/viktkollen-app/.env.local',
-    'C:/Users/hassa/viktkollen-app-bill1/.env.production.local',
-  ]
+  const files = ['.env.local', '.env.production.local']
   for (const file of files) {
     const env = parseEnv(file)
     for (const name of names) {
       const value = typeof env[name] === 'string' ? env[name].trim() : ''
       if (value) return value
     }
+  }
+  return ''
+}
+
+function loadCliAccessToken() {
+  const files = [
+    join(homedir(), '.supabase', 'access-token'),
+    join(process.env.APPDATA || '', 'supabase', 'access-token'),
+    join(process.env.LOCALAPPDATA || '', 'supabase', 'access-token'),
+  ]
+  for (const file of files) {
+    if (!file || !existsSync(file)) continue
+    const value = readFileSync(file, 'utf8').trim()
+    if (value) return value
   }
   return ''
 }
@@ -60,7 +71,7 @@ async function request(path, { method = 'GET', token, body } = {}) {
   return { ok: response.ok, status: response.status, payload }
 }
 
-const token = envValue('SUPABASE_ACCESS_TOKEN', 'SUPABASE_MANAGEMENT_TOKEN')
+const token = envValue('SUPABASE_ACCESS_TOKEN', 'SUPABASE_MANAGEMENT_TOKEN') || loadCliAccessToken()
 const url = envValue('VITE_SUPABASE_URL', 'SUPABASE_URL', 'BILLING_PROD_SUPABASE_URL')
 const ref = envValue('BILLING_PROD_PROJECT_REF') || projectRefFromUrl(url) || PRODUCTION
 

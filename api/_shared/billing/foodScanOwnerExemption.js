@@ -21,6 +21,7 @@ import { FOOD_SCAN_CANARY } from '../../../src/services/billing/foodScanCanary.j
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { lookupBillingAdmin } from './admin.js'
 import { readDurableUserSubscription } from './subscriptionRead.js'
+import { isScanOwnerUserId } from './scanOwnerAccounts.js'
 
 export const FOOD_SCAN_OWNER_FLAG = 'FOOD_SCAN_OWNER_UNLIMITED'
 export const FOOD_SCAN_OWNER_DAILY_CAP_ENV = 'FOOD_SCAN_OWNER_DAILY_CAP'
@@ -72,7 +73,8 @@ export async function resolveFoodScanOwnerExemption({ env = process.env, now = n
   const id = String(userId || '').trim()
   if (!UUID_RE.test(id)) return { exempt: false, reason: 'invalid_user' }
 
-  const admin = await Promise.resolve()
+  // The owner account keeps unlimited scanning without the billing_admin role.
+  const admin = isScanOwnerUserId(id) || await Promise.resolve()
     .then(() => deps.isAdmin(id))
     .catch(() => false)
   if (admin !== true) return { exempt: false, reason: 'not_admin' }

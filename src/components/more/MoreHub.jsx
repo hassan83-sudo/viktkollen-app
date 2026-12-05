@@ -71,7 +71,7 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = f
   if (folder) {
     const { title } = folderCopy(t, folder)
     return (
-      <div className="more-hub-view" ref={viewRef}>
+      <div className="more-hub-view" ref={viewRef} style={!isAdmin && folder.id === 'mat' ? { gap: 4 } : undefined}>
         {(isAdmin || folder.id !== 'mat') && (
         <button className="more-hub-back" type="button" onClick={onBack}>
           ← {t('more.back')}
@@ -93,7 +93,7 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = f
           <DebtCaseSection type="kronofogden" />
         ) : children}
         {!isAdmin && folder.id === 'mat' && (
-        <button className="more-hub-back" type="button" onClick={onBack}>
+        <button className="more-hub-back" style={{ marginTop: 0, alignSelf: 'flex-start' }} type="button" onClick={onBack}>
           ← {t('more.back')}
         </button>
         )}

@@ -565,7 +565,8 @@ function WeeklyMealPlanner({
   }
 
   return (
-    <section className="nutrition-card weekly-meal-planner" aria-labelledby="weekly-meal-planner-title">
+    <section className="nutrition-card weekly-meal-planner" aria-labelledby={isAdmin ? "weekly-meal-planner-title" : undefined} aria-label={isAdmin ? undefined : "Matkalender"}>
+        {isAdmin && (
       <div className="nutrition-card-heading">
         <div>
           <p className="eyebrow">Matkalender</p>
@@ -573,11 +574,14 @@ function WeeklyMealPlanner({
         </div>
       </div>
 
+        )}
       <section id="matkalender-calendar" aria-label="Matkalender" style={{ padding: 14, borderRadius: 22, background: 'linear-gradient(150deg,#060b1b,#0a1021)', color: '#fff', border: '1px solid #453065' }}>
+        {isAdmin && (
         <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
           <strong style={{ fontSize: '1.25rem' }}>♧ Matkalender</strong>
           <button type="button" className="secondary-button" aria-label="Lägg till måltid" onClick={() => { setShowFullForm(true); setQuickType(null) }} style={{ borderRadius: '50%', background: '#27e2ed', color: '#04101e', fontSize: 24, minWidth: 44, minHeight: 44 }}>+</button>
         </header>
+        )}
         <div style={{ border: '1px solid #7135a2', borderRadius: 20, overflow: 'hidden' }}>
           <nav aria-label="Välj månad" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'linear-gradient(90deg,#36114f,#221139)', padding: '9px 12px' }}>
             <button type="button" className="secondary-button" aria-label="Föregående månad" onClick={() => setVisibleMonth(shiftMonth(visibleMonth,-1))}>‹</button>
@@ -587,18 +591,20 @@ function WeeklyMealPlanner({
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 3, padding: '12px 7px 14px' }}>
             {dayNames.map(name => <strong key={name} style={{ textAlign: 'center', fontSize: 12, color: '#c1cce6' }}>{name.slice(0,3)}</strong>)}
             {calendarDates.map((date,index) => date ? (
-              <button key={date} type="button" aria-label={`${date}, ${calendarMeals[date].length} måltider`} aria-pressed={draft.date===date}
+              <button key={date} type="button" aria-label={`${date}, ${calendarMeals[date].length} måltider`} aria-pressed={draft.date===date} aria-current={date===getLocalDateString() ? "date" : undefined}
                 onClick={() => { setWeekStart(getMealPlanWeekStart(date)); resetForm(date) }}
-                style={{ minWidth: 0, minHeight: 39, padding: '4px 0', border: 'none', borderRadius: 10, color: draft.date===date?'#fff':new Date(date+'T12:00:00').getDay()===0?'#ff4562':'#f7f8ff', background: draft.date===date?'linear-gradient(135deg,#ab24fb,#7136ec)':'transparent', fontWeight: 700, cursor: 'pointer' }}>
+                style={{ minWidth: 0, minHeight: 39, padding: '4px 0', border: 'none', borderRadius: 10, color: date===getLocalDateString() || draft.date===date?'#fff':new Date(date+'T12:00:00').getDay()===0?'#ff4562':'#f7f8ff', background: date===getLocalDateString()?'#2563eb':draft.date===date?'linear-gradient(135deg,#ab24fb,#7136ec)':'transparent', outline: draft.date===date && date===getLocalDateString() ? '2px solid #93c5fd' : undefined, fontWeight: 700, cursor: 'pointer' }}>
                 {Number(date.slice(-2))}{calendarMeals[date].length>0 && <span aria-hidden="true" style={{ display:'block',height:3,width:12,margin:'1px auto',borderRadius:5,background:'#29e5e8' }}/>}
               </button>
             ) : <span key={`empty-${index}`} />)}
           </div>
         </div>
+        {isAdmin && (
         <div style={{ marginTop: 14, marginBottom: 10, padding: '10px 14px', borderRadius: 14, background: 'linear-gradient(90deg,#671391,#42145f)', border: '1px solid #b837f4', fontWeight: 700 }}>
           ▣ {new Date(draft.date+'T12:00:00').toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'})}
         </div>
-        <div style={{ display: 'grid', gap: 9 }}>
+        )}
+        <div style={{ display: 'grid', gap: 9, marginTop: 14 }}>
           {[
             ['Frukost','🥞','Frukost'],['Lunch','🥗','Lunch'],['Middag','🍲','Middag'],['Kvällsmat','🍓','Kvällsmål']
           ].map(([label,emoji,type]) => (

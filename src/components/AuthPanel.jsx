@@ -224,7 +224,7 @@ function AuthPanel({
   return (
     <main className="app-shell welcome-shell">
       <section className="welcome-card">
-        <p className="eyebrow">AppsOnTheGo</p>
+        <p className="eyebrow" style={{ textTransform: 'none' }}>AppsOnTheGo</p>
         {(mode === 'sign-in' || isSigningUp) && (
           <div role="group" aria-label="Kontoval" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
             {[ ['sign-in', 'Logga in'], ['sign-up', 'Skapa konto'] ].map(([value, label]) => (

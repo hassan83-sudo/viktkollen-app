@@ -234,7 +234,7 @@ function AuthPanel({
               ? 'Glömt lösenord?'
               : isSigningUp
                 ? 'Skapa konto'
-                : 'Välkommen tillbaka'}
+                : 'Logga in'}
         </h1>
         {mode !== 'sign-in' && (
           <p className="welcome-subtitle">

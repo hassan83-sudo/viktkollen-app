@@ -383,6 +383,8 @@ function NutritionSection({
           </Suspense>
         </AppErrorBoundary>
 
+        {isAdmin && (
+          <>
         <details className="nutrition-fold" id="nutrition-patterns">
           <summary>{t('patternsHistory')}</summary>
           <button className="nutrition-text-link" type="button" onClick={() => showPanel('history')}>
@@ -416,6 +418,8 @@ function NutritionSection({
           />
           </Suspense>
         </details>
+          </>
+        )}
       </div>
     </AppSection>
   )

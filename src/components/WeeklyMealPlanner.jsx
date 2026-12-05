@@ -269,6 +269,7 @@ function ShoppingListPanel({
 function WeeklyMealPlanner({
   calendarNavigationId,
   dietaryPreferences,
+  isAdmin = false,
   meals,
   nutritionGoals,
   onMealsChange,
@@ -621,11 +622,18 @@ function WeeklyMealPlanner({
             </div>
           ))}
         </div>
+        {isAdmin ? (
         <div style={{ display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:7,marginTop:18 }}>
           <button type="button" className="secondary-button" aria-current="page">▣ Almanacka</button>
           <button type="button" className="secondary-button" onClick={() => setShowRecipes(current => !current)}>♧ Mina recept</button>
           <button type="button" className="secondary-button" onClick={() => { setShowFullForm(current => !current); setQuickType(null) }}>＋ Lägg till</button>
         </div>
+        ) : (
+          <label className="field" style={{marginTop:18}}>
+            <span>Sök mat</span>
+            <input type="search" placeholder="Sök mat eller recept" value={recipeSearch} onChange={event => { setRecipeSearch(event.target.value); setShowRecipes(Boolean(event.target.value.trim())) }} />
+          </label>
+        )}
       </section>
 
       {status && <p className="nutrition-edit-status" role="status">{status}</p>}
@@ -679,10 +687,12 @@ function WeeklyMealPlanner({
                 <h4>Lägg till från recept</h4>
               </div>
             </div>
-            <label className="field">
-              <span>Sök recept</span>
-              <input value={recipeSearch} onChange={(event) => setRecipeSearch(event.target.value)} />
-            </label>
+            {isAdmin && (
+              <label className="field">
+                <span>Sök recept</span>
+                <input value={recipeSearch} onChange={(event) => setRecipeSearch(event.target.value)} />
+              </label>
+            )}
             <div className="meal-planner-template-list">
               {visibleRecipes.length ? visibleRecipes.map((recipe) => (
                 <article key={recipe.id}>

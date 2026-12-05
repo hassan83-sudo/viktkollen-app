@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { beginAppUpdateBlock, resetAppUpdateGateForTests } from '../services/appUpdateGate.js'
 import { controllerChangeReloadAction, isEditingElement } from '../registerServiceWorker.js'
 
 const reloadPage = vi.fn()
@@ -29,6 +30,14 @@ describe('controllerChangeReloadAction', () => {
     expect(controllerChangeReloadAction({ activeElement: { tagName: 'BODY' }, hadControllerAtStart: true })).toBe('now')
     expect(controllerChangeReloadAction({ activeElement: input('email'), hadControllerAtStart: true })).toBe('defer')
     expect(controllerChangeReloadAction({ activeElement: input('password'), hadControllerAtStart: true })).toBe('defer')
+  })
+
+  it('defers while a scan, payment or unsaved change is marked', () => {
+    expect(controllerChangeReloadAction({
+      activeElement: { tagName: 'BODY' },
+      blocked: true,
+      hadControllerAtStart: true,
+    })).toBe('defer')
   })
 
   it('treats only editable fields as typing', () => {
@@ -80,6 +89,7 @@ describe('login page and service worker takeover', () => {
     container.remove()
     delete navigator.serviceWorker
     setVisibility('visible')
+    resetAppUpdateGateForTests()
   })
 
   it('keeps the email field usable when the service worker takes control on first visit', async () => {
@@ -106,6 +116,18 @@ describe('login page and service worker takeover', () => {
 
     act(() => setVisibility('hidden'))
     expect(reloadPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not reload while a payment or scan is in progress, even if the page is hidden', async () => {
+    installServiceWorker({ controller: {} })
+    await renderLoginPage()
+    document.activeElement?.blur?.()
+    const release = beginAppUpdateBlock('payment')
+
+    act(() => serviceWorker.dispatchEvent(new Event('controllerchange')))
+    act(() => setVisibility('hidden'))
+    expect(reloadPage).not.toHaveBeenCalled()
+    release()
   })
 
   it('still reloads a worker update immediately when nobody is typing', async () => {

@@ -14027,6 +14027,17 @@ html:has(#app-section-more.is-active),
   font-weight: 800;
 }
 
+.ai-nature-close {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  min-width: max-content;
+  white-space: nowrap;
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 .overview-body-scan-panel {
   display: grid;
   align-content: start;

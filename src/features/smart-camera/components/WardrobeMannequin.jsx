@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { garmentSlot, isWardrobePhoto } from '../../../services/wardrobeStorage.js'
 import { cutoutLightBackground, cutoutShoePair, splitShoePair } from './wardrobeCutout.js'
 import { dominantOpaqueColor, garmentPanelsFromPixels, mountWardrobe3D, opaqueUvRect, stitchCrotchFabric, wrapDegrees } from './wardrobe3dFit.js'
+import WardrobeFlatOutfit from './WardrobeFlatOutfit.jsx'
+import { transparentGarmentBounds } from './wardrobeTransparency.js'
 
 const priority = { outer: 0, top: 1, dress: 1, bottom: 2, shoes: 3, accessory: 4 }
 const MANNEQUINS = {
@@ -32,6 +34,8 @@ async function isolateLightBackground(src, { splitShoes = false } = {}) {
   if (!ctx) return null
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
   const original = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const alphaBounds = transparentGarmentBounds(original.data, canvas.width, canvas.height)
+  if (alphaBounds) return { image: cropToDataUrl(canvas, alphaBounds), shoes: null }
   const frame = ctx.getImageData(0, 0, canvas.width, canvas.height)
   const box = cutoutLightBackground(frame.data, canvas.width, canvas.height)
   let wholeImage = null
@@ -251,6 +255,7 @@ function Wardrobe3DPreview({ body, garments }) {
 export default function WardrobeMannequin({ garments }) {
   const [body, setBody] = useState('woman')
   const [preview3D, setPreview3D] = useState(true)
+  const [withoutDoll, setWithoutDoll] = useState(false)
   const mannequin = MANNEQUINS[body]
   const [cutouts, setCutouts] = useState({})
   const onCutout = useCallback((id, result) => setCutouts((current) => current[id] === result ? current : { ...current, [id]: result }), [])
@@ -269,6 +274,12 @@ export default function WardrobeMannequin({ garments }) {
   }
   return <section className="wardrobe-mannequin" aria-label="Vald outfit">
     <h4>Din outfit</h4>
+    <div className="wardrobe-body-choice" role="group" aria-label="Visningsläge">
+      <button type="button" aria-pressed={!withoutDoll} onClick={() => setWithoutDoll(false)}>Med docka</button>
+      <button type="button" aria-pressed={withoutDoll} onClick={() => setWithoutDoll(true)}>Visa utan docka</button>
+    </div>
+    {withoutDoll && !!ordered.length && <WardrobeFlatOutfit garments={ordered} />}
+    <div hidden={withoutDoll} style={withoutDoll ? { display: 'none' } : undefined}>
     <div className="wardrobe-body-choice" role="group" aria-label="Välj docka">
       <button type="button" aria-pressed={body === 'woman'} onClick={() => setBody('woman')}>Kvinna</button>
       <button type="button" aria-pressed={body === 'man'} onClick={() => setBody('man')}>Man</button>
@@ -286,6 +297,7 @@ export default function WardrobeMannequin({ garments }) {
       {layers.map(({ slot, garment, image }) => <div key={slot} className={`wardrobe-doll-layer wardrobe-doll-layer-${slot}`}><img src={image} alt={`${garment.name} på dockan (ungefärlig förhandsvisning)`} /></div>)}
     </div>}
     {!preview3D && <p className="wardrobe-doll-note">Valda plagg med ljus bakgrund kan visas ungefärligt på originaldockan. Plagg utan frilagd bild visas under Valda plagg.</p>}
+    </div>
     <p className="wardrobe-doll-note">Dina sparade kläder ändras inte.</p>
     {!ordered.length && <p>Välj plagg i garderoben för att skapa en outfit.</p>}
     {!!ordered.length && <details><summary>Valda plagg</summary><ul className="wardrobe-outfit-stack-list">{ordered.map((garment) => <OutfitGarment key={garment.id} garment={garment} onCutout={onCutout} />)}</ul></details>}

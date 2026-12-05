@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { requestNatureIdentification } from '../aiNatureAnalysisService.js'
 import { requestAiNatureConsent } from '../aiNatureConsentService.js'
+import { assertNoPersonInImage } from '../../../services/imageSafety/localPersonDetection.js'
+import { useAppUpdateBlock } from '../../../services/appUpdateGate.js'
 import { supabase } from '../../../services/supabaseClient.js'
 
 const safetyMessage = 'Ät aldrig svampar, bär eller växter enbart utifrån en bildidentifiering.'
@@ -45,7 +47,7 @@ const animalCategoryLabels = {
   insect: 'Insekt',
 }
 
-function TreeReferencePhoto({ scientificName, swedishName }) {
+function SpeciesReferencePhoto({ scientificName, swedishName }) {
   const [photo, setPhoto] = useState(null)
   const taxonName = scientificName?.trim().replace(/\s+spp?\.?$/i, '')
   useEffect(() => {
@@ -59,7 +61,7 @@ function TreeReferencePhoto({ scientificName, swedishName }) {
       })
       if (!response.ok) return
       const { results } = await response.json()
-      const taxon = results?.find(item => item.name === taxonName && item.iconic_taxon_name === 'Plantae')
+      const taxon = results?.find(item => item.name === taxonName)
       if (!taxon) return
       const isReusable = image => image?.attribution && ['cc0', 'cc-by', 'cc-by-sa'].includes(image.license_code)
       let image = taxon.default_photo
@@ -113,9 +115,12 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
   const [imageError, setImageError] = useState('')
   const [photo, setPhoto] = useState(null)
   const [identification, setIdentification] = useState(null)
+  const [scanSeconds, setScanSeconds] = useState(null)
   const [busy, setBusy] = useState(false)
   const [previewName, setPreviewName] = useState('')
   const abortRef = useRef(null)
+  useAppUpdateBlock('scan', busy)
+  useAppUpdateBlock('unsaved', Boolean(photo) && !busy)
 
   useEffect(() => () => {
     fileReaderRef.current?.abort()
@@ -146,6 +151,7 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
   function showAndAnalyze(image) {
     setPhoto(image)
     setIdentification(null)
+    setScanSeconds(null)
     setImageError('')
     if (analysisEnabled) void identify(image)
   }
@@ -153,6 +159,7 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
   async function identify(photoDataUrl) {
     abortRef.current?.abort()
     setPreviewName('')
+    const startedAt = performance.now()
     setBusy(true)
     const controller = new AbortController()
     abortRef.current = controller
@@ -162,11 +169,18 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
       if (error || !accessToken) throw new Error('Du behöver vara inloggad för att analysera bilden.')
       const image = await prepareImage(photoDataUrl, controller.signal)
       if (controller.signal.aborted) return
+      // On-device person check before consent and upload; throws the message
+      // to show when a person is visible or the check cannot run.
+      await assertNoPersonInImage(image, { signal: controller.signal })
+      if (controller.signal.aborted) return
       // Hash the prepared image so consent covers the exact bytes sent for analysis.
       const consentToken = await requestAiNatureConsent({ image, accessToken, signal: controller.signal })
       if (controller.signal.aborted) return
       const result = await requestNatureIdentification({ image, accessToken, consentToken, signal: controller.signal, onProgress: name => { if (!controller.signal.aborted) setPreviewName(name) } })
-      if (!controller.signal.aborted) setIdentification(result)
+      if (!controller.signal.aborted) {
+        setScanSeconds((performance.now() - startedAt) / 1000)
+        setIdentification(result)
+      }
     } catch (error) {
       if (!controller.signal.aborted) setImageError(error?.message || 'Analysen kunde inte genomföras.')
     } finally {
@@ -183,6 +197,7 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
     abortRef.current?.abort()
     setPhoto(null)
     setIdentification(null)
+    setScanSeconds(null)
     setImageError('')
   }
 
@@ -195,7 +210,11 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
           <h2 style={{ margin: 0 }}>AI Natur mm</h2>
           <p style={{ margin: '6px 0 16px' }}>Upptäck träd, blommor, växter, frukt, grönsaker, svampar, fåglar, insekter, djur, fiskar och stenar.</p>
         </div>
-        {onClose && <button type="button" onClick={onClose} aria-label="Stäng AI Natur mm">Stäng</button>}
+        {onClose && (
+          <button type="button" className="ai-nature-close" onClick={onClose} aria-label="Stäng AI Natur mm">
+            Stäng
+          </button>
+        )}
       </header>
 
       <div style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', background: '#14241a', minHeight: 230, display: 'grid', placeItems: 'center' }}>
@@ -232,12 +251,12 @@ export default function AiNaturePanel({ onClose, analysisEnabled = false }) {
                 fontWeight: 700,
                 lineHeight: 1.2,
                 overflowWrap: 'anywhere',
-              }}>{identification.swedishName}</h3>
+              }}>{identification.swedishName}{scanSeconds !== null && <span style={{ fontFamily: 'inherit', fontSize: '0.55em', fontWeight: 400, opacity: 0.85, whiteSpace: 'nowrap' }}> · {scanSeconds.toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} sek</span>}</h3>
               {categoryLabel && <p><strong>Kategori: {categoryLabel}</strong></p>}
               {identification.scientificName && <p><i>{identification.scientificName}</i></p>}
             </div>
-            {identification.category === 'tree' && (
-              <TreeReferencePhoto key={identification.scientificName} scientificName={identification.scientificName} swedishName={identification.swedishName} />
+            {identification.scientificName && (
+              <SpeciesReferencePhoto key={identification.scientificName} scientificName={identification.scientificName} swedishName={identification.swedishName} />
             )}
           </div>
           <p>{identification.description}</p>

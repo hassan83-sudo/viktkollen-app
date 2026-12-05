@@ -1,4 +1,5 @@
 import aiNatureHandler from '../_shared/aiNatureHttpHandler.js'
+import { createWardrobePixlabHandler } from '../_shared/wardrobePixlab.js'
 import { buildAiCoachContext } from '../../src/services/aiCoachContext.js'
 import { createDeterministicAiCoachReply } from '../../src/services/aiCoachDeterministicReplies.js'
 import { classifyAiCoachIntent } from '../../src/services/aiCoachIntentService.js'
@@ -30,6 +31,7 @@ import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../_share
 import { verifySupabaseUser } from '../_shared/verifySupabaseUser.js'
 
 const OPENAI_API_URL = 'https://api.openai.com/v1/responses'
+const wardrobePixlabHandler = createWardrobePixlabHandler()
 const DEFAULT_MODEL = 'gpt-5.6-luna'
 const validRecommendationCategories = new Set(['nutrition', 'protein', 'weight', 'activity', 'recovery', 'consistency', 'logging', 'goal', 'general'])
 const validRecommendationPriorities = new Set(['low', 'medium', 'high'])
@@ -636,6 +638,7 @@ function readVkRoute(request) {
 
 export default async function handler(request, response) {
   const route = readVkRoute(request)
+  if (route === 'wardrobe-background') return wardrobePixlabHandler(request, response)
   if (route === 'ai-nature-identification') return aiNatureHandler(request, response)
   if (route === 'ai-help') return handleAiHelpRequest(request, response)
   if (route === 'support') return supportHandler(request, response)

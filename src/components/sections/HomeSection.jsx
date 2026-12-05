@@ -17,6 +17,7 @@ function HomeSection({
   foods,
   goalsHabits,
   healthSnapshot,
+  isAdmin = false,
   isAiSpeaking,
   isAuthenticated,
   isListening,
@@ -111,6 +112,7 @@ function HomeSection({
           goalsHabits={goalsHabits}
           healthScore={dashboardData?.healthScore?.score}
           healthSnapshot={healthSnapshot}
+          isAdmin={isAdmin}
           isAiSpeaking={isAiSpeaking}
           isAuthenticated={isAuthenticated}
           isListening={isListening}
@@ -148,7 +150,9 @@ function HomeSection({
           weeklyWeightChange={dashboardData?.weeklyWeightChange}
           weights={weights}
         />
-        <HomeNoticeShortcuts onOpenNotices={openNotices} onOpenPlace={() => onNavigateSection?.('place')} onSearchNavigate={onSearchNavigate} />
+        {isAdmin ? (
+          <HomeNoticeShortcuts onOpenNotices={openNotices} onOpenPlace={() => onNavigateSection?.('place')} onSearchNavigate={onSearchNavigate} />
+        ) : null}
       </AppErrorBoundary>
     </AppSection>
   )

@@ -1,4 +1,5 @@
 import { identifyNatureImage } from './aiNatureIdentification.js'
+import { personBlockedHttpError, personBlockedProviderResult, PERSON_DETECTED_PROVIDER_CODE } from './personInImageCheck.js'
 import { createAiNatureOperationId, executeAiNatureMeteredOperation, mapAiNatureBillingHttp, resolveAiNatureBillingRuntime } from './billing/aiNatureLiveBilling.js'
 import { withOwnerUnlimitedQuota } from './billing/foodScanOwnerExemption.js'
 import { DISPATCH_CAS_RESULT } from '../../src/services/billing/durableOperationStore.js'
@@ -9,7 +10,7 @@ import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from './aiRoute
 
 // AI Natur remains fail-closed until its own operational control is enabled.
 // Free nature scans share the food.scan monthly quota, not AI Eye credits.
-const UNLIMITED_NATURE_SCAN_EMAIL = 'hassan83@live.se'
+const UNLIMITED_NATURE_SCAN_EMAIL = 'sebastian86_4@outlook.com'
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 const IMAGE_TYPES = {
   'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8,
@@ -102,7 +103,8 @@ export default async function handler(request, response) {
   let lastName = ''
   const emit = (event) => response.write(`data: ${JSON.stringify(event)}\n\n`)
   const onTextDelta = wantsStream ? (text) => {
-    const match = text.match(/^\s*(?:```(?:json)?\s*)?\{\s*"swedishName"\s*:\s*("(?:[^"\\]|\\.)*")/)
+    // A photo with a person is answered with containsPerson true and no name.
+    const match = text.match(/^\s*(?:```(?:json)?\s*)?\{\s*(?:"containsPerson"\s*:\s*false\s*,\s*)?"swedishName"\s*:\s*("(?:[^"\\]|\\.)*")/)
     if (!match) return
     const name = String(JSON.parse(match[1])).replace(/[<>]/g, '').slice(0, 100)
     if (!name || name === lastName) return
@@ -137,6 +139,8 @@ export default async function handler(request, response) {
       })
       if (!result.ok) {
         providerError = result.code
+        // A person in the photo is a confirmed, non-billable rejection.
+        if (result.code === PERSON_DETECTED_PROVIDER_CODE) return personBlockedProviderResult()
         return { ok: false, providerRequestStarted: true, code: result.code }
       }
       analysis = result.identification
@@ -146,10 +150,14 @@ export default async function handler(request, response) {
   const mapped = mapAiNatureBillingHttp(billing, {
     analysisOk: Boolean(analysis), providerAttempted: providerInvoked,
   })
+  const personBlocked = providerError === PERSON_DETECTED_PROVIDER_CODE
   if (streaming) {
-    emit(mapped.kind === 'success' ? { type: 'result', ok: true, result: analysis } : { type: 'error', ok: false })
+    emit(mapped.kind === 'success'
+      ? { type: 'result', ok: true, result: analysis }
+      : { type: 'error', ok: false, ...(personBlocked ? { code: personBlockedHttpError.code, safeMessage: personBlockedHttpError.safeMessage } : {}) })
     return response.end()
   }
+  if (personBlocked) return sendSafeAiError(response, { ...personBlockedHttpError, requestId })
   if (mapped.kind === 'success') {
     return response.status(200).json({ ok: true, result: analysis, requestId })
   }

@@ -15,6 +15,13 @@ function manualChunks(id) {
     return 'supabase-vendor'
   }
 
+  // Keep person-check messages off the main chunk. A lazy person-detector
+  // chunk that imported main made iOS Safari fail with
+  // "Importing a module script failed."
+  if (normalized.includes('/src/services/imageSafety/personPolicy.js')) {
+    return 'person-policy'
+  }
+
   if (
     normalized.includes('/src/services/nutrition/mealCorrections.js') ||
     normalized.includes('/src/services/nutrition/nutritionGoals.js')

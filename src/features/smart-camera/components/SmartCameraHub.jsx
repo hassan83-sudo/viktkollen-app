@@ -1,6 +1,7 @@
 import { getSmartCameraHubModes } from '../smartCameraModes.js'
+import { isCustomerVisibleSmartCameraMode } from '../../../services/customerSurface.js'
 
-export default function SmartCameraHub({ flags, onSelectMode }) {
+export default function SmartCameraHub({ flags, isAdmin = false, onSelectMode }) {
   const { primary, secondary } = getSmartCameraHubModes(flags)
   const featuredCards = [
     { id: 'forgotten', icon: '🧠', title: 'Har jag glömt något?', description: 'Test med kamera för betalande kunder.', glow: '#e831b3' },
@@ -14,14 +15,22 @@ export default function SmartCameraHub({ flags, onSelectMode }) {
     { id: 'checklists-bank', icon: '📋', title: 'Checklistor', description: 'Skapa egna listor och bocka av.', glow: '#ac7856' },
     { id: 'routines', icon: '📖', title: 'Rutiner', description: 'Skapa och följ dina rutiner.', glow: '#286eff' },
   ]
-  const availableUtility = utilityCards.filter((card) => card.id === 'checklists-bank' || secondary.some((mode) => mode.id === card.id))
-  const availableFeatured = featuredCards.filter((card) => primary.some((mode) => mode.id === card.id))
+  const availableUtility = utilityCards.filter((card) => (
+    (card.id === 'checklists-bank' || secondary.some((mode) => mode.id === card.id))
+    && isCustomerVisibleSmartCameraMode(card.id, isAdmin)
+  ))
+  const availableFeatured = featuredCards.filter((card) => (
+    primary.some((mode) => mode.id === card.id)
+    && isCustomerVisibleSmartCameraMode(card.id, isAdmin)
+  ))
 
   return (
     <div className="smart-camera-hub">
+      {isAdmin ? (
       <button type="button" className="primary-button" onClick={() => onSelectMode('personal-care')} style={{ width: '100%', margin: '12px 0 18px' }}>
         Egenvård
       </button>
+      ) : null}
       <section aria-label="Praktisk hjälp i vardagen" style={{ marginBottom: 18 }}>
         <h3 style={{ margin: '0 0 3px', color: '#fff', fontSize: 19 }}>Praktisk hjälp i vardagen</h3>
         <nav aria-label="Vardagshjälp" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 9 }}>
@@ -71,7 +80,7 @@ export default function SmartCameraHub({ flags, onSelectMode }) {
           </button>
         ))}
       </nav>
-      {secondary.some((mode) => mode.id === 'recall') && (
+      {isAdmin && secondary.some((mode) => mode.id === 'recall') && (
         <button
           type="button"
           onClick={() => onSelectMode('recall')}
@@ -90,7 +99,9 @@ export default function SmartCameraHub({ flags, onSelectMode }) {
           <span aria-hidden="true" style={{ borderRadius: '50%', background: '#4c116c', padding: '1px 10px', fontSize: 25 }}>›</span>
         </button>
       )}
-      <button type="button" onClick={() => onSelectMode('object-bank')} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '16px', marginBottom: 18, borderRadius: 15, color: '#fff', border: '1px solid #365eac', background: 'linear-gradient(115deg,#102653,#08152e)', textAlign: 'left', cursor: 'pointer' }}><span aria-hidden="true" style={{ fontSize: 31 }}>🗂️</span><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 15 }}>Föremålsbank</strong><small style={{ color: '#c2d1ef' }}>Sök, sortera och lägg till egna saker</small></span><span aria-hidden="true">›</span></button>\n      <h3 style={{ color: '#fff', fontSize: 16, margin: '0 0 3px' }}>Mer</h3>
+      {isAdmin ? <button type="button" onClick={() => onSelectMode('object-bank')} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '16px', marginBottom: 18, borderRadius: 15, color: '#fff', border: '1px solid #365eac', background: 'linear-gradient(115deg,#102653,#08152e)', textAlign: 'left', cursor: 'pointer' }}><span aria-hidden="true" style={{ fontSize: 31 }}>🗂️</span><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 15 }}>Föremålsbank</strong><small style={{ color: '#c2d1ef' }}>Sök, sortera och lägg till egna saker</small></span><span aria-hidden="true">›</span></button> : null}
+      {isAdmin ? <>
+      <h3 style={{ color: '#fff', fontSize: 16, margin: '0 0 3px' }}>Mer</h3>
       <p style={{ color: '#b6c5dd', fontSize: 12, margin: '0 0 10px' }}>Ytterligare funktioner och information.</p>
       <nav aria-label="Fråga AI och integritet" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 9, marginBottom: 14 }}>
         <button type="button" onClick={() => onSelectMode('ask-ai')} style={{ display: 'flex', alignItems: 'center', position: 'relative', gap: 9, minWidth: 0, padding: '12px 9px', minHeight: 76, borderRadius: 14, border: '1px solid #20436d', color: '#fff', textAlign: 'left', background: 'linear-gradient(120deg,#10213b,#061327)', cursor: 'pointer' }}>
@@ -103,6 +114,7 @@ export default function SmartCameraHub({ flags, onSelectMode }) {
           <span style={{ display: 'grid', gap: 3, minWidth: 0 }}><strong style={{ fontSize: 12 }}>Din integritet</strong><span style={{ fontSize: 10, color: '#b5c8e8' }}>Läs om hur dina uppgifter hanteras.</span></span>
         </div>
       </nav>
+      </> : null}
     </div>
   )
 }

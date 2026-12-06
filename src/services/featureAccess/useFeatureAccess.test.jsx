@@ -39,4 +39,29 @@ describe('subscription access lifecycle', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(0) })
     expect(result.current.state).toBe('locked')
   })
+
+  it('reuses a still-valid cached allowance across remounts without a waiting state', async () => {
+    const allowance = { state: 'allowed', expiresAt: Date.now() + 60_000 }
+    const load = vi.fn(async () => allowance)
+    load.peek = () => allowance
+    const first = renderHook(() => useFeatureAccess('mealCalendar', { load, recheckMs: 0 }))
+    expect(first.result.current.state).toBe('allowed')
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(load).not.toHaveBeenCalled()
+    first.unmount()
+    const second = renderHook(() => useFeatureAccess('mealCalendar', { load, recheckMs: 0 }))
+    expect(second.result.current.state).toBe('allowed')
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('does not flash checking on token refresh', async () => {
+    const load = vi.fn(async () => ({ state: 'allowed', expiresAt: Date.now() + 60_000 }))
+    const { result } = renderHook(() => useFeatureAccess('mealCalendar', { load, recheckMs: 0 }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(result.current.state).toBe('allowed')
+    await act(async () => { auth.callback('TOKEN_REFRESHED', { user: { id: 'user-1' } }) })
+    expect(result.current.state).toBe('allowed')
+    expect(load).toHaveBeenCalledTimes(1)
+  })
 })

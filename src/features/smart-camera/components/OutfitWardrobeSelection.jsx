@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 import { garmentTypes, isWardrobePhoto, markWardrobeWorn, readWardrobe, removeWardrobeGarment, updateWardrobe, wardrobeChangedEvent } from '../../../services/wardrobeStorage.js'
 import WardrobeGarmentForm from './WardrobeGarmentForm.jsx'
+import WardrobeBatchCapture from './WardrobeBatchCapture.jsx'
 import { startWardrobeCloudSync } from '../../../services/wardrobeCloudSync.js'
 import WardrobeMannequin from './WardrobeMannequin.jsx'
 import './wardrobe.css'
+
+// Hidden, not removed (#227): the stage header already says Min garderob.
+const SHOW_WARDROBE_HEADER = false
 
 export default function OutfitWardrobeSelection() {
   const [wardrobe, setWardrobe] = useState(readWardrobe)
@@ -15,6 +19,7 @@ export default function OutfitWardrobeSelection() {
   const [editing, setEditing] = useState(null)
   const [tab, setTab] = useState('clothes')
   const [adding, setAdding] = useState(false)
+  const [addMode, setAddMode] = useState('single')
   const [category, setCategory] = useState('Alla')
   const [activeGarment, setActiveGarment] = useState(null)
   useEffect(() => {
@@ -46,6 +51,19 @@ export default function OutfitWardrobeSelection() {
     }
   }
 
+  // A garment that carries an ID (the multi-photo flow) is added at most once,
+  // so a retry after a partly failed save never creates a duplicate.
+  function addGarment(garment) {
+    let full = false
+    const ok = save((current) => {
+      if (garment.id && current.garments.some((item) => item.id === garment.id)) return current
+      if (current.garments.length >= 100) { full = true; return current }
+      return { ...current, garments: [...current.garments, { ...garment, id: garment.id || crypto.randomUUID(), createdAt: new Date().toISOString() }] }
+    })
+    if (full) { setNotice('Garderoben rymmer högst 100 plagg. Ta bort ett först.'); return false }
+    return ok
+  }
+
   function toggleGarment(id) {
     save((current) => {
       const selected = current.selectedGarmentIds
@@ -59,18 +77,30 @@ export default function OutfitWardrobeSelection() {
     })
   }
 
+  // #227: the tabs and the storage info sit directly above Valda plagg.
+  const tabsAndStorageInfo = <>
+    <nav className="wardrobe-tabs" aria-label="Garderobens vyer"><button type="button" className={tab === 'clothes' ? 'active' : ''} aria-pressed={tab === 'clothes'} onClick={() => setTab('clothes')}>Mina kläder</button><button type="button" className={tab === 'outfits' ? 'active' : ''} aria-pressed={tab === 'outfits'} onClick={() => setTab('outfits')}>Outfits</button><button type="button" className={tab === 'categories' ? 'active' : ''} aria-pressed={tab === 'categories'} onClick={() => setTab('categories')}>Kategorier</button></nav>
+    <details className="wardrobe-sync-details"><summary>Så sparas dina kläder</summary><p>När du är inloggad synkroniseras garderoben med ditt konto. Dina kläder sparas även lokalt i webbläsaren. Om synkroniseringen misslyckas finns de kvar lokalt.</p></details>
+  </>
+
   return (
     <section aria-label="Din garderob" className="digital-wardrobe">
-      <header className="wardrobe-app-header"><h3>♧ Min garderob</h3><p>Välj kläder, kombinera och spara outfits</p></header>
-      <nav className="wardrobe-tabs" aria-label="Garderobens vyer"><button type="button" className={tab === 'clothes' ? 'active' : ''} aria-pressed={tab === 'clothes'} onClick={() => setTab('clothes')}>Mina kläder</button><button type="button" className={tab === 'outfits' ? 'active' : ''} aria-pressed={tab === 'outfits'} onClick={() => setTab('outfits')}>Outfits</button><button type="button" className={tab === 'categories' ? 'active' : ''} aria-pressed={tab === 'categories'} onClick={() => setTab('categories')}>Kategorier</button></nav>
-      <details className="wardrobe-sync-details"><summary>Så sparas dina kläder</summary><p>När du är inloggad synkroniseras garderoben med ditt konto. Dina kläder sparas även lokalt i webbläsaren. Om synkroniseringen misslyckas finns de kvar lokalt.</p></details>
-      <p role="status">{syncStatus}</p>
-      <button className="wardrobe-add-toggle" type="button" onClick={() => { setAdding(!adding); setTab('clothes') }}>{adding ? 'Stäng Lägg till plagg' : '📷 Lägg till plagg'}</button>
-      {adding && <WardrobeGarmentForm onAdd={(garment) => {
-        if (wardrobe.garments.length >= 100) { setNotice('Garderoben rymmer högst 100 plagg. Ta bort ett först.'); return false }
-        return save((current) => ({ ...current, garments: [...current.garments, { ...garment, id: crypto.randomUUID(), createdAt: new Date().toISOString() }] }))
-      }} />}
-      {tab !== 'outfits' && <label className="wardrobe-search">Sök plagg<input type="search" placeholder="Sök plagg..." value={query} onChange={(event) => setQuery(event.target.value)} /></label>}
+      {SHOW_WARDROBE_HEADER && <header className="wardrobe-app-header"><h3>♧ Min garderob</h3><p>Välj kläder, kombinera och spara outfits</p></header>}
+      {/* #227: no header or visible sync text; the sync keeps running and is still announced to screen readers. */}
+      <p role="status" className="sr-only">{syncStatus}</p>
+      <div className="wardrobe-toolbar">
+        <button className="wardrobe-add-toggle" type="button" aria-expanded={adding} onClick={() => { setAdding(!adding); setTab('clothes') }}>{adding ? 'Stäng Lägg till plagg' : '📷 Lägg till plagg'}</button>
+        {tab !== 'outfits' && <label className="wardrobe-search"><span className="sr-only">Sök plagg</span><input type="search" placeholder="Sök plagg..." value={query} onChange={(event) => setQuery(event.target.value)} /></label>}
+      </div>
+      {adding && <div className="wardrobe-add-panel">
+        <div className="wardrobe-add-mode" role="group" aria-label="Hur vill du lägga till plagg?">
+          <button type="button" aria-pressed={addMode === 'single'} onClick={() => setAddMode('single')}>Ett plagg</button>
+          <button type="button" aria-pressed={addMode === 'batch'} onClick={() => setAddMode('batch')}>Flera plagg i följd</button>
+        </div>
+        {addMode === 'batch'
+          ? <WardrobeBatchCapture onAdd={addGarment} onDone={() => setAdding(false)} />
+          : <WardrobeGarmentForm onAdd={addGarment} />}
+      </div>}
       {tab === 'categories' && <div className="wardrobe-categories"><label>Plaggtyp<select value={category} onChange={(event) => setCategory(event.target.value)}><option>Alla</option>{garmentTypes.map((type) => <option key={type}>{type}</option>)}</select></label></div>}
       {tab !== 'outfits' && <div className="wardrobe-layout"><WardrobeMannequin garments={selected} /><div className="wardrobe-clothes-column">
       {wardrobe.garments.length ? (
@@ -121,6 +151,7 @@ export default function OutfitWardrobeSelection() {
       ) : (
         <p>Du har inga sparade kläder. Lägg till ett plagg ovan eller i Garderob – klädhjälp.</p>
       )}
+      {tabsAndStorageInfo}
       <p aria-live="polite" data-testid="wardrobe-selection">
         <strong>Valda plagg:</strong> {selected.length ? selected.map((garment) => garment.name).join(', ') : 'Inga plagg valda.'}
       </p>
@@ -130,7 +161,7 @@ export default function OutfitWardrobeSelection() {
       }}>Jag har dessa idag</button>
       <p>Urvalet sparas. Historiken ändras först när du väljer ”Jag har dessa idag”.</p>
       </div></div>}
-      {tab === 'outfits' && <div className="wardrobe-outfits-panel"><h4>Skapa och hantera outfits</h4><WardrobeMannequin garments={selected} /><form onSubmit={(event) => {
+      {tab === 'outfits' && <div className="wardrobe-outfits-panel">{tabsAndStorageInfo}<h4>Skapa och hantera outfits</h4><WardrobeMannequin garments={selected} /><form onSubmit={(event) => {
         event.preventDefault()
         if (!outfitName.trim() || !selected.length) return
         if (wardrobe.outfits.length >= 30) { setNotice('Du kan spara högst 30 outfits.'); return }

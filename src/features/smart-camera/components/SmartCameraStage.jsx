@@ -37,6 +37,8 @@ export default function SmartCameraStage({
   }
   const backToHub = () => setModeId('')
   const modeView = mode && <SmartCameraModeViews adapters={adapters} mode={mode} voiceBar={voiceBar} onBack={backToHub} onCameraActive={setCameraActive} />
+  // Min garderob (#227) has its own simplified header and no privacy cards.
+  const wardrobeMode = modeId === 'outfit'
   const subscriptionMode = ['outfit', 'grooming', 'items', 'pack', 'get-ready', 'carry-lists', 'last-check', 'routines'].includes(modeId)
 
   useEffect(() => {
@@ -66,7 +68,7 @@ export default function SmartCameraStage({
   return createPortal(
     <div className="smart-camera-stage" role="dialog" aria-labelledby="smart-camera-title" aria-modal="true">
       <div className="smart-camera-stage-bar">
-        <h1 id="smart-camera-title">Vardagshjälp</h1>
+        <h1 id="smart-camera-title">{wardrobeMode ? 'Min garderob' : 'Vardagshjälp'}</h1>
         <p className="smart-camera-hw-indicator" aria-live="polite">
           {cameraActive && <span className="is-camera">● Kamera aktiv</span>}
           {isMicrophoneActive && <span className="is-mic">● Mikrofon aktiv</span>}
@@ -82,13 +84,13 @@ export default function SmartCameraStage({
               ? <PaidCameraTest onBack={backToHub}>{modeView}</PaidCameraTest>
               : subscriptionMode ? <SubscriptionGate key={modeId} onBack={backToHub}>{modeView}</SubscriptionGate>
                 : modeView || <SmartCameraHub flags={flags} isAdmin={isAdmin} onSelectMode={selectMode} />}
-        <SmartCameraPrivacyCard
+        {!wardrobeMode && <SmartCameraPrivacyCard
           aiReceivesFrame={false}
           audioToServer={mode?.id === 'ai-ear'}
           cameraActive={cameraActive}
           savedLabels={['Checklistor, rutiner och objektplatser sparas lokalt om du redigerar dem.']}
           voiceToAi={isMicrophoneActive || mode?.id === 'ask-ai'}
-        />
+        />}
       </div>
     </div>,
     overlay,

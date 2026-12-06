@@ -550,7 +550,8 @@ export default function SmartCameraModeViews({
 
   return (
     <div className="smart-camera-mode">
-      <ModeHeader mode={selected} onBack={onBack} />
+      {/* Min garderob (#227) hides Hubb and the Kläder & outfit heading; Escape still returns to the hub. */}
+      {selected.id !== 'outfit' && <ModeHeader mode={selected} onBack={onBack} />}
       {selected.id === 'check-me' && <CheckMeMode />}
       {selected.id === 'grooming' && (
         <ul>

@@ -5,6 +5,9 @@ import { dominantOpaqueColor, garmentPanelsFromPixels, mountWardrobe3D, opaqueUv
 import WardrobeFlatOutfit from './WardrobeFlatOutfit.jsx'
 import { transparentGarmentBounds } from './wardrobeTransparency.js'
 
+// Hidden, not removed (#227).
+const SHOW_DOLL_INSTRUCTIONS = false
+
 const priority = { outer: 0, top: 1, dress: 1, bottom: 2, shoes: 3, accessory: 4 }
 const MANNEQUINS = {
   woman: { src: '/wardrobe-mannequin-woman-v2.webp', width: 604, height: 1133, alt: 'Kvinnlig skyltdocka utan kläder och skor' },
@@ -247,7 +250,8 @@ function Wardrobe3DPreview({ body, garments }) {
       <button type="button" onClick={() => turn(-45)} aria-label="Rotera dockan åt vänster">Vänster</button>
       <button type="button" onClick={() => turn(45)} aria-label="Rotera dockan åt höger">Höger</button>
     </div>
-    <p className="wardrobe-doll-note">Vridning {Math.round(angle)}°. Dra på dockan, använd pilarna eller knapparna för ett helt varv. Tröja, jacka, byxor, klänning och skor följer kroppen. Den sparade bilden sitter på plagget, även från sidan. Baksidan använder samma bild.</p>
+    {/* The rotation instructions are hidden (#227); the controls above stay. */}
+    {SHOW_DOLL_INSTRUCTIONS && <p className="wardrobe-doll-note">Vridning {Math.round(angle)}°. Dra på dockan, använd pilarna eller knapparna för ett helt varv. Tröja, jacka, byxor, klänning och skor följer kroppen. Den sparade bilden sitter på plagget, även från sidan. Baksidan använder samma bild.</p>}
     {failed && <p className="wardrobe-doll-note">3D-vyn kunde inte startas i den här webbläsaren.</p>}
   </div>
 }
@@ -298,7 +302,7 @@ export default function WardrobeMannequin({ garments }) {
     </div>}
     {!preview3D && <p className="wardrobe-doll-note">Valda plagg med ljus bakgrund kan visas ungefärligt på originaldockan. Plagg utan frilagd bild visas under Valda plagg.</p>}
     </div>
-    <p className="wardrobe-doll-note">Dina sparade kläder ändras inte.</p>
+    {SHOW_DOLL_INSTRUCTIONS && <p className="wardrobe-doll-note">Dina sparade kläder ändras inte.</p>}
     {!ordered.length && <p>Välj plagg i garderoben för att skapa en outfit.</p>}
     {!!ordered.length && <details><summary>Valda plagg</summary><ul className="wardrobe-outfit-stack-list">{ordered.map((garment) => <OutfitGarment key={garment.id} garment={garment} onCutout={onCutout} />)}</ul></details>}
   </section>

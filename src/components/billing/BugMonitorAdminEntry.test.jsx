@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import BugMonitorAdminEntry from './BugMonitorAdminEntry.jsx'
 
@@ -7,6 +7,18 @@ const getSession = vi.fn()
 
 vi.mock('../../features/aiHelp/SupportPanel.jsx', () => ({
   default: ({ admin }) => <section aria-label={admin ? 'Support admin queue' : 'Customer support'} />,
+}))
+
+vi.mock('./PlanCommercialAdmin.jsx', () => ({
+  default: () => <section aria-label="Planadministration" />,
+}))
+
+vi.mock('./SumUpCheckoutInspectAdmin.jsx', () => ({
+  default: () => <section aria-label="Betalningsadministration" />,
+}))
+
+vi.mock('../../features/testFeedback/TestFeedbackAdminPanel.jsx', () => ({
+  default: () => <section aria-label="Teståterkoppling" />,
 }))
 
 vi.mock('../../services/supabaseClient.js', () => ({
@@ -28,28 +40,44 @@ function mockCapability({ billingAdmin = true, status = 200 } = {}) {
   return fetchImpl
 }
 
-describe('AI Bug Monitor entry under More', () => {
+describe('Adminpanel under Mer', () => {
   afterEach(() => {
     cleanup()
     getSession.mockReset()
     vi.unstubAllGlobals()
   })
 
-  it('shows the entry for a billing admin without loading the plan list', async () => {
+  it('shows Hassan and opens the existing support queue first for a verified admin', async () => {
     getSession.mockResolvedValue({ data: { session: { access_token: 'admin-token' } } })
     const fetchImpl = mockCapability()
     render(<BugMonitorAdminEntry />)
 
-    expect(await screen.findByText('AI Bug Monitor')).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'AI Bug Monitor' })).toBeTruthy()
-    const paths = fetchImpl.mock.calls.map(([path]) => String(path))
-    // Capability first; the Security Center panel then reads its own admin
-    // endpoint. The plan list is never loaded.
-    expect(paths[0]).toBe('/api/billing/capability')
-    expect(paths.every((path) => path === '/api/billing/capability' || path === '/api/security-center')).toBe(true)
-    expect(screen.getByRole('region', { name: 'Säkerhetscentral' })).toBeTruthy()
+    expect(await screen.findByRole('region', { name: 'Adminpanel' })).toBeTruthy()
+    expect(screen.getByLabelText('Administratör Hassan')).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Support admin queue' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Kundtjänst/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(fetchImpl.mock.calls[0][0]).toBe('/api/billing/capability')
     expect(fetchImpl.mock.calls[0][1].headers.Authorization).toBe('Bearer admin-token')
+  })
+
+  it('keeps payments, users and system tools in separate clear sections', async () => {
+    getSession.mockResolvedValue({ data: { session: { access_token: 'admin-token' } } })
+    mockCapability()
+    render(<BugMonitorAdminEntry />)
+
+    await screen.findByRole('region', { name: 'Adminpanel' })
+
+    fireEvent.click(screen.getByRole('button', { name: /Betalningar/ }))
+    expect(screen.getByRole('region', { name: 'Betalningsadministration' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Support admin queue' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /Användare/ }))
+    expect(screen.getByRole('region', { name: 'Planadministration' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /Systemstatus/ }))
+    expect(await screen.findByRole('region', { name: 'Säkerhetscentral' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'AI Bug Monitor' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Teståterkoppling' })).toBeTruthy()
   })
 
   it('stays hidden for a signed-in user who is not a billing admin', async () => {
@@ -58,9 +86,7 @@ describe('AI Bug Monitor entry under More', () => {
     render(<BugMonitorAdminEntry />)
 
     await waitFor(() => expect(fetchImpl).toHaveBeenCalled())
-    expect(screen.queryByText('AI Bug Monitor')).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Säkerhetscentral' })).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Support admin queue' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Adminpanel' })).toBeNull()
   })
 
   it('stays hidden when the capability check fails', async () => {
@@ -69,7 +95,7 @@ describe('AI Bug Monitor entry under More', () => {
     render(<BugMonitorAdminEntry />)
 
     await waitFor(() => expect(fetchImpl).toHaveBeenCalled())
-    expect(screen.queryByText('AI Bug Monitor')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Adminpanel' })).toBeNull()
   })
 
   it('stays hidden without a session and makes no request', async () => {
@@ -79,6 +105,6 @@ describe('AI Bug Monitor entry under More', () => {
 
     await waitFor(() => expect(getSession).toHaveBeenCalled())
     expect(fetchImpl).not.toHaveBeenCalled()
-    expect(screen.queryByText('AI Bug Monitor')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Adminpanel' })).toBeNull()
   })
 })

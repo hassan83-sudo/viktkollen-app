@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { garmentSlot, isWardrobePhoto } from '../../../services/wardrobeStorage.js'
-import { prepareFlatPhoto } from './wardrobeFlatPhoto.js'
+import { flatDisplayKind, prepareFlatPhoto } from './wardrobeFlatPhoto.js'
 
 const rows = [
   { id: 'upper', label: 'Överdelar', slots: ['top', 'outer'] },
@@ -12,15 +12,16 @@ const rows = [
 
 function FlatPiece({ garment }) {
   const [prepared, setPrepared] = useState(null)
-  const shoes = garmentSlot(garment.type) === 'shoes'
+  const kind = flatDisplayKind(garment.type)
+  const shoes = kind === 'shoes'
   useEffect(() => {
     let active = true
-    if (isWardrobePhoto(garment.image)) prepareFlatPhoto(garment.image, shoes)
+    if (isWardrobePhoto(garment.image)) prepareFlatPhoto(garment.image, { kind, shoes })
       .then((result) => { if (active) setPrepared(result) }).catch(() => { if (active) setPrepared(null) })
     return () => { active = false }
-  }, [garment.image, shoes])
+  }, [garment.image, kind, shoes])
   const current = prepared?.source === garment.image ? prepared : null
-  return <figure className="wardrobe-flat-piece" data-slot={garmentSlot(garment.type)}>
+  return <figure className="wardrobe-flat-piece" data-kind={kind} data-slot={garmentSlot(garment.type)}>
     {isWardrobePhoto(garment.image)
       ? current?.shoes
         ? <div className="wardrobe-flat-shoe-pair">{current.shoes.map((src, i) => <img key={i} src={src} alt={`${garment.name}, ${i === 0 ? 'vänster' : 'höger'} sko`} />)}</div>

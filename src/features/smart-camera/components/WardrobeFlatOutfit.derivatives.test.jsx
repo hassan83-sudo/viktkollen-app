@@ -3,12 +3,12 @@ import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import WardrobeFlatOutfit from './WardrobeFlatOutfit.jsx'
 import { prepareFlatPhoto } from './wardrobeFlatPhoto.js'
-vi.mock('./wardrobeFlatPhoto.js', () => ({ prepareFlatPhoto: vi.fn() }))
+vi.mock('./wardrobeFlatPhoto.js', async (original) => ({ ...await original(), prepareFlatPhoto: vi.fn() }))
 afterEach(() => { cleanup(); vi.resetAllMocks() })
 const image = 'data:image/png;base64,AAAA'
 
 it('uses cropped derivatives and separate shoes without writing original garments or storage', async () => {
-  prepareFlatPhoto.mockImplementation(async (source, shoes) => ({source, image:'cropped', shoes:shoes?['left','right']:null}))
+  prepareFlatPhoto.mockImplementation(async (source, options) => ({source, image:'cropped', shoes:options===true||options?.shoes?['left','right']:null}))
   const write = vi.spyOn(Storage.prototype,'setItem')
   const garments = Object.freeze([
     Object.freeze({id:'top',type:'Tröja',name:'Tryckt tröja',image}),

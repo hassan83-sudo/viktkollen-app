@@ -7,4 +7,5 @@ it('honours a provider alpha mask and retains white fabric and print byte-for-by
   data.set([80,12,120,128],(8*16+8)*4)
   expect(transparentGarmentBounds(data,16,16)).toEqual({minX:5,minY:4,maxX:10,maxY:11})
   expect(prepareFlatPixels(data,16,16).data).toEqual(data)
+  expect(prepareFlatPixels(data,16,16).reliable).toBe(true)
 })

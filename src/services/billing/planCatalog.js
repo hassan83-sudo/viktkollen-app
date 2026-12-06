@@ -112,6 +112,18 @@ validateCommercialPlanCatalog([freePlan, ...paidPlans])
 // A separate snapshot keeps the paid quota and existing SumUp subscriptions intact.
 export const TRIAL_PLAN_ID = 'plan.trial.30days'
 export const PUBLIC_PAID_PLAN_ID = 'plan.prelim.sek.month.12'
+// #236: the five plans that may be bought. Only the scan quota differs.
+export const PUBLIC_PAID_PLAN_IDS = Object.freeze([
+  'plan.prelim.sek.month.12',
+  'plan.prelim.sek.month.19',
+  'plan.prelim.sek.month.29',
+  'plan.prelim.sek.month.39',
+  'plan.prelim.sek.month.49',
+])
+
+export function isPublicPaidPlan(planId) {
+  return PUBLIC_PAID_PLAN_IDS.includes(planId)
+}
 const trialBase = paidPlans.find((plan) => plan.id === PUBLIC_PAID_PLAN_ID)
 const trialQuotas = Object.freeze({
   ...trialBase.commercial_quotas,

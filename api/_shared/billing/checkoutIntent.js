@@ -3,7 +3,7 @@ import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../aiRout
 import { verifySupabaseUser } from '../verifySupabaseUser.js'
 import { readServerPlanSale } from './userLifecycleIntent.js'
 import { lookupBillingAdmin } from './admin.js'
-import { getPlanById, isBillingAdminOnlyPlan, listActivePlans, PUBLIC_PAID_PLAN_ID } from '../../../src/services/billing/planCatalog.js'
+import { getPlanById, isBillingAdminOnlyPlan, isPublicPaidPlan, listActivePlans } from '../../../src/services/billing/planCatalog.js'
 import { createServerCheckoutIntentPorts } from './sumupSandboxSetup.js'
 import { getConfiguredSumUpAdapter, minorUnitsFromSumUpAmount, SUMUP_PROVIDER } from './providers/sumup.js'
 import {
@@ -124,7 +124,7 @@ export async function beginCheckout({
   const paymentMode = input.payment_mode == null ? 'one_time' : input.payment_mode
   if (paymentMode !== 'one_time') return fail('UNSUPPORTED_PAYMENT_MODE', 400)
   const planId = String(input.plan_id || planIdFromOfferKey(input.offer_key)).trim()
-  if (planId !== PUBLIC_PAID_PLAN_ID) return fail('INVALID_PLAN', 400)
+  if (!isPublicPaidPlan(planId)) return fail('INVALID_PLAN', 400)
   if (!PLAN_ID_RE.test(planId) || planId === 'plan.free') return fail('INVALID_PLAN', 400)
   if (isBillingAdminOnlyPlan(planId)) {
     let admin = false
@@ -260,15 +260,23 @@ async function beginSumUpOneTimeCheckout({ adapter, env, planId, ports, userId }
   try {
     intent = await ports.open({ planId, userId })
   } catch (error) {
-    if (error?.code === 'active_period_exists') return fail('ACTIVE_PERIOD_EXISTS', 409, { validated: true })
-    if (error?.code === 'checkout_in_progress') return fail('CHECKOUT_IN_PROGRESS', 409, { validated: true })
-    if (error?.code === 'invalid_checkout_intent') return fail('INVALID_PLAN', 400)
-    return fail('DURABLE_UNAVAILABLE', 503, { validated: true })
+    if (error?.code === 'active_period_exists' && typeof ports.openUpgrade === 'function') {
+      // #236: en aktiv betald period kan uppgraderas mot full betalning av den
+      // dyrare planen. Provperiod och nedgradering behåller dagens regler.
+      try {
+        intent = await ports.openUpgrade({ planId, userId })
+      } catch (upgradeError) {
+        return checkoutOpenFailure(upgradeError)
+      }
+    } else {
+      return checkoutOpenFailure(error)
+    }
   }
   if (intent.reused && intent.providerCheckoutRef && isValidHostedCheckoutUrl(intent.hostedUrl)) {
     return fail('CHECKOUT_PENDING', 202, {
       checkoutId: intent.checkoutId,
       hostedCheckoutUrl: intent.hostedUrl,
+      ...(intent.upgrade ? { upgrade: true } : {}),
       validated: true,
     })
   }
@@ -318,8 +326,19 @@ async function beginSumUpOneTimeCheckout({ adapter, env, planId, ports, userId }
   return fail('CHECKOUT_PENDING', 202, {
     checkoutId: intent.checkoutId,
     hostedCheckoutUrl: prepared.hostedCheckoutUrl,
+    ...(intent.upgrade ? { upgrade: true } : {}),
     validated: true,
   })
+}
+
+function checkoutOpenFailure(error) {
+  if (error?.code === 'active_period_exists') return fail('ACTIVE_PERIOD_EXISTS', 409, { validated: true })
+  if (error?.code === 'not_an_upgrade') return fail('DOWNGRADE_NEXT_PERIOD', 409, { validated: true })
+  // Perioden hann löpa ut mellan anropen: ett nytt försök blir ett vanligt köp.
+  if (error?.code === 'no_active_period') return fail('CHECKOUT_RETRY', 409, { validated: true })
+  if (error?.code === 'checkout_in_progress') return fail('CHECKOUT_IN_PROGRESS', 409, { validated: true })
+  if (error?.code === 'invalid_checkout_intent') return fail('INVALID_PLAN', 400)
+  return fail('DURABLE_UNAVAILABLE', 503, { validated: true })
 }
 
 async function cancelQuietly(ports, checkoutId) {
@@ -355,6 +374,7 @@ export async function handleCheckoutRequest(request, response) {
     accessGranted: false,
     ...(result.checkoutId ? { checkoutId: result.checkoutId } : {}),
     ...(result.hostedCheckoutUrl ? { hostedCheckoutUrl: result.hostedCheckoutUrl } : {}),
+    ...(result.upgrade ? { upgrade: true } : {}),
     error: { code: result.code },
     ok: false,
     requestId,
@@ -399,6 +419,7 @@ export async function handleCheckoutStatusRequest(request, response, { callRpcFa
   return response.status(status).json({
     accessGranted: result.accessGranted === true,
     ...(result.accessGranted ? { currentPeriodEnd: result.currentPeriodEnd } : { error: { code: result.code } }),
+    ...(result.accessGranted && result.upgrade ? { carryover: result.carryover, upgrade: true } : {}),
     ok: result.ok === true,
     requestId,
     state: result.state || 'unknown',

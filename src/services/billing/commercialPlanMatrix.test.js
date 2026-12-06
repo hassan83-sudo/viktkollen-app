@@ -58,7 +58,10 @@ describe('commercial plan matrix', () => {
     }
     expect(quotaTuple(getPlanById('plan.free'))).toEqual([20, 5, 3, 25])
     expect(quotaTuple(getPlanById(NINE))).toEqual([70, 20, 8, 80])
-    expect(quotaTuple(getPlanById('plan.prelim.sek.month.49'))).toEqual([500, 160, 50, 500])
+    expect(quotaTuple(getPlanById('plan.prelim.sek.month.49'))).toEqual([90, 700, 10, 100])
+    // #236: the five public plans differ only in food.scan.
+    expect(['12', '19', '29', '39', '49'].map((major) => quotaTuple(getPlanById(`plan.prelim.sek.month.${major}`))))
+      .toEqual([[90, 150, 10, 100], [90, 250, 10, 100], [90, 400, 10, 100], [90, 550, 10, 100], [90, 700, 10, 100]])
     expect(quotaTuple(getPlanById('plan.prelim.sek.month.99'))).toEqual([1500, 400, 150, 1500])
   })
 

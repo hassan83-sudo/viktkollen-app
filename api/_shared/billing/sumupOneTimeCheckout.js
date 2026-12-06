@@ -181,11 +181,29 @@ export function createOneTimeCheckoutPorts({ client } = {}) {
     if (error) {
       const message = String(error.message || '')
       const wrapped = new Error(message)
-      wrapped.code = ['active_period_exists', 'checkout_in_progress', 'invalid_checkout_intent', 'provider_checkout_conflict']
+      wrapped.code = ['active_period_exists', 'checkout_in_progress', 'invalid_checkout_intent', 'provider_checkout_conflict',
+        'no_active_period', 'not_an_upgrade']
         .includes(message) ? message : 'checkout_intent_failed'
       throw wrapped
     }
     return data
+  }
+  function intentFrom(data, { planId, upgrade, userId }) {
+    if (!data || data.user_id !== userId || data.plan_id !== planId || data.status !== 'pending'
+      || !INTENT_ID_RE.test(String(data.checkout_id || '')) || (upgrade && data.upgrade !== true)) {
+      const wrapped = new Error('invalid_checkout_intent')
+      wrapped.code = 'checkout_intent_failed'
+      throw wrapped
+    }
+    return {
+      checkoutId: data.checkout_id,
+      expiresAt: data.expires_at,
+      hostedUrl: data.provider_hosted_url || '',
+      planId: data.plan_id,
+      providerCheckoutRef: data.provider_checkout_ref || '',
+      reused: data.reused === true,
+      upgrade: data.upgrade === true,
+    }
   }
   return {
     async open({ planId, userId }) {
@@ -195,20 +213,18 @@ export function createOneTimeCheckoutPorts({ client } = {}) {
         p_ttl_seconds: ONE_TIME_TTL_SECONDS,
         p_user_id: userId,
       })
-      if (!data || data.user_id !== userId || data.plan_id !== planId || data.status !== 'pending'
-        || !INTENT_ID_RE.test(String(data.checkout_id || ''))) {
-        const wrapped = new Error('invalid_checkout_intent')
-        wrapped.code = 'checkout_intent_failed'
-        throw wrapped
-      }
-      return {
-        checkoutId: data.checkout_id,
-        expiresAt: data.expires_at,
-        hostedUrl: data.provider_hosted_url || '',
-        planId: data.plan_id,
-        providerCheckoutRef: data.provider_checkout_ref || '',
-        reused: data.reused === true,
-      }
+      return intentFrom(data, { planId, upgrade: false, userId })
+    },
+    // #236: uppgradering under en aktiv betald period. Hela nya priset betalas;
+    // perioden och överföringen ändras först efter verifierad betalning.
+    async openUpgrade({ planId, userId }) {
+      const data = await rpc('open_upgrade_checkout', {
+        p_plan_id: planId,
+        p_provider: SUMUP_PROVIDER,
+        p_ttl_seconds: ONE_TIME_TTL_SECONDS,
+        p_user_id: userId,
+      })
+      return intentFrom(data, { planId, upgrade: true, userId })
     },
     async bind({ checkoutId, hostedUrl, providerCheckoutRef }) {
       const data = await rpc('bind_hosted_checkout', {
@@ -343,6 +359,9 @@ export async function activateVerifiedOneTimeCheckout({
     ok: true,
     planId: applied.plan_id,
     state: 'paid',
+    ...(applied.upgrade === true
+      ? { carryover: Number.isInteger(applied.carryover) ? applied.carryover : 0, upgrade: true }
+      : {}),
   }
 }
 

@@ -62,7 +62,7 @@ export function toPublicSubscription(row, now = new Date()) {
   }
 }
 
-function pickSubscription(rows) {
+export function pickSubscription(rows) {
   const list = Array.isArray(rows) ? rows : []
   const open = list.filter((row) => OPEN_STATUS.has(row?.status))
   const pool = open.length ? open : list
@@ -95,7 +95,7 @@ export async function loadAssignedBillingSubscription(client, { assignedPlanId, 
   return withSumUpRenewalVerification(client, pickSubscription(data || []))
 }
 
-async function listSubscriptions(client, userId) {
+export async function listSubscriptions(client, userId) {
   const { data, error } = await client
     .schema('billing')
     .from('subscriptions')

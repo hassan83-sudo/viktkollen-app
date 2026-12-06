@@ -10,6 +10,7 @@ import { listFeatureAccess } from '../../_shared/featureAccess.js'
 import { getConfiguredSumUpAdapter } from '../../_shared/billing/providers/sumup.js'
 import { classifySumUpMerchantIdentity } from '../../_shared/billing/sumupOneTimeCheckout.js'
 import { readPlanComparison } from '../../_shared/billing/planComparisonRead.js'
+import { readBillingOverview } from '../../_shared/billing/billingOverviewRead.js'
 import { readUsageSnapshot } from '../../_shared/billing/usageSnapshotRead.js'
 import { applyOwnerFoodScanStatus, resolveFoodScanOwnerStatus } from '../../_shared/billing/foodScanOwnerExemption.js'
 import {
@@ -47,6 +48,7 @@ const PUBLIC_OPS = Object.freeze({
   '/api/billing/plans': 'plans',
   '/api/billing/usage': 'usage',
   '/api/billing/capability': 'capability',
+  '/api/billing/overview': 'overview',
   '/api/entitlements': 'entitlements',
 })
 
@@ -60,7 +62,7 @@ const POST_OPS = Object.freeze({
   '/api/billing/cancel-undo': 'undo_cancel',
 })
 
-const INTERNAL_OPS = Object.freeze(['quota', 'subscription', 'entitlements', 'plans', 'usage', 'capability', 'sumup_live_check', 'trial'])
+const INTERNAL_OPS = Object.freeze(['quota', 'subscription', 'entitlements', 'plans', 'usage', 'capability', 'overview', 'sumup_live_check', 'trial'])
 
 function header(request, name) {
   const headers = request?.headers || {}
@@ -257,6 +259,22 @@ async function handlePlans(request, response, auth, requestId) {
     ok: true,
     requestId,
   })
+}
+
+async function handleOverview(request, response, auth, requestId) {
+  void request.query?.user_id
+  void request.query?.plan_id
+  const overview = await readBillingOverview(auth.user.id)
+  if (!overview) {
+    return sendSafeAiError(response, {
+      code: aiRouteErrorCodes.PROVIDER_UNAVAILABLE,
+      requestId,
+      retryable: true,
+      safeMessage: 'Betalningsöversikten kunde inte hämtas just nu.',
+      status: 503,
+    })
+  }
+  return response.status(200).json({ ok: true, overview, requestId })
 }
 
 async function handleSumUpLiveCheck(request, response, requestId) {
@@ -506,6 +524,7 @@ export default async function handler(request, response) {
   if (operation === 'plans') return handlePlans(request, response, auth, requestId)
   if (operation === 'usage') return handleUsage(request, response, auth, requestId)
   if (operation === 'capability') return handleCapability(request, response, auth, requestId)
+  if (operation === 'overview') return handleOverview(request, response, auth, requestId)
 
   return sendSafeAiError(response, {
     code: aiRouteErrorCodes.INVALID_REQUEST,

@@ -86,6 +86,36 @@ async function listRows(query) {
   return data || []
 }
 
+function sameInstant(left, right) {
+  const a = new Date(left || '').getTime()
+  const b = new Date(right || '').getTime()
+  return Number.isFinite(a) && a === b
+}
+
+/** Sum of billing.quota_grants for exactly this subscription period (display only). */
+export async function readQuotaGrantTotal(billing, { featureId, period, userId }) {
+  if (featureId !== 'food.scan' || !period?.period_start || !period?.period_end) return 0
+  let rows
+  try {
+    rows = await listRows(
+      billing.from('quota_grants')
+        .select('quantity, period_start, period_end')
+        .eq('user_id', userId)
+        .eq('feature', featureId),
+    )
+  } catch {
+    // Visningen faller tillbaka på planens ordinarie kvot. reserve_quota i
+    // databasen är den som räknar överföringen när en skanning görs.
+    return 0
+  }
+  let total = 0
+  for (const row of rows) {
+    if (!sameInstant(row?.period_start, period.period_start) || !sameInstant(row?.period_end, period.period_end)) continue
+    if (Number.isInteger(row.quantity) && row.quantity > 0) total += row.quantity
+  }
+  return total
+}
+
 export async function readDurableQuota(input = {}) {
   const requestedFeature = resolveFeatureId(input.feature)
   const sharesFoodQuota = requestedFeature === 'ai.nature.identification'
@@ -196,10 +226,16 @@ async function readCanonicalDurableQuota({
         unavailable: false,
       }
     }
-    const limit = entitlement.limit_value
-    if (!Number.isInteger(limit) || limit < 0) {
+    const baseLimit = entitlement.limit_value
+    if (!Number.isInteger(baseLimit) || baseLimit < 0) {
       return { quota: denied(QUOTA_STATUS.DENIED_UNKNOWN_PLAN, { feature: featureId, plan_id: plan.plan_id }), unavailable: false }
     }
+    // #236: överförda skanningar gäller bara exakt den period de gavs för,
+    // samma regel som billing.quota_grant_total i reserve_quota.
+    const carryover = period.quota_window === 'subscription'
+      ? await readQuotaGrantTotal(billing, { featureId, period, userId })
+      : 0
+    const limit = baseLimit + carryover
     const reservations = await listRows(
       billing.from('quota_reservations')
         .select('status, quantity, actual_quantity, expires_at, period_start, plan_id, created_at')
@@ -215,6 +251,7 @@ async function readCanonicalDurableQuota({
     const remaining = Math.max(0, limit - usage.committed - usage.reserved)
     return {
       quota: {
+        ...(carryover > 0 ? { carryover } : {}),
         feature: featureId,
         limit,
         period_end: period.period_end,

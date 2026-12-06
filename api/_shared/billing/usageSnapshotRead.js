@@ -4,6 +4,7 @@ import { getPlanById } from '../../../src/services/billing/planCatalog.js'
 import { periodBounds } from '../../../src/services/billing/period.js'
 import { quotaPeriodForPlan } from '../../../src/services/billing/quotaWindow.js'
 import { loadAssignedBillingSubscription } from './subscriptionRead.js'
+import { readQuotaGrantTotal } from './quotaRead.js'
 import {
   buildUsageSnapshot,
   entitlementsFromPlan,
@@ -111,9 +112,21 @@ export async function readPostgresUsageSnapshot(client, userId) {
   const reservations = await listRows(
     client.schema('billing').from('quota_reservations').select('feature, unit, status, quantity, actual_quantity, expires_at, period_start, plan_id, created_at').eq('user_id', userId),
   )
+  // #236: överförda skanningar vid uppgradering gäller bara den här perioden.
+  const carryover = period.quota_window === 'subscription'
+    ? await readQuotaGrantTotal(client.schema('billing'), { featureId: 'food.scan', period, userId })
+    : 0
+  const withCarryover = carryover > 0
+    ? entitlements.map((row) => (
+      (row.feature === 'food.scan' || row.feature === 'ai.nature.identification')
+        && row.limit_kind === 'NUMBER' && Number.isInteger(row.limit_value)
+        ? { ...row, limit_value: row.limit_value + carryover }
+        : row
+    ))
+    : entitlements
   return buildUsageSnapshot({
     accessPeriodEnd: planId === 'plan.free' ? null : subscription?.current_period_end,
-    entitlements,
+    entitlements: withCarryover,
     period,
     plan: { id: plan.plan_id, price_minor: plan.price_minor },
     reservations,

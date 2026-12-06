@@ -1918,7 +1918,8 @@ export function mountWardrobe3D(canvas) {
         builtKey = key
       }
       gl.viewport(0, 0, canvas.width, canvas.height)
-      gl.clearColor(0.07, 0.1, 0.18, 1)
+      const clear = parseGarmentColor(state.background, [0.07, 0.1, 0.18])
+      gl.clearColor(clear[0], clear[1], clear[2], 1)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       gl.enable(gl.DEPTH_TEST)
       gl.enable(gl.CULL_FACE)

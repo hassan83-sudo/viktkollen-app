@@ -32,7 +32,7 @@ function FlatPiece({ garment }) {
 }
 
 // Render-only derivatives; the source photos and saved wardrobe are untouched.
-export default function WardrobeFlatOutfit({ garments }) {
+export default function WardrobeFlatOutfit({ garments, backgroundColor }) {
   const layout = useRef(null)
   const [fit, setFit] = useState({ scale: 1, height: undefined })
   useLayoutEffect(() => {
@@ -54,7 +54,7 @@ export default function WardrobeFlatOutfit({ garments }) {
     return () => { observer?.disconnect(); node?.removeEventListener('load', measure, true); window.removeEventListener('resize', measure); window.visualViewport?.removeEventListener('resize', measure) }
   }, [])
   const hasSide = garments.some((g) => garmentSlot(g.type) === 'outer') && garments.some((g) => garmentSlot(g.type) === 'top')
-  return <div className="wardrobe-flat-outfit" role="group" aria-label="Vald outfit utan docka">
+  return <div className="wardrobe-flat-outfit" role="group" aria-label="Vald outfit utan docka" style={backgroundColor ? { background: backgroundColor } : undefined}>
     <div className="wardrobe-flat-frame" style={{ height: fit.height }}>
     <div ref={layout} className={`wardrobe-flat-layout${hasSide ? ' wardrobe-flat-with-outer' : ''}`} style={{ transform: `scale(${fit.scale})` }}>
     {rows.map((row) => {

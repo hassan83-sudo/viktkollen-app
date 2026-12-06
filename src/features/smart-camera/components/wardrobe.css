@@ -200,3 +200,19 @@
 @media (max-width: 360px) {
   .digital-wardrobe .wardrobe-toolbar .wardrobe-add-toggle { padding: 0 10px; font-size: .86rem; }
 }
+
+/* Outfit background palette (#232): compact round swatches under the preview. */
+.digital-wardrobe .wardrobe-bg-palette { margin: 8px 0 2px; padding: 2px 10px 10px; border: 1px solid #303b54; border-radius: 16px; background: #151b2c; }
+.digital-wardrobe .wardrobe-bg-palette summary { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: .88rem; color: #e8e8f3; list-style: none; }
+.digital-wardrobe .wardrobe-bg-palette summary::-webkit-details-marker { display: none; }
+.digital-wardrobe .wardrobe-bg-summary-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #9ca3af; box-sizing: border-box; }
+.digital-wardrobe .wardrobe-bg-swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; gap: 8px 6px; padding: 6px 0 4px; }
+.digital-wardrobe .wardrobe-bg-swatch { width: 36px; height: 36px; min-height: 36px; min-width: 36px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.22); background-clip: padding-box; }
+.digital-wardrobe .wardrobe-bg-swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px #151b2c, 0 0 0 5px #c4b5fd; border-color: #ddd6fe; }
+.digital-wardrobe .wardrobe-bg-custom { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: .84rem; color: #c5cce0; }
+.digital-wardrobe .wardrobe-bg-custom input[type="color"] { width: 36px; height: 28px; min-height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.digital-wardrobe .wardrobe-bg-custom-current { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #9ca3af; }
+@media (max-width: 719px) {
+  .digital-wardrobe .wardrobe-bg-swatch { width: 32px; height: 32px; min-height: 32px; min-width: 32px; }
+  .digital-wardrobe .wardrobe-bg-swatches { gap: 6px 4px; }
+}

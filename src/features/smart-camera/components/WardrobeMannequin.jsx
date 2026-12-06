@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { garmentSlot, isWardrobePhoto } from '../../../services/wardrobeStorage.js'
+import { supabase } from '../../../services/supabaseClient.js'
+import {
+  DEFAULT_OUTFIT_BACKGROUND,
+  LOCAL_OUTFIT_BACKGROUND_ACCOUNT,
+  normalizeOutfitBackground,
+  readOutfitBackground,
+  readWardrobeAccountId,
+  writeOutfitBackground,
+} from '../../../services/wardrobeOutfitBackground.js'
+import WardrobeOutfitBackgroundPalette from './WardrobeOutfitBackgroundPalette.jsx'
 import { cutoutLightBackground, cutoutShoePair, splitShoePair } from './wardrobeCutout.js'
 import { dominantOpaqueColor, garmentPanelsFromPixels, mountWardrobe3D, opaqueUvRect, stitchCrotchFabric, wrapDegrees } from './wardrobe3dFit.js'
 import WardrobeFlatOutfit from './WardrobeFlatOutfit.jsx'
@@ -160,7 +170,7 @@ function slotKey(slots) {
   }).join('|')
 }
 
-function Wardrobe3DPreview({ body, garments }) {
+function Wardrobe3DPreview({ body, garments, backgroundColor }) {
   const [angle, setAngle] = useState(0)
   const [photos, setPhotos] = useState({})
   const [failed, setFailed] = useState(false)
@@ -215,14 +225,15 @@ function Wardrobe3DPreview({ body, garments }) {
       sex: body,
       garments: fitted,
       photos: gpuPhotos,
+      background: backgroundColor,
       yaw: angle * Math.PI / 180,
       key: `${body}|${photoKey}|${Object.entries(gpuPhotos).map(([, photo]) => photo?.token || 0).join(',')}`,
     })
-  }, [angle, body, photos, photoKey, slots])
+  }, [angle, backgroundColor, body, photos, photoKey, slots])
 
   const label = `Tredimensionell provdocka, ${body === 'woman' ? 'kvinna' : 'man'}, vridning ${Math.round(angle)} grader`
   return <div className="wardrobe-3d-preview">
-    <div className="wardrobe-3d-stage">
+    <div className="wardrobe-3d-stage" style={backgroundColor ? { background: backgroundColor } : undefined}>
       <canvas
         ref={canvasRef}
         width="520"
@@ -260,6 +271,29 @@ export default function WardrobeMannequin({ garments }) {
   const [body, setBody] = useState('woman')
   const [preview3D, setPreview3D] = useState(true)
   const [withoutDoll, setWithoutDoll] = useState(false)
+  const [backgroundColor, setBackgroundColor] = useState('')
+  useEffect(() => {
+    let live = true
+    void readWardrobeAccountId().then((id) => {
+      if (!live) return
+      const stored = readOutfitBackground(id)
+      setBackgroundColor((current) => current || stored)
+    })
+    const auth = supabase?.auth?.onAuthStateChange?.((_event, session) => {
+      const id = session?.user?.id || LOCAL_OUTFIT_BACKGROUND_ACCOUNT
+      setBackgroundColor(readOutfitBackground(id))
+    })
+    return () => {
+      live = false
+      auth?.data?.subscription?.unsubscribe?.()
+    }
+  }, [])
+  const chooseBackground = (hex) => {
+    const value = normalizeOutfitBackground(hex)
+    setBackgroundColor(value)
+    void readWardrobeAccountId().then((id) => writeOutfitBackground(id, value))
+  }
+  const stageColor = backgroundColor || undefined
   const mannequin = MANNEQUINS[body]
   const [cutouts, setCutouts] = useState({})
   const onCutout = useCallback((id, result) => setCutouts((current) => current[id] === result ? current : { ...current, [id]: result }), [])
@@ -282,14 +316,14 @@ export default function WardrobeMannequin({ garments }) {
       <button type="button" aria-pressed={!withoutDoll} onClick={() => setWithoutDoll(false)}>Med docka</button>
       <button type="button" aria-pressed={withoutDoll} onClick={() => setWithoutDoll(true)}>Visa utan docka</button>
     </div>
-    {withoutDoll && !!ordered.length && <WardrobeFlatOutfit garments={ordered} />}
+    {withoutDoll && !!ordered.length && <WardrobeFlatOutfit garments={ordered} backgroundColor={stageColor} />}
     <div hidden={withoutDoll} style={withoutDoll ? { display: 'none' } : undefined}>
     <div className="wardrobe-body-choice" role="group" aria-label="Välj docka">
       <button type="button" aria-pressed={body === 'woman'} onClick={() => setBody('woman')}>Kvinna</button>
       <button type="button" aria-pressed={body === 'man'} onClick={() => setBody('man')}>Man</button>
     </div>
     <button type="button" className="wardrobe-3d-toggle" onClick={() => setPreview3D((value) => !value)} aria-pressed={preview3D}>{preview3D ? 'Visa originaldocka' : 'Visa 3D-docka'}</button>
-    {preview3D ? <Wardrobe3DPreview body={body} garments={garments} /> : <div className={`wardrobe-doll wardrobe-doll-${body}`}>
+    {preview3D ? <Wardrobe3DPreview body={body} garments={garments} backgroundColor={stageColor} /> : <div className={`wardrobe-doll wardrobe-doll-${body}`} style={stageColor ? { background: stageColor } : undefined}>
       <img
         className="wardrobe-doll-photo"
         src={mannequin.src}
@@ -302,6 +336,7 @@ export default function WardrobeMannequin({ garments }) {
     </div>}
     {!preview3D && <p className="wardrobe-doll-note">Valda plagg med ljus bakgrund kan visas ungefärligt på originaldockan. Plagg utan frilagd bild visas under Valda plagg.</p>}
     </div>
+    <WardrobeOutfitBackgroundPalette value={backgroundColor || DEFAULT_OUTFIT_BACKGROUND} onChange={chooseBackground} />
     {SHOW_DOLL_INSTRUCTIONS && <p className="wardrobe-doll-note">Dina sparade kläder ändras inte.</p>}
     {!ordered.length && <p>Välj plagg i garderoben för att skapa en outfit.</p>}
     {!!ordered.length && <details><summary>Valda plagg</summary><ul className="wardrobe-outfit-stack-list">{ordered.map((garment) => <OutfitGarment key={garment.id} garment={garment} onCutout={onCutout} />)}</ul></details>}

@@ -479,11 +479,11 @@ function MoreSection({
 
               <details aria-label={t('company.aria')}>
                 <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('company.title')}</summary>
+                <p>{t('company.intro')}</p>
                 <p><strong>{t('legal.provider')}:</strong> AppsOnTheGo</p>
                 <p><strong>{t('company.name')}:</strong> Hassan Kayed</p>
                 <p><strong>{t('company.address')}:</strong> Harlyckegatan 5 C, 256 58 Helsingborg</p>
-                <p><strong>{t('company.registrationNumber')}:</strong> {/^(?:\d{6}[- ]?\d{4}|\d{8}[- ]?\d{4})$/.test((import.meta.env.VITE_PUBLIC_LEGAL_ORG_NUMBER || "").trim()) ? import.meta.env.VITE_PUBLIC_LEGAL_ORG_NUMBER.trim() : t('company.notProvided')}</p>
-                <p><strong>{t('legal.emailLabel')}:</strong> </p>
+                <p><strong>{t('company.registrationNumber')}:</strong> 8308080756</p>
               </details>
             </section>
 

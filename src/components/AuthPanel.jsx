@@ -317,6 +317,10 @@ function AuthPanel({
               fontSize: '1.05rem',
               fontWeight: 600,
               lineHeight: 1.5,
+            } : formNotice.startsWith('Återställningslänk skickad') ? {
+              color: '#86efac',
+              fontWeight: 600,
+              lineHeight: 1.5,
             } : undefined}
           >
             {formNotice || authNotice}

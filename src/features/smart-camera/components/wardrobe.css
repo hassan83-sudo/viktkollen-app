@@ -182,3 +182,21 @@
   .digital-wardrobe .wardrobe-layout .wardrobe-body-choice { flex-wrap: wrap; }
   .digital-wardrobe .wardrobe-layout .wardrobe-body-choice button { min-width: 0; white-space: normal; padding-inline: 6px; }
 }
+
+/* #227: Lägg till plagg on the left and Sök plagg on the right, on one row on every width. */
+.digital-wardrobe .wardrobe-toolbar { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.digital-wardrobe .wardrobe-toolbar .wardrobe-add-toggle { flex: 0 1 auto; width: auto; min-height: 44px; margin: 0; padding: 0 14px; white-space: nowrap; }
+.digital-wardrobe .wardrobe-toolbar .wardrobe-search { flex: 1 1 0; min-width: 0; margin: 0; }
+.digital-wardrobe .wardrobe-toolbar .wardrobe-search input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; }
+/* The tabs now sit in the garment column above Valda plagg and may wrap there. */
+.digital-wardrobe .wardrobe-clothes-column .wardrobe-tabs { display: flex; flex-wrap: wrap; gap: 3px; }
+.digital-wardrobe .wardrobe-clothes-column .wardrobe-tabs button { flex: 1 1 auto; min-width: 0; padding-inline: 6px; }
+.digital-wardrobe .wardrobe-add-mode { display: flex; gap: 6px; margin: 0 0 8px; }
+.digital-wardrobe .wardrobe-add-mode button { flex: 1 1 0; min-height: 40px; }
+.digital-wardrobe .wardrobe-add-mode button[aria-pressed="true"] { background: #8860e8; color: white; }
+.digital-wardrobe .wardrobe-batch-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.digital-wardrobe .wardrobe-batch-item { display: grid; gap: 6px; padding: 8px; border: 1px solid #40495f; border-radius: 10px; }
+.digital-wardrobe .wardrobe-batch-item .wardrobe-photo-preview { max-height: 160px; object-fit: contain; }
+@media (max-width: 360px) {
+  .digital-wardrobe .wardrobe-toolbar .wardrobe-add-toggle { padding: 0 10px; font-size: .86rem; }
+}

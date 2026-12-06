@@ -8,7 +8,7 @@ import OutfitWardrobeSelection from './OutfitWardrobeSelection.jsx'
 const createWardrobePhoto = vi.hoisted(() => vi.fn())
 vi.mock('../../../services/wardrobePhoto.js', () => ({ createWardrobePhoto }))
 vi.mock('../../../services/wardrobeCloudSync.js', () => ({ startWardrobeCloudSync: async (onStatus) => { onStatus('Synkroniserad med ditt konto.'); return () => {} } }))
-vi.mock('./WardrobeMannequin.jsx', () => ({ default: () => <section aria-label="Vald outfit" /> }))
+vi.mock('./WardrobeMannequin.jsx', () => ({ default: ({ garments, beforeSelected, afterSelected }) => <section aria-label="Vald outfit" className="wardrobe-mannequin">{beforeSelected}{garments.length ? <details className="wardrobe-selected-details"><summary>Valda plagg</summary></details> : <><h5 className="wardrobe-selected-heading">Valda plagg</h5><p className="wardrobe-selected-empty" /></>}{afterSelected}</section> }))
 
 const photo = (name) => new File([name], `${name}.jpg`, { type: 'image/jpeg' })
 const dataUrl = (n) => `data:image/png;base64,${btoa(`garment-${n}`)}`
@@ -86,7 +86,7 @@ describe('Min garderob layout (#227)', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => cleanup())
 
-  it('hides the header and sync text, puts add and search on one row and the tabs above Valda plagg', async () => {
+  it('hides the header and sync text, puts add and search on one row and the navigation under the outfit (#229)', async () => {
     const { container } = render(<OutfitWardrobeSelection />)
     expect(container.querySelector('.wardrobe-app-header')).toBeNull()
     await waitFor(() => expect(container.querySelector('.sr-only[role="status"]')?.textContent).toBe('Synkroniserad med ditt konto.'))
@@ -95,14 +95,16 @@ describe('Min garderob layout (#227)', () => {
     expect([...toolbar.children].map((child) => child.className)).toEqual(['wardrobe-add-toggle', 'wardrobe-search'])
     expect(screen.getByRole('searchbox', { name: 'Sök plagg' })).toBeTruthy()
 
-    const column = container.querySelector('.wardrobe-clothes-column')
-    const order = [...column.children].map((child) => child.className || child.dataset.testid || child.tagName)
-    const selection = order.indexOf('wardrobe-selection')
-    expect(order.slice(selection - 2, selection + 1)).toEqual(['wardrobe-tabs', 'wardrobe-sync-details', 'wardrobe-selection'])
+    const outfit = container.querySelector('.wardrobe-layout .wardrobe-mannequin')
+    expect([...outfit.children].map((child) => child.className)).toEqual(['wardrobe-tabs', 'wardrobe-sync-details', 'wardrobe-divider', 'wardrobe-selected-heading', 'wardrobe-selected-empty', 'wardrobe-selection-actions'])
+    expect(container.querySelector('.wardrobe-clothes-column .wardrobe-tabs')).toBeNull()
+    expect(container.textContent).not.toContain('Urvalet sparas.')
 
     fireEvent.click(screen.getByText('Outfits'))
-    expect(container.querySelector('.wardrobe-outfits-panel .wardrobe-tabs')).not.toBeNull()
+    expect(container.querySelector('.wardrobe-outfits-panel .wardrobe-mannequin .wardrobe-tabs')).not.toBeNull()
+    fireEvent.click(screen.getByText('Kategorier'))
+    expect(container.querySelector('.wardrobe-layout .wardrobe-mannequin .wardrobe-tabs')).not.toBeNull()
     fireEvent.click(screen.getByText('Mina kläder'))
-    expect(container.querySelector('.wardrobe-clothes-column .wardrobe-tabs')).not.toBeNull()
+    expect(screen.getByText('Mina kläder').getAttribute('aria-pressed')).toBe('true')
   })
 })

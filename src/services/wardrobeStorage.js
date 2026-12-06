@@ -20,8 +20,17 @@ export function readWardrobe() {
   }
 }
 
+const sameIds = (a = [], b = []) => a.length === b.length && a.every((id, index) => id === b[index])
+
+// The outfit selection is restored exactly as last chosen (#229). Every local
+// change of the selection, including an empty one, gets a timestamp so the
+// cloud sync can keep the newest selection instead of merging old ones.
 export function updateWardrobe(change) {
-  const next = change(readWardrobe())
+  const previous = readWardrobe()
+  let next = change(previous)
+  if (next && !sameIds(previous.selectedGarmentIds, next.selectedGarmentIds) && next.selectionUpdatedAt === previous.selectionUpdatedAt) {
+    next = { ...next, selectionUpdatedAt: new Date().toISOString() }
+  }
   const serialized = JSON.stringify(next)
   if (serialized.length > 2500000) throw new Error('wardrobe_full')
   window.localStorage.setItem(wardrobeStorageKey, serialized)

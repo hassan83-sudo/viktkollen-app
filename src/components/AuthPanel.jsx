@@ -15,7 +15,10 @@ function isRecoveryLink() {
     return false
   }
 
-  return new URLSearchParams(window.location.search).get('passwordRecovery') === '1'
+  const search = new URLSearchParams(window.location.search)
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+
+  return search.get('passwordRecovery') === '1' || hash.get('type') === 'recovery'
 }
 
 function AuthPanel({

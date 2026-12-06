@@ -6,6 +6,8 @@ import {
 } from './supabaseClient.js'
 
 const AUTH_SESSION_TIMEOUT_MS = 5000
+const PASSWORD_RECOVERY_EVENT = 'viktkollen:password-recovery'
+const PASSWORD_RECOVERY_STORAGE_KEY = 'viktkollen.passwordRecovery'
 
 function createAuthTimeoutResult() {
   return {
@@ -128,6 +130,10 @@ export function subscribeToAuthChanges(onChange) {
 
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY' || isPasswordRecoveryRequest()) {
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem(PASSWORD_RECOVERY_STORAGE_KEY, '1')
+        window.dispatchEvent(new Event(PASSWORD_RECOVERY_EVENT))
+      }
       onChange(null)
       return
     }

@@ -9,6 +9,8 @@ import {
 } from '../services/authService.js'
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
+const PASSWORD_RECOVERY_EVENT = 'viktkollen:password-recovery'
+const PASSWORD_RECOVERY_STORAGE_KEY = 'viktkollen.passwordRecovery'
 
 function isRecoveryLink() {
   if (typeof window === 'undefined') {
@@ -18,7 +20,11 @@ function isRecoveryLink() {
   const search = new URLSearchParams(window.location.search)
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
 
-  return search.get('passwordRecovery') === '1' || hash.get('type') === 'recovery'
+  return (
+    search.get('passwordRecovery') === '1' ||
+    hash.get('type') === 'recovery' ||
+    window.sessionStorage.getItem(PASSWORD_RECOVERY_STORAGE_KEY) === '1'
+  )
 }
 
 function AuthPanel({
@@ -44,6 +50,19 @@ function AuthPanel({
   const isSigningUp = mode === 'sign-up'
   const isChoosingNewPassword = mode === 'choose-new-password'
   const isBusy = authLoading || resetLoading
+
+  useEffect(() => {
+    function showPasswordRecovery() {
+      setMode('choose-new-password')
+      setFormError('')
+      setFormNotice('')
+      setPassword('')
+      setConfirmPassword('')
+    }
+
+    window.addEventListener(PASSWORD_RECOVERY_EVENT, showPasswordRecovery)
+    return () => window.removeEventListener(PASSWORD_RECOVERY_EVENT, showPasswordRecovery)
+  }, [])
 
   useEffect(() => {
     if (resetCooldown <= 0) {
@@ -97,6 +116,7 @@ function AuthPanel({
       }
 
       if (typeof window !== 'undefined') {
+        window.sessionStorage.removeItem(PASSWORD_RECOVERY_STORAGE_KEY)
         window.history.replaceState({}, '', window.location.pathname)
       }
 

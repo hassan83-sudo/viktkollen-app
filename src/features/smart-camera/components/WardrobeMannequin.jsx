@@ -256,7 +256,7 @@ function Wardrobe3DPreview({ body, garments }) {
   </div>
 }
 
-export default function WardrobeMannequin({ garments }) {
+export default function WardrobeMannequin({ garments, beforeSelected = null, afterSelected = null }) {
   const [body, setBody] = useState('woman')
   const [preview3D, setPreview3D] = useState(true)
   const [withoutDoll, setWithoutDoll] = useState(false)
@@ -303,8 +303,11 @@ export default function WardrobeMannequin({ garments }) {
     {!preview3D && <p className="wardrobe-doll-note">Valda plagg med ljus bakgrund kan visas ungefärligt på originaldockan. Plagg utan frilagd bild visas under Valda plagg.</p>}
     </div>
     {SHOW_DOLL_INSTRUCTIONS && <p className="wardrobe-doll-note">Dina sparade kläder ändras inte.</p>}
-    {!ordered.length && <p>Välj plagg i garderoben för att skapa en outfit.</p>}
-    {!!ordered.length && <details><summary>Valda plagg</summary><ul className="wardrobe-outfit-stack-list">{ordered.map((garment) => <OutfitGarment key={garment.id} garment={garment} onCutout={onCutout} />)}</ul></details>}
+    {/* #229: navigation sits directly under the outfit, above Valda plagg. */}
+    {beforeSelected}
+    {!ordered.length && <><h5 className="wardrobe-selected-heading">Valda plagg</h5><p className="wardrobe-selected-empty">Välj plagg i garderoben för att skapa en outfit.</p></>}
+    {!!ordered.length && <details className="wardrobe-selected-details"><summary>Valda plagg</summary><ul className="wardrobe-outfit-stack-list">{ordered.map((garment) => <OutfitGarment key={garment.id} garment={garment} onCutout={onCutout} />)}</ul></details>}
+    {afterSelected}
   </section>
 }
 

@@ -173,10 +173,12 @@
   .digital-wardrobe .wardrobe-layout .wardrobe-thumbnail { height: 140px; }
   .digital-wardrobe .wardrobe-layout .wardrobe-clothes-column { max-height: 760px; }
 }
+/* Mobile keeps the side layout (#225): outfit left, saved garments right. */
 @media (max-width: 719px) {
-  .digital-wardrobe .wardrobe-layout { grid-template-columns: minmax(0, 1fr); }
-  .digital-wardrobe .wardrobe-mannequin,
-  .digital-wardrobe .wardrobe-layout .wardrobe-mannequin { max-width: 440px; width: 100%; justify-self: center; }
+  .digital-wardrobe .wardrobe-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .digital-wardrobe .wardrobe-layout .wardrobe-mannequin { max-width: none; width: 100%; min-width: 0; justify-self: stretch; }
   .digital-wardrobe .wardrobe-3d-stage,
   .digital-wardrobe .wardrobe-doll { max-width: none; width: 100%; }
+  .digital-wardrobe .wardrobe-layout .wardrobe-body-choice { flex-wrap: wrap; }
+  .digital-wardrobe .wardrobe-layout .wardrobe-body-choice button { min-width: 0; white-space: normal; padding-inline: 6px; }
 }

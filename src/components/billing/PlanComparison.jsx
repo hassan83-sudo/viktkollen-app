@@ -5,6 +5,7 @@ import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
 import { openHostedCheckout, readReturnedCheckoutId } from '../../services/billing/checkoutReturn.js'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
+import { fetchBillingOverview } from '../../services/billing/billingOverviewClient.js'
 
 const LABELS = Object.freeze({
   ai_coach: 'AI-coach',
@@ -25,7 +26,15 @@ const QUOTA_KEYS = Object.freeze(['ai_coach', 'food_scan', 'body_scan', 'ai_eye'
 const CHECKOUT_ERRORS = Object.freeze({
   ACTIVE_PERIOD_EXISTS: 'Du har redan en aktiv period. Ett nytt köp kan göras när den har tagit slut.',
   CHECKOUT_IN_PROGRESS: 'Du har en påbörjad betalning för en annan plan. Slutför den eller vänta en halvtimme tills den har gått ut.',
+  CHECKOUT_RETRY: 'Din period har just tagit slut. Försök igen för att köpa planen.',
+  DOWNGRADE_NEXT_PERIOD: 'En billigare plan börjar gälla från nästa betalningsperiod.',
   PROVIDER_NOT_CONFIGURED: 'Betalning är inte tillgänglig just nu.',
+})
+
+const PLAN_CHANGE_ERRORS = Object.freeze({
+  OPERATION_NOT_ALLOWED: 'Planbyte kan inte göras under provperioden.',
+  SUBSCRIPTION_MISSING: 'Du har inget aktivt abonnemang att byta.',
+  UPGRADE_REQUIRES_PAYMENT: 'En dyrare plan betalas direkt och startar en ny period.',
 })
 
 function formatSwedishCount(value) {
@@ -59,6 +68,7 @@ function presentPlan(plan) {
     complete,
     current: plan.current === true,
     name: plan.name,
+    change: plan.change === 'upgrade' || plan.change === 'downgrade' ? plan.change : '',
     forSale: plan.forSale === true,
     offerKey: typeof plan.offerKey === 'string' ? plan.offerKey : '',
     priceText: plan.priceText,
@@ -70,14 +80,15 @@ function presentPlan(plan) {
 function PlanComparison({ authLoading = false, isAuthenticated = false }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
   const [remote, setRemote] = useState({ authKey, comparison: null, status: 'idle' })
-  const [checkout, setCheckout] = useState({ pending: null, error: '' })
+  const [checkout, setCheckout] = useState({ pending: null, error: '', notice: '' })
+  const [renews, setRenews] = useState(false)
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
   const [reloadKey, setReloadKey] = useState(0)
   useAppUpdateBlock('payment', Boolean(checkout.pending))
 
   async function buyOnce(offerKey) {
     if (!supabase || checkout.pending) return
-    setCheckout({ pending: offerKey, error: '' })
+    setCheckout({ pending: offerKey, error: '', notice: '' })
     try {
       const { data } = await supabase.auth.getSession()
       const token = data?.session?.access_token
@@ -95,7 +106,31 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
       if (url.protocol !== 'https:' || url.hostname !== 'checkout.sumup.com') throw new Error('Ogiltig betalningslänk.')
       openHostedCheckout(url.href)
     } catch (error) {
-      setCheckout({ pending: null, error: error.message || 'Betalningen kunde inte startas.' })
+      setCheckout({ pending: null, error: error.message || 'Betalningen kunde inte startas.', notice: '' })
+    }
+  }
+
+  // #236: nedgradering gäller från nästa betalningsperiod; ingen debitering nu.
+  async function changeNextPeriod(offerKey) {
+    if (!supabase || checkout.pending) return
+    setCheckout({ pending: offerKey, error: '', notice: '' })
+    try {
+      const { data } = await supabase.auth.getSession()
+      const token = data?.session?.access_token
+      if (!token) throw new Error('Logga in för att byta plan.')
+      const response = await fetch('/api/billing/plan-change', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ offer_key: offerKey }),
+      })
+      const payload = await response.json().catch(() => null)
+      if (!response.ok || payload?.ok !== true) {
+        throw new Error(PLAN_CHANGE_ERRORS[payload?.error?.code] || 'Planbytet kunde inte sparas.')
+      }
+      setCheckout({ pending: null, error: '', notice: 'Planbytet är sparat och gäller från nästa betalningsperiod.' })
+      setReloadKey((value) => value + 1)
+    } catch (error) {
+      setCheckout({ pending: null, error: error.message || 'Planbytet kunde inte sparas.', notice: '' })
     }
   }
   if (remote.authKey !== authKey) {
@@ -131,6 +166,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
         return
       }
       setRemote({ authKey: 'in', comparison: payload.comparison, status: 'ready' })
+      const overview = await fetchBillingOverview().catch(() => null)
+      if (!cancelled) setRenews(Boolean(overview?.nextCharge))
     }
     load().catch(() => {
       if (!cancelled) setRemote({ authKey: 'in', comparison: null, status: 'unavailable' })
@@ -166,7 +203,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
       <details>
         <summary id="plan-compare-title">Jämför abonnemang</summary>
         {isAuthenticated && <TrialOffer onStarted={() => setReloadKey((value) => value + 1)} />}
-        <p>Gratis: 5 skanningar per månad, gemensamt för mat och AI Natur. Konto med e-postadress och lösenord. Abonnemang: 12 kr/månad, alla abonnemangsfunktioner ingår. Separata skanningar säljs inte. Redan köpta krediter behålls.</p>
+        <p>Gratis: 5 skanningar per månad, gemensamt för mat och AI Natur. Konto med e-postadress och lösenord. Abonnemang: 12, 19, 29, 39 eller 49 kr/månad. Alla abonnemang har samma funktioner; bara antalet skanningar skiljer sig, gemensamt för mat och AI Natur. Separat köpta extra skanningar behålls.</p>
+        <p>Uppgradering: du betalar hela priset för den nya planen, en ny betalningsperiod startar direkt och oanvända skanningar följer med en gång. Vid nästa ordinarie förnyelse gäller den nya planens vanliga kvot. Nedgradering gäller från nästa betalningsperiod. Ingen automatisk återbetalning.</p>
         {state === 'loading' ? <p role="status">Hämtar abonnemang…</p> : null}
         {state === 'signed-out' ? <p>Logga in för att jämföra abonnemang.</p> : null}
         {state === 'unavailable' ? <p role="status">Jämförelsen kunde inte hämtas just nu.</p> : null}
@@ -183,7 +221,17 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
                   >
                     <p className="plan-compare-price">{plan.priceText}</p>
                     <p className="plan-compare-state">{plan.availability}</p>
-                    {plan.forSale && !plan.current && plan.offerKey ? (
+                    {plan.forSale && !plan.current && plan.offerKey && plan.change === 'upgrade' ? (
+                      <button type="button" disabled={checkout.pending !== null} onClick={() => buyOnce(plan.offerKey)}>
+                        {checkout.pending === plan.offerKey ? 'Öppnar SumUp…' : `Uppgradera – betala ${plan.name}, ny period startar nu`}
+                      </button>
+                    ) : null}
+                    {plan.forSale && !plan.current && plan.offerKey && plan.change === 'downgrade' && renews ? (
+                      <button type="button" disabled={checkout.pending !== null} onClick={() => changeNextPeriod(plan.offerKey)}>
+                        {checkout.pending === plan.offerKey ? 'Sparar…' : 'Byt vid nästa period'}
+                      </button>
+                    ) : null}
+                    {plan.forSale && !plan.current && plan.offerKey && plan.change === '' ? (
                       <button type="button" disabled={checkout.pending !== null} onClick={() => buyOnce(plan.offerKey)}>
                         {checkout.pending === plan.offerKey ? 'Öppnar SumUp…' : 'Betala en gång – 30 dagar, ingen förnyelse'}
                       </button>
@@ -205,6 +253,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
               })}
             </ul>
             {checkout.error ? <p role="alert">{checkout.error}</p> : null}
+            {checkout.notice ? <p role="status">{checkout.notice}</p> : null}
             {unlimited.length ? (
               <>
                 <h4>Ingår utan användningsgräns</h4>

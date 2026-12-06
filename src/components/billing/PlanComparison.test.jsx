@@ -62,10 +62,12 @@ describe('PlanComparison', () => {
     fireEvent.click(summary)
     expect(details.open).toBe(true)
     const prices = screen.getAllByText(/kr\/mån$|^Gratis$/)
-    expect(prices.map(node => node.textContent)).toEqual(['Gratis', '12 kr/mån'])
+    expect(prices.map(node => node.textContent)).toEqual(['Gratis', '12 kr/mån', '19 kr/mån', '29 kr/mån', '39 kr/mån', '49 kr/mån'])
     expect(card('Gratis').getByText('Din plan')).toBeTruthy()
     expect(card('Gratis').getByText('5')).toBeTruthy()
-    expect(card('12 kr/mån').getByText('30')).toBeTruthy()
+    expect(card('12 kr/mån').getByText('150')).toBeTruthy()
+    expect(card('29 kr/mån').getByText('400')).toBeTruthy()
+    expect(card('49 kr/mån').getByText('700')).toBeTruthy()
 
     expect(screen.getByText('Vänchatt')).toBeTruthy()
     expect(screen.getByText('Röstinmatning')).toBeTruthy()
@@ -132,6 +134,46 @@ describe('PlanComparison', () => {
     const checkoutCall = vi.mocked(fetch).mock.calls.find((call) => call[0] === '/api/billing/checkout')
     expect(JSON.parse(checkoutCall[1].body)).toEqual({ offer_key: 'sek-1200', payment_mode: 'one_time' })
     expect(checkoutCall[1].headers.Authorization).toBe('Bearer session-token')
+  })
+
+  it('upgrades through SumUp and changes down only from the next period (#236)', async () => {
+    const current = buildPlanComparison({
+      currentPlanId: 'plan.prelim.sek.month.29',
+      plans: defaultPlanCatalog.map((plan) => ({ ...plan, enabled_for_sale: true })),
+    })
+    getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
+    openHostedCheckout.mockClear()
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (String(url) === '/api/billing/checkout') {
+        return { json: async () => ({ hostedCheckoutUrl: 'https://checkout.sumup.com/pay/up-1', upgrade: true }), ok: true, status: 202 }
+      }
+      if (String(url) === '/api/billing/plan-change') {
+        return { json: async () => ({ ok: true }), ok: true, status: 200 }
+      }
+      if (String(url) === '/api/billing/overview') {
+        return {
+          json: async () => ({ ok: true, overview: { nextCharge: { amountMinor: 2900, at: '2026-12-30T00:00:00Z', priceText: '29 kr/mån' } } }),
+          ok: true,
+          status: 200,
+        }
+      }
+      return { json: async () => ({ comparison: current, ok: true }), ok: true, status: 200 }
+    }))
+    render(<PlanComparison isAuthenticated />)
+    fireEvent.click(await screen.findByText('Jämför abonnemang'))
+    expect(card('29 kr/mån').getByText('Din plan')).toBeTruthy()
+    expect(card('29 kr/mån').queryByRole('button')).toBeNull()
+    fireEvent.click(await card('19 kr/mån').findByRole('button', { name: 'Byt vid nästa period' }))
+    expect(await screen.findByText('Planbytet är sparat och gäller från nästa betalningsperiod.')).toBeTruthy()
+    const changeCall = vi.mocked(fetch).mock.calls.find((call) => call[0] === '/api/billing/plan-change')
+    expect(JSON.parse(changeCall[1].body)).toEqual({ offer_key: 'sek-1900' })
+
+    fireEvent.click(card('49 kr/mån').getByRole('button', { name: 'Uppgradera – betala 49 kr, ny period startar nu' }))
+    await waitFor(() => {
+      expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/up-1')
+    })
+    const checkoutCall = vi.mocked(fetch).mock.calls.find((call) => call[0] === '/api/billing/checkout')
+    expect(JSON.parse(checkoutCall[1].body)).toEqual({ offer_key: 'sek-4900', payment_mode: 'one_time' })
   })
 
   it('keeps a sale flag from adding a purchase action', async () => {

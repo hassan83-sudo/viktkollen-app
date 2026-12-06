@@ -3,7 +3,7 @@ import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../aiRout
 import { verifySupabaseUser } from '../verifySupabaseUser.js'
 import { readServerPlanSale } from './userLifecycleIntent.js'
 import { lookupBillingAdmin } from './admin.js'
-import { getPlanById, isBillingAdminOnlyPlan, isPublicPaidPlan, listActivePlans } from '../../../src/services/billing/planCatalog.js'
+import { getPlanById, isBillingAdminOnlyPlan, isPublicPaidPlan, planIdFromOfferKey } from '../../../src/services/billing/planCatalog.js'
 import { createServerCheckoutIntentPorts } from './sumupSandboxSetup.js'
 import { getConfiguredSumUpAdapter, minorUnitsFromSumUpAmount, SUMUP_PROVIDER } from './providers/sumup.js'
 import {
@@ -48,15 +48,6 @@ export function getCheckoutAdapter() {
 
 async function defaultReadSale(planId) {
   return readServerPlanSale(createSupabaseAdminClient(), planId)
-}
-
-// The plan list shows a neutral offer key (sek-<öre>) instead of internal plan ids.
-function planIdFromOfferKey(value) {
-  const match = /^sek-([1-9][0-9]{0,7})$/.exec(String(value || ''))
-  if (!match) return ''
-  const matches = listActivePlans().filter((plan) => plan.id !== 'plan.free' && plan.currency === 'SEK'
-    && plan.price_minor === Number(match[1]))
-  return matches.length === 1 ? matches[0].id : ''
 }
 
 function fail(code, status, extra = {}) {

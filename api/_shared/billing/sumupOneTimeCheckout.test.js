@@ -273,7 +273,7 @@ describe('SumUp Hosted Checkout, engångsköp', () => {
 })
 
 describe('start av engångsköp', () => {
-  function setup({ account, createCheckout, merchant, merchantCode = MERCHANT, open } = {}) {
+  function setup({ account, createCheckout, merchant, merchantCode = MERCHANT, open, openUpgrade } = {}) {
     const calls = { account: 0, bind: [], cancel: [], create: [], list: 0, merchant: 0 }
     setCheckoutSaleReaderForTests(() => ({ active: true, enabledForSale: true, known: true }))
     setCheckoutAdapterForTests(createSumUpCheckoutAdapter({
@@ -308,9 +308,53 @@ describe('start av engångsköp', () => {
       async bind(input) { calls.bind.push(input) },
       async cancel(id) { calls.cancel.push(id) },
       open: open || (async () => ({ checkoutId: 'chk_new', expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(), hostedUrl: '', planId: PLAN, providerCheckoutRef: '', reused: false })),
+      ...(openUpgrade ? { openUpgrade } : {}),
     })
     return calls
   }
+
+  function refuse(code) {
+    return async () => { const error = new Error(code); error.code = code; throw error }
+  }
+
+  it('#236: en aktiv betald period uppgraderas mot full betalning av den dyrare planen', async () => {
+    const upgraded = []
+    const calls = setup({
+      open: refuse('active_period_exists'),
+      openUpgrade: async ({ planId }) => {
+        upgraded.push(planId)
+        return { checkoutId: 'chk_up', expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(), hostedUrl: '', planId, providerCheckoutRef: '', reused: false, upgrade: true }
+      },
+    })
+    const result = await beginCheckout({ body: { offer_key: 'sek-2900', price_minor: 1 }, userId: USER })
+    expect(result).toMatchObject({ accessGranted: false, checkoutId: 'chk_up', code: 'CHECKOUT_PENDING', upgrade: true })
+    expect(upgraded).toEqual(['plan.prelim.sek.month.29'])
+    expect(calls.create).toEqual([expect.objectContaining({ amount: 29, currency: 'SEK' })])
+  })
+
+  it('#236: nedgradering, provperiod och parallella köp öppnar ingen betalning', async () => {
+    for (const [dbCode, code] of [
+      ['not_an_upgrade', 'DOWNGRADE_NEXT_PERIOD'],
+      ['active_period_exists', 'ACTIVE_PERIOD_EXISTS'],
+      ['checkout_in_progress', 'CHECKOUT_IN_PROGRESS'],
+      ['no_active_period', 'CHECKOUT_RETRY'],
+    ]) {
+      const calls = setup({ open: refuse('active_period_exists'), openUpgrade: refuse(dbCode) })
+      const result = await beginCheckout({ body: { offer_key: 'sek-1900' }, userId: USER })
+      expect(result, dbCode).toMatchObject({ accessGranted: false, code, status: 409 })
+      expect(calls.create).toEqual([])
+    }
+  })
+
+  it('#236: säljer de fem planerna men inga andra prisnivåer', async () => {
+    for (const price of [1200, 1900, 2900, 3900, 4900]) {
+      setup({ open: async ({ planId }) => ({ checkoutId: 'chk_new', expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(), hostedUrl: '', planId, providerCheckoutRef: '', reused: false }) })
+      expect(await beginCheckout({ body: { offer_key: 'sek-' + price }, userId: USER }), String(price)).toMatchObject({ code: 'CHECKOUT_PENDING' })
+    }
+    for (const price of [1500, 5900, 9900]) {
+      expect(await beginCheckout({ body: { offer_key: 'sek-' + price }, userId: USER })).toMatchObject({ code: 'INVALID_PLAN' })
+    }
+  })
 
   it('återanvänder en öppen checkout för samma plan utan att skapa en ny hos SumUp', async () => {
     const calls = setup({

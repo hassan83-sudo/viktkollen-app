@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { createServerSubscriptionLifecycle } from './subscriptionLifecycleServer.js'
 import { readDurableUserSubscription, toPublicSubscription } from './subscriptionRead.js'
-import { getPlanById } from '../../../src/services/billing/planCatalog.js'
+import { getPlanById, planIdFromOfferKey } from '../../../src/services/billing/planCatalog.js'
 
 const OPEN_STATUS = new Set(['TRIALING', 'ACTIVE', 'PAST_DUE', 'PAUSED'])
 const PLAN_ID_RE = /^[A-Za-z0-9._-]{1,80}$/
@@ -153,7 +153,7 @@ export async function executeUserBillingIntent({
 
   try {
     if (action === 'plan_change') {
-      const planId = String(input.plan_id || '').trim()
+      const planId = String(input.plan_id || planIdFromOfferKey(input.offer_key)).trim()
       if (!PLAN_ID_RE.test(planId) || planId === 'plan.free' || planId === current.subscription.plan_id) {
         return fail('INVALID_PLAN', 400)
       }

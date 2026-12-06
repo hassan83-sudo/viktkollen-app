@@ -124,6 +124,15 @@ export const PUBLIC_PAID_PLAN_IDS = Object.freeze([
 export function isPublicPaidPlan(planId) {
   return PUBLIC_PAID_PLAN_IDS.includes(planId)
 }
+
+// Plan lists show a neutral offer key (sek-<öre>) instead of internal plan ids.
+export function planIdFromOfferKey(value) {
+  const match = /^sek-([1-9][0-9]{0,7})$/.exec(String(value || ''))
+  if (!match) return ''
+  const matches = listActivePlans().filter((plan) => plan.id !== 'plan.free' && plan.currency === 'SEK'
+    && plan.price_minor === Number(match[1]))
+  return matches.length === 1 ? matches[0].id : ''
+}
 const trialBase = paidPlans.find((plan) => plan.id === PUBLIC_PAID_PLAN_ID)
 const trialQuotas = Object.freeze({
   ...trialBase.commercial_quotas,

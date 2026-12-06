@@ -368,6 +368,22 @@ function MoreSection({
           </AppErrorBoundary>
         )}
 
+        {activeFolder === 'abonnemang' && (
+          // #236: Abonnemang lives under Inställningar. The existing panels are
+          // moved here unchanged (plan, quota, trial, plan choice, cancellation).
+          <article className="panel account-settings-panel" id="abonnemang">
+            <div className="panel-heading">
+              <div>
+                <p className="eyebrow">Inställningar</p>
+                <h2>Abonnemang</h2>
+              </div>
+            </div>
+            <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
+            <PlanComparison authLoading={authLoading} isAuthenticated={isAuthenticated} />
+            <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
+          </article>
+        )}
+
         {activeFolder === 'installningar' && (
           <article className="panel account-settings-panel" id="installningar">
             <div className="panel-heading">
@@ -381,12 +397,9 @@ function MoreSection({
               {t('signedInAs')} <strong>{email || t('unknownEmail')}</strong>
             </p>
 
-            <details open className="app-information">
-              <summary style={{ cursor: "pointer", fontWeight: 700 }}>{t("usageToggle")}</summary>
-              <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
-            </details>
-            <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
-            <PlanComparison authLoading={authLoading} isAuthenticated={isAuthenticated} />
+            <p>
+              <button className="secondary-button" type="button" onClick={() => setActiveFolder('abonnemang')}>Abonnemang</button>
+            </p>
 
             <div className="app-information">
               <h3>{t('profileBasis')}</h3>

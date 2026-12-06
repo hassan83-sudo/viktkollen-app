@@ -41,7 +41,7 @@ describe('AI Help knowledge catalog', () => {
       ['Hur öppnar jag Min resa?', 'navigation.journey'],
       ['Var finns min viktgraf?', 'feature.weight-history'],
       ['Hur fungerar abonnemangen?', 'settings.plan'],
-      ['Hur hittar jag inställningarna?', 'more.settings'],
+      ['Hur hittar jag inställningarna?', 'navigation.more'],
     ]
     for (const [question, id] of cases) {
       const route = routeHelpQuestion({ languageCode: 'sv', messages: [{ content: question, role: 'user' }] })

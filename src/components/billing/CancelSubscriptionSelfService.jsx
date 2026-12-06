@@ -19,7 +19,7 @@ export default function CancelSubscriptionSelfService({ isAuthenticated = false 
       }
       const response = await confirmScheduleCancel(auth.userScope)
       if (response.ok && response.resolved === true && response.outcome === 'verified') {
-        setResult('Uppsägningen är bekräftad. Abonnemanget avslutas vid betalperiodens slut.')
+        setResult('Uppsägningen är bekräftad. Du kan fortsätta använda alla funktioner som ingår i ditt abonnemang fram till slutet av den betalda perioden. Ingen ytterligare debitering sker.')
         setConfirming(false)
       } else {
         setResult('Uppsägningen kunde inte bekräftas. Ingen uppsägning har verifierats.')
@@ -35,7 +35,8 @@ export default function CancelSubscriptionSelfService({ isAuthenticated = false 
   return (
     <section className="app-information" aria-label="Säg upp abonnemang">
       <h3>Säg upp abonnemang</h3>
-      <p>Du kan själv avsluta abonnemanget utan att kontakta kundtjänst. Abonnemanget gäller till betalperiodens slut.</p>
+      <p>Ingen bindningstid. Ingen uppsägningstid. Avsluta när du vill, utan att kontakta kundtjänst.</p>
+      <p>Du kan fortsätta använda alla funktioner som ingår i ditt abonnemang fram till slutet av den betalda perioden. Ingen ytterligare debitering sker.</p>
       {!confirming ? (
         <button type="button" onClick={() => { setResult(''); setConfirming(true) }}>Säg upp abonnemang</button>
       ) : (

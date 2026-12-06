@@ -247,7 +247,7 @@ describe('automated accessibility regression suite (A11Y-8F)', () => {
     })
 
     it('navigation: named landmark, one current page, named links', () => {
-      render(<BottomNavigation activeSection="more" onSectionChange={vi.fn()} />)
+      render(<BottomNavigation activeSection="more" isAdmin onSectionChange={vi.fn()} />)
       const nav = screen.getByRole('navigation', { name: 'Huvudnavigation' })
       const links = within(nav).getAllByRole('link')
       expect(links.length).toBeGreaterThanOrEqual(5)

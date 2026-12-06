@@ -1,0 +1,7 @@
+/* Klistra in bild: the same simple dark style as the other wardrobe buttons. */
+.digital-wardrobe .wardrobe-paste { display: grid; gap: 6px; }
+.digital-wardrobe .wardrobe-paste-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #3a4256; border-radius: 10px; background: #1e2638; background-image: none; color: #eef0f6; font-size: .9rem; font-weight: 500; box-shadow: none; }
+.digital-wardrobe .wardrobe-paste-button:disabled { opacity: .5; cursor: not-allowed; }
+.digital-wardrobe .wardrobe-paste-hint { margin: 0; font-size: .76rem; color: #aeb6cb; }
+.digital-wardrobe .wardrobe-paste .wardrobe-paste-button:hover:not(:disabled),
+.digital-wardrobe .wardrobe-paste .wardrobe-paste-button:focus-visible { background: #263049; background-image: none; border-color: #55607a; color: #fff; transform: none; filter: none; }

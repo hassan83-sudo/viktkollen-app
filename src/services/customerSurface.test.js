@@ -11,8 +11,10 @@ describe('customer surface', () => {
   it('keeps the approved home destinations for ordinary customers', () => {
     expect(isCustomerVisibleAppSection('home')).toBe(true)
     expect(isCustomerVisibleAppSection('support')).toBe(true)
-    expect(isCustomerVisibleAppSection('journey')).toBe(true)
-    expect(isCustomerVisibleAppSection('social')).toBe(true)
+    expect(isCustomerVisibleAppSection('journey')).toBe(false)
+    expect(isCustomerVisibleAppSection('social')).toBe(false)
+    expect(isCustomerVisibleAppSection('journey', true)).toBe(true)
+    expect(isCustomerVisibleAppSection('social', true)).toBe(true)
     expect(isCustomerVisibleAppSection('more')).toBe(true)
     expect(isCustomerVisibleAppSection('redo')).toBe(true)
     expect(isCustomerVisibleAppSection('place')).toBe(false)
@@ -24,7 +26,7 @@ describe('customer surface', () => {
     const customer = visibleMoreHubFolders(false).map((folder) => folder.id)
     const admin = visibleMoreHubFolders(true).map((folder) => folder.id)
 
-    expect(customer).toEqual(['mat', 'accessibility', 'sakerhet-backup', 'installningar'])
+    expect(customer).toEqual(['abonnemang', 'mat', 'accessibility', 'sakerhet-backup', 'installningar'])
     expect(customer).not.toContain('ai-coach')
     expect(customer).not.toContain('ekonomi')
     expect(customer).not.toContain('animal-world')

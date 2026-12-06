@@ -1,11 +1,12 @@
 import { moreHubFolders } from './more/moreFolders.js'
 
-/** Bottom-nav and home shortcuts that are on the approved customer screenshot. */
+/**
+ * Bottom-nav and home shortcuts for ordinary customers (#236): Hem,
+ * Kundtjänst and Inställningar. Min resa and Stället stay for admins.
+ */
 export const CUSTOMER_APP_SECTION_IDS = Object.freeze([
   'home',
   'support',
-  'journey',
-  'social',
   'more',
   'redo',
 ])
@@ -15,6 +16,7 @@ export const CUSTOMER_APP_SECTION_IDS = Object.freeze([
  * och tillgänglighet. Övriga mappar finns kvar i koden och visas för admin.
  */
 export const CUSTOMER_MORE_FOLDER_IDS = Object.freeze([
+  'abonnemang',
   'installningar',
   'mat',
   'sakerhet-backup',

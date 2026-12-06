@@ -1,5 +1,12 @@
 export const moreHubFolders = [
   {
+    id: 'abonnemang',
+    accent: 'purple',
+    description: 'Plan, kvot, provperiod och uppsägning',
+    icon: '★',
+    title: 'Abonnemang',
+  },
+  {
     id: 'mal-framsteg',
     accent: 'gold',
     description: 'Vikt, mål, achievements och rapporter',
@@ -123,7 +130,7 @@ export const moreHubFolders = [
     accent: 'green',
     description: 'Appinställningar, enheter',
     icon: '⚙',
-    title: 'Inställningar',
+    title: 'Konto och app',
   },
 ]
 
@@ -155,6 +162,8 @@ export const moreHubTargetFolders = {
   'data-import': 'import-export',
   framstegsbilder: 'mal-framsteg',
   installningar: 'installningar',
+  abonnemang: 'abonnemang',
+  subscription: 'abonnemang',
   ekonomi: 'ekonomi',
   inkasso: 'inkasso',
   kronofogden: 'kronofogden',

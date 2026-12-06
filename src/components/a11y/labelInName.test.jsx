@@ -61,7 +61,8 @@ describe('label in name and landmarks (A11Y-8G)', () => {
       await i18n.changeLanguage(language)
       render(<BottomNavigation activeSection="home" onSectionChange={vi.fn()} />)
       const links = within(screen.getByRole('navigation')).getAllByRole('link')
-      expect(links.length).toBeGreaterThanOrEqual(5)
+      // #236: customers see Hem, Kundtjänst and Inställningar.
+      expect(links.length).toBeGreaterThanOrEqual(3)
       links.forEach((link) => {
         const label = link.querySelector('strong').textContent
         expect(link.getAttribute('aria-label')).toBeNull()
@@ -70,10 +71,10 @@ describe('label in name and landmarks (A11Y-8G)', () => {
       expect(labelInNameViolations(document.body)).toEqual([])
     })
 
-    it('Hem and Mer are reachable by the words on screen', () => {
+    it('Hem and Inställningar are reachable by the words on screen', () => {
       render(<BottomNavigation activeSection="more" onSectionChange={vi.fn()} />)
       expect(screen.getByRole('link', { name: 'Hem' }).getAttribute('href')).toBe('#app-section-home')
-      expect(screen.getByRole('link', { name: 'Mer' }).getAttribute('aria-current')).toBe('page')
+      expect(screen.getByRole('link', { name: 'Inställningar' }).getAttribute('aria-current')).toBe('page')
     })
   })
 

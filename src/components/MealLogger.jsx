@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import SubscriptionGate from './billing/SubscriptionGate.jsx'
+import FeatureEntryGate from './billing/FeatureEntryGate.jsx'
 import { useTranslation } from 'react-i18next'
 import {
   addDays,
@@ -68,6 +68,7 @@ import {
   writeRecipes,
 } from '../services/nutrition/nutritionEngine.js'
 import { getAccessibilityScrollBehavior } from '../services/accessibilityDocumentScope.js'
+import { MEAL_CALENDAR_ENTRY_ID, preloadMealCalendar } from '../services/featureEntry/mealCalendarEntry.js'
 
 const AIMealGenerator = lazy(() => import('./AIMealGenerator.jsx'))
 const MonthlyNutritionDashboard = lazy(() => import('./MonthlyNutritionDashboard.jsx'))
@@ -211,7 +212,9 @@ function MealLogger({
   const [dietaryPreferences, setDietaryPreferences] = useState(() => readDietaryPreferences())
   const [mealTemplateStatus, setMealTemplateStatus] = useState('')
   const [mealTemplates, setMealTemplates] = useState(() => readMealTemplates())
-  const [nutritionViewMode, setNutritionViewMode] = useState('day')
+  const [nutritionViewMode, setNutritionViewMode] = useState(() => (
+    initialPanel === 'plan' ? 'planner' : initialPanel === 'recipes' ? 'recipes' : 'day'
+  ))
   const [recipes, setRecipes] = useState(() => readRecipes())
   const [weekStart, setWeekStart] = useState(() => getWeekStart(selectedMealDate))
 
@@ -220,14 +223,6 @@ function MealLogger({
     let stopScannerScroll = () => {}
 
     const firstFrame = window.requestAnimationFrame(() => {
-      if (initialPanel === 'recipes') {
-        setNutritionViewMode('recipes')
-      }
-
-      if (initialPanel === 'plan') {
-        setNutritionViewMode('planner')
-      }
-
       if (initialPanel === 'scanner') {
         setNutritionViewMode('day')
         secondFrame = window.requestAnimationFrame(() => {
@@ -246,6 +241,10 @@ function MealLogger({
   useEffect(() => {
     if (navigationIntent?.panel === 'plan') setNutritionViewMode('planner')
   }, [navigationIntent])
+
+  useEffect(() => {
+    if (nutritionViewMode === 'planner') void preloadMealCalendar()
+  }, [nutritionViewMode])
 
   useEffect(() => {
     if (navigationIntent?.panel !== 'scanner') return
@@ -802,7 +801,7 @@ function MealLogger({
               onDateChange={changeSelectedDate}
             />
           ) : nutritionViewMode === 'planner' ? (
-            <SubscriptionGate feature="mealCalendar">
+            <FeatureEntryGate entryId={MEAL_CALENDAR_ENTRY_ID} feature="mealCalendar">
             <WeeklyMealPlanner
               isAdmin={isAdmin}
               onCalendarBack={onCalendarBack}
@@ -814,7 +813,7 @@ function MealLogger({
               templates={mealTemplates}
               onMealsChange={onMealsChange}
             />
-            </SubscriptionGate>
+            </FeatureEntryGate>
           ) : nutritionViewMode === 'generator' ? (
             <AIMealGenerator
               dietaryPreferences={dietaryPreferences}

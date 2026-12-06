@@ -26,6 +26,7 @@ import {
   setPendingHomeFoodScanFile,
 } from '../../services/nutritionScanHomeCapture.js'
 import { preloadFoodScanner } from '../../services/foodScannerPreload.js'
+import { preloadMealCalendar, warmupMealCalendarWhenIdle } from '../../services/featureEntry/mealCalendarEntry.js'
 import { createProfilePhotoFromFile, readProfilePhoto, writeProfilePhoto } from '../../services/profilePhotoStorage.js'
 import { getFeatureFlags, isFeatureEnabled } from '../../features/featureRegistry.js'
 import HomeSocialPreview from '../../features/social/components/HomeSocialPreview.jsx'
@@ -1376,6 +1377,8 @@ function OverviewDashboard({
     if (!['forgotten', 'ai-ear'].includes(navigationIntent?.mode)) return
     onNavigationIntentConsumed?.()
   }, [navigationIntent, onNavigationIntentConsumed])
+
+  useEffect(() => warmupMealCalendarWhenIdle(), [])
   const liveContext = useMemo(() => createOverviewLiveContext(now, weather), [now, weather])
   const initials = getInitials(profile, email)
   const hasPendingNotifications = Boolean(
@@ -1611,7 +1614,7 @@ function OverviewDashboard({
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => onNavigateSection?.('nutrition', 'plan')} aria-label="Öppna Matkalender"
+        <button type="button" onPointerEnter={preloadMealCalendar} onFocus={preloadMealCalendar} onClick={() => { preloadMealCalendar(); onNavigateSection?.('nutrition', 'plan') }} aria-label="Öppna Matkalender"
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 4, minWidth: 0, padding: '8px', borderRadius: 16, border: '1px solid #a855f7', background: 'linear-gradient(145deg,#160d2c,#0b1428)', color: '#fff', cursor: 'pointer' }}>
           <svg aria-hidden="true" viewBox="0 0 120 100" style={{ width: '100%', maxWidth: 118, height: 82, filter: 'drop-shadow(0 0 9px #9d36ff)' }}>
             <rect x="8" y="5" width="104" height="90" rx="16" fill="#0b0c20" stroke="#b94bff" strokeWidth="2" />

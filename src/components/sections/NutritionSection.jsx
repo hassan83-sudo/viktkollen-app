@@ -12,6 +12,7 @@ import { logNavigationOrigin } from '../../services/navigation/navigationOriginD
 import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
 
 const BarcodeScanner = lazy(() => import('../BarcodeScanner.jsx'))
+const MealCalendarSurface = lazy(() => import('../MealCalendarSurface.jsx'))
 const MealLogger = lazy(() => import('../MealLogger.jsx'))
 
 const mealSlotDefs = [
@@ -177,6 +178,29 @@ function NutritionSection({
   const insightLead = todaysMeals.length
     ? t('insightWithMeals')
     : t('insightEmpty')
+
+  if (navigationIntent?.panel === 'plan') {
+    return (
+      <AppSection
+        activeSection={activeSection}
+        id="nutrition"
+        label={t('sectionLabel')}
+      >
+        <div className="nutrition-premium-shell is-design-7" id="mat">
+          <Suspense fallback={null}>
+            <MealCalendarSurface
+              calendarNavigationId={navigationIntent.id}
+              isAdmin={isAdmin}
+              meals={meals}
+              nutritionGoals={nutritionGoals}
+              onCalendarBack={onCalendarBack}
+              onMealsChange={onMealsChange}
+            />
+          </Suspense>
+        </div>
+      </AppSection>
+    )
+  }
 
   return (
     <AppSection

@@ -188,9 +188,6 @@
 .digital-wardrobe .wardrobe-toolbar .wardrobe-add-toggle { flex: 0 1 auto; width: auto; min-height: 44px; margin: 0; padding: 0 14px; white-space: nowrap; }
 .digital-wardrobe .wardrobe-toolbar .wardrobe-search { flex: 1 1 0; min-width: 0; margin: 0; }
 .digital-wardrobe .wardrobe-toolbar .wardrobe-search input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; }
-/* The tabs now sit in the garment column above Valda plagg and may wrap there. */
-.digital-wardrobe .wardrobe-clothes-column .wardrobe-tabs { display: flex; flex-wrap: wrap; gap: 3px; }
-.digital-wardrobe .wardrobe-clothes-column .wardrobe-tabs button { flex: 1 1 auto; min-width: 0; padding-inline: 6px; }
 .digital-wardrobe .wardrobe-add-mode { display: flex; gap: 6px; margin: 0 0 8px; }
 .digital-wardrobe .wardrobe-add-mode button { flex: 1 1 0; min-height: 40px; }
 .digital-wardrobe .wardrobe-add-mode button[aria-pressed="true"] { background: #8860e8; color: white; }
@@ -216,3 +213,33 @@
   .digital-wardrobe .wardrobe-bg-swatch { width: 32px; height: 32px; min-height: 32px; min-width: 32px; }
   .digital-wardrobe .wardrobe-bg-swatches { gap: 6px 4px; }
 }
+
+/* #229: navigation, Valda plagg and the selection buttons under the outfit (left column). */
+.digital-wardrobe .wardrobe-mannequin .wardrobe-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0 10px; padding: 4px; border-radius: 12px; background: #1e2535; }
+.digital-wardrobe .wardrobe-mannequin .wardrobe-tabs button { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 9px; background: transparent; color: #e8eaf3; font-size: .82rem; box-shadow: none; }
+.digital-wardrobe .wardrobe-mannequin .wardrobe-tabs button.active { background: #7a56d8; color: #fff; }
+.digital-wardrobe .wardrobe-mannequin .wardrobe-sync-details { margin: 4px 0 10px; font-size: .8rem; color: #d7dbe6; }
+.digital-wardrobe .wardrobe-divider { border: 0; border-top: 1px solid #3a3f4b; margin: 10px 0 14px; }
+.digital-wardrobe .wardrobe-selected-heading,
+.digital-wardrobe .wardrobe-selected-details > summary { margin: 0 0 10px; font-size: 1rem; font-weight: 700; color: #f2f3f7; }
+.digital-wardrobe .wardrobe-selected-empty { margin: 0 0 10px; font-size: .8rem; color: #aeb6cb; }
+.digital-wardrobe .wardrobe-selection-actions { display: grid; gap: 10px; margin: 12px 0 0; }
+.digital-wardrobe .wardrobe-selection-actions button { width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; font-size: .9rem; font-weight: 500; box-shadow: none; }
+.digital-wardrobe .wardrobe-selection-actions .wardrobe-clear-selection { background: transparent; border: 1px solid #454a56; color: #f2f3f7; }
+.digital-wardrobe .wardrobe-selection-actions .wardrobe-wear-today { background: #7a56d8; border: 1px solid #7a56d8; color: #fff; }
+.digital-wardrobe .wardrobe-selection-actions button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* #229: Visa alternativ and simpler garment option buttons. */
+.digital-wardrobe .wardrobe-details-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 44px; margin-top: 6px; padding: 8px 10px; border: 0; border-radius: 9px; background: #2a3346; color: #fff; font-size: .82rem; font-weight: 700; text-align: left; box-shadow: none; }
+.digital-wardrobe .wardrobe-details-toggle .wardrobe-chevron { flex: 0 0 auto; transition: transform .15s ease; }
+.digital-wardrobe .wardrobe-garment-actions { display: grid; gap: 8px; margin-top: 8px; }
+.digital-wardrobe .wardrobe-garment-actions .wardrobe-action { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 9px; font-size: .82rem; font-weight: 500; text-align: left; box-shadow: none; }
+.digital-wardrobe .wardrobe-garment-actions .wardrobe-action svg { flex: 0 0 auto; }
+.digital-wardrobe .wardrobe-garment-actions .wardrobe-action-neutral { background: #1e2638; color: #eef0f6; }
+.digital-wardrobe .wardrobe-garment-actions .wardrobe-action-danger { background: #3a2129; color: #f0a0a6; }
+.digital-wardrobe .wardrobe-delete-confirm { display: grid; gap: 8px; }
+.digital-wardrobe .wardrobe-delete-confirm p { margin: 0; font-size: .8rem; }
+.digital-wardrobe .wardrobe-details-toggle,
+.digital-wardrobe .wardrobe-details-toggle[aria-expanded="true"] { background: #2a3346; background-image: none; color: #fff; border: 0; }
+.digital-wardrobe .wardrobe-selected-details > summary { margin-bottom: 4px; }
+.digital-wardrobe .wardrobe-selected-details + .wardrobe-selection-actions { margin-top: 4px; }

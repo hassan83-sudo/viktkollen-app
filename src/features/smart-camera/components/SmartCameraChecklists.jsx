@@ -12,7 +12,7 @@ const load = () => {
 }
 const uid = () => typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2)
 
-export default function SmartCameraChecklists({ onBack, onOpenBank, personalCare = false }) {
+export default function SmartCameraChecklists({ onBack, onOpenBank, personalCare = false, compact = false }) {
   const [lists, setLists] = useState(load)
   const [selectedId, setSelectedId] = useState(null)
   const [title, setTitle] = useState('')
@@ -61,9 +61,11 @@ export default function SmartCameraChecklists({ onBack, onOpenBank, personalCare
 
   return (
     <section aria-label="Mina checklistor" style={{ color: '#fff', padding: '8px 0 28px' }}>
+      {!compact && <>
       <button type="button" className="secondary-button" onClick={onBack}>← Vardagshjälp</button>
       <h2>{personalCare ? 'Egenvård' : 'Checklistor'}</h2>
       <p style={{ color: '#b9cae5' }}>Spara listor och bocka av manuellt. Ingen AI eller kamera behövs.</p>
+      </>}
       {error && <p role="alert" style={{ color: '#ffb7c6' }}>{error}</p>}
       {personalCare && <PersonalCareLists />}
       {personalCare && <details style={{ background: '#0c1931', border: '1px solid #29416b', borderRadius: 12, padding: 12, margin: '12px 0' }}>
@@ -134,7 +136,7 @@ export default function SmartCameraChecklists({ onBack, onOpenBank, personalCare
           </ul>
         </>
       )}
-      <p className="smart-camera-note">Listorna sparas lokalt i denna webbläsare och synkas inte mellan enheter.</p>
+      {!compact && <p className="smart-camera-note">Listorna sparas lokalt i denna webbläsare och synkas inte mellan enheter.</p>}
     </section>
   )
 }

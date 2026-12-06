@@ -27,6 +27,7 @@ import {
 } from '../../services/nutritionScanHomeCapture.js'
 import { preloadFoodScanner } from '../../services/foodScannerPreload.js'
 import { preloadMealCalendar, warmupMealCalendarWhenIdle } from '../../services/featureEntry/mealCalendarEntry.js'
+import { preloadWardrobe } from '../../services/featureEntry/wardrobeEntry.js'
 import { createProfilePhotoFromFile, readProfilePhoto, writeProfilePhoto } from '../../services/profilePhotoStorage.js'
 import { getFeatureFlags, isFeatureEnabled } from '../../features/featureRegistry.js'
 import HomeSocialPreview from '../../features/social/components/HomeSocialPreview.jsx'
@@ -914,6 +915,7 @@ function OverviewPrimaryActions({
       icon: 'wardrobe',
       label: 'Min garderob',
       onClick: onOpenWardrobe,
+      onPreload: preloadWardrobe,
     }] : []),
   ]
 
@@ -972,6 +974,8 @@ function OverviewPrimaryActions({
             // The Body Scan card keeps its label (Body Scan is out of scope).
             aria-label={action.accent === 'body' ? action.hitLabel : undefined}
             onClick={action.imageOnClick || action.onClick}
+            onFocus={action.onPreload}
+            onPointerEnter={action.onPreload}
           >
             <span className="overview-primary-visual">
               <span className="overview-primary-orbit" />
@@ -1021,6 +1025,8 @@ function OverviewPrimaryActions({
             type="button"
             aria-label={action.footerLabel}
             onClick={action.onClick}
+            onFocus={action.onPreload}
+            onPointerEnter={action.onPreload}
           >
             <OverviewIcon name="foodCamera" />
             <span>{action.footerLabel}</span>
@@ -1558,6 +1564,7 @@ function OverviewDashboard({
           onNavigateSection={onNavigateSection}
           onOpenBodyScan={() => setBodyScanOpen(true)}
           onOpenWardrobe={() => {
+            void preloadWardrobe()
             setBodyScanOpen(false)
             setSmartCameraInitialMode('outfit')
             setSmartCameraOpen(true)

@@ -39,6 +39,7 @@ export default function SmartCameraStage({
   const modeView = mode && <SmartCameraModeViews adapters={adapters} mode={mode} voiceBar={voiceBar} onBack={backToHub} onCameraActive={setCameraActive} />
   // Min garderob (#227) has its own simplified header and no privacy cards.
   const wardrobeMode = modeId === 'outfit'
+  const compactChecklist = !isAdmin && modeId === 'checklists-bank'
   const subscriptionMode = ['outfit', 'grooming', 'items', 'pack', 'get-ready', 'carry-lists', 'last-check', 'routines'].includes(modeId)
 
   useEffect(() => {
@@ -68,23 +69,24 @@ export default function SmartCameraStage({
   return createPortal(
     <div className="smart-camera-stage" role="dialog" aria-labelledby="smart-camera-title" aria-modal="true">
       <div className="smart-camera-stage-bar">
-        <h1 id="smart-camera-title">{wardrobeMode ? 'Min garderob' : 'Vardagshjälp'}</h1>
+        <h1 id="smart-camera-title">{compactChecklist ? 'Checklistor' : wardrobeMode ? 'Min garderob' : 'Vardagshjälp'}</h1>
         <p className="smart-camera-hw-indicator" aria-live="polite">
           {cameraActive && <span className="is-camera">● Kamera aktiv</span>}
           {isMicrophoneActive && <span className="is-mic">● Mikrofon aktiv</span>}
         </p>
-        <button className="overview-body-scan-close" type="button" onClick={onClose}>Stäng</button>
+        {!compactChecklist && <button className="overview-body-scan-close" type="button" onClick={onClose}>Stäng</button>}
       </div>
       <div className="smart-camera-stage-body">
         {modeId === 'object-bank'
           ? <SmartCameraObjectBank onBack={() => setModeId('')} onOpenChecklists={() => setModeId('checklists-bank')} />
           : modeId === 'checklists-bank' || modeId === 'personal-care'
-            ? <SubscriptionGate key={modeId} feature={modeId === 'personal-care' ? 'personalCare' : 'checklists'} onBack={backToHub}><SmartCameraChecklists personalCare={modeId === 'personal-care'} onBack={backToHub} onOpenBank={() => setModeId('object-bank')} /></SubscriptionGate>
+            ? <SubscriptionGate key={modeId} feature={modeId === 'personal-care' ? 'personalCare' : 'checklists'} onBack={backToHub}><SmartCameraChecklists compact={compactChecklist} personalCare={modeId === 'personal-care'} onBack={backToHub} onOpenBank={() => setModeId('object-bank')} /></SubscriptionGate>
             : mode?.id === 'forgotten'
               ? <PaidCameraTest onBack={backToHub}>{modeView}</PaidCameraTest>
               : subscriptionMode ? <SubscriptionGate key={modeId} onBack={backToHub}>{modeView}</SubscriptionGate>
                 : modeView || <SmartCameraHub flags={flags} isAdmin={isAdmin} onSelectMode={selectMode} />}
-        {!wardrobeMode && <SmartCameraPrivacyCard
+        {compactChecklist && <button type="button" className="secondary-button" onClick={onClose}>← Tillbaka</button>}
+        {!wardrobeMode && !compactChecklist && <SmartCameraPrivacyCard
           aiReceivesFrame={false}
           audioToServer={mode?.id === 'ai-ear'}
           cameraActive={cameraActive}

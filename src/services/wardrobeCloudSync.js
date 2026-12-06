@@ -16,9 +16,23 @@ function combineWardrobes(remote, local) {
     garments: combineBy(remote.garments, local.garments, 'id'),
     outfits: combineBy(remote.outfits, local.outfits, 'id'),
     worn: combineBy(remote.worn, local.worn, 'date'),
-    selectedGarmentIds: [...new Set([...(remote.selectedGarmentIds || []), ...(local.selectedGarmentIds || [])])],
+    ...newestSelection(remote, local),
   }
 }
+
+// Keep exactly one selection, the most recently changed, never a union of old
+// ones (#229). An empty selection counts like any other. Without timestamps
+// (data saved before #229) the account's copy wins, as every local change was
+// already uploaded to it.
+export function newestSelection(remote, local) {
+  const time = (wardrobe) => Date.parse(wardrobe?.selectionUpdatedAt || '') || 0
+  const source = time(local) > time(remote) ? local : remote
+  const selection = { selectedGarmentIds: Array.isArray(source?.selectedGarmentIds) ? [...source.selectedGarmentIds] : [] }
+  if (source?.selectionUpdatedAt) selection.selectionUpdatedAt = source.selectionUpdatedAt
+  return selection
+}
+
+export { combineWardrobes as combineWardrobesForTests }
 
 // Local data is kept until the cloud confirms a successful save.
 export async function startWardrobeCloudSync(onStatus = () => {}) {

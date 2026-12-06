@@ -3,11 +3,9 @@ import { useTranslation } from 'react-i18next'
 import AppErrorBoundary from '../AppErrorBoundary.jsx'
 import BugMonitorAdminEntry from '../billing/BugMonitorAdminEntry.jsx'
 import TestFeedbackPage from '../../features/testFeedback/TestFeedbackPage.jsx'
-import PlanCommercialAdmin from '../billing/PlanCommercialAdmin.jsx'
 import PlanComparison from '../billing/PlanComparison.jsx'
 import PlanUsagePanel from '../billing/PlanUsagePanel.jsx'
 import CancelSubscriptionSelfService from '../billing/CancelSubscriptionSelfService.jsx'
-import SumUpCheckoutInspectAdmin from '../billing/SumUpCheckoutInspectAdmin.jsx'
 import SumUpSandboxWidget from '../billing/SumUpSandboxWidget.jsx'
 import CloudBackupPanel from '../CloudBackupPanel.jsx'
 import CloudStatusPanel from '../CloudStatusPanel.jsx'
@@ -519,8 +517,6 @@ function MoreSection({
               </button>
             </div>
 
-            {isAuthenticated ? <PlanCommercialAdmin /> : null}
-            {isAuthenticated ? <SumUpCheckoutInspectAdmin /> : null}
             {isAuthenticated ? <BugMonitorAdminEntry key={userId || 'signed-out'} /> : null}
 
             <div className="app-information">

@@ -1717,6 +1717,7 @@
     "company": {
       "title": "Datos de la empresa",
       "aria": "Datos de la empresa bajo Privacidad",
+      "intro": "Viktkollen te ayuda a seguir tu salud y simplificar el día a día.",
       "name": "Nombre",
       "address": "Dirección",
       "registrationNumber": "Número de registro de la empresa",
@@ -3146,6 +3147,8 @@
       "aiNotWorking": "¿El análisis de IA no funciona?",
       "localEstimateHint": "El análisis alternativo da una estimación aproximada sin interpretar la imagen con IA.",
       "analyzingShort": "Analizando...",
+      "earlyIngredientsLabel": "Ingredientes identificados",
+      "waitingForIngredients": "Identificando ingredientes…",
       "localEstimate": "Estimación aproximada local",
       "liveCameraNote": "La cámara en vivo normalmente requiere HTTPS o localhost en Safari. En HTTP LAN, el selector de archivos con cámara/biblioteca de fotos se utiliza como copia de seguridad.",
       "privacyNote": "La imagen sólo se envía temporalmente para su análisis. No se envía información de perfil, historia o cuenta con ella.",

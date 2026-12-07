@@ -874,6 +874,21 @@ function OverviewPrimaryActions({
   const actions = [
     {
       accent: 'eyes',
+      alt: t('home:actionAlts.eyes'),
+      art: 'eyes',
+      description: t('home:actionDescriptions.smartCamera'),
+      footerLabel: t('home:cardActions.openCamera'),
+      hitLabel: t('home:actionAlts.eyes'),
+      image: '/viktkollen-ai-eyes-home.webp',
+      imageHeight: 623,
+      imageWidth: 480,
+      icon: 'eye',
+      imageOnClick: openSmartCameraHub,
+      label: t('home:actionAlts.eyes'),
+      onClick: openEyes,
+    },
+    {
+      accent: 'nature',
       alt: 'AI Natur mm',
       art: 'eyes',
       description: 'Upptäck djur, växter och natur – under utveckling',
@@ -1621,7 +1636,7 @@ function OverviewDashboard({
             </button>
           ))}
         </div>
-        <button type="button" onPointerEnter={preloadMealCalendar} onFocus={preloadMealCalendar} onClick={() => { preloadMealCalendar(); onNavigateSection?.('nutrition', 'plan') }} aria-label="Öppna Matkalender"
+        <button type="button" onPointerEnter={preloadMealCalendar} onFocus={preloadMealCalendar} onClick={() => { preloadMealCalendar(); onNavigateSection?.('nutrition', 'plan') }}
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 4, minWidth: 0, padding: '8px', borderRadius: 16, border: '1px solid #a855f7', background: 'linear-gradient(145deg,#160d2c,#0b1428)', color: '#fff', cursor: 'pointer' }}>
           <svg aria-hidden="true" viewBox="0 0 120 100" style={{ width: '100%', maxWidth: 118, height: 82, filter: 'drop-shadow(0 0 9px #9d36ff)' }}>
             <rect x="8" y="5" width="104" height="90" rx="16" fill="#0b0c20" stroke="#b94bff" strokeWidth="2" />

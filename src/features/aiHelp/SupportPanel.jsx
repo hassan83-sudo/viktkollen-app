@@ -12,6 +12,7 @@ import {
 import { refreshCustomerSupportTickets, subscribeCustomerSupportTickets } from './supportTicketPoller.js'
 import { formatSupportDateTime } from './supportPresentation.js'
 import { supportChrome } from './supportChrome.js'
+import ConfirmDialog from '../../components/a11y/ConfirmDialog.jsx'
 
 const supportHours = {
   "sv": [
@@ -123,6 +124,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const [delayHours, setDelayHours] = useState(10)
   const [selectedTickets, setSelectedTickets] = useState([])
   const [bulkAudience, setBulkAudience] = useState('waiting')
+  const [bulkConfirm, setBulkConfirm] = useState(false)
   const [pagePaid, setPagePaid] = useState(1)
   const [pageFree, setPageFree] = useState(1)
   const requestId = useRef(null)
@@ -235,8 +237,16 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
     : (data?.tickets || [])
   const customerTickets = [...(data?.tickets || [])].sort((a, b) => compareCustomerTickets(userId, a, b))
 
+  function requestBulkDelay() {
+    if (busy) return
+    const ticketIds = bulkAudience === 'selected' ? selectedTickets : null
+    if (bulkAudience === 'selected' && !ticketIds.length) { setNotice('Välj minst ett ärende.'); return }
+    setBulkConfirm(true)
+  }
+
   async function sendBulkDelay() {
-    if (busy || !window.confirm('Skicka fördröjningsmeddelandet till valda kunder?')) return
+    setBulkConfirm(false)
+    if (busy) return
     const ticketIds = bulkAudience === 'selected' ? selectedTickets : null
     if (bulkAudience === 'selected' && !ticketIds.length) { setNotice('Välj minst ett ärende.'); return }
     setBusy(true)
@@ -276,8 +286,18 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
         <label>Mottagare <select value={bulkAudience} onChange={event => setBulkAudience(event.target.value)}><option value="waiting">Alla väntande ärenden</option><option value="selected">Markerade ärenden</option></select></label>
         {bulkAudience === 'selected' && visibleTickets.filter(ticket => ['open','in_progress'].includes(ticket.status)).map(ticket => <label key={ticket.id}><input type="checkbox" checked={selectedTickets.includes(ticket.id)} onChange={event => setSelectedTickets(current => event.target.checked ? [...current,ticket.id] : current.filter(id => id !== ticket.id))} /> {Number.isInteger(ticket.queueNumber) ? `Kö ${ticket.queueNumber} · ` : ''}{ticket.category} · {ticket.id}</label>)}
         <p>Vi har för närvarande många supportärenden. Det kan därför dröja upp till {delayHours} {delayHours === 1 ? 'timme' : 'timmar'} innan du får svar. Tack för ditt tålamod!</p>
-        <button type="button" className="secondary-button" disabled={busy || !data || (bulkAudience === 'selected' && !selectedTickets.length)} onClick={() => void sendBulkDelay()}>Skicka till valda kunder</button>
+        <button type="button" className="secondary-button" disabled={busy || !data || (bulkAudience === 'selected' && !selectedTickets.length)} onClick={requestBulkDelay}>Skicka till valda kunder</button>
       </div>
+      {bulkConfirm && (
+        <ConfirmDialog
+          confirmLabel="Skicka"
+          description="Skicka fördröjningsmeddelandet till valda kunder?"
+          destructive={false}
+          title="Massmeddelande om svarstid"
+          onCancel={() => setBulkConfirm(false)}
+          onConfirm={() => { void sendBulkDelay() }}
+        />
+      )}
       <p role="status">{chrome.pending}: {data?.pendingCount ?? '—'}</p>
       <button className="secondary-button" type="button" onClick={async () => {
         try {

@@ -27,6 +27,7 @@ function renderHome() {
       goalsHabits={{}}
       healthScore={81}
       healthSnapshot={{ date: '2026-08-11', weight: { current: 78.4, dailyWeights: [] } }}
+      isAdmin
       isAuthenticated
       meals={[]}
       nutritionGoals={{ calories: 2200, protein: 135 }}

@@ -423,22 +423,19 @@ $$;
 revoke all on function billing.log_checkout_sale() from public, anon, authenticated, service_role;
 revoke all on function billing.log_renewal_sale() from public, anon, authenticated, service_role;
 
-drop trigger if exists log_checkout_sale on billing.checkout_intents;
-create trigger log_checkout_sale
+create or replace trigger log_checkout_sale
   after update of status on billing.checkout_intents
   for each row
   when (new.status = 'consumed' and old.status is distinct from 'consumed')
   execute function billing.log_checkout_sale();
 
-drop trigger if exists log_renewal_sale_update on billing.sumup_renewal_attempts;
-create trigger log_renewal_sale_update
+create or replace trigger log_renewal_sale_update
   after update of status on billing.sumup_renewal_attempts
   for each row
   when (new.status = 'succeeded' and old.status is distinct from 'succeeded')
   execute function billing.log_renewal_sale();
 
-drop trigger if exists log_renewal_sale_insert on billing.sumup_renewal_attempts;
-create trigger log_renewal_sale_insert
+create or replace trigger log_renewal_sale_insert
   after insert on billing.sumup_renewal_attempts
   for each row
   when (new.status = 'succeeded')

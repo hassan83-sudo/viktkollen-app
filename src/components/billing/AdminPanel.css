@@ -69,3 +69,8 @@
   .admin-panel__metrics--five { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .admin-panel__metrics--five .admin-panel__metric:last-child { grid-column:1 / -1; min-height:52px; }
 }
+
+.admin-panel__customer { display:flex; align-items:center; justify-content:space-between; gap:.65rem; margin-bottom:.65rem; padding:.65rem; border:1px solid rgba(126,171,205,.2); border-radius:12px; background:rgba(2,10,22,.55); }
+.admin-panel__customer span { display:grid; min-width:0; }
+.admin-panel__customer small { overflow:hidden; color:#b8cbe0; text-overflow:ellipsis; white-space:nowrap; }
+.admin-panel__customer button { flex:0 0 auto; padding:.45rem .6rem; border:1px solid var(--admin-border); border-radius:9px; background:#162e4b; color:#f7fbff; font-size:.72rem; font-weight:700; }

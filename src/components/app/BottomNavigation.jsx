@@ -1,9 +1,11 @@
 ﻿import { appSections, getBottomNavActiveSectionId } from '../../services/navigation/appSections.js'
 import { useTranslation } from 'react-i18next'
 import { useSupportUnreadCount } from '../../features/aiHelp/supportUnread.js'
+import { isCustomerVisibleAppSection } from '../../services/customerSurface.js'
 
 function BottomNavigation({
   activeSection = 'home',
+  isAdmin = false,
   onSectionChange,
   showNotices = true,
   showSocial = true,
@@ -12,7 +14,9 @@ function BottomNavigation({
   const { t } = useTranslation('navigation')
   const unreadSupport = useSupportUnreadCount(userId)
   const normalizedActiveSection = getBottomNavActiveSectionId(activeSection)
+  // Customers see Hem, Kundtjänst and Inställningar; admins keep every tab (#236).
   const sections = appSections.filter((section) =>
+    isCustomerVisibleAppSection(section.id, isAdmin) &&
     (section.id !== 'social' || showSocial) &&
     (section.id !== 'notices' || showNotices))
 

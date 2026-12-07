@@ -130,7 +130,7 @@ describe('PlanComparison', () => {
       expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/page-1')
     })
     const checkoutCall = vi.mocked(fetch).mock.calls.find((call) => call[0] === '/api/billing/checkout')
-    expect(JSON.parse(checkoutCall[1].body)).toEqual({ offer_key: 'sek-1200', payment_mode: 'one_time' })
+    expect(JSON.parse(checkoutCall[1].body)).toEqual({ billing_country: 'SE', offer_key: 'sek-1200', payment_mode: 'one_time' })
     expect(checkoutCall[1].headers.Authorization).toBe('Bearer session-token')
   })
 

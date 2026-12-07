@@ -3,11 +3,9 @@ import { useTranslation } from 'react-i18next'
 import AppErrorBoundary from '../AppErrorBoundary.jsx'
 import BugMonitorAdminEntry from '../billing/BugMonitorAdminEntry.jsx'
 import TestFeedbackPage from '../../features/testFeedback/TestFeedbackPage.jsx'
-import PlanCommercialAdmin from '../billing/PlanCommercialAdmin.jsx'
 import PlanComparison from '../billing/PlanComparison.jsx'
 import PlanUsagePanel from '../billing/PlanUsagePanel.jsx'
 import CancelSubscriptionSelfService from '../billing/CancelSubscriptionSelfService.jsx'
-import SumUpCheckoutInspectAdmin from '../billing/SumUpCheckoutInspectAdmin.jsx'
 import SumUpSandboxWidget from '../billing/SumUpSandboxWidget.jsx'
 import CloudBackupPanel from '../CloudBackupPanel.jsx'
 import CloudStatusPanel from '../CloudStatusPanel.jsx'
@@ -368,6 +366,22 @@ function MoreSection({
           </AppErrorBoundary>
         )}
 
+        {activeFolder === 'abonnemang' && (
+          // #236: Abonnemang lives under Inställningar. The existing panels are
+          // moved here unchanged (plan, quota, trial, plan choice, cancellation).
+          <article className="panel account-settings-panel" id="abonnemang">
+            <div className="panel-heading">
+              <div>
+                <p className="eyebrow">Inställningar</p>
+                <h2>Abonnemang</h2>
+              </div>
+            </div>
+            <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
+            <PlanComparison authLoading={authLoading} isAuthenticated={isAuthenticated} />
+            <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
+          </article>
+        )}
+
         {activeFolder === 'installningar' && (
           <article className="panel account-settings-panel" id="installningar">
             <div className="panel-heading">
@@ -381,12 +395,9 @@ function MoreSection({
               {t('signedInAs')} <strong>{email || t('unknownEmail')}</strong>
             </p>
 
-            <details open className="app-information">
-              <summary style={{ cursor: "pointer", fontWeight: 700 }}>{t("usageToggle")}</summary>
-              <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
-            </details>
-            <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
-            <PlanComparison authLoading={authLoading} isAuthenticated={isAuthenticated} />
+            <p>
+              <button className="secondary-button" type="button" onClick={() => setActiveFolder('abonnemang')}>Abonnemang</button>
+            </p>
 
             <div className="app-information">
               <h3>{t('profileBasis')}</h3>
@@ -506,8 +517,6 @@ function MoreSection({
               </button>
             </div>
 
-            {isAuthenticated ? <PlanCommercialAdmin /> : null}
-            {isAuthenticated ? <SumUpCheckoutInspectAdmin /> : null}
             {isAuthenticated ? <BugMonitorAdminEntry key={userId || 'signed-out'} /> : null}
 
             <div className="app-information">

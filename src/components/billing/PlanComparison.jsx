@@ -3,6 +3,7 @@ import { useAppUpdateBlock } from '../../services/appUpdateGate.js'
 import { supabase } from '../../services/supabaseClient.js'
 import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
 import { openHostedCheckout, readReturnedCheckoutId } from '../../services/billing/checkoutReturn.js'
+import { BILLING_COUNTRY_CODES, billingCountryName } from '../../services/billing/billingCountries.js'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
 
@@ -21,7 +22,6 @@ const LABELS = Object.freeze({
 })
 
 const QUOTA_KEYS = Object.freeze(['ai_coach', 'food_scan', 'body_scan', 'ai_eye'])
-
 const CHECKOUT_ERRORS = Object.freeze({
   ACTIVE_PERIOD_EXISTS: 'Du har redan en aktiv period. Ett nytt köp kan göras när den har tagit slut.',
   CHECKOUT_IN_PROGRESS: 'Du har en påbörjad betalning för en annan plan. Slutför den eller vänta en halvtimme tills den har gått ut.',
@@ -71,6 +71,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
   const [remote, setRemote] = useState({ authKey, comparison: null, status: 'idle' })
   const [checkout, setCheckout] = useState({ pending: null, error: '' })
+  const [billingCountry, setBillingCountry] = useState('SE')
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
   const [reloadKey, setReloadKey] = useState(0)
   useAppUpdateBlock('payment', Boolean(checkout.pending))
@@ -85,7 +86,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
       const response = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ offer_key: offerKey, payment_mode: 'one_time' }),
+        body: JSON.stringify({ billing_country: billingCountry, offer_key: offerKey, payment_mode: 'one_time' }),
       })
       const payload = await response.json().catch(() => null)
       const known = CHECKOUT_ERRORS[payload?.error?.code]
@@ -167,6 +168,18 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
         <summary id="plan-compare-title">Jämför abonnemang</summary>
         {isAuthenticated && <TrialOffer onStarted={() => setReloadKey((value) => value + 1)} />}
         <p>Gratis: 5 skanningar per månad, gemensamt för mat och AI Natur. Konto med e-postadress och lösenord. Abonnemang: 12 kr/månad, alla abonnemangsfunktioner ingår. Separata skanningar säljs inte. Redan köpta krediter behålls.</p>
+        {isAuthenticated ? (
+          <div className="plan-compare-country">
+            <label htmlFor="billing-country">Vilket land bor du i?</label>
+            <select id="billing-country" value={billingCountry} onChange={(event) => {
+              setBillingCountry(event.target.value)
+              setCheckout({ pending: null, error: '' })
+            }}>
+              {BILLING_COUNTRY_CODES.map((code) => <option key={code} value={code}>{billingCountryName(code)}</option>)}
+            </select>
+            <p>Betalningen debiteras i svenska kronor (SEK). Din bank växlar automatiskt till din valuta och kan ta ut en valutaavgift, vanligtvis 0–3 %. Kontrollera villkoren hos din bank.</p>
+          </div>
+        ) : null}
         {state === 'loading' ? <p role="status">Hämtar abonnemang…</p> : null}
         {state === 'signed-out' ? <p>Logga in för att jämföra abonnemang.</p> : null}
         {state === 'unavailable' ? <p role="status">Jämförelsen kunde inte hämtas just nu.</p> : null}

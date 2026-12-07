@@ -65,7 +65,7 @@ const sv = {
       coach: { aria: 'Öppna coach och insikter', label: 'Coach' },
       home: { aria: 'Öppna översikten', label: 'Hem' },
       journey: { aria: 'Öppna Min resa', label: 'Min resa' },
-      more: { aria: 'Öppna fler funktioner och inställningar', label: 'Mer' },
+      more: { aria: 'Öppna Inställningar', label: 'Inställningar' },
       nutrition: { aria: 'Öppna mat och nutrition', label: 'Mat' },
       notices: { aria: 'Öppna notiser och minnesstöd', label: 'Notis' },
       place: { aria: 'Öppna Plats', label: 'Plats' },
@@ -432,7 +432,7 @@ const sv = {
     },
     more: {
       categories: 'Kategorier',
-      heading: 'Mer',
+      heading: 'Inställningar',
       offline: 'Offline',
       online: 'Online',
       signInForCloud: 'Logga in för molnsynk',
@@ -508,7 +508,7 @@ const sv = {
         description: 'Backup-historik, loggar',
       },
       settings: {
-        title: 'Inställningar',
+        title: 'Konto och app',
         description: 'Appinställningar, enheter',
       },
     },
@@ -2097,7 +2097,7 @@ const en = {
       coach: { aria: 'Open coach and insights', label: 'Coach' },
       home: { aria: 'Open overview', label: 'Home' },
       journey: { aria: 'Open My journey', label: 'My journey' },
-      more: { aria: 'Open more features and settings', label: 'More' },
+      more: { aria: 'Open Settings', label: 'Settings' },
       nutrition: { aria: 'Open food and nutrition', label: 'Food' },
       notices: { aria: 'Open notices and memory support', label: 'Notices' },
       place: { aria: 'Open Place', label: 'Place' },
@@ -2464,7 +2464,7 @@ const en = {
     },
     more: {
       categories: 'Categories',
-      heading: 'More',
+      heading: 'Settings',
       offline: 'Offline',
       online: 'Online',
       signInForCloud: 'Sign in for cloud sync',
@@ -2540,7 +2540,7 @@ const en = {
         description: 'Backup history, logs',
       },
       settings: {
-        title: 'Settings',
+        title: 'Account and app',
         description: 'App settings, devices',
       },
     },
@@ -4119,7 +4119,7 @@ const da = mergeTranslation(en, {
   },
   settings: {
     language: { title: 'Sprog' },
-    more: { back: 'Tilbage', heading: 'Mere', categories: 'Kategorier' },
+    more: { back: 'Tilbage', heading: 'Indstillinger', categories: 'Kategorier' },
     folders: {
       security: { title: 'Sikkerhed & Backup', description: 'Backup, gendan, synk, cloud' },
       notifications: { title: 'Notifikationer & Påmindelser', description: 'Smarte notifikationer, påmindelser, planer' },
@@ -4241,7 +4241,7 @@ const no = mergeTranslation(en, {
     deleting: 'Sletter...',
     optional: 'Valgfritt',
   },
-  navigation: { sections: { home: { label: 'Hjem' }, more: { label: 'Mer' }, progress: { label: 'Fremgang' } } },
+  navigation: { sections: { home: { label: 'Hjem' }, more: { label: 'Innstillinger' }, progress: { label: 'Fremgang' } } },
   home: {
     labels: { aiEyes: 'AI Øyne', calories: 'Kalorier', stepsToday: 'Skritt i dag', weight: 'Vekt' },
     states: { notConnected: 'Ikke tilkoblet', noWeight: 'Ingen vekt', registerWeight: 'Logg vekt' },
@@ -4255,7 +4255,7 @@ const no = mergeTranslation(en, {
   },
   settings: {
     language: { title: 'Språk' },
-    more: { back: 'Tilbake', heading: 'Mer', categories: 'Kategorier' },
+    more: { back: 'Tilbake', heading: 'Innstillinger', categories: 'Kategorier' },
     folders: {
       security: { title: 'Sikkerhet & Backup', description: 'Backup, gjenopprett, synk, sky' },
       notifications: { title: 'Varsler & Påminnelser', description: 'Smarte varsler, påminnelser, planer' },
@@ -4368,7 +4368,7 @@ const fi = mergeTranslation(en, {
     deleting: 'Poistetaan...',
     optional: 'Valinnainen',
   },
-  navigation: { sections: { home: { label: 'Koti' }, more: { label: 'Lisää' }, progress: { label: 'Edistyminen' } } },
+  navigation: { sections: { home: { label: 'Koti' }, more: { label: 'Asetukset' }, progress: { label: 'Edistyminen' } } },
   home: {
     labels: { calories: 'Kalorit', stepsToday: 'Askeleet tänään', weight: 'Paino' },
     states: { notConnected: 'Ei yhdistetty', noWeight: 'Ei painoa', registerWeight: 'Kirjaa paino' },
@@ -4382,7 +4382,7 @@ const fi = mergeTranslation(en, {
   },
   settings: {
     language: { title: 'Kieli' },
-    more: { back: 'Takaisin', heading: 'Lisää', categories: 'Kategoriat' },
+    more: { back: 'Takaisin', heading: 'Asetukset', categories: 'Kategoriat' },
     folders: {
       security: { title: 'Turvallisuus & varmuuskopio', description: 'Varmuuskopio, palautus, synkronointi, pilvi' },
       notifications: { title: 'Ilmoitukset & muistutukset', description: 'Älykkäät ilmoitukset, muistutukset, suunnitelmat' },
@@ -4497,7 +4497,7 @@ const ar = mergeTranslation(en, {
   },
   navigation: {
     mainNavigation: 'التنقل الرئيسي',
-    sections: { home: { label: 'الرئيسية' }, more: { label: 'المزيد' }, progress: { label: 'التقدم' }, nutrition: { label: 'الغذاء' } },
+    sections: { home: { label: 'الرئيسية' }, more: { label: 'الإعدادات' }, progress: { label: 'التقدم' }, nutrition: { label: 'الغذاء' } },
   },
   home: {
     labels: { aiEyes: 'عيون الذكاء الاصطناعي', calories: 'السعرات', stepsToday: 'خطوات اليوم', today: 'اليوم', weight: 'الوزن' },
@@ -4521,7 +4521,7 @@ const ar = mergeTranslation(en, {
       choices: 'خياراتك', choicesText: 'استخدم إعدادات الحساب والخصوصية في التطبيق للاطلاع على الخيارات المتاحة بشأن بياناتك. ستُضاف بيانات التواصل الخاصة بالخصوصية هنا بعد تأكيدها.',
       contact: 'التواصل',
     },
-    more: { back: 'رجوع', heading: 'المزيد', categories: 'الفئات', signInForCloud: 'سجّل الدخول للمزامنة السحابية' },
+    more: { back: 'رجوع', heading: 'الإعدادات', categories: 'الفئات', signInForCloud: 'سجّل الدخول للمزامنة السحابية' },
     folders: {
       security: { title: 'الأمان والنسخ الاحتياطي', description: 'نسخ احتياطي، استعادة، مزامنة، سحابة' },
       notifications: { title: 'الإشعارات والتذكيرات', description: 'تنبيهات ذكية، تذكيرات، خطط' },
@@ -4636,7 +4636,7 @@ const zhCN = mergeTranslation(en, {
     deleting: '正在删除...',
     optional: '可选',
   },
-  navigation: { sections: { home: { label: '首页' }, more: { label: '更多' }, progress: { label: '进度' }, nutrition: { label: '饮食' } } },
+  navigation: { sections: { home: { label: '首页' }, more: { label: '设置' }, progress: { label: '进度' }, nutrition: { label: '饮食' } } },
   home: {
     labels: { aiEyes: 'AI 视觉', calories: '卡路里', stepsToday: '今日步数', today: '今日', weight: '体重' },
     states: { notConnected: '未连接', noWeight: '无体重数据' },
@@ -4650,7 +4650,7 @@ const zhCN = mergeTranslation(en, {
   },
   settings: {
     language: { title: '语言' },
-    more: { back: '返回', heading: '更多', categories: '分类' },
+    more: { back: '返回', heading: '设置', categories: '分类' },
     folders: {
       security: { title: '安全与备份', description: '备份、恢复、同步、云端' },
       notifications: { title: '通知与提醒', description: '智能通知、提醒、计划' },
@@ -4763,7 +4763,7 @@ const zhTW = mergeTranslation(en, {
     deleting: '正在刪除...',
     optional: '選填',
   },
-  navigation: { sections: { home: { label: '首頁' }, more: { label: '更多' }, progress: { label: '進度' }, nutrition: { label: '飲食' } } },
+  navigation: { sections: { home: { label: '首頁' }, more: { label: '設定' }, progress: { label: '進度' }, nutrition: { label: '飲食' } } },
   home: {
     labels: { aiEyes: 'AI 視覺', calories: '熱量', stepsToday: '今日步數', today: '今日', weight: '體重' },
     states: { notConnected: '未連線', noWeight: '沒有體重資料' },
@@ -4777,7 +4777,7 @@ const zhTW = mergeTranslation(en, {
   },
   settings: {
     language: { title: '語言' },
-    more: { back: '返回', heading: '更多', categories: '分類' },
+    more: { back: '返回', heading: '設定', categories: '分類' },
     folders: {
       security: { title: '安全與備份', description: '備份、還原、同步、雲端' },
       notifications: { title: '通知與提醒', description: '智慧通知、提醒、計畫' },
@@ -4890,7 +4890,7 @@ const ja = mergeTranslation(en, {
     deleting: '削除中...',
     optional: '任意',
   },
-  navigation: { sections: { home: { label: 'ホーム' }, more: { label: 'その他' }, progress: { label: '進捗' }, nutrition: { label: '食事' } } },
+  navigation: { sections: { home: { label: 'ホーム' }, more: { label: '設定' }, progress: { label: '進捗' }, nutrition: { label: '食事' } } },
   home: {
     labels: { aiEyes: 'AI アイ', calories: 'カロリー', stepsToday: '今日の歩数', today: '今日', weight: '体重' },
     states: { notConnected: '未接続', noWeight: '体重なし' },
@@ -4904,7 +4904,7 @@ const ja = mergeTranslation(en, {
   },
   settings: {
     language: { title: '言語' },
-    more: { back: '戻る', heading: 'その他', categories: 'カテゴリ' },
+    more: { back: '戻る', heading: '設定', categories: 'カテゴリ' },
     folders: {
       security: { title: 'セキュリティ＆バックアップ', description: 'バックアップ、復元、同期、クラウド' },
       notifications: { title: '通知＆リマインダー', description: 'スマート通知、リマインダー、プラン' },
@@ -5017,7 +5017,7 @@ const ko = mergeTranslation(en, {
     deleting: '삭제 중...',
     optional: '선택',
   },
-  navigation: { sections: { home: { label: '홈' }, more: { label: '더보기' }, progress: { label: '진행' }, nutrition: { label: '식단' } } },
+  navigation: { sections: { home: { label: '홈' }, more: { label: '설정' }, progress: { label: '진행' }, nutrition: { label: '식단' } } },
   home: {
     labels: { aiEyes: 'AI 아이즈', calories: '칼로리', stepsToday: '오늘 걸음 수', today: '오늘', weight: '체중' },
     states: { notConnected: '연결 안 됨', noWeight: '체중 없음' },
@@ -5031,7 +5031,7 @@ const ko = mergeTranslation(en, {
   },
   settings: {
     language: { title: '언어' },
-    more: { back: '뒤로', heading: '더보기', categories: '카테고리' },
+    more: { back: '뒤로', heading: '설정', categories: '카테고리' },
     folders: {
       security: { title: '보안 및 백업', description: '백업, 복원, 동기화, 클라우드' },
       notifications: { title: '알림 및 리마인더', description: '스마트 알림, 리마인더, 계획' },
@@ -5146,7 +5146,7 @@ const de = mergeTranslation(en, {
   navigation: {
     sections: {
       home: { label: 'Start' },
-      more: { label: 'Mehr' },
+      more: { label: 'Einstellungen' },
       progress: { label: 'Fortschritt' },
       nutrition: { label: 'Essen' },
     },
@@ -5276,7 +5276,7 @@ const fr = mergeTranslation(en, {
   navigation: {
     sections: {
       home: { label: 'Accueil' },
-      more: { label: 'Plus' },
+      more: { label: 'Paramètres' },
       progress: { label: 'Progrès' },
       nutrition: { label: 'Alimentation' },
     },

@@ -2938,6 +2938,8 @@ function App() {
       sectionId,
       targetId,
     })
+    // Search never opens a section that is hidden for this customer (#236).
+    if (!isCustomerVisibleAppSection(sectionId, isBillingAdmin)) return
     if (sectionId === 'more') {
       setMoreIntent({ id: Date.now(), targetId })
     }
@@ -2994,7 +2996,7 @@ function App() {
     } else if (sectionId === 'economy') {
       setMoreIntent({ id: Date.now(), targetId: targetId || 'ekonomi' })
       setActiveAppSection('more')
-    } else {
+    } else if (isCustomerVisibleAppSection(sectionId, isBillingAdmin)) {
       setActiveAppSection(sectionId)
     }
 
@@ -3025,7 +3027,7 @@ function App() {
         })
       }
     })
-  }, [scrollAppToTop, scrollTargetInApp])
+  }, [isBillingAdmin, scrollAppToTop, scrollTargetInApp])
 
   const handleDailyCoachAddMeal = useCallback(() => {
     handleDailyCoachAction('nutrition', 'mat')
@@ -3385,7 +3387,7 @@ function App() {
           <PlaceSection activeSection={activeAppSection} />
         )}
 
-        {activeAppSection === 'journey' && (
+        {activeAppSection === 'journey' && isCustomerVisibleAppSection('journey', isBillingAdmin) && (
           <JourneySection
             activeSection={activeAppSection}
             coachSectionProps={coachSectionProps}
@@ -3468,7 +3470,7 @@ function App() {
   progressSectionProps={progressSectionProps}
 />
         )}
-        {activeAppSection === 'social' && socialUiEnabled && (
+        {activeAppSection === 'social' && socialUiEnabled && isCustomerVisibleAppSection('social', isBillingAdmin) && (
           <AppSection
             activeSection={activeAppSection}
             id="social"
@@ -3487,6 +3489,7 @@ function App() {
         )}
       <BottomNavigation
         activeSection={activeAppSection}
+        isAdmin={isBillingAdmin}
         onSectionChange={handleAppSectionChange}
         showNotices={reminderHubUiEnabled}
         showSocial={socialUiEnabled}

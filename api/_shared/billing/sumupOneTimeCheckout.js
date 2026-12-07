@@ -210,6 +210,22 @@ export function createOneTimeCheckoutPorts({ client } = {}) {
         reused: data.reused === true,
       }
     },
+    async recordContext({ amountMinor, checkoutId, countryCode, currency, userId }) {
+      const data = await rpc('record_checkout_sale_context', {
+        p_amount_minor: amountMinor,
+        p_checkout_id: checkoutId,
+        p_country_code: countryCode,
+        p_currency: currency,
+        p_user_id: userId,
+      })
+      if (data?.checkout_id !== checkoutId || data?.country_code !== countryCode
+        || data?.amount_minor !== amountMinor || data?.currency !== currency) {
+        const wrapped = new Error('invalid_sale_context')
+        wrapped.code = 'checkout_intent_failed'
+        throw wrapped
+      }
+      return data
+    },
     async bind({ checkoutId, hostedUrl, providerCheckoutRef }) {
       const data = await rpc('bind_hosted_checkout', {
         p_checkout_id: checkoutId,

@@ -17,6 +17,37 @@ function supportPage(value) {
   return page
 }
 
+function maskEmail(email) {
+  const [local = '', domain = ''] = String(email || '').split('@')
+  if (!domain) return ''
+  return `${local.slice(0, 2) || '*'}***@${domain}`
+}
+
+async function customerIdentity(client, userId, includeEmail = false) {
+  if (!userId) return { name: 'Kund', maskedEmail: '' }
+  const [{ data: authData }, { data: profile }] = await Promise.all([
+    client.auth.admin.getUserById(userId),
+    client.from('social_public_profiles').select('display_name,username').eq('user_id', userId).maybeSingle(),
+  ])
+  const email = authData?.user?.email || ''
+  const metadata = authData?.user?.user_metadata || {}
+  const name = profile?.display_name || metadata.full_name || metadata.name || profile?.username || email.split('@')[0] || 'Kund'
+  return { name, maskedEmail: maskEmail(email), ...(includeEmail ? { email } : {}) }
+}
+
+async function enrichAdminTickets(client, payload) {
+  const groups = [
+    payload?.tickets,
+    payload?.queues?.paid?.tickets,
+    payload?.queues?.free?.tickets,
+  ].filter(Array.isArray)
+  const tickets = groups.flat()
+  const ids = [...new Set(tickets.map(ticket => ticket.user_id).filter(Boolean))]
+  const identities = new Map(await Promise.all(ids.map(async id => [id, await customerIdentity(client, id)])))
+  for (const ticket of tickets) ticket.customer = identities.get(ticket.user_id) || { name: 'Kund', maskedEmail: '' }
+  return payload
+}
+
 // Reuses the existing AI dispatcher and billing-admin authority; never accepts identity or plan claims.
 export default async function supportHandler(request, response) {
   setNoStoreHeaders(response)
@@ -61,12 +92,37 @@ export default async function supportHandler(request, response) {
     message, requestId: body.requestId, ticketId: body.ticketId,
     priority: body.priority, status: body.status, version: body.version,
   }
+  const historyRequested = isAdmin && action === 'list' && requestParam(request, 'history') === '1'
+  const identityRequested = isAdmin && action === 'list' && requestParam(request, 'customer') === '1'
+  if (identityRequested) {
+    const ticketId = requestParam(request, 'ticketId')
+    if (!uuid.test(ticketId || '')) return fail(400, 'INVALID_REQUEST')
+    try {
+      const client = createSupabaseAdminClient()
+      if (!client) return fail(503, 'SUPPORT_UNAVAILABLE')
+      const { data: ticket, error } = await client.schema('support').from('tickets').select('user_id').eq('id', ticketId).maybeSingle()
+      if (error || !ticket) return fail(404, 'NOT_FOUND')
+      return response.status(200).json({ ok: true, customer: await customerIdentity(client, ticket.user_id, true) })
+    } catch { return fail(503, 'SUPPORT_UNAVAILABLE') }
+  }
   if (isAdmin && action === 'list') {
     const pagePaid = supportPage(requestParam(request, 'pagePaid') ?? body.pagePaid)
     const pageFree = supportPage(requestParam(request, 'pageFree') ?? body.pageFree)
     if (pagePaid === null || pageFree === null) return fail(400, 'INVALID_REQUEST')
     command.pagePaid = pagePaid
     command.pageFree = pageFree
+  }
+  if (historyRequested) {
+    const historyPage = supportPage(requestParam(request, 'historyPage'))
+    if (historyPage === null) return fail(400, 'INVALID_REQUEST')
+    try {
+      const client = createSupabaseAdminClient()
+      if (!client) return fail(503, 'SUPPORT_UNAVAILABLE')
+      const { data, error } = await client.schema('support').rpc('admin_history', { p_actor: auth.user.id, p_page: historyPage })
+      if (error || !data) return fail(503, 'SUPPORT_UNAVAILABLE')
+      if (!data.ok) return fail(403, data.code || 'FORBIDDEN')
+      return response.status(200).json(await enrichAdminTickets(client, data))
+    } catch { return fail(503, 'SUPPORT_UNAVAILABLE') }
   }
   try {
     const client = createSupabaseAdminClient()
@@ -76,6 +132,7 @@ export default async function supportHandler(request, response) {
     })
     if (error || !data) return fail(503, 'SUPPORT_UNAVAILABLE')
     if (!data.ok) return fail(({ PAID_SUPPORT_REQUIRED: 403, FORBIDDEN: 403, NOT_FOUND: 404, CONFLICT: 409, RATE_LIMITED: 429 })[data.code] || 400, data.code || 'INVALID_REQUEST')
-    return response.status(action === 'create' ? 201 : 200).json(data)
+    const result = isAdmin && action === 'list' ? await enrichAdminTickets(client, data) : data
+    return response.status(action === 'create' ? 201 : 200).json(result)
   } catch { return fail(503, 'SUPPORT_UNAVAILABLE') }
 }

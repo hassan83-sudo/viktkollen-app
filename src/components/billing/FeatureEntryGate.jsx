@@ -3,6 +3,7 @@ import { loadSubscriptionAccess } from '../../services/featureAccess/featureAcce
 import { peekFeatureChunkReady, preloadFeatureEntry } from '../../services/featureEntry/featureEntry.js'
 import { useFeatureAccess } from '../../services/featureAccess/useFeatureAccess.js'
 import TrialOffer from './TrialOffer.jsx'
+import SubscriptionPageButton from './SubscriptionPageButton.jsx'
 
 export default function FeatureEntryGate({ children, entryId, feature = 'subscriptionFeatures', onBack }) {
   const access = useFeatureAccess(feature, { load: loadSubscriptionAccess })
@@ -24,6 +25,7 @@ export default function FeatureEntryGate({ children, entryId, feature = 'subscri
       {access.state === 'locked' ? (
         <>
           <p role="status">Den här funktionen ingår i provperioden och abonnemanget för 12 kr/månad. Din sparade information finns kvar.</p>
+          <SubscriptionPageButton />
           <TrialOffer onStarted={access.ensure} />
         </>
       ) : access.state === 'checking' ? (

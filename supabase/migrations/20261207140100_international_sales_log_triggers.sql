@@ -57,23 +57,42 @@ security definer
 set search_path = ''
 as $$
 declare
+  -- Raden läses som jsonb: belopps- och transaktionsfälten finns inte i alla
+  -- miljöer. Saknas de används abonnemangets planpris.
+  attempt jsonb := pg_catalog.to_jsonb(new);
   owner uuid;
+  sub_plan text;
+  sub_version integer;
+  amount bigint;
+  currency text;
+  plan text;
   residence billing.customer_tax_residence;
 begin
   begin
-    select s.user_id into owner from billing.subscriptions s where s.subscription_id = new.subscription_id;
+    select s.user_id, s.plan_id, s.plan_version into owner, sub_plan, sub_version
+    from billing.subscriptions s where s.subscription_id = new.subscription_id;
     if owner is null then
       raise exception 'renewal_owner_unknown';
     end if;
-    if new.expected_amount_minor is null or new.expected_plan_id is null then
+    amount := nullif(attempt->>'expected_amount_minor', '')::bigint;
+    plan := nullif(attempt->>'expected_plan_id', '');
+    currency := nullif(attempt->>'expected_currency', '');
+    if amount is null or plan is null then
+      plan := sub_plan;
+      select p.price_minor, p.currency into amount, currency
+      from billing.plans p
+      where p.plan_id = sub_plan and (sub_version is null or p.version = sub_version)
+      order by p.version desc limit 1;
+    end if;
+    if amount is null or plan is null then
       raise exception 'renewal_amount_unknown';
     end if;
     select * into residence from billing.customer_tax_residence where user_id = owner;
     perform billing.write_sale_record(
       'renewal', new.checkout_reference, owner,
-      coalesce(new.observed_transaction_id, new.provider_checkout_ref), new.provider_checkout_ref,
-      coalesce(new.updated_at, pg_catalog.now()), coalesce(new.expected_currency, 'SEK'),
-      new.expected_amount_minor, new.expected_plan_id,
+      coalesce(nullif(attempt->>'observed_transaction_id', ''), new.provider_checkout_ref), new.provider_checkout_ref,
+      coalesce(new.updated_at, pg_catalog.now()), coalesce(currency, 'SEK'),
+      amount, plan,
       residence.declared_country, residence.ip_country
     );
   exception when others then

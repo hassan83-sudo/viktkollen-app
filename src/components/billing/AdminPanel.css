@@ -53,3 +53,13 @@
   .admin-panel__ticket { grid-template-columns:auto minmax(0,1fr) auto; }
   .admin-panel__badge { display:none; }
 }
+
+.admin-panel__metric { appearance:none; color:inherit; cursor:pointer; }
+.admin-panel__metric:hover,.admin-panel__metric:focus-visible { border-color:var(--admin-accent); background:linear-gradient(145deg,#16465f,#0d2b42); box-shadow:0 0 0 2px rgba(56,215,238,.12); }
+.admin-panel__ticket-detail { margin-top:.75rem; padding:.8rem; border:1px solid var(--admin-border); border-radius:14px; background:rgba(9,24,43,.9); }
+.admin-panel__ticket-detail h3 { margin:.2rem 0 .7rem; }
+.admin-panel__conversation { padding:.65rem; border-radius:12px; background:rgba(2,10,22,.55); }
+.admin-panel__conversation p { margin:.35rem 0; overflow-wrap:anywhere; }
+.admin-panel__ticket-detail form { display:grid; gap:.45rem; margin-top:.75rem; }
+.admin-panel__ticket-detail textarea { min-height:110px; resize:vertical; }
+.admin-panel__reply--large { justify-self:start; padding:.65rem .9rem; font-size:.85rem; }

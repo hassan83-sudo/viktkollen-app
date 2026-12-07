@@ -61,12 +61,25 @@ export default async function supportHandler(request, response) {
     message, requestId: body.requestId, ticketId: body.ticketId,
     priority: body.priority, status: body.status, version: body.version,
   }
+  const historyRequested = isAdmin && action === 'list' && requestParam(request, 'history') === '1'
   if (isAdmin && action === 'list') {
     const pagePaid = supportPage(requestParam(request, 'pagePaid') ?? body.pagePaid)
     const pageFree = supportPage(requestParam(request, 'pageFree') ?? body.pageFree)
     if (pagePaid === null || pageFree === null) return fail(400, 'INVALID_REQUEST')
     command.pagePaid = pagePaid
     command.pageFree = pageFree
+  }
+  if (historyRequested) {
+    const historyPage = supportPage(requestParam(request, 'historyPage'))
+    if (historyPage === null) return fail(400, 'INVALID_REQUEST')
+    try {
+      const client = createSupabaseAdminClient()
+      if (!client) return fail(503, 'SUPPORT_UNAVAILABLE')
+      const { data, error } = await client.schema('support').rpc('admin_history', { p_actor: auth.user.id, p_page: historyPage })
+      if (error || !data) return fail(503, 'SUPPORT_UNAVAILABLE')
+      if (!data.ok) return fail(403, data.code || 'FORBIDDEN')
+      return response.status(200).json(data)
+    } catch { return fail(503, 'SUPPORT_UNAVAILABLE') }
   }
   try {
     const client = createSupabaseAdminClient()

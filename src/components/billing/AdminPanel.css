@@ -63,3 +63,9 @@
 .admin-panel__ticket-detail form { display:grid; gap:.45rem; margin-top:.75rem; }
 .admin-panel__ticket-detail textarea { min-height:110px; resize:vertical; }
 .admin-panel__reply--large { justify-self:start; padding:.65rem .9rem; font-size:.85rem; }
+
+.admin-panel__metrics--five { grid-template-columns:repeat(5,minmax(0,1fr)); }
+@media (max-width:520px) {
+  .admin-panel__metrics--five { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .admin-panel__metrics--five .admin-panel__metric:last-child { grid-column:1 / -1; min-height:52px; }
+}

@@ -31,6 +31,7 @@ export default function BugMonitorAdminEntry(){
  const[token,setToken]=useState('')
  const[activePanel,setActivePanel]=useState('overview')
  const[supportData,setSupportData]=useState(null)
+ const[historyData,setHistoryData]=useState(null)
  const[queueFilter,setQueueFilter]=useState('all')
  const[focusedTicket,setFocusedTicket]=useState(null)
  const[reply,setReply]=useState('')
@@ -39,10 +40,12 @@ export default function BugMonitorAdminEntry(){
 
  useEffect(()=>{let cancelled=false;(async()=>{if(!supabase)return;const{data}=await supabase.auth.getSession();const accessToken=data?.session?.access_token||'';if(!accessToken)return;const response=await fetch('/api/billing/capability',{headers:{Authorization:`Bearer ${accessToken}`}});const payload=await response.json().catch(()=>({}));if(!cancelled&&response.ok&&payload?.billing_admin===true)setToken(accessToken)})().catch(()=>{});return()=>{cancelled=true}},[])
 
- const loadSupport=useCallback(async()=>{if(!token)return;const result=await requestSupport({admin:true,query:{pagePaid:1,pageFree:1}});if(result.ok)setSupportData(result)},[token])
+ const loadSupport=useCallback(async()=>{if(!token)return;const[result,history]=await Promise.all([requestSupport({admin:true,query:{pagePaid:1,pageFree:1}}),requestSupport({admin:true,query:{history:1,historyPage:1}})]);if(result.ok)setSupportData(result);if(history.ok)setHistoryData(history)},[token])
  useEffect(()=>{void loadSupport()},[loadSupport])
 
- const tickets=useMemo(()=>ticketsWithLane(supportData).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))),[supportData])
+ const openTickets=useMemo(()=>ticketsWithLane(supportData).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))),[supportData])
+ const historyTickets=useMemo(()=>(historyData?.tickets||[]).map(ticket=>({...ticket,lane:'history'})).sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at))),[historyData])
+ const tickets=useMemo(()=>[...openTickets,...historyTickets].filter((ticket,index,all)=>all.findIndex(item=>item.id===ticket.id)===index).sort((a,b)=>String(b.updated_at||b.created_at).localeCompare(String(a.updated_at||a.created_at))),[openTickets,historyTickets])
  const today=new Date().toISOString().slice(0,10)
  const waiting=supportData?.waiting||{}
  const metrics=[
@@ -50,8 +53,9 @@ export default function BugMonitorAdminEntry(){
   {id:'today',label:'Nya i dag',value:tickets.filter(t=>String(t.created_at||'').slice(0,10)===today).length},
   {id:'paid',label:'Betalande kö',value:waiting.paid??0},
   {id:'free',label:'Gratis kö',value:waiting.free??0},
+  {id:'history',label:'Tidigare ärenden',value:historyData?.total??historyTickets.length},
  ]
- const filteredTickets=tickets.filter(ticket=>queueFilter==='all'||(queueFilter==='today'?String(ticket.created_at||'').slice(0,10)===today:ticket.lane===queueFilter))
+ const filteredTickets=(queueFilter==='history'?historyTickets:openTickets).filter(ticket=>queueFilter==='all'||queueFilter==='history'||(queueFilter==='today'?String(ticket.created_at||'').slice(0,10)===today:ticket.lane===queueFilter))
 
  function openQueue(filter){setQueueFilter(filter);setFocusedTicket(null);setReply('');setReplyNotice('');setActivePanel('queue')}
  function openTicket(ticket){setFocusedTicket(ticket);setReply('');setReplyNotice('');setActivePanel('ticket')}
@@ -74,7 +78,7 @@ export default function BugMonitorAdminEntry(){
   </header>
 
   {activePanel==='overview'?<>
-   <div className="admin-panel__metrics" aria-label="Administratörsöversikt">{metrics.map(metric=><button type="button" className="admin-panel__metric" key={metric.id} onClick={()=>openQueue(metric.id)} aria-label={`Öppna ${metric.label.toLowerCase()}: ${metric.value}`}><small>{metric.label}</small><strong>{metric.value}</strong></button>)}</div>
+   <div className="admin-panel__metrics admin-panel__metrics--five" aria-label="Administratörsöversikt">{metrics.map(metric=><button type="button" className="admin-panel__metric" key={metric.id} onClick={()=>openQueue(metric.id)} aria-label={`Öppna ${metric.label.toLowerCase()}: ${metric.value}`}><small>{metric.label}</small><strong>{metric.value}</strong></button>)}</div>
    <nav className="admin-panel__grid" aria-label="Adminområden">{ADMIN_SECTIONS.map(section=><button key={section.id} type="button" className="admin-panel__card" onClick={()=>setActivePanel(section.id)}><span className="admin-panel__card-symbol" aria-hidden="true">{section.symbol}</span><span><strong>{section.title}</strong><small>{section.description}</small></span><span className="admin-panel__chevron" aria-hidden="true">›</span></button>)}</nav>
    <TicketList title="Senaste supportärenden" tickets={tickets.slice(0,3)} onReply={openTicket}/>
   </>:null}

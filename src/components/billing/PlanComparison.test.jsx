@@ -125,6 +125,7 @@ describe('PlanComparison', () => {
     }))
     render(<PlanComparison isAuthenticated />)
     fireEvent.click(await screen.findByText('Jämför abonnemang'))
+    fireEvent.change(screen.getByLabelText('Vilket land bor du i?'), { target: { value: 'SE' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Betala en gång – 30 dagar, ingen förnyelse' }))
     await waitFor(() => {
       expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/page-1')

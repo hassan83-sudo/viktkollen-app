@@ -84,3 +84,4 @@
 .plan-compare-country label { font-weight: 700; }
 .plan-compare-country select { width: 100%; min-height: 44px; }
 .plan-compare-country p { margin: 0; font-size: .82rem; }
+.plan-compare-country input { width: 100%; min-height: 44px; box-sizing: border-box; }

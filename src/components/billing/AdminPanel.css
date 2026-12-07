@@ -74,3 +74,12 @@
 .admin-panel__customer span { display:grid; min-width:0; }
 .admin-panel__customer small { overflow:hidden; color:#b8cbe0; text-overflow:ellipsis; white-space:nowrap; }
 .admin-panel__customer button { flex:0 0 auto; padding:.45rem .6rem; border:1px solid var(--admin-border); border-radius:9px; background:#162e4b; color:#f7fbff; font-size:.72rem; font-weight:700; }
+
+.admin-panel__sales { display: grid; gap: .6rem; margin-top: 1rem; }
+.admin-panel__sales-filters { display: flex; flex-wrap: wrap; gap: .75rem; }
+.admin-panel__sales-filters label { display: grid; gap: .25rem; font-weight: 600; }
+.admin-panel__sales-filters select { min-height: 44px; }
+.admin-panel__sales-table { max-width: 100%; overflow-x: auto; }
+.admin-panel__sales-table table { border-collapse: collapse; min-width: 100%; font-size: .85rem; }
+.admin-panel__sales-table th, .admin-panel__sales-table td { padding: .35rem .5rem; border-bottom: 1px solid var(--border, rgba(126,171,205,.25)); text-align: left; white-space: nowrap; }
+.admin-panel__alert { font-weight: 700; }

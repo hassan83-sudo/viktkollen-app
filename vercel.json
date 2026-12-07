@@ -135,6 +135,14 @@
       "destination": "/api/billing/admin?__vk_route=sumup_renewal"
     },
     {
+      "source": "/api/billing/sales-summary",
+      "destination": "/api/billing/admin?__vk_route=sales_summary"
+    },
+    {
+      "source": "/api/billing/sales-summary/",
+      "destination": "/api/billing/admin?__vk_route=sales_summary"
+    },
+    {
       "source": "/api/billing/sumup-checkout-inspect",
       "destination": "/api/billing/admin?__vk_route=sumup_checkout_inspect"
     },

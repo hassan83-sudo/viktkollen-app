@@ -307,16 +307,50 @@ describe('start av engångsköp', () => {
     setOneTimeCheckoutPortsForTests({
       async bind(input) { calls.bind.push(input) },
       async cancel(id) { calls.cancel.push(id) },
+      async recordContext(input) { calls.context = [...(calls.context || []), input] },
       open: open || (async () => ({ checkoutId: 'chk_new', expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(), hostedUrl: '', planId: PLAN, providerCheckoutRef: '', reused: false })),
     })
     return calls
   }
 
+  it('skickar bosättningsland och IP-land till försäljningskontexten', async () => {
+    const calls = setup()
+    const result = await beginCheckout({ body: { billing_country: 'no', offer_key: 'sek-1200' }, requestIpCountry: 'NO', userId: USER })
+    expect(result).toMatchObject({ accessGranted: false, code: 'CHECKOUT_PENDING' })
+    expect(calls.context).toEqual([expect.objectContaining({ countryCode: 'NO', ipCountry: 'NO', userId: USER })])
+  })
+
+  it('nekar länder där betalning inte är öppen innan något skapas hos SumUp', async () => {
+    for (const country of ['US', 'GB', 'IS', '', 'XX']) {
+      const calls = setup()
+      const result = await beginCheckout({ body: { billing_country: country, offer_key: 'sek-1200' }, userId: USER })
+      expect(result).toMatchObject({ accessGranted: false, code: 'COUNTRY_NOT_SUPPORTED', status: 403 })
+      expect(calls.create).toEqual([])
+      expect(calls.context).toBeUndefined()
+    }
+  })
+
+  it('stänger köpet när databasen nekar landet eller kräver skattegranskning', async () => {
+    for (const [dbError, code] of [['country_not_supported', 'COUNTRY_NOT_SUPPORTED'], ['tax_review_required', 'COUNTRY_TAX_REVIEW']]) {
+      const calls = setup()
+      setOneTimeCheckoutPortsForTests({
+        async bind(input) { calls.bind.push(input) },
+        async cancel(id) { calls.cancel.push(id) },
+        async recordContext() { const error = new Error(dbError); error.code = dbError; throw error },
+        open: async () => ({ checkoutId: 'chk_new', expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(), hostedUrl: '', planId: PLAN, providerCheckoutRef: '', reused: false }),
+      })
+      const result = await beginCheckout({ body: { billing_country: 'FR', offer_key: 'sek-1200' }, userId: USER })
+      expect(result).toMatchObject({ accessGranted: false, code, status: 403 })
+      expect(result.hostedCheckoutUrl).toBeUndefined()
+      expect(calls.bind).toEqual([])
+    }
+  })
+
   it('återanvänder en öppen checkout för samma plan utan att skapa en ny hos SumUp', async () => {
     const calls = setup({
       open: async () => ({ checkoutId: 'chk_open', expiresAt: new Date(Date.now() + 20 * 60 * 1000).toISOString(), hostedUrl: HOSTED, planId: PLAN, providerCheckoutRef: SUMUP_ID, reused: true }),
     })
-    const result = await beginCheckout({ body: { plan_id: PLAN }, userId: USER })
+    const result = await beginCheckout({ body: { billing_country: 'SE', plan_id: PLAN }, userId: USER })
     expect(result).toMatchObject({ accessGranted: false, checkoutId: 'chk_open', code: 'CHECKOUT_PENDING', hostedCheckoutUrl: HOSTED })
     expect(calls.create).toEqual([])
     expect(calls.bind).toEqual([])
@@ -325,7 +359,7 @@ describe('start av engångsköp', () => {
   it('nekar köp vid aktiv period eller när en annan betalning pågår', async () => {
     for (const [dbCode, code] of [['active_period_exists', 'ACTIVE_PERIOD_EXISTS'], ['checkout_in_progress', 'CHECKOUT_IN_PROGRESS']]) {
       const calls = setup({ open: async () => { const error = new Error(dbCode); error.code = dbCode; throw error } })
-      const result = await beginCheckout({ body: { plan_id: PLAN }, userId: USER })
+      const result = await beginCheckout({ body: { billing_country: 'SE', plan_id: PLAN }, userId: USER })
       expect(result).toMatchObject({ accessGranted: false, code, status: 409 })
       expect(calls.create).toEqual([])
     }
@@ -333,7 +367,7 @@ describe('start av engångsköp', () => {
 
   it('skickar webhook- och återkomstadress från serverns konfiguration och stänger köpet utan konfiguration', async () => {
     let calls = setup()
-    const ok = await beginCheckout({ body: { plan_id: PLAN, redirect_url: 'https://evil.example' }, userId: USER })
+    const ok = await beginCheckout({ body: { billing_country: 'SE', plan_id: PLAN, redirect_url: 'https://evil.example' }, userId: USER })
     expect(ok).toMatchObject({ code: 'CHECKOUT_PENDING', hostedCheckoutUrl: HOSTED })
     expect(calls.create[0]).toMatchObject({
       redirect_url: 'https://viktkollen-preview.example/?vk_checkout=chk_new#installningar',
@@ -343,7 +377,7 @@ describe('start av engångsköp', () => {
 
     vi.stubEnv('BILLING_PUBLIC_BASE_URL', '')
     calls = setup()
-    const closed = await beginCheckout({ body: { plan_id: PLAN }, userId: USER })
+    const closed = await beginCheckout({ body: { billing_country: 'SE', plan_id: PLAN }, userId: USER })
     expect(closed).toMatchObject({ accessGranted: false, code: 'PROVIDER_NOT_CONFIGURED' })
     expect(calls.create).toEqual([])
     expect(calls.cancel).toEqual(['chk_new'])
@@ -353,7 +387,7 @@ describe('start av engångsköp', () => {
     const calls = setup({
       createCheckout: async () => { const error = new Error('exists'); error.code = 'SUMUP_REFERENCE_EXISTS'; throw error },
     })
-    const result = await beginCheckout({ body: { plan_id: PLAN }, userId: USER })
+    const result = await beginCheckout({ body: { billing_country: 'SE', plan_id: PLAN }, userId: USER })
     expect(result).toMatchObject({ code: 'CHECKOUT_PENDING', hostedCheckoutUrl: HOSTED })
     expect(calls.list).toBe(1)
     expect(calls.bind).toHaveLength(1)
@@ -361,16 +395,16 @@ describe('start av engångsköp', () => {
 
   it('öppnar 12 kronor för vanliga konton och låter servern sätta beloppet', async () => {
     const calls = setup()
-    expect(await beginCheckout({ body: { amount: 4, offer_key: 'sek-1200' }, userId: USER })).toMatchObject({ code: 'INVALID_AMOUNT' })
+    expect(await beginCheckout({ body: { billing_country: 'SE', amount: 4, offer_key: 'sek-1200' }, userId: USER })).toMatchObject({ code: 'INVALID_AMOUNT' })
     expect(calls.create).toEqual([])
-    expect(await beginCheckout({ body: { offer_key: 'sek-1200', price_minor: 1 }, isBillingAdmin: async () => false, userId: USER })).toMatchObject({ code: 'CHECKOUT_PENDING', accessGranted: false })
+    expect(await beginCheckout({ body: { billing_country: 'SE', offer_key: 'sek-1200', price_minor: 1 }, isBillingAdmin: async () => false, userId: USER })).toMatchObject({ code: 'CHECKOUT_PENDING', accessGranted: false })
     expect(calls.create).toEqual([expect.objectContaining({ amount: 12, currency: 'SEK', hosted_checkout: { enabled: true } })])
   })
 
   it('nekar utgångna skanningspaket även för administratörer', async () => {
     const calls = setup()
     for (const price of [400, 700, 900, 1500, 9900]) {
-      expect(await beginCheckout({ body: { offer_key: 'sek-' + price }, isBillingAdmin: async () => true, userId: USER })).toMatchObject({ code: 'INVALID_PLAN' })
+      expect(await beginCheckout({ body: { billing_country: 'SE', offer_key: 'sek-' + price }, isBillingAdmin: async () => true, userId: USER })).toMatchObject({ code: 'INVALID_PLAN' })
     }
     expect(calls.create).toEqual([])
   })
@@ -378,10 +412,10 @@ describe('start av engångsköp', () => {
   it('översätter köpnyckeln från planlistan på servern', async () => {
     let opened = ''
     setup({ open: async ({ planId }) => { opened = planId; return { checkoutId: 'chk_new', expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(), hostedUrl: '', planId, providerCheckoutRef: '', reused: false } } })
-    await expect(beginCheckout({ body: { offer_key: 'sek-1200' }, userId: USER })).resolves.toMatchObject({ code: 'CHECKOUT_PENDING' })
+    await expect(beginCheckout({ body: { billing_country: 'SE', offer_key: 'sek-1200' }, userId: USER })).resolves.toMatchObject({ code: 'CHECKOUT_PENDING' })
     expect(opened).toBe(PLAN)
     for (const offer of ['sek-401', 'sek-0', 'eur-400', 'plan.prelim.sek.month.04x']) {
-      await expect(beginCheckout({ body: { offer_key: offer }, userId: USER }), offer).resolves.toMatchObject({ code: 'INVALID_PLAN' })
+      await expect(beginCheckout({ body: { billing_country: 'SE', offer_key: offer }, userId: USER }), offer).resolves.toMatchObject({ code: 'INVALID_PLAN' })
     }
   })
 
@@ -407,7 +441,7 @@ describe('start av engångsköp', () => {
     vi.stubEnv('SUMUP_API_KEY', '')
     vi.stubEnv('SUMUP_MERCHANT_CODE', '')
     setCheckoutSaleReaderForTests(() => ({ active: true, enabledForSale: true, known: true }))
-    const result = await beginCheckout({ body: { plan_id: PLAN }, userId: USER })
+    const result = await beginCheckout({ body: { billing_country: 'SE', plan_id: PLAN }, userId: USER })
     expect(result).toMatchObject({ accessGranted: false, code: 'PROVIDER_NOT_CONFIGURED', status: 503 })
     expect(result.checkoutId).toBeUndefined()
     expect(result.hostedCheckoutUrl).toBeUndefined()
@@ -417,7 +451,7 @@ describe('start av engångsköp', () => {
     for (const value of [undefined, '', '1', 'TRUE', 'yes', ' true']) {
       const calls = setup()
       const result = await beginCheckout({
-        body: { BILLING_SUMUP_LIVE_ENABLED: 'true', live_enabled: true, plan_id: PLAN, sumup_live: true },
+        body: { billing_country: 'SE', BILLING_SUMUP_LIVE_ENABLED: 'true', live_enabled: true, plan_id: PLAN, sumup_live: true },
         env: {
           BILLING_PUBLIC_BASE_URL: 'https://viktkollen-app.vercel.app',
           ...(value === undefined ? {} : { [LIVE_CHECKOUT_ENV]: value }),
@@ -441,7 +475,7 @@ describe('start av engångsköp', () => {
     }
     const stagingWithLive = setup()
     const stagingRefused = await beginCheckout({
-      body: { plan_id: PLAN },
+      body: { billing_country: 'SE', plan_id: PLAN },
       env: { ...productionEnv, SUPABASE_URL: 'https://armtslzspuebmlysnooq.supabase.co', VITE_SUPABASE_URL: 'https://armtslzspuebmlysnooq.supabase.co' },
       userId: USER,
     })
@@ -450,14 +484,14 @@ describe('start av engångsköp', () => {
     expect(stagingWithLive.create).toEqual([])
 
     const sandboxMerchant = setup()
-    const sandboxRefused = await beginCheckout({ body: { plan_id: PLAN }, env: productionEnv, userId: USER })
+    const sandboxRefused = await beginCheckout({ body: { billing_country: 'SE', plan_id: PLAN }, env: productionEnv, userId: USER })
     expect(sandboxRefused).toMatchObject({ accessGranted: false, code: 'LIVE_IDENTITY_REQUIRED', status: 403 })
     expect(sandboxMerchant.create).toEqual([])
     expect(sandboxMerchant.cancel).toEqual([])
 
     const previewAddress = setup({ merchant: { merchant_code: MERCHANT, sandbox: false } })
     const previewRefused = await beginCheckout({
-      body: { plan_id: PLAN },
+      body: { billing_country: 'SE', plan_id: PLAN },
       env: { ...productionEnv, BILLING_PUBLIC_BASE_URL: 'https://viktkollen-preview.example' },
       userId: USER,
     })
@@ -472,7 +506,7 @@ describe('start av engångsköp', () => {
     ]) {
       const calls = setup({ merchant: { merchant_code: MERCHANT, sandbox: false } })
       const ready = await beginCheckout({
-        body: { plan_id: PLAN, purpose: 'SETUP_RECURRING_PAYMENT' },
+        body: { billing_country: 'SE', plan_id: PLAN, purpose: 'SETUP_RECURRING_PAYMENT' },
         env: { ...productionEnv, BILLING_PUBLIC_BASE_URL: origin },
         userId: USER,
       })
@@ -491,7 +525,7 @@ describe('start av engångsköp', () => {
   it('skapar ingen checkout mot Production eller en handlare som inte är sandbox', async () => {
     const production = setup()
     const blocked = await beginCheckout({
-      body: { plan_id: PLAN },
+      body: { billing_country: 'SE', plan_id: PLAN },
       env: {
         BILLING_PUBLIC_BASE_URL: 'https://viktkollen-preview.example',
         SUPABASE_URL: 'https://bxmdlckrlwzdtcxnsqqr.supabase.co',
@@ -504,7 +538,7 @@ describe('start av engångsköp', () => {
     expect(production.merchant).toBe(0)
 
     const live = setup({ merchant: { merchant_code: MERCHANT, sandbox: false } })
-    const refused = await beginCheckout({ body: { plan_id: PLAN }, userId: USER })
+    const refused = await beginCheckout({ body: { billing_country: 'SE', plan_id: PLAN }, userId: USER })
     expect(refused).toMatchObject({ accessGranted: false, code: 'SANDBOX_IDENTITY_REQUIRED', status: 403 })
     expect(live.create).toEqual([])
     expect(live.cancel).toEqual([])
@@ -527,7 +561,7 @@ describe('start av engångsköp', () => {
         merchant,
         merchantCode: SUMUP_CONFIRMED_LIVE_MERCHANT_CODE,
       })
-      const ready = await beginCheckout({ body: { offer_key: 'sek-1200', price_minor: 1 }, env: productionEnv, userId: USER })
+      const ready = await beginCheckout({ body: { billing_country: 'SE', offer_key: 'sek-1200', price_minor: 1 }, env: productionEnv, userId: USER })
       expect(ready).toMatchObject({ code: 'CHECKOUT_PENDING', hostedCheckoutUrl: HOSTED })
       expect(calls.create[0]).toMatchObject({ amount: 12, currency: 'SEK', merchant_code: SUMUP_CONFIRMED_LIVE_MERCHANT_CODE })
       expect(calls.merchant).toBe(1)
@@ -553,7 +587,7 @@ describe('start av engångsköp', () => {
     ]
     for (const [index, input] of cases.entries()) {
       const calls = setup(input)
-      const refused = await beginCheckout({ body: { plan_id: PLAN }, env: productionEnv, userId: USER })
+      const refused = await beginCheckout({ body: { billing_country: 'SE', plan_id: PLAN }, env: productionEnv, userId: USER })
       expect(refused, String(index)).toMatchObject({ accessGranted: false, code: 'LIVE_IDENTITY_REQUIRED', status: 403 })
       expect(calls.create, String(index)).toEqual([])
     }
@@ -562,7 +596,7 @@ describe('start av engångsköp', () => {
       merchant: { default_currency: 'SEK', merchant_code: SUMUP_CONFIRMED_LIVE_MERCHANT_CODE },
       merchantCode: SUMUP_CONFIRMED_LIVE_MERCHANT_CODE,
     })
-    const sandboxRefused = await beginCheckout({ body: { plan_id: PLAN }, userId: USER })
+    const sandboxRefused = await beginCheckout({ body: { billing_country: 'SE', plan_id: PLAN }, userId: USER })
     expect(sandboxRefused).toMatchObject({ accessGranted: false, code: 'SANDBOX_IDENTITY_REQUIRED', status: 403 })
     expect(staging.create).toEqual([])
     expect(staging.account).toBe(0)

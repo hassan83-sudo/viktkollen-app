@@ -1,4 +1,4 @@
-import { ADMIN_RECURRING_SETUP_PLAN_ID, getPlanById } from '../../../src/services/billing/planCatalog.js'
+import { ADMIN_RECURRING_SETUP_PLAN_ID, getPlanById, isPublicPaidPlan } from '../../../src/services/billing/planCatalog.js'
 import { sumUpWidgetMountConfig } from '../../../src/services/billing/sumupWidgetMount.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 import {
@@ -27,12 +27,14 @@ function closed(code, status) {
   return { accessGranted: false, code, ok: false, status }
 }
 
-function catalogPrice() {
-  const plan = getPlanById(SANDBOX_SETUP_PLAN_ID)
-  if (!plan || plan.currency !== 'SEK' || plan.active !== true || plan.price_minor !== 1200) return null
+// #236: prenumeration för de fem publika planerna. Utan plan gäller 12 kr som förut.
+function catalogPrice(planId = SANDBOX_SETUP_PLAN_ID) {
+  if (!isPublicPaidPlan(planId)) return null
+  const plan = getPlanById(planId)
+  if (!plan || plan.currency !== 'SEK' || plan.active !== true || !Number.isInteger(plan.price_minor) || plan.price_minor <= 0) return null
   const amount = sumUpMajorFromMinor(plan.price_minor)
-  if (amount !== 12) return null
-  return { amount, minor: 1200 }
+  if (!Number.isFinite(amount) || Math.round(amount * 100) !== plan.price_minor) return null
+  return { amount, minor: plan.price_minor }
 }
 
 function durablePorts(ports) {
@@ -202,7 +204,9 @@ export async function prepareSumUpSandboxSetup({
   env = process.env,
   isBillingAdmin,
   live,
+  planId = SANDBOX_SETUP_PLAN_ID,
   ports,
+  returnUrl = '',
   transport,
   userId,
 } = {}) {
@@ -210,7 +214,7 @@ export async function prepareSumUpSandboxSetup({
   void clientAmount
   void clientCurrency
   void live
-  const priced = catalogPrice()
+  const priced = catalogPrice(planId)
   const customerId = sumUpCustomerIdForUser(userId)
   if (!priced || !customerId) return closed('INVALID_PLAN', 400)
 
@@ -244,7 +248,7 @@ export async function prepareSumUpSandboxSetup({
   let intent
   try {
     intent = await ports.createIntent({
-      planId: SANDBOX_SETUP_PLAN_ID,
+      planId,
       provider: SUMUP_PROVIDER,
       userId,
     })
@@ -253,7 +257,7 @@ export async function prepareSumUpSandboxSetup({
   }
   const reference = String(intent?.checkoutId || '')
   if (!INTENT_ID_RE.test(reference)
-    || (intent.planId && intent.planId !== SANDBOX_SETUP_PLAN_ID)
+    || (intent.planId && intent.planId !== planId)
     || (intent.userId && String(intent.userId) !== userId)
     || (intent.status && intent.status !== 'pending')) {
     if (INTENT_ID_RE.test(reference)) await cancelQuietly(ports, reference)
@@ -272,6 +276,8 @@ export async function prepareSumUpSandboxSetup({
         description: 'Viktkollen',
         merchant_code: config.merchantCode,
         purpose: 'SETUP_RECURRING_PAYMENT',
+        // Servern sätter webhookadressen; SumUp meddelar då när kortet är verifierat.
+        ...(typeof returnUrl === 'string' && /^https:\/\//.test(returnUrl) ? { return_url: returnUrl } : {}),
       })
     } catch (error) {
       if (error?.code !== 'SUMUP_REFERENCE_EXISTS') throw error
@@ -313,6 +319,7 @@ export async function prepareSumUpSandboxSetup({
       checkoutId: checkout.id,
       currency: 'SEK',
       ok: true,
+      planId,
       purpose: 'SETUP_RECURRING_PAYMENT',
       status: 200,
     }

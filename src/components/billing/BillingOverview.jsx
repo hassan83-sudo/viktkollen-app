@@ -8,11 +8,15 @@ const KIND_LABELS = Object.freeze({
 })
 
 /** #236: nästa debitering, betalningshistorik och extra skanningar. */
-export default function BillingOverview({ authLoading = false, isAuthenticated = false, reloadKey = 0 }) {
-  const [state, setState] = useState({ overview: null, status: 'loading' })
+export default function BillingOverview({ authLoading = false, isAuthenticated = false, overview: provided, reloadKey = 0 }) {
+  const [fetched, setState] = useState({ overview: null, status: 'loading' })
+  // Abonnemangssidan hämtar översikten en gång och skickar den hit.
+  const state = provided !== undefined
+    ? { overview: provided, status: provided ? 'ready' : provided === null ? 'unavailable' : 'loading' }
+    : fetched
 
   useEffect(() => {
-    if (authLoading || !isAuthenticated) return undefined
+    if (provided !== undefined || authLoading || !isAuthenticated) return undefined
     let cancelled = false
     fetchBillingOverview()
       .then((overview) => {
@@ -24,7 +28,7 @@ export default function BillingOverview({ authLoading = false, isAuthenticated =
     return () => {
       cancelled = true
     }
-  }, [authLoading, isAuthenticated, reloadKey])
+  }, [authLoading, isAuthenticated, provided, reloadKey])
 
   if (authLoading || !isAuthenticated) return null
   const overview = state.overview

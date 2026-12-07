@@ -11,6 +11,7 @@ import { getConfiguredSumUpAdapter } from '../../_shared/billing/providers/sumup
 import { classifySumUpMerchantIdentity } from '../../_shared/billing/sumupOneTimeCheckout.js'
 import { readPlanComparison } from '../../_shared/billing/planComparisonRead.js'
 import { readBillingOverview } from '../../_shared/billing/billingOverviewRead.js'
+import { beginSubscriptionCheckout, subscriptionCheckoutStatus } from '../../_shared/billing/subscriptionCheckout.js'
 import { readUsageSnapshot } from '../../_shared/billing/usageSnapshotRead.js'
 import { applyOwnerFoodScanStatus, resolveFoodScanOwnerStatus } from '../../_shared/billing/foodScanOwnerExemption.js'
 import {
@@ -57,6 +58,8 @@ const POST_OPS = Object.freeze({
   '/api/billing/plan-change': 'plan_change',
   '/api/billing/checkout': 'checkout',
   '/api/billing/checkout/status': 'checkout_status',
+  '/api/billing/subscribe': 'subscribe',
+  '/api/billing/subscribe/status': 'subscribe_status',
   '/api/billing/sumup-sandbox': 'sumup_sandbox',
   '/api/billing/cancel': 'schedule_cancel',
   '/api/billing/cancel-undo': 'undo_cancel',
@@ -438,6 +441,25 @@ export default async function handler(request, response) {
   if (postOperation === 'checkout') return handleCheckoutRequest(request, response)
   if (postOperation === 'checkout_status') return handleCheckoutStatusRequest(request, response)
   if (postOperation === 'sumup_sandbox') return handleSumUpSandbox(request, response, requestId)
+  if (postOperation === 'subscribe' || postOperation === 'subscribe_status') {
+    if (request.method !== 'POST') {
+      response.setHeader('Allow', 'POST')
+      return response.status(405).json({ error: { code: 'INVALID_REQUEST' }, ok: false, requestId })
+    }
+    const subAuth = await verifySupabaseUser(request, { requestId })
+    if (!subAuth.authenticated) return response.status(subAuth.status).json({ error: subAuth.error, ok: false })
+    const result = postOperation === 'subscribe'
+      ? await beginSubscriptionCheckout({ body: request.body, userId: subAuth.user.id })
+      : await subscriptionCheckoutStatus({ body: request.body, userId: subAuth.user.id })
+    return response.status(result.status).json({
+      accessGranted: result.accessGranted === true,
+      ...(result.checkoutId ? { amount: result.amount, checkoutId: result.checkoutId, currency: result.currency } : {}),
+      ...(result.state ? { state: result.state } : {}),
+      ...(result.ok ? {} : { error: { code: result.code } }),
+      ok: result.ok === true,
+      requestId,
+    })
+  }
   if (postOperation) {
     if (request.method !== 'POST') {
       response.setHeader('Allow', 'POST')

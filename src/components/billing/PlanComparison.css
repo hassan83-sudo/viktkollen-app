@@ -72,3 +72,135 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* #236: abonnemangssidan. Appens färgtema via befintliga variabler. */
+.subscription-intro {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.subscription-features {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.2rem;
+}
+
+.subscription-tiers {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subscription-tier {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1.25rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--vk-radius-md, 18px);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.subscription-tier p {
+  margin: 0;
+}
+
+.subscription-tier-price {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--text-h);
+}
+
+.subscription-tier-scans {
+  font-size: 1.05rem;
+  color: var(--text-h);
+}
+
+.subscription-tier-current {
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.subscription-tier-actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.subscription-tier-actions:empty {
+  display: none;
+}
+
+.subscription-button {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+  white-space: normal;
+}
+
+.subscription-button-primary {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.subscription-button-primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.subscription-button-secondary {
+  border: 1px solid var(--border);
+  background: var(--field-bg);
+  color: var(--text-h);
+}
+
+.subscription-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.subscription-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.subscription-tier-note {
+  font-size: 0.95rem;
+}
+
+.subscription-tier-terms {
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.subscription-payment {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.subscription-rules summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.subscription-rules ul {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.2rem;
+}
+
+@media (min-width: 720px) {
+  .subscription-tier {
+    padding: 1.5rem;
+  }
+}

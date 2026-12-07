@@ -89,6 +89,12 @@
 .support-ticket-status-answered { background: #163528; color: #86efac; }
 .support-ticket-status-closed { background: #2a3142; color: #c5cce0; }
 .support-ticket-unread { border-radius: 999px; padding: 2px 8px; background: #b91c1c; color: #fff; font-size: .78rem; font-weight: 700; }
+.support-ticket-when { margin: 4px 0 10px; font-size: .82rem; color: #c5cce0; }
+.support-thread { display: grid; gap: 8px; margin: 0 0 12px; }
+.support-bubble { display: grid; gap: 4px; margin: 0; padding: 10px 12px; border-radius: 14px; }
+.support-bubble strong { font-size: .78rem; }
+.support-bubble-you { justify-self: end; width: min(92%, 100%); background: #24344f; color: #eef2ff; border-bottom-right-radius: 6px; }
+.support-bubble-agent { justify-self: start; width: min(92%, 100%); background: #1a332c; color: #d7f5e8; border: 1px solid #2f5d4c; border-bottom-left-radius: 6px; }
 
 /* Keep the reply composer accessible above long answers and the fixed mobile nav. */
 .ai-help-panel { min-width: 0; }

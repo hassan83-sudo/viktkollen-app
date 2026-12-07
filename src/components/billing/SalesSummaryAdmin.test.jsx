@@ -1,7 +1,8 @@
 /* @vitest-environment jsdom */
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import SalesSummaryAdmin, { formatSek, totalsByRegion } from './SalesSummaryAdmin.jsx'
+import SalesSummaryAdmin from './SalesSummaryAdmin.jsx'
+import { formatSek, totalsByRegion } from './salesSummaryFormat.js'
 
 afterEach(cleanup)
 

@@ -4,6 +4,7 @@ import { verifySupabaseUser } from '../verifySupabaseUser.js'
 import { readServerPlanSale } from './userLifecycleIntent.js'
 import { lookupBillingAdmin } from './admin.js'
 import { getPlanById, isBillingAdminOnlyPlan, listActivePlans, PUBLIC_PAID_PLAN_ID } from '../../../src/services/billing/planCatalog.js'
+import { BILLING_COUNTRY_SET } from '../../../src/services/billing/billingCountries.js'
 import { createServerCheckoutIntentPorts } from './sumupSandboxSetup.js'
 import { getConfiguredSumUpAdapter, minorUnitsFromSumUpAmount, SUMUP_PROVIDER } from './providers/sumup.js'
 import {
@@ -21,10 +22,6 @@ import {
 import { createServerSubscriptionRpcCaller } from './subscriptionRpcCaller.js'
 
 const PLAN_ID_RE = /^[A-Za-z0-9._-]{1,80}$/
-const EU_BILLING_COUNTRIES = new Set([
-  'AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE',
-  'IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE',
-])
 let saleReaderOverride = null
 let checkoutAdapterOverride = null
 let checkoutPortsOverride = null
@@ -126,7 +123,7 @@ export async function beginCheckout({
   void input.sumup_live
 
   const countryCode = String(input.billing_country || '').trim().toUpperCase()
-  if (!EU_BILLING_COUNTRIES.has(countryCode)) return fail('COUNTRY_NOT_SUPPORTED', 403)
+  if (!BILLING_COUNTRY_SET.has(countryCode)) return fail('COUNTRY_NOT_SUPPORTED', 403)
   const paymentMode = input.payment_mode == null ? 'one_time' : input.payment_mode
   if (paymentMode !== 'one_time') return fail('UNSUPPORTED_PAYMENT_MODE', 400)
   const planId = String(input.plan_id || planIdFromOfferKey(input.offer_key)).trim()

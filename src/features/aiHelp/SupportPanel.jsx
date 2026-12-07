@@ -10,6 +10,7 @@ import {
   publishSupportTickets,
   unreadSupportReplies,
 } from './supportUnread.js'
+import { formatSupportDateTime } from './supportPresentation.js'
 import { supportChrome } from './supportChrome.js'
 
 const supportHours = {
@@ -61,7 +62,7 @@ function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
   </article>
 }
 
-function CustomerTicket({ ticket, userId, chrome, onCommand, busy, eligible }) {
+function CustomerTicket({ ticket, userId, chrome, language, onCommand, busy, eligible }) {
   const [open, setOpen] = useState(false)
   const [reply, setReply] = useState('')
   const unread = unreadSupportReplies(userId, ticket)
@@ -69,16 +70,24 @@ function CustomerTicket({ ticket, userId, chrome, onCommand, busy, eligible }) {
   useEffect(() => {
     if (open && userId) markSupportRead(userId, ticket)
   }, [open, userId, ticket])
-  return <details className="support-ticket" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+  return <details className="support-ticket" data-ticket-id={ticket.id} open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>
       <span className="support-ticket-title">{chrome[ticket.category]}</span>
       <span className={`support-ticket-status support-ticket-status-${status}`}>{chrome[status]}</span>
       {unread > 0 && <span className="support-ticket-unread">{unread} {chrome.unread}</span>}
     </summary>
-    <small>{ticket.id} · {ticket.created_at}</small>
-    {ticket.thread.map((item, index) => <p key={index}><strong>{chrome[item.role]}:</strong> {item.message}</p>)}
+    <p className="support-ticket-when">{formatSupportDateTime(ticket.created_at, language)}</p>
+    <div className="support-thread">
+      {ticket.thread.map((item, index) => {
+        const fromYou = item.role === 'customer'
+        return <p key={index} className={fromYou ? 'support-bubble support-bubble-you' : 'support-bubble support-bubble-agent'}>
+          <strong>{fromYou ? chrome.you : chrome.agent}</strong>
+          <span>{item.message}</span>
+        </p>
+      })}
+    </div>
     {eligible && <form onSubmit={async (event) => { event.preventDefault(); if (await onCommand({ action: 'reply', ticketId: ticket.id, version: ticket.version, message: reply })) setReply('') }}>
-      <label>{chrome.message}<textarea value={reply} maxLength={2000} onChange={(e) => setReply(e.target.value)} placeholder={chrome.placeholder} /></label>
+      <label>{chrome.message}<textarea value={reply} maxLength={2000} onChange={(e) => setReply(e.target.value)} placeholder={chrome.replyPlaceholder} /></label>
       <button className="secondary-button" disabled={busy || !reply.trim()}>{chrome.reply}</button>
     </form>}
   </details>
@@ -269,7 +278,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
       {(loadFailed || notice) && <p role="status">{loadFailed ? chrome.error : notice}</p>}
       <div className="support-my-tickets" aria-label={chrome.myTickets}>
         {data?.tickets?.length === 0 && <p>{chrome.empty}</p>}
-        {customerTickets.map((ticket) => <CustomerTicket key={ticket.id} ticket={ticket} userId={userId} chrome={chrome} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing'} onCommand={command} />)}
+        {customerTickets.map((ticket) => <CustomerTicket key={ticket.id} ticket={ticket} userId={userId} chrome={chrome} language={language} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing'} onCommand={command} />)}
       </div>
       {newTicketForm}
       {hoursBlock}

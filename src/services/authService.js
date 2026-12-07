@@ -123,6 +123,19 @@ export async function getCurrentAuthSession() {
   return result
 }
 
+const AUTH_SCOPE_CHANNEL = 'viktkollen-auth-scope'
+
+function publishAuthScope(session) {
+  if (typeof BroadcastChannel === 'undefined') return
+  try {
+    const channel = new BroadcastChannel(AUTH_SCOPE_CHANNEL)
+    channel.postMessage({ userId: session?.user?.id || '' })
+    channel.close()
+  } catch {
+    /* Keep auth working when BroadcastChannel is blocked. */
+  }
+}
+
 export function subscribeToAuthChanges(onChange) {
   if (!supabase) {
     return () => {}
@@ -138,11 +151,26 @@ export function subscribeToAuthChanges(onChange) {
       return
     }
 
+    publishAuthScope(session)
     onChange(session)
   })
 
+  let channel
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      channel = new BroadcastChannel(AUTH_SCOPE_CHANNEL)
+      channel.onmessage = async () => {
+        const result = await getCurrentAuthSession()
+        onChange(result?.data?.session ?? null)
+      }
+    } catch {
+      channel = null
+    }
+  }
+
   return () => {
     data.subscription.unsubscribe()
+    channel?.close()
   }
 }
 

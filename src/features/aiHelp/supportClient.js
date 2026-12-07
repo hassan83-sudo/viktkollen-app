@@ -1,4 +1,14 @@
 import { getCurrentAiAuthorization, hasSameAiAuthUser } from '../../services/ai/aiAuthTransport.js'
+import { getAccountAbortSignal } from '../../services/accountSession.js'
+
+function supportSignal() {
+  const timeout = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(15000)
+    : undefined
+  const account = getAccountAbortSignal()
+  if (timeout && account && typeof AbortSignal.any === 'function') return AbortSignal.any([timeout, account])
+  return account || timeout
+}
 
 export async function requestSupport({ admin = false, command = null, query = null } = {}) {
   try {
@@ -14,7 +24,7 @@ export async function requestSupport({ admin = false, command = null, query = nu
       method: command ? 'POST' : 'GET',
       headers: { Authorization: auth.authorizationHeader, ...(command ? { 'Content-Type': 'application/json' } : {}) },
       ...(command ? { body: JSON.stringify(command) } : {}),
-      signal: AbortSignal.timeout(15000),
+      signal: supportSignal(),
     })
     const payload = await response.json().catch(() => null)
     if (!await hasSameAiAuthUser(auth.userScope)) return { ok: false, code: 'AUTH_STALE' }

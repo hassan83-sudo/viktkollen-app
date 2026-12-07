@@ -16,6 +16,16 @@ beforeEach(() => {
   rpc.mockResolvedValue({ data: { ok: true, eligible: false, tickets: [] } })
 })
 describe('support API', () => {
+  it('lists tickets only for the authenticated actor', async () => {
+    const res = response()
+    await handler({ method: 'GET', body: { userId: 'victim' } }, res)
+    expect(rpc).toHaveBeenCalledWith('customer_command', expect.objectContaining({
+      p_actor: 'real-user',
+      p_action: 'list',
+    }))
+    expect(JSON.stringify(rpc.mock.calls[0][1].p_body || {})).not.toMatch(/victim/)
+  })
+
   it('uses the authenticated identity and discards spoofed plan and admin claims', async () => {
     const res = response()
     await handler({ method: 'POST', body: { action: 'create', requestId: '10000000-0000-4000-8000-000000000001', message: 'help', category: 'billing', user_id: 'victim', premium: true, isAdmin: true } }, res)

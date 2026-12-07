@@ -1,4 +1,5 @@
 import { getCurrentAiAuthorization, hasSameAiAuthUser } from '../../services/ai/aiAuthTransport.js'
+import { getAccountAbortSignal } from '../../services/accountSession.js'
 import { getActiveLanguageCode } from '../../i18n/index.js'
 import { sanitizeAiAction } from './aiActions.js'
 import { officialSumUpHostedCheckoutUrl } from './hostedCheckoutUrl.js'
@@ -14,18 +15,25 @@ export async function requestAiHelpReply({
     return { code: auth.errorCode || 'AUTH_REQUIRED', ok: false }
   }
 
-  const response = await fetch('/api/ai-help', {
-    body: JSON.stringify({
-      featureIds,
-      language: languageCode,
-      messages,
-    }),
-    headers: {
-      Authorization: auth.authorizationHeader,
-      'Content-Type': 'application/json',
-    },
-    method: 'POST',
-  })
+  const accountSignal = getAccountAbortSignal()
+  let response
+  try {
+    response = await fetch('/api/ai-help', {
+      body: JSON.stringify({
+        featureIds,
+        language: languageCode,
+        messages,
+      }),
+      headers: {
+        Authorization: auth.authorizationHeader,
+        'Content-Type': 'application/json',
+      },
+      method: 'POST',
+      ...(accountSignal && !accountSignal.aborted ? { signal: accountSignal } : {}),
+    })
+  } catch {
+    return { code: 'AUTH_STALE', ok: false }
+  }
 
   const payload = await response.json().catch(() => null)
   if (!await hasSameAiAuthUser(auth.userScope)) return { code: 'AUTH_STALE', ok: false }

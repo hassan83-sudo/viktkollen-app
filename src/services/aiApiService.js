@@ -9,6 +9,14 @@ import {
 const aiEndpoint = '/api/ai'
 
 let endpointUnavailableReason = ''
+let rateLimitedUntil = 0
+let rateLimitedUser = ''
+
+export function resetAiEndpointStateForTests() {
+  endpointUnavailableReason = ''
+  rateLimitedUntil = 0
+  rateLimitedUser = ''
+}
 
 function isUnavailableStatus(status) {
   return status === 404 || status === 405 || status === 501
@@ -43,6 +51,9 @@ export async function requestAiEndpoint(payload) {
     if (!auth.ok) {
       return makeUnavailableResult(auth.warning || getAiAuthSafeMessage(auth.errorCode))
     }
+    if (rateLimitedUser === auth.userScope && Date.now() < rateLimitedUntil) {
+      return makeUnavailableResult('För många AI-anrop just nu. Försök igen senare.')
+    }
 
     const response = await fetch(aiEndpoint, {
       body: JSON.stringify(payload),
@@ -61,6 +72,11 @@ export async function requestAiEndpoint(payload) {
     }
 
     if (!response.ok) {
+      if (response.status === 429) {
+        const retryAfterSeconds = Number(response.headers.get('Retry-After')) || Number(data.error?.retryAfterSeconds) || 60
+        rateLimitedUser = auth.userScope
+        rateLimitedUntil = Date.now() + Math.max(1, retryAfterSeconds) * 1000
+      }
       const safeMessage = data.error?.safeMessage || data.error || `AI-anrop misslyckades med status ${response.status}`
       return {
         data,

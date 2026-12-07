@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
-import { requestSupport } from './supportClient.js'
+import { SUPPORT_READ_EVENT, SUPPORT_TICKETS_EVENT } from './supportEvents.js'
+import { subscribeCustomerSupportTickets } from './supportTicketPoller.js'
 
-export const SUPPORT_TICKETS_EVENT = 'viktkollen:support-tickets'
-export const SUPPORT_READ_EVENT = 'viktkollen:support-read'
-export const CUSTOMER_SUPPORT_POLL_MS = 10000
+export { CUSTOMER_SUPPORT_POLL_MS, SUPPORT_READ_EVENT, SUPPORT_TICKETS_EVENT } from './supportEvents.js'
 
 export function supportReadKey(userId, ticketId) {
   return 'viktkollen.support.read.' + userId + '.' + ticketId
@@ -62,30 +61,21 @@ export function useSupportUnreadCount(userId) {
       if (!active) return
       setCount(totalUnreadSupportReplies(userId, tickets))
     }
-    async function refresh() {
-      const result = await requestSupport()
-      if (!active) return
-      if (result.ok) tickets = result.tickets || []
-      recount()
-    }
     function onPublished(event) {
       if (Array.isArray(event.detail)) tickets = event.detail
       recount()
     }
-    void refresh()
-    const timer = setInterval(refresh, CUSTOMER_SUPPORT_POLL_MS)
-    const onVisible = () => { if (document.visibilityState === 'visible') void refresh() }
+    const unsubscribe = subscribeCustomerSupportTickets(userId, (payload) => {
+      if (payload?.ok) tickets = payload.tickets || []
+      recount()
+    })
     window.addEventListener(SUPPORT_READ_EVENT, recount)
     window.addEventListener(SUPPORT_TICKETS_EVENT, onPublished)
-    document.addEventListener('visibilitychange', onVisible)
-    window.addEventListener('focus', refresh)
     return () => {
       active = false
-      clearInterval(timer)
+      unsubscribe()
       window.removeEventListener(SUPPORT_READ_EVENT, recount)
       window.removeEventListener(SUPPORT_TICKETS_EVENT, onPublished)
-      document.removeEventListener('visibilitychange', onVisible)
-      window.removeEventListener('focus', refresh)
     }
   }, [userId])
   return userId ? count : 0

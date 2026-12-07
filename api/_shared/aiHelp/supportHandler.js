@@ -92,6 +92,8 @@ export default async function supportHandler(request, response) {
     message, requestId: body.requestId, ticketId: body.ticketId,
     priority: body.priority, status: body.status, version: body.version,
   }
+  delete command.userId
+  delete command.user_id
   const historyRequested = isAdmin && action === 'list' && requestParam(request, 'history') === '1'
   const identityRequested = isAdmin && action === 'list' && requestParam(request, 'customer') === '1'
   if (identityRequested) {

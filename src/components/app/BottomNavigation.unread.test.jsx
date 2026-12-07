@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../i18n/index.js'
 import BottomNavigation from './BottomNavigation.jsx'
 import { requestSupport } from '../../features/aiHelp/supportClient.js'
+import { resetCustomerSupportPollerForTests } from '../../features/aiHelp/supportTicketPoller.js'
 
 vi.mock('../../features/aiHelp/supportClient.js', () => ({ requestSupport: vi.fn() }))
 
@@ -13,7 +14,7 @@ describe('bottom navigation support unread badge', () => {
     window.localStorage.clear()
     vi.clearAllMocks()
   })
-  afterEach(() => { cleanup() })
+  afterEach(() => { resetCustomerSupportPollerForTests(); cleanup() })
 
   it('marks Kundtjänst when there is an unread support reply', async () => {
     requestSupport.mockResolvedValue({

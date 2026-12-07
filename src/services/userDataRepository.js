@@ -62,14 +62,23 @@ export const userDataKeys = {
   weights: 'viktkollen.weights',
 }
 
-const scopedLogicalKeys = new Set([
-  userDataKeys.profile,
-  userDataKeys.weights,
+const deviceLocalKeys = new Set([
+  userDataKeys.locale,
+  userDataKeys.reminderSchedulerLock,
 ])
+
+const scopedLogicalKeys = new Set(
+  Object.values(userDataKeys).filter((key) => key && !deviceLocalKeys.has(key)),
+)
 
 const scopedKeySuffixByLogicalKey = {
   [userDataKeys.profile]: 'profile',
   [userDataKeys.weights]: 'weights',
+}
+
+function scopedKeySuffix(logicalKey) {
+  return scopedKeySuffixByLogicalKey[logicalKey]
+    || String(logicalKey || '').replace(/^viktkollen\./, '').replace(/[^A-Za-z0-9]+/g, '_')
 }
 
 const scopedSyncKeySuffixByKey = {
@@ -117,15 +126,35 @@ export function getDeletionStorageKeys() {
 }
 
 function readValidated(key, fallbackValue, isValid = () => true) {
-  const value = readStorage(key, fallbackValue)
+  const storageKey = scopedStorageKey(key)
+  if (!storageKey) return fallbackValue
+  const value = storageKey === key
+    ? readStorage(key, fallbackValue)
+    : readJsonStorage(storageKey, fallbackValue)
 
   return isValid(value) ? value : fallbackValue
 }
 
 function saveValue(key, value) {
+  if (scopedLogicalKeys.has(key)) return saveScopedValue(key, value)
   writeStorage(key, value)
 
   return value
+}
+
+function removeLogical(key) {
+  const storageKey = scopedStorageKey(key)
+  if (!storageKey) return false
+  if (storageKey !== key) {
+    const storage = getStorage()
+    try {
+      storage?.removeItem(storageKey)
+      return true
+    } catch {
+      return false
+    }
+  }
+  return removeStorage(key)
 }
 
 function getStorage() {
@@ -153,7 +182,7 @@ function scopedStorageKey(logicalKey, scope = activeUserDataScope) {
   if (!scopedLogicalKeys.has(logicalKey)) return logicalKey
 
   const storageId = scope.storageId || createStorageId(scope)
-  const suffix = scopedKeySuffixByLogicalKey[logicalKey]
+  const suffix = scopedKeySuffix(logicalKey)
   if (!storageId || !suffix) return ''
 
   return `viktkollen.userData.v${userDataScopeVersion}.${storageId}.${suffix}`
@@ -398,7 +427,12 @@ export function migrateLegacyProfileAndWeights(scope = activeUserDataScope, vali
     (!validators.isProfile || validators.isProfile(legacyProfile))
   const hasLegacyWeights = legacyWeights !== null && legacyWeights !== undefined &&
     (!validators.isWeights || validators.isWeights(legacyWeights))
-  if (!hasLegacyProfile && !hasLegacyWeights) {
+  const hasOtherLegacy = [...scopedLogicalKeys].some((logicalKey) => {
+    if (logicalKey === userDataKeys.profile || logicalKey === userDataKeys.weights) return false
+    const value = readStorage(logicalKey, null)
+    return value !== null && value !== undefined
+  })
+  if (!hasLegacyProfile && !hasLegacyWeights && !hasOtherLegacy) {
     return { migrated: [], ok: true, reason: '' }
   }
 
@@ -423,6 +457,13 @@ export function migrateLegacyProfileAndWeights(scope = activeUserDataScope, vali
     scope: normalizedScope,
   })) {
     migrated.push(userDataKeys.weights)
+  }
+
+  for (const logicalKey of scopedLogicalKeys) {
+    if (logicalKey === userDataKeys.profile || logicalKey === userDataKeys.weights) continue
+    if (copyLegacyValue({ logicalKey, scope: normalizedScope })) {
+      migrated.push(logicalKey)
+    }
   }
 
   return { migrated, ok: true, reason: '' }
@@ -546,7 +587,7 @@ export function saveNutritionGoals(goals) {
 }
 
 export function readNutritionGoals() {
-  return normalizeNutritionGoals(readStorage(userDataKeys.nutritionGoals, {}))
+  return normalizeNutritionGoals(readValidated(userDataKeys.nutritionGoals, {}))
 }
 
 export function writeNutritionGoals(goals) {
@@ -564,7 +605,7 @@ export function updateNutritionGoals(draft, options = {}) {
 }
 
 export function clearNutritionGoals() {
-  removeStorage(userDataKeys.nutritionGoals)
+  removeLogical(userDataKeys.nutritionGoals)
 
   return {}
 }
@@ -578,7 +619,7 @@ export function saveFavoriteMeals(favorites) {
 }
 
 export function getMealHistory(fallbackValue = []) {
-  return readStorage(userDataKeys.mealHistory, fallbackValue)
+  return readValidated(userDataKeys.mealHistory, fallbackValue, Array.isArray)
 }
 
 export function saveMealHistory(history) {
@@ -650,7 +691,7 @@ export function saveCoachChat(messages) {
 }
 
 export function getVoiceConversationSettings(fallbackValue = { aiVoiceEnabled: true }) {
-  return readStorage(userDataKeys.voiceConversationSettings, fallbackValue)
+  return readValidated(userDataKeys.voiceConversationSettings, fallbackValue)
 }
 
 export function saveVoiceConversationSettings(settings) {
@@ -690,7 +731,7 @@ export function saveRemindersV2(value) {
 }
 
 export function getAiConversationMemory(fallbackValue = []) {
-  return readStorage(userDataKeys.aiConversationMemory, fallbackValue)
+  return readValidated(userDataKeys.aiConversationMemory, fallbackValue, Array.isArray)
 }
 
 export function saveAiConversationMemory(messages) {
@@ -698,7 +739,7 @@ export function saveAiConversationMemory(messages) {
 }
 
 export function getAiCoachReports(fallbackValue = []) {
-  return readStorage(userDataKeys.aiCoachReports, fallbackValue)
+  return readValidated(userDataKeys.aiCoachReports, fallbackValue, Array.isArray)
 }
 
 export function saveAiCoachReports(reports) {
@@ -706,7 +747,7 @@ export function saveAiCoachReports(reports) {
 }
 
 export function getBodyAnalysisHistoryPayload(fallbackValue = null) {
-  return readStorage(userDataKeys.bodyAnalysisHistory, fallbackValue)
+  return readValidated(userDataKeys.bodyAnalysisHistory, fallbackValue)
 }
 
 export function saveBodyAnalysisHistoryPayload(payload) {
@@ -718,7 +759,7 @@ export function removeUserData(key) {
 }
 
 export function getCloudBackupMeta(fallbackValue = {}) {
-  return readStorage(userDataKeys.cloudBackupMeta, fallbackValue)
+  return readValidated(userDataKeys.cloudBackupMeta, fallbackValue)
 }
 
 export function saveCloudBackupMeta(meta) {
@@ -727,7 +768,7 @@ export function saveCloudBackupMeta(meta) {
 
 export function getUserDataBackupSnapshot() {
   const data = backupStorageKeys.reduce((snapshot, key) => {
-    const value = readStorage(key, null)
+    const value = readValidated(key, null)
 
     if (value === null || value === undefined) {
       return snapshot
@@ -779,9 +820,10 @@ export function restoreUserDataBackupSnapshot(snapshot) {
       return
     }
 
-    if (writeStorage(key, value)) {
+    try {
+      saveValue(key, value)
       restoredKeys.push(key)
-    } else {
+    } catch {
       failedKeys.push(key)
     }
   })

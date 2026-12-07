@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createScopedSyncStorage,
   createUserDataScopeFromAuth,
+  getMeals,
   getProfile,
   getScopedStorageKey,
   getWeights,
   isUserDataScopeHydrated,
   migrateLegacyProfileAndWeights,
+  saveMeals,
   saveProfile,
   saveWeights,
   setActiveUserDataScope,
@@ -90,6 +92,21 @@ describe('scoped profile and weight repository', () => {
     setActiveUserDataScope(accountA)
     expect(getProfile(null)).toMatchObject({ displayName: 'A', heightCm: 180 })
     expect(getWeights([])[0].id).toBe('stable-weight-id')
+  })
+
+  it('keeps meals and chat cache in separate namespaces per user id', () => {
+    const accountA = createUserDataScopeFromAuth({ authLoading: false, userId: 'user-a' })
+    const accountB = createUserDataScopeFromAuth({ authLoading: false, userId: 'user-b' })
+
+    setActiveUserDataScope(accountA)
+    saveMeals([{ id: 'meal-a', text: 'Private lunch' }])
+
+    setActiveUserDataScope(accountB)
+    expect(getMeals([])).toEqual([])
+    saveMeals([{ id: 'meal-b', text: 'Other dinner' }])
+
+    setActiveUserDataScope(accountA)
+    expect(getMeals([])).toEqual([{ id: 'meal-a', text: 'Private lunch' }])
   })
 
   it('hides account A on logout without deleting it and restores it when A returns', () => {

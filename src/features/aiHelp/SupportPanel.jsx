@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { normalizeLanguageCode, getLanguageDefinition } from '../../i18n/languages.js'
 import { requestSupport } from './supportClient.js'
 import {
-  CUSTOMER_SUPPORT_POLL_MS,
   compareCustomerTickets,
   customerTicketStatus,
   markSupportRead,
   publishSupportTickets,
   unreadSupportReplies,
 } from './supportUnread.js'
+import { refreshCustomerSupportTickets, subscribeCustomerSupportTickets } from './supportTicketPoller.js'
 import { formatSupportDateTime } from './supportPresentation.js'
 import { supportChrome } from './supportChrome.js'
 
@@ -172,17 +172,45 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
     }
   }, [admin, pagePaid, pageFree])
   useEffect(() => {
-    if (!opened) return undefined
-    const pollMs = admin ? 30000 : CUSTOMER_SUPPORT_POLL_MS
-    const initial = setTimeout(() => { void load() }, 0)
-    const timer = setInterval(() => { void load() }, pollMs)
-    return () => { clearTimeout(initial); clearInterval(timer); loadSequence.current += 1 }
+    if (!opened || !admin) return undefined
+    const poll = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      void load()
+    }
+    const initial = setTimeout(poll, 0)
+    const timer = setInterval(poll, 30000)
+    const onVisible = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') void load()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearTimeout(initial)
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      loadSequence.current += 1
+    }
   }, [opened, load, admin])
   useEffect(() => {
+    if (!opened || admin) return undefined
+    return subscribeCustomerSupportTickets(userId, (payload) => {
+      if (!active.current) return
+      if (!payload?.ok) {
+        setData(null)
+        setLoadFailed(true)
+        setLoading(false)
+        return
+      }
+      setData(payload)
+      publishSupportTickets(payload.tickets || [])
+      setLoadFailed(false)
+      setLoading(false)
+    })
+  }, [opened, admin, userId])
+  useEffect(() => {
     if (!opened || admin || !loadFailed) return undefined
-    const retry = setTimeout(() => { void load() }, 3000)
+    const retry = setTimeout(() => { void refreshCustomerSupportTickets() }, 3000)
     return () => clearTimeout(retry)
-  }, [opened, admin, loadFailed, load])
+  }, [opened, admin, loadFailed])
 
   async function command(body) {
     if (busy || inFlight.current) return false

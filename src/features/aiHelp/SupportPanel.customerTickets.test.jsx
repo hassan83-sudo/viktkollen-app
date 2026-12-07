@@ -5,6 +5,7 @@ import i18n from '../../i18n/index.js'
 import SupportPanel from './SupportPanel.jsx'
 import { requestSupport } from './supportClient.js'
 import { unreadSupportReplies } from './supportUnread.js'
+import { resetCustomerSupportPollerForTests } from './supportTicketPoller.js'
 
 vi.mock('./supportClient.js', () => ({ requestSupport: vi.fn() }))
 
@@ -51,7 +52,7 @@ describe('customer support tickets', () => {
     vi.clearAllMocks()
     requestSupport.mockResolvedValue({ ok: true, eligible: true, tickets })
   })
-  afterEach(() => { cleanup(); vi.useRealTimers() })
+  afterEach(() => { resetCustomerSupportPollerForTests(); cleanup(); vi.useRealTimers() })
 
   it('lists Mina ärenden first with status, unread count and a reply form below', async () => {
     render(<SupportPanel userId="acct-1" initiallyOpened />)

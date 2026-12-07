@@ -45,6 +45,8 @@ import {
 } from './services/authService.js'
 import { createDashboardData } from './services/dashboardService.js'
 import { clearSharedAnalyticsCache } from './services/sharedAnalyticsCache.js'
+import { beginAccountScope } from './services/accountSession.js'
+import { invalidateSubscriptionAccessCache } from './services/featureAccess/featureAccessClient.js'
 import {
   formatKg as formatHealthKg,
   getProteinNeedForContext,
@@ -1489,13 +1491,15 @@ function App() {
   const proactiveCoachKey = useMemo(
     () =>
       JSON.stringify({
-        checkIn,
-        meals,
-        photoMeals,
-        selectedMealDate,
-        weights: scopedWeights,
+        date: selectedMealDate,
+        energy: checkIn?.energy ?? null,
+        mealCount: Array.isArray(meals) ? meals.length : 0,
+        photoCount: Array.isArray(photoMeals) ? photoMeals.length : 0,
+        steps: checkIn?.steps ?? null,
+        userId: authUserId || '',
+        weightCount: Array.isArray(scopedWeights) ? scopedWeights.length : 0,
       }),
-    [checkIn, meals, photoMeals, scopedWeights, selectedMealDate],
+    [authUserId, checkIn?.energy, checkIn?.steps, meals, photoMeals, scopedWeights, selectedMealDate],
   )
   const proactiveCoachResult = useProactiveCoachRequest({
     userId: authUserId || null,
@@ -1709,6 +1713,11 @@ function App() {
   }
 
   useEffect(() => {
+    beginAccountScope(authUserId || '')
+    invalidateSubscriptionAccessCache()
+  }, [authUserId])
+
+  useEffect(() => {
     let cancelled = false
 
     async function loadAuthSession() {
@@ -1764,6 +1773,14 @@ function App() {
         setProfileForm(createProfileForm({}))
         setShowOnboarding(false)
         setWeights(starterWeights)
+        setCheckIn(initialCheckIn)
+        setMeals(normalizeMeals(initialMeals))
+        setChatMessages(initialChatMessages)
+        setFoods(initialFoods)
+        setPhotoMeals(initialPhotoMeals)
+        setCoachReports([])
+        setFoodPhotoPreview('')
+        setChatInput('')
         setHydratedScopeId('')
         return
       }
@@ -1778,6 +1795,42 @@ function App() {
       setProfileForm(createProfileForm(nextProfile ?? {}))
       setShowOnboarding(!hasUsableProfile(nextProfile))
       setWeights(readInitialWeights())
+      setCheckIn(userDataRepository.getCheckIn(initialCheckIn, isStoredCheckIn))
+      setBodyMeasurements(normalizeBodyMeasurements(userDataRepository.getBodyMeasurements([], Array.isArray)))
+      setProgressGoalSettings(
+        normalizeGoalSettings(
+          userDataRepository.getProgressGoalSettings({}, (value) =>
+            value && typeof value === 'object' && !Array.isArray(value),
+          ),
+        ),
+      )
+      setProgressReports(userDataRepository.getProgressReports([], Array.isArray))
+      setFoods(readStoredFoods())
+      setGoalsHabits(userDataRepository.getGoalsHabits({}, (value) => value && typeof value === 'object' && !Array.isArray(value)))
+      setAdaptiveCoachFeedback(userDataRepository.getAdaptiveCoachFeedback({}, (value) => value && typeof value === 'object' && !Array.isArray(value)))
+      setHealthDashboardPeriod(userDataRepository.getHealthDashboardPeriod('30d', (value) =>
+        ['7d', '30d', '90d', '180d', '365d', 'all'].includes(value)))
+      setMeals(normalizeMeals(userDataRepository.getMeals(initialMeals, isStoredMeals)))
+      setNutritionGoals(
+        normalizeNutritionGoals(
+          userDataRepository.getNutritionGoals({}, (value) =>
+            value && typeof value === 'object' && !Array.isArray(value),
+          ),
+        ),
+      )
+      setFavoriteMeals(normalizeFavoriteMeals(userDataRepository.getFavoriteMeals([], Array.isArray)))
+      const storedMealHistory = getMealHistory()
+      setPhotoMeals(storedMealHistory.length > 0
+        ? storedMealHistory
+        : setMealHistory(userDataRepository.getLegacyPhotoMeals(initialPhotoMeals, isStoredPhotoMeals)))
+      setScannedProducts(userDataRepository.getScannedProducts(initialScannedProducts, isStoredScannedProducts))
+      setProgressPhotos(userDataRepository.getProgressPhotos(initialProgressPhotos, isStoredProgressPhotos))
+      setReminderSettings(userDataRepository.getReminderSettings(initialReminderSettings, isStoredReminderSettings))
+      setChatMessages(userDataRepository.getCoachChat(initialChatMessages, isStoredChatMessages))
+      setCoachReports(userDataRepository.getAiCoachReports([], Array.isArray))
+      setBodyAnalysisHistory(getAnalysisHistory())
+      setFoodPhotoPreview('')
+      setChatInput('')
       setHydratedScopeId(userDataScope.storageId)
     })
 
@@ -1793,64 +1846,79 @@ function App() {
   }, [profileWeightsHydrated, scopedWeights])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveBodyMeasurements(bodyMeasurements)
-  }, [bodyMeasurements])
+  }, [profileWeightsHydrated, bodyMeasurements])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveProgressGoalSettings(progressGoalSettings)
-  }, [progressGoalSettings])
+  }, [profileWeightsHydrated, progressGoalSettings])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveProgressReports(progressReports)
-  }, [progressReports])
+  }, [profileWeightsHydrated, progressReports])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveProgressInsightsSeen(progressInsights.map((insight) => insight.type))
-  }, [progressInsights])
+  }, [profileWeightsHydrated, progressInsights])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveFoods(foods)
-  }, [foods])
+  }, [profileWeightsHydrated, foods])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveGoalsHabits(goalsHabits)
-  }, [goalsHabits])
+  }, [profileWeightsHydrated, goalsHabits])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveAdaptiveCoachFeedback(adaptiveCoachFeedback)
-  }, [adaptiveCoachFeedback])
+  }, [profileWeightsHydrated, adaptiveCoachFeedback])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveHealthDashboardPeriod(healthDashboardPeriod)
-  }, [healthDashboardPeriod])
+  }, [profileWeightsHydrated, healthDashboardPeriod])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveMeals(meals)
-  }, [meals])
+  }, [profileWeightsHydrated, meals])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveNutritionGoals(nutritionGoals)
-  }, [nutritionGoals])
+  }, [profileWeightsHydrated, nutritionGoals])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveFavoriteMeals(favoriteMeals)
-  }, [favoriteMeals])
+  }, [profileWeightsHydrated, favoriteMeals])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     setMealHistory(photoMeals)
-  }, [photoMeals])
+  }, [profileWeightsHydrated, photoMeals])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveScannedProducts(scannedProducts)
-  }, [scannedProducts])
+  }, [profileWeightsHydrated, scannedProducts])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveProgressPhotos(progressPhotos)
-  }, [progressPhotos])
+  }, [profileWeightsHydrated, progressPhotos])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveReminderSettings(reminderSettings)
-  }, [reminderSettings])
+  }, [profileWeightsHydrated, reminderSettings])
 
   useEffect(() => {
     const tabId = `reminder-${reminderTabId}`
@@ -1902,17 +1970,20 @@ function App() {
 
   useEffect(() => {
     chatMessagesRef.current = chatMessages
+    if (!profileWeightsHydrated) return
     userDataRepository.saveCoachChat(chatMessages)
-  }, [chatMessages])
+  }, [profileWeightsHydrated, chatMessages])
 
   useEffect(() => {
     isAiVoiceEnabledRef.current = isAiVoiceEnabled
+    if (!profileWeightsHydrated) return
     userDataRepository.saveVoiceConversationSettings({ aiVoiceEnabled: isAiVoiceEnabled })
-  }, [isAiVoiceEnabled])
+  }, [profileWeightsHydrated, isAiVoiceEnabled])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveAiCoachReports(coachReports)
-  }, [coachReports])
+  }, [profileWeightsHydrated, coachReports])
 
   useEffect(() => {
     function refreshBodyAnalysisHistory() {
@@ -1947,8 +2018,9 @@ function App() {
   }, [chatMessages])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveCheckIn(checkIn)
-  }, [checkIn])
+  }, [profileWeightsHydrated, checkIn])
 
   useEffect(() => {
     if (profileWeightsHydrated && scopedProfile) {

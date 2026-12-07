@@ -49,7 +49,7 @@ test.describe('label in name (WCAG 2.5.3)', () => {
     await openApp(page)
     const labels = await visibleLabels(page, '.bottom-nav a', 'strong')
     expect(await chromeNames(page, '.bottom-nav a')).toEqual(labels)
-    for (const label of ['Hem', 'Mer']) await expect(bottomNavLink(page, label)).toBeVisible()
+    for (const label of ['Hem', 'Inställningar']) await expect(bottomNavLink(page, label)).toBeVisible()
   })
 
   test('Mer folders: name starts with the visible title and contains the description', async ({ page }) => {
@@ -64,7 +64,7 @@ test.describe('label in name (WCAG 2.5.3)', () => {
   test('Home cards: names contain the visible card text', async ({ page }) => {
     await openApp(page)
     const cards = await page.locator('.overview-mood-card:is(button), .overview-primary-action:not(.is-body) .overview-primary-action-hit').evaluateAll((elements) => elements.length)
-    expect(cards).toBe(6)
+    expect(cards).toBe(7)
     // Chrome's name follows the rendering: CSS text-transform (MÅ BRA) and
     // CSS-generated arrows (›) are included, so matching is case-insensitive.
     const names = await chromeNames(page, '.overview-mood-card:is(button)')

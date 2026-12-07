@@ -71,6 +71,15 @@ export async function openApp(page, { preferences = null, clockAt = null, speech
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.route(`${supabaseUrl}/**`, (route) => route.abort())
+  // Accessibility specs cover the full admin Home/nav (Dagens läge, Coach,
+  // Viktkollen Live). Ordinary customers no longer have those surfaces (#236).
+  await page.route('**/api/billing/capability', async (route) => {
+    await route.fulfill({
+      body: JSON.stringify({ billing_admin: true }),
+      contentType: 'application/json',
+      status: 200,
+    })
+  })
   await page.addInitScript(seedSession, [JSON.stringify(fakeSession()), preferences ? JSON.stringify(preferences) : null, accessibilityPreferencesKey])
   if (speech) await page.addInitScript(silentSpeech)
   if (clockAt) await page.clock.install({ time: clockAt })
@@ -80,6 +89,7 @@ export async function openApp(page, { preferences = null, clockAt = null, speech
   await page.goto('/')
   await expect(page.locator('main.app-shell')).toBeVisible({ timeout: 30000 })
   await expect(page.locator('#app-section-home h1').first()).toBeVisible()
+  await expect(bottomNavLink(page, 'Min resa')).toBeVisible({ timeout: 15000 })
   return { errors }
 }
 
@@ -105,7 +115,8 @@ export async function goToSection(page, label, sectionId) {
     await button.focus()
     await page.keyboard.press('Enter')
   } else {
-    const link = bottomNavLink(page, label)
+    const navLabel = label === 'Mer' ? 'Inställningar' : label
+    const link = bottomNavLink(page, navLabel)
     await link.focus()
     await page.keyboard.press('Enter')
   }

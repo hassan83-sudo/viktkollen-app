@@ -55,7 +55,9 @@ export default function BillingOverview({ authLoading = false, isAuthenticated =
             {carryover > 0 ? ` ${carryover} överförda skanningar ingår i den här perioden.` : ''}
           </p>
           <h4>Betalningshistorik</h4>
-          {history.length ? (
+          {overview.historyAvailable === false ? (
+            <p role="status">Betalningshistoriken kunde inte hämtas just nu.</p>
+          ) : history.length ? (
             <ul className="billing-overview-history">
               {history.map((row, index) => (
                 <li key={`${row.at}-${index}`}>

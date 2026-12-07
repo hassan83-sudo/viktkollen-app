@@ -95,25 +95,24 @@ export async function readBillingOverview(userId, client = createSupabaseAdminCl
     const subscriptions = await listSubscriptions(client, userId)
     const current = await withSumUpRenewalVerification(client, pickSubscription(subscriptions))
     const subscriptionIds = subscriptions.map((row) => row.subscription_id).filter(Boolean)
-    const intents = await rows(billing.from('checkout_intents')
-      .select('checkout_id, plan_id, status, consumed_at, updated_at, created_at')
-      .eq('user_id', userId)
-      .eq('status', 'consumed')
-      .order('created_at', { ascending: false })
-      .limit(HISTORY_LIMIT))
+    // Köp och förnyelser är stängda för direkt läsning; en smal läsfunktion
+    // lämnar bara ut det historiken behöver. Saknas den visas resten ändå.
+    let intents = []
+    let renewals = []
+    let historyAvailable = true
+    try {
+      const { data, error } = await billing.rpc('read_billing_history', { p_user_id: userId })
+      if (error || !data || typeof data !== 'object') throw new Error('billing_history_unavailable')
+      intents = (Array.isArray(data.purchases) ? data.purchases : []).map((row) => ({ ...row, status: 'consumed' }))
+      renewals = (Array.isArray(data.renewals) ? data.renewals : []).map((row) => ({ ...row, status: 'succeeded' }))
+    } catch {
+      historyAvailable = false
+    }
     const upgrades = intents.length
       ? await rows(billing.from('checkout_upgrades')
         .select('checkout_id, outcome, carryover')
         .eq('user_id', userId)
         .in('checkout_id', intents.map((row) => row.checkout_id)))
-      : []
-    const renewals = subscriptionIds.length
-      ? await rows(billing.from('sumup_renewal_attempts')
-        .select('subscription_id, period_end, status, created_at, updated_at')
-        .in('subscription_id', subscriptionIds)
-        .eq('status', 'succeeded')
-        .order('created_at', { ascending: false })
-        .limit(HISTORY_LIMIT))
       : []
     const events = renewals.length
       ? await rows(billing.from('subscription_events')
@@ -131,6 +130,7 @@ export async function readBillingOverview(userId, client = createSupabaseAdminCl
       // Separata skanningar säljs inte i dag; fältet finns så att köpta paket kan visas.
       extraScans: 0,
       carryover,
+      historyAvailable,
       history: buildPaymentHistory({
         events,
         intents,

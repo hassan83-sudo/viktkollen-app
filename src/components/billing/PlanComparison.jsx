@@ -3,6 +3,7 @@ import { useAppUpdateBlock } from '../../services/appUpdateGate.js'
 import { supabase } from '../../services/supabaseClient.js'
 import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
 import { openHostedCheckout, readReturnedCheckoutId } from '../../services/billing/checkoutReturn.js'
+import { BILLING_COUNTRY_CODES, billingCountryName } from '../../services/billing/billingCountries.js'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
 
@@ -21,20 +22,10 @@ const LABELS = Object.freeze({
 })
 
 const QUOTA_KEYS = Object.freeze(['ai_coach', 'food_scan', 'body_scan', 'ai_eye'])
-const BILLING_COUNTRIES = Object.freeze([
-  ['SE','Sverige'],['AT','Österrike'],['BE','Belgien'],['BG','Bulgarien'],['HR','Kroatien'],
-  ['CY','Cypern'],['CZ','Tjeckien'],['DK','Danmark'],['EE','Estland'],['FI','Finland'],
-  ['FR','Frankrike'],['DE','Tyskland'],['GR','Grekland'],['HU','Ungern'],['IE','Irland'],
-  ['IT','Italien'],['LV','Lettland'],['LT','Litauen'],['LU','Luxemburg'],['MT','Malta'],
-  ['NL','Nederländerna'],['PL','Polen'],['PT','Portugal'],['RO','Rumänien'],
-  ['SK','Slovakien'],['SI','Slovenien'],['ES','Spanien'],
-])
-
 const CHECKOUT_ERRORS = Object.freeze({
   ACTIVE_PERIOD_EXISTS: 'Du har redan en aktiv period. Ett nytt köp kan göras när den har tagit slut.',
   CHECKOUT_IN_PROGRESS: 'Du har en påbörjad betalning för en annan plan. Slutför den eller vänta en halvtimme tills den har gått ut.',
   PROVIDER_NOT_CONFIGURED: 'Betalning är inte tillgänglig just nu.',
-  COUNTRY_NOT_SUPPORTED: 'Betalning är ännu inte aktiverad i ditt land. Gratisperioden och gratisversionen fungerar fortfarande.',
 })
 
 function formatSwedishCount(value) {
@@ -87,10 +78,6 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
 
   async function buyOnce(offerKey) {
     if (!supabase || checkout.pending) return
-    if (billingCountry === 'OTHER') {
-      setCheckout({ pending: null, error: CHECKOUT_ERRORS.COUNTRY_NOT_SUPPORTED })
-      return
-    }
     setCheckout({ pending: offerKey, error: '' })
     try {
       const { data } = await supabase.auth.getSession()
@@ -188,11 +175,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
               setBillingCountry(event.target.value)
               setCheckout({ pending: null, error: '' })
             }}>
-              {BILLING_COUNTRIES.map(([code,name]) => <option key={code} value={code}>{name}</option>)}
-              <option value="OTHER">Land utanför EU</option>
+              {BILLING_COUNTRY_CODES.map((code) => <option key={code} value={code}>{billingCountryName(code)}</option>)}
             </select>
             <p>Betalningen debiteras i svenska kronor (SEK). Din bank växlar automatiskt till din valuta och kan ta ut en valutaavgift, vanligtvis 0–3 %. Kontrollera villkoren hos din bank.</p>
-            {billingCountry === 'OTHER' ? <p role="status">Betalning är ännu inte aktiverad utanför EU. Gratisperioden och gratisversionen fungerar fortfarande.</p> : null}
           </div>
         ) : null}
         {state === 'loading' ? <p role="status">Hämtar abonnemang…</p> : null}
@@ -212,7 +197,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
                     <p className="plan-compare-price">{plan.priceText}</p>
                     <p className="plan-compare-state">{plan.availability}</p>
                     {plan.forSale && !plan.current && plan.offerKey ? (
-                      <button type="button" disabled={checkout.pending !== null || billingCountry === 'OTHER'} onClick={() => buyOnce(plan.offerKey)}>
+                      <button type="button" disabled={checkout.pending !== null} onClick={() => buyOnce(plan.offerKey)}>
                         {checkout.pending === plan.offerKey ? 'Öppnar SumUp…' : 'Betala en gång – 30 dagar, ingen förnyelse'}
                       </button>
                     ) : null}

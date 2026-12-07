@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const USER = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'
 const CURRENT = 'plan.prelim.sek.month.49'
-const TARGET = 'plan.prelim.sek.month.99'
+const TARGET = 'plan.prelim.sek.month.19'
 
 function createRequest({
   body,
@@ -121,6 +121,14 @@ describe('BILL-7X2 user lifecycle intents', () => {
     await handler(createRequest({ token: '' }), response)
     expect(response.statusCode).toBe(401)
     expect(calls).toEqual([])
+  })
+
+  it('refuses an upgrade here: a more expensive plan is paid for through checkout (#236)', async () => {
+    const response = createResponse()
+    await handler(createRequest({ body: { plan_id: 'plan.prelim.sek.month.99', price_minor: 1 } }), response)
+    expect(response.statusCode).toBe(409)
+    expect(response.body.error.code).toBe('UPGRADE_REQUIRES_PAYMENT')
+    expect(calls.some((call) => call.type === 'plan')).toBe(false)
   })
 
   it('ignores client user, subscription, status, period, quota, and event id', async () => {

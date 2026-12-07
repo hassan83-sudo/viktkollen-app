@@ -15,165 +15,151 @@ vi.mock('../../services/billing/checkoutReturn.js', async () => {
   return { ...actual, openHostedCheckout }
 })
 
+vi.mock('./SubscriptionCardPayment.jsx', () => ({
+  default: ({ checkoutId }) => <div data-testid="card-payment">{checkoutId}</div>,
+}))
+
 const getSession = vi.fn()
 
 vi.mock('../../services/supabaseClient.js', () => ({
-  supabase: {
-    auth: {
-      getSession: (...args) => getSession(...args),
-    },
-  },
+  supabase: { auth: { getSession: (...args) => getSession(...args) } },
 }))
 
-const comparison = buildPlanComparison({
-  currentPlanId: 'plan.free',
-  plans: defaultPlanCatalog,
-})
+const allForSale = defaultPlanCatalog.map((plan) => ({ ...plan, enabled_for_sale: true }))
+const freeComparison = buildPlanComparison({ currentPlanId: 'plan.free', plans: allForSale })
 
-function mockComparison(body, ok = true) {
+function stubFetch(routes) {
   getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
-  vi.stubGlobal('fetch', vi.fn(async () => ({
-    json: async () => body,
-    ok,
-    status: ok ? 200 : 503,
-  })))
+  const spy = vi.fn(async (url) => {
+    const handler = routes[String(url)]
+    if (handler) return handler()
+    return { json: async () => ({ comparison: routes.comparison, ok: true }), ok: true, status: 200 }
+  })
+  vi.stubGlobal('fetch', spy)
+  return spy
 }
 
-function card(priceText) {
-  return within(screen.getByText(priceText).closest('li'))
+function tier(name) {
+  return within(screen.getByRole('heading', { level: 4, name }).closest('li'))
 }
 
-describe('PlanComparison', () => {
+describe('PlanComparison (#236 abonnemangssida)', () => {
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
     localStorage.clear()
-  })
-
-  it('renders the server comparison without a purchase action', async () => {
-    localStorage.setItem('viktkollen.plan', 'plan.prelim.sek.month.99')
-    localStorage.setItem('plan_id', 'plan.prelim.sek.month.99')
-    mockComparison({ comparison, ok: true })
-    const { container } = render(<PlanComparison isAuthenticated />)
-
-    const summary = await screen.findByText('Jämför abonnemang')
-    const details = summary.closest('details')
-    expect(details.open).toBe(false)
-    fireEvent.click(summary)
-    expect(details.open).toBe(true)
-    const prices = screen.getAllByText(/kr\/mån$|^Gratis$/)
-    expect(prices.map(node => node.textContent)).toEqual(['Gratis', '12 kr/mån'])
-    expect(card('Gratis').getByText('Din plan')).toBeTruthy()
-    expect(card('Gratis').getByText('5')).toBeTruthy()
-    expect(card('12 kr/mån').getByText('30')).toBeTruthy()
-
-    expect(screen.getByText('Vänchatt')).toBeTruthy()
-    expect(screen.getByText('Röstinmatning')).toBeTruthy()
-    expect(screen.getByText('Uppläsning')).toBeTruthy()
-    expect(screen.getByText('GPS/platsdelning')).toBeTruthy()
-    expect(screen.getByText('GPS Live')).toBeTruthy()
-    expect(screen.getByText('SOS/trygghetsfunktioner')).toBeTruthy()
-    expect(screen.getByText('AI-Örat')).toBeTruthy()
-    expect(screen.getAllByText('Obegränsat')).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: /köp|välj|uppgradera|byt plan/i })).toBeNull()
-    expect(container.querySelectorAll('button')).toHaveLength(0)
-    expect(container.textContent).not.toMatch(/plan\.free|plan\.prelim|ai\.text\.request|food\.scan|body\.scan|ai\.eye\.analysis|tts\.request|gps_standard|ready_avatar|smart_ai/)
-    expect(screen.queryByText('99 kr')).toBeNull()
-  })
-
-  it('shows an incomplete plan without a client fallback quota', async () => {
-    mockComparison({
-      comparison: {
-        plans: [{
-          complimentary: false,
-          complete: false,
-          current: false,
-          forSale: false,
-          name: '99 kr',
-          priceText: '99 kr/mån',
-          quotas: [{ key: 'ai_coach', limit: 20 }],
-          unlimited: [],
-        }],
-      },
-      ok: true,
-    })
-    render(<PlanComparison isAuthenticated />)
-    fireEvent.click(await screen.findByText('Jämför abonnemang'))
-    expect(screen.getByText('Kvoten kunde inte visas.')).toBeTruthy()
-    expect(screen.queryByText('20')).toBeNull()
-    expect(screen.queryByText('1 500')).toBeNull()
-    expect(screen.getByText('Kommer snart')).toBeTruthy()
-  })
-
-  it('sends the 12 kr plan to the SumUp hosted checkout page', async () => {
-    const plan = {
-      ...comparison.plans.find((row) => row.priceText === '12 kr/mån'),
-      forSale: true,
-      offerKey: 'sek-1200',
-    }
-    getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
     openHostedCheckout.mockClear()
-    vi.stubGlobal('fetch', vi.fn(async (url) => {
-      if (String(url) === '/api/billing/checkout') {
-        return {
-          json: async () => ({ hostedCheckoutUrl: 'https://checkout.sumup.com/pay/page-1' }),
-          ok: true,
-          status: 202,
-        }
-      }
-      return { json: async () => ({ comparison: { plans: [plan] }, ok: true }), ok: true, status: 200 }
-    }))
-    render(<PlanComparison isAuthenticated />)
-    fireEvent.click(await screen.findByText('Jämför abonnemang'))
-    fireEvent.click(await screen.findByRole('button', { name: 'Betala en gång – 30 dagar, ingen förnyelse' }))
-    await waitFor(() => {
-      expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/page-1')
-    })
-    const checkoutCall = vi.mocked(fetch).mock.calls.find((call) => call[0] === '/api/billing/checkout')
-    expect(JSON.parse(checkoutCall[1].body)).toEqual({ offer_key: 'sek-1200', payment_mode: 'one_time' })
-    expect(checkoutCall[1].headers.Authorization).toBe('Bearer session-token')
   })
 
-  it('keeps a sale flag from adding a purchase action', async () => {
-    mockComparison({
-      comparison: {
-        plans: [{
-          ...comparison.plans.find((plan) => plan.priceText === '12 kr/mån'),
-          forSale: true,
-        }],
-      },
-      ok: true,
+  it('shows the shared features once and all five tiers with both payment options', async () => {
+    stubFetch({ comparison: freeComparison })
+    const { container } = render(<PlanComparison isAuthenticated />)
+    await screen.findByRole('heading', { level: 4, name: '12 kr' })
+    expect(screen.getByText('Alla abonnemang innehåller samma funktioner. Du väljer bara hur många skanningar du behöver.')).toBeTruthy()
+    for (const feature of ['Matskanning och AI Natur med gemensam skanningskvot.', 'Digital garderob.', 'Matkalender.', 'Checklistor.', 'Packningslistor.', 'Övriga tillgängliga funktioner.']) {
+      expect(screen.getAllByText(feature)).toHaveLength(1)
+    }
+    const names = screen.getAllByRole('heading', { level: 4 }).map((node) => node.textContent)
+    expect(names).toEqual(['12 kr', '19 kr', '29 kr', '39 kr', '49 kr'])
+    const scans = { '12 kr': 150, '19 kr': 250, '29 kr': 400, '39 kr': 550, '49 kr': 700 }
+    for (const [name, count] of Object.entries(scans)) {
+      const card = tier(name)
+      expect(card.getByText(`${count} skanningar + alla tillgängliga funktioner.`)).toBeTruthy()
+      expect(card.getByRole('button', { name: `Prenumerera – ${name}/mån` })).toBeTruthy()
+      expect(card.getByRole('button', { name: `Engångsköp – ${name}` })).toBeTruthy()
+      expect(card.getByText('Engångsköp gäller i 30 dagar utan automatisk förnyelse.')).toBeTruthy()
+      expect(card.getByText('Samma funktioner ingår oavsett betalningsalternativ.')).toBeTruthy()
+      const terms = card.getByText('Ingen bindningstid. Ingen uppsägningstid. Avsluta när du vill.')
+      expect(terms.className).toContain('subscription-tier-terms')
+    }
+    expect(screen.getByText('Gratis: 5 skanningar per månad, gemensamt för mat och AI Natur.')).toBeTruthy()
+    // Dolda funktioner visas inte för kunder.
+    expect(container.textContent).not.toMatch(/AI-Coach|AI Coach|Kroppsskanning|AI-Ögat|Vänchatt|Röstinmatning|Kommer snart/)
+    expect(container.textContent).not.toMatch(/plan\.free|plan\.prelim|food\.scan|body\.scan/)
+  })
+
+  it('marks a plan that is not for sale without buttons', async () => {
+    const plans = allForSale.map((plan) => (plan.price_minor === 1900 ? { ...plan, enabled_for_sale: false } : plan))
+    stubFetch({ comparison: buildPlanComparison({ currentPlanId: 'plan.free', plans }) })
+    render(<PlanComparison isAuthenticated />)
+    await screen.findByRole('heading', { level: 4, name: '19 kr' })
+    expect(tier('19 kr').getByText('Inte tillgänglig just nu')).toBeTruthy()
+    expect(tier('19 kr').queryByRole('button')).toBeNull()
+    expect(tier('29 kr').getByRole('button', { name: 'Prenumerera – 29 kr/mån' })).toBeTruthy()
+  })
+
+  it('starts a subscription through the server and mounts the SumUp card form', async () => {
+    const spy = stubFetch({
+      comparison: freeComparison,
+      '/api/billing/subscribe': () => ({ json: async () => ({ checkoutId: '11111111-2222-3333-4444-555555555555', ok: true }), ok: true, status: 200 }),
     })
     render(<PlanComparison isAuthenticated />)
-    fireEvent.click(await screen.findByText('Jämför abonnemang'))
-    expect(screen.getByText('Tillgänglig')).toBeTruthy()
-    expect(screen.queryByText('Kommer snart')).toBeNull()
-    expect(screen.queryByRole('button', { name: /köp|välj|uppgradera|byt plan/i })).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Prenumerera – 12 kr/mån' }))
+    expect(await screen.findByTestId('card-payment')).toBeTruthy()
+    const call = spy.mock.calls.find((row) => row[0] === '/api/billing/subscribe')
+    expect(JSON.parse(call[1].body)).toEqual({ offer_key: 'sek-1200' })
+    expect(call[1].headers.Authorization).toBe('Bearer session-token')
+    expect(openHostedCheckout).not.toHaveBeenCalled()
+  })
+
+  it('sends a one-time purchase to the SumUp hosted checkout page', async () => {
+    const spy = stubFetch({
+      comparison: freeComparison,
+      '/api/billing/checkout': () => ({ json: async () => ({ hostedCheckoutUrl: 'https://checkout.sumup.com/pay/page-1' }), ok: true, status: 202 }),
+    })
+    render(<PlanComparison isAuthenticated />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Engångsköp – 19 kr' }))
+    await waitFor(() => expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/page-1'))
+    const call = spy.mock.calls.find((row) => row[0] === '/api/billing/checkout')
+    expect(JSON.parse(call[1].body)).toEqual({ offer_key: 'sek-1900', payment_mode: 'one_time' })
+  })
+
+  it('upgrades by paying the full price and changes down only from the next period', async () => {
+    const spy = stubFetch({
+      comparison: buildPlanComparison({ currentPlanId: 'plan.prelim.sek.month.29', plans: allForSale }),
+      '/api/billing/checkout': () => ({ json: async () => ({ hostedCheckoutUrl: 'https://checkout.sumup.com/pay/up-1' }), ok: true, status: 202 }),
+      '/api/billing/plan-change': () => ({ json: async () => ({ ok: true }), ok: true, status: 200 }),
+    })
+    render(<PlanComparison isAuthenticated renews />)
+    await screen.findByRole('heading', { level: 4, name: '29 kr' })
+    expect(tier('29 kr').getByText('Din nuvarande nivå')).toBeTruthy()
+    expect(tier('29 kr').queryByRole('button')).toBeNull()
+    expect(tier('12 kr').queryByRole('button', { name: /Prenumerera/ })).toBeNull()
+    fireEvent.click(tier('19 kr').getByRole('button', { name: 'Byt vid nästa period' }))
+    expect(await screen.findByText('Bytet är sparat och gäller från nästa betalningsperiod.')).toBeTruthy()
+    expect(JSON.parse(spy.mock.calls.find((row) => row[0] === '/api/billing/plan-change')[1].body)).toEqual({ offer_key: 'sek-1900' })
+    fireEvent.click(tier('49 kr').getByRole('button', { name: 'Uppgradera – betala 49 kr, ny period startar nu' }))
+    await waitFor(() => expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/up-1'))
+  })
+
+  it('offers no downgrade to a one-time customer without auto-renewal', async () => {
+    stubFetch({ comparison: buildPlanComparison({ currentPlanId: 'plan.prelim.sek.month.29', plans: allForSale }) })
+    render(<PlanComparison isAuthenticated renews={false} />)
+    await screen.findByRole('heading', { level: 4, name: '19 kr' })
+    expect(tier('19 kr').queryByRole('button')).toBeNull()
+    expect(tier('19 kr').getByText('Kan väljas när din nuvarande period har tagit slut.')).toBeTruthy()
+    expect(tier('49 kr').getByRole('button', { name: /Uppgradera/ })).toBeTruthy()
   })
 
   it('stays safe when signed out or the server fails', async () => {
     const fetchSpy = vi.fn()
     vi.stubGlobal('fetch', fetchSpy)
     const { rerender } = render(<PlanComparison isAuthenticated={false} />)
-    fireEvent.click(screen.getByText('Jämför abonnemang'))
-    expect(screen.getByText('Logga in för att jämföra abonnemang.')).toBeTruthy()
+    expect(screen.getByText('Logga in för att välja abonnemang.')).toBeTruthy()
     expect(fetchSpy).not.toHaveBeenCalled()
-
-    mockComparison({ ok: false }, false)
+    getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
+    vi.stubGlobal('fetch', vi.fn(async () => ({ json: async () => ({ ok: false }), ok: false, status: 503 })))
     rerender(<PlanComparison isAuthenticated />)
-    fireEvent.click(screen.getByText('Jämför abonnemang'))
-    expect(await screen.findByText('Jämförelsen kunde inte hämtas just nu.')).toBeTruthy()
-    await waitFor(() => {
-      expect(screen.queryByText('Gratis')).toBeNull()
-    })
+    expect(await screen.findByText('Abonnemangen kunde inte hämtas just nu.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Prenumerera|Engångsköp/ })).toBeNull()
   })
 
-  it('does not embed a second quota matrix and stays inside the page width', () => {
-    const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'PlanComparison.jsx'), 'utf8')
-    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'PlanComparison.css'), 'utf8')
-    expect(source).not.toMatch(/LAUNCH_QUOTA|1500|1250/)
+  it('does not embed a client quota matrix and stays inside the page width', () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const source = readFileSync(join(here, 'PlanComparison.jsx'), 'utf8')
+    const css = readFileSync(join(here, 'PlanComparison.css'), 'utf8')
+    expect(source).not.toMatch(/LAUNCH_QUOTA|1500|1250|\b150\b|\b700\b/)
     expect(css).toMatch(/overflow-x:\s*hidden/)
     expect(css).toMatch(/max-width:\s*100%/)
-    expect(css).toMatch(/minmax\(0, 1fr\)/)
   })
 })

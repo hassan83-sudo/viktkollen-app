@@ -1,86 +1,68 @@
-import { Component, useEffect, useState } from 'react'
+import { Component, useCallback, useEffect, useState } from 'react'
 import { useAppUpdateBlock } from '../../services/appUpdateGate.js'
 import { supabase } from '../../services/supabaseClient.js'
 import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
 import { openHostedCheckout, readReturnedCheckoutId } from '../../services/billing/checkoutReturn.js'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
-
-const LABELS = Object.freeze({
-  ai_coach: 'AI-coach',
-  ai_ear: 'AI-Örat',
-  ai_eye: 'AI-Ögat',
-  body_scan: 'Kroppsscanning',
-  food_scan: 'Matscanning',
-  friend_chat: 'Vänchatt',
-  gps: 'GPS/platsdelning',
-  gps_live: 'GPS Live',
-  sos: 'SOS/trygghetsfunktioner',
-  speech: 'Uppläsning',
-  voice_input: 'Röstinmatning',
-})
-
-const QUOTA_KEYS = Object.freeze(['ai_coach', 'food_scan', 'body_scan', 'ai_eye'])
+import SubscriptionCardPayment from './SubscriptionCardPayment.jsx'
+import {
+  buildSubscriptionTiers,
+  freeScanLimit,
+  PAYMENT_RULES,
+  SUBSCRIPTION_FEATURES,
+  SUBSCRIPTION_INTRO,
+  TIER_NOTES,
+  TIER_TERMS,
+} from '../../services/billing/subscriptionPageModel.js'
 
 const CHECKOUT_ERRORS = Object.freeze({
-  ACTIVE_PERIOD_EXISTS: 'Du har redan en aktiv period. Ett nytt köp kan göras när den har tagit slut.',
-  CHECKOUT_IN_PROGRESS: 'Du har en påbörjad betalning för en annan plan. Slutför den eller vänta en halvtimme tills den har gått ut.',
+  ACTIVE_PERIOD_EXISTS: 'Du har redan en aktiv period. Välj en högre nivå för att uppgradera, eller köp en ny när perioden har tagit slut.',
+  CHECKOUT_IN_PROGRESS: 'Du har en påbörjad betalning för en annan nivå. Slutför den eller vänta en halvtimme tills den har gått ut.',
+  CHECKOUT_RETRY: 'Din period har just tagit slut. Försök igen för att köpa nivån.',
+  DOWNGRADE_NEXT_PERIOD: 'En billigare nivå börjar gälla från nästa betalningsperiod.',
   PROVIDER_NOT_CONFIGURED: 'Betalning är inte tillgänglig just nu.',
+  SANDBOX_IDENTITY_REQUIRED: 'Betalning är inte tillgänglig just nu.',
+  STAGING_IDENTITY_REQUIRED: 'Betalning är inte tillgänglig just nu.',
+})
+
+const PLAN_CHANGE_ERRORS = Object.freeze({
+  OPERATION_NOT_ALLOWED: 'Byte av nivå kan inte göras under provperioden.',
+  SUBSCRIPTION_MISSING: 'Du har ingen aktiv prenumeration att byta.',
+  UPGRADE_REQUIRES_PAYMENT: 'En dyrare nivå betalas direkt och startar en ny period.',
 })
 
 function formatSwedishCount(value) {
-  return new Intl.NumberFormat('sv-SE', {
-    maximumFractionDigits: 0,
-    useGrouping: true,
-  }).format(value).replace(/[\u00a0\u202f]/g, ' ')
+  return new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0, useGrouping: true })
+    .format(value).replace(/[\u00a0\u202f]/g, ' ')
 }
 
-function presentPlan(plan) {
-  if (!plan || typeof plan.priceText !== 'string' || typeof plan.name !== 'string') return null
-  const quotas = Array.isArray(plan.quotas)
-    ? plan.quotas.map((row) => {
-      const label = LABELS[row?.key]
-      const limit = Number(row?.limit)
-      if (!label || !QUOTA_KEYS.includes(row?.key) || !Number.isInteger(limit) || limit < 0) return null
-      return { key: row.key, label, limit }
-    })
-    : []
-  const complete = plan.complete === true && quotas.filter(Boolean).length === QUOTA_KEYS.length
-  const unlimited = Array.isArray(plan.unlimited)
-    ? plan.unlimited.map((row) => LABELS[row?.key]).filter(Boolean)
-    : []
-  const availability = plan.current === true
-    ? 'Din plan'
-    : plan.forSale === true || plan.complimentary === true
-      ? 'Tillgänglig'
-      : 'Kommer snart'
-  return {
-    availability,
-    complete,
-    current: plan.current === true,
-    name: plan.name,
-    forSale: plan.forSale === true,
-    offerKey: typeof plan.offerKey === 'string' ? plan.offerKey : '',
-    priceText: plan.priceText,
-    quotas: complete ? quotas.filter(Boolean) : [],
-    unlimited: complete ? unlimited : [],
-  }
+async function sessionToken() {
+  if (!supabase) return ''
+  const { data } = await supabase.auth.getSession()
+  return data?.session?.access_token || ''
 }
 
-function PlanComparison({ authLoading = false, isAuthenticated = false }) {
+function PlanComparison({ authLoading = false, isAuthenticated = false, onChanged, renews = false }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
   const [remote, setRemote] = useState({ authKey, comparison: null, status: 'idle' })
-  const [checkout, setCheckout] = useState({ pending: null, error: '' })
+  const [checkout, setCheckout] = useState({ pending: null, error: '', notice: '' })
+  const [subscription, setSubscription] = useState({ checkoutId: '', offerKey: '' })
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
   const [reloadKey, setReloadKey] = useState(0)
-  useAppUpdateBlock('payment', Boolean(checkout.pending))
+  useAppUpdateBlock('payment', Boolean(checkout.pending) || Boolean(subscription.checkoutId))
 
+  const reload = useCallback(() => {
+    setReloadKey((value) => value + 1)
+    onChanged?.()
+  }, [onChanged])
+
+  // Engångsköp och uppgradering: befintlig SumUp Hosted Checkout.
   async function buyOnce(offerKey) {
     if (!supabase || checkout.pending) return
-    setCheckout({ pending: offerKey, error: '' })
+    setCheckout({ pending: offerKey, error: '', notice: '' })
     try {
-      const { data } = await supabase.auth.getSession()
-      const token = data?.session?.access_token
+      const token = await sessionToken()
       if (!token) throw new Error('Logga in för att betala.')
       const response = await fetch('/api/billing/checkout', {
         method: 'POST',
@@ -95,9 +77,56 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
       if (url.protocol !== 'https:' || url.hostname !== 'checkout.sumup.com') throw new Error('Ogiltig betalningslänk.')
       openHostedCheckout(url.href)
     } catch (error) {
-      setCheckout({ pending: null, error: error.message || 'Betalningen kunde inte startas.' })
+      setCheckout({ pending: null, error: error.message || 'Betalningen kunde inte startas.', notice: '' })
     }
   }
+
+  // Prenumeration: SumUps kortwidget registrerar kortet för automatisk förnyelse.
+  async function subscribe(offerKey) {
+    if (!supabase || checkout.pending) return
+    setCheckout({ pending: offerKey, error: '', notice: '' })
+    try {
+      const token = await sessionToken()
+      if (!token) throw new Error('Logga in för att prenumerera.')
+      const response = await fetch('/api/billing/subscribe', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ offer_key: offerKey }),
+      })
+      const payload = await response.json().catch(() => null)
+      if (!response.ok || payload?.ok !== true || !payload?.checkoutId) {
+        throw new Error(CHECKOUT_ERRORS[payload?.error?.code] || 'Prenumerationen kunde inte startas.')
+      }
+      setSubscription({ checkoutId: payload.checkoutId, offerKey })
+      setCheckout({ pending: null, error: '', notice: '' })
+    } catch (error) {
+      setCheckout({ pending: null, error: error.message || 'Prenumerationen kunde inte startas.', notice: '' })
+    }
+  }
+
+  // Nedgradering gäller från nästa betalningsperiod; ingen debitering nu.
+  async function changeNextPeriod(offerKey) {
+    if (!supabase || checkout.pending) return
+    setCheckout({ pending: offerKey, error: '', notice: '' })
+    try {
+      const token = await sessionToken()
+      if (!token) throw new Error('Logga in för att byta nivå.')
+      const response = await fetch('/api/billing/plan-change', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ offer_key: offerKey }),
+      })
+      const payload = await response.json().catch(() => null)
+      if (!response.ok || payload?.ok !== true) {
+        throw new Error(PLAN_CHANGE_ERRORS[payload?.error?.code] || 'Bytet kunde inte sparas.')
+      }
+      setCheckout({ pending: null, error: '', notice: 'Bytet är sparat och gäller från nästa betalningsperiod.' })
+      reload()
+    } catch (error) {
+      setCheckout({ pending: null, error: error.message || 'Bytet kunde inte sparas.', notice: '' })
+    }
+  }
+
   if (remote.authKey !== authKey) {
     setRemote({ authKey, comparison: null, status: 'idle' })
   }
@@ -106,28 +135,17 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
     if (authLoading || !isAuthenticated) return undefined
     let cancelled = false
     async function load() {
-      if (!supabase) {
-        if (!cancelled) setRemote({ authKey: 'in', comparison: null, status: 'unavailable' })
-        return
-      }
-      const { data } = await supabase.auth.getSession()
-      const token = data?.session?.access_token || ''
+      const token = await sessionToken()
       if (!token) {
-        if (!cancelled) setRemote({ authKey: 'in', comparison: null, status: 'signed-out' })
+        if (!cancelled) setRemote({ authKey: 'in', comparison: null, status: supabase ? 'signed-out' : 'unavailable' })
         return
       }
-      const response = await fetch('/api/billing/plans', {
-        headers: { Authorization: `Bearer ${token}` },
-      })
+      const response = await fetch('/api/billing/plans', { headers: { Authorization: `Bearer ${token}` } })
       const payload = await response.json().catch(() => null)
       if (cancelled) return
       const plans = payload?.comparison?.plans
       if (!response.ok || payload?.ok !== true || !Array.isArray(plans) || plans.length === 0) {
-        setRemote({
-          authKey: 'in',
-          comparison: null,
-          status: response.status === 401 ? 'signed-out' : 'unavailable',
-        })
+        setRemote({ authKey: 'in', comparison: null, status: response.status === 401 ? 'signed-out' : 'unavailable' })
         return
       }
       setRemote({ authKey: 'in', comparison: payload.comparison, status: 'ready' })
@@ -148,78 +166,79 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
       : remote.authKey === authKey && remote.status !== 'idle'
         ? remote.status
         : 'loading'
-  const plans = Array.isArray(comparison?.plans)
-    ? comparison.plans.map(presentPlan).filter(Boolean)
-    : []
-  const unlimited = []
-  for (const plan of plans) {
-    for (const label of plan.unlimited) {
-      if (!unlimited.includes(label)) unlimited.push(label)
-    }
-  }
+  const tiers = buildSubscriptionTiers(comparison, { renews })
+  const freeScans = freeScanLimit(comparison)
+  const busy = checkout.pending !== null || Boolean(subscription.checkoutId)
 
   return (
-    <section className="app-information plan-compare" aria-labelledby="plan-compare-title">
+    <section className="app-information plan-compare subscription-page" aria-labelledby="plan-compare-title">
       {returnedCheckoutId && isAuthenticated ? (
-        <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => setReloadKey((value) => value + 1)} />
+        <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={reload} />
       ) : null}
-      <details>
-        <summary id="plan-compare-title">Jämför abonnemang</summary>
-        {isAuthenticated && <TrialOffer onStarted={() => setReloadKey((value) => value + 1)} />}
-        <p>Gratis: 5 skanningar per månad, gemensamt för mat och AI Natur. Konto med e-postadress och lösenord. Abonnemang: 12 kr/månad, alla abonnemangsfunktioner ingår. Separata skanningar säljs inte. Redan köpta krediter behålls.</p>
-        {state === 'loading' ? <p role="status">Hämtar abonnemang…</p> : null}
-        {state === 'signed-out' ? <p>Logga in för att jämföra abonnemang.</p> : null}
-        {state === 'unavailable' ? <p role="status">Jämförelsen kunde inte hämtas just nu.</p> : null}
-        {state === 'ready' && plans.length ? (
-          <>
-            <ul className="plan-compare-list">
-              {plans.map((plan) => {
-                const quotaText = plan.quotas.map((row) => `${row.label} ${formatSwedishCount(row.limit)}`).join(', ')
-                return (
-                  <li
-                    className="plan-compare-card"
-                    key={plan.priceText}
-                    aria-label={`${plan.priceText}, ${plan.availability}${quotaText ? `, ${quotaText}` : ''}`}
-                  >
-                    <p className="plan-compare-price">{plan.priceText}</p>
-                    <p className="plan-compare-state">{plan.availability}</p>
-                    {plan.forSale && !plan.current && plan.offerKey ? (
-                      <button type="button" disabled={checkout.pending !== null} onClick={() => buyOnce(plan.offerKey)}>
-                        {checkout.pending === plan.offerKey ? 'Öppnar SumUp…' : 'Betala en gång – 30 dagar, ingen förnyelse'}
-                      </button>
-                    ) : null}
-                    {plan.complete ? (
-                      <ul className="plan-compare-quotas">
-                        {plan.quotas.map((row) => (
-                          <li key={row.key}>
-                            <span>{row.label}</span>
-                            <span>{formatSwedishCount(row.limit)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p>Kvoten kunde inte visas.</p>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-            {checkout.error ? <p role="alert">{checkout.error}</p> : null}
-            {unlimited.length ? (
-              <>
-                <h4>Ingår utan användningsgräns</h4>
-                <p>Obegränsat</p>
-                <ul className="plan-compare-unlimited" aria-label={unlimited.map((label) => `${label}: obegränsat`).join(', ')}>
-                  {unlimited.map((label) => (
-                    <li key={label}>{label}</li>
-                  ))}
-                </ul>
-                <p className="plan-compare-note">Normal användning. Tekniska säkerhetsgränser gäller.</p>
-              </>
-            ) : null}
-          </>
-        ) : null}
+      <h3 id="plan-compare-title">Välj abonnemang</h3>
+      <p className="subscription-intro">{SUBSCRIPTION_INTRO}</p>
+      <ul className="subscription-features" aria-label="Ingår i alla abonnemang">
+        {SUBSCRIPTION_FEATURES.map((feature) => <li key={feature}>{feature}</li>)}
+      </ul>
+      {isAuthenticated && <TrialOffer onStarted={reload} />}
+      {state === 'loading' ? <p role="status">Hämtar abonnemang…</p> : null}
+      {state === 'signed-out' ? <p>Logga in för att välja abonnemang.</p> : null}
+      {state === 'unavailable' ? <p role="status">Abonnemangen kunde inte hämtas just nu.</p> : null}
+      {state === 'ready' && tiers.length ? (
+        <ul className="subscription-tiers">
+          {tiers.map((tier) => (
+            <li className="subscription-tier" key={tier.priceText} aria-label={`${tier.name}${tier.scans != null ? `, ${tier.scans} skanningar` : ''}`}>
+              <h4 className="subscription-tier-price">{tier.name}</h4>
+              <p className="subscription-tier-scans">
+                {tier.scans != null
+                  ? `${formatSwedishCount(tier.scans)} skanningar + alla tillgängliga funktioner.`
+                  : 'Antalet skanningar kunde inte visas.'}
+              </p>
+              {tier.current ? <p className="subscription-tier-current">Din nuvarande nivå</p> : null}
+              {!tier.forSale && !tier.current ? <p className="subscription-tier-current">Inte tillgänglig just nu</p> : null}
+              <div className="subscription-tier-actions">
+                {tier.actions.includes('subscribe') ? (
+                  <button type="button" className="subscription-button subscription-button-primary" disabled={busy} onClick={() => subscribe(tier.offerKey)}>
+                    {checkout.pending === tier.offerKey ? 'Startar…' : `Prenumerera – ${tier.priceText}`}
+                  </button>
+                ) : null}
+                {tier.actions.includes('one_time') ? (
+                  <button type="button" className="subscription-button subscription-button-secondary" disabled={busy} onClick={() => buyOnce(tier.offerKey)}>
+                    {`Engångsköp – ${tier.name}`}
+                  </button>
+                ) : null}
+                {tier.actions.includes('upgrade') ? (
+                  <button type="button" className="subscription-button subscription-button-primary" disabled={busy} onClick={() => buyOnce(tier.offerKey)}>
+                    {checkout.pending === tier.offerKey ? 'Öppnar SumUp…' : `Uppgradera – betala ${tier.name}, ny period startar nu`}
+                  </button>
+                ) : null}
+                {tier.actions.includes('downgrade') ? (
+                  <button type="button" className="subscription-button subscription-button-secondary" disabled={busy} onClick={() => changeNextPeriod(tier.offerKey)}>
+                    {checkout.pending === tier.offerKey ? 'Sparar…' : 'Byt vid nästa period'}
+                  </button>
+                ) : null}
+              </div>
+              {tier.downgradeLater ? <p>Kan väljas när din nuvarande period har tagit slut.</p> : null}
+              {subscription.checkoutId && subscription.offerKey === tier.offerKey ? (
+                <SubscriptionCardPayment checkoutId={subscription.checkoutId} onDone={reload} />
+              ) : null}
+              {TIER_NOTES.map((note) => <p className="subscription-tier-note" key={note}>{note}</p>)}
+              <p className="subscription-tier-terms">{TIER_TERMS}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {checkout.error ? <p role="alert">{checkout.error}</p> : null}
+      {checkout.notice ? <p role="status">{checkout.notice}</p> : null}
+      <details className="subscription-rules">
+        <summary>Betalningsregler</summary>
+        <ul>
+          {PAYMENT_RULES.map((rule) => <li key={rule}>{rule}</li>)}
+        </ul>
       </details>
+      {state === 'ready' && freeScans != null ? (
+        <p className="subscription-free-note">{`Gratis: ${formatSwedishCount(freeScans)} skanningar per månad, gemensamt för mat och AI Natur.`}</p>
+      ) : null}
     </section>
   )
 }
@@ -238,8 +257,8 @@ class PlanComparisonErrorBoundary extends Component {
     if (this.state.failed) {
       return (
         <section className="app-information plan-compare" aria-labelledby="plan-compare-title">
-          <h3 id="plan-compare-title">Jämför abonnemang</h3>
-          <p role="status">Jämförelsen kunde inte hämtas just nu.</p>
+          <h3 id="plan-compare-title">Välj abonnemang</h3>
+          <p role="status">Abonnemangen kunde inte hämtas just nu.</p>
         </section>
       )
     }

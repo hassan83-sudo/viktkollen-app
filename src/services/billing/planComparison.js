@@ -1,4 +1,4 @@
-import { isBillingAdminOnlyPlan, PUBLIC_PAID_PLAN_ID } from './planCatalog.js'
+import { isBillingAdminOnlyPlan, isPublicPaidPlan } from './planCatalog.js'
 import { entitlementsFromPlan } from './usageSnapshot.js'
 
 const METERED_QUOTAS = Object.freeze([
@@ -67,7 +67,7 @@ export function buildPlanComparison({ currentPlanId = '', plans = [] } = {}) {
   const cards = []
   for (const plan of plans) {
     if (!plan || plan.active === false) continue
-    if (plan.id !== 'plan.free' && plan.id !== PUBLIC_PAID_PLAN_ID) continue
+    if (plan.id !== 'plan.free' && !isPublicPaidPlan(plan.id)) continue
     const price = formatPlanPrice(plan.price_minor, plan.currency || 'SEK')
     if (!price) continue
     const quotas = quotasFromEntitlements(entitlementsOf(plan))
@@ -90,11 +90,17 @@ export function buildPlanComparison({ currentPlanId = '', plans = [] } = {}) {
   }
   if (cards.length === 0) return null
   cards.sort((left, right) => left.priceMinor - right.priceMinor)
+  const current = cards.find((card) => card.current)
+  // Pris jämförs här på servern; klienten får bara riktningen, aldrig beloppet som tal.
+  const currentPaid = current && current.priceMinor > 0 ? current.priceMinor : null
   return {
     plans: cards.map((card) => {
       const { priceMinor, ...publicCard } = card
-      void priceMinor
-      return publicCard
+      let change = ''
+      if (currentPaid != null && !card.current && priceMinor > 0) {
+        change = priceMinor > currentPaid ? 'upgrade' : 'downgrade'
+      }
+      return { ...publicCard, change }
     }),
   }
 }

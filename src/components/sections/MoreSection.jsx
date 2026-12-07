@@ -3,9 +3,8 @@ import { useTranslation } from 'react-i18next'
 import AppErrorBoundary from '../AppErrorBoundary.jsx'
 import BugMonitorAdminEntry from '../billing/BugMonitorAdminEntry.jsx'
 import TestFeedbackPage from '../../features/testFeedback/TestFeedbackPage.jsx'
-import PlanComparison from '../billing/PlanComparison.jsx'
+import SubscriptionPage from '../billing/SubscriptionPage.jsx'
 import PlanUsagePanel from '../billing/PlanUsagePanel.jsx'
-import CancelSubscriptionSelfService from '../billing/CancelSubscriptionSelfService.jsx'
 import SumUpSandboxWidget from '../billing/SumUpSandboxWidget.jsx'
 import CloudBackupPanel from '../CloudBackupPanel.jsx'
 import CloudStatusPanel from '../CloudStatusPanel.jsx'
@@ -377,8 +376,7 @@ function MoreSection({
               </div>
             </div>
             <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
-            <PlanComparison authLoading={authLoading} isAuthenticated={isAuthenticated} />
-            <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
+            <SubscriptionPage authLoading={authLoading} isAuthenticated={isAuthenticated} />
           </article>
         )}
 

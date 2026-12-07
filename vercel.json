@@ -91,6 +91,30 @@
       "destination": "/api/billing/user?__vk_route=capability"
     },
     {
+      "source": "/api/billing/subscribe",
+      "destination": "/api/billing/user?__vk_route=subscribe"
+    },
+    {
+      "source": "/api/billing/subscribe/",
+      "destination": "/api/billing/user?__vk_route=subscribe"
+    },
+    {
+      "source": "/api/billing/subscribe/status",
+      "destination": "/api/billing/user?__vk_route=subscribe_status"
+    },
+    {
+      "source": "/api/billing/subscribe/status/",
+      "destination": "/api/billing/user?__vk_route=subscribe_status"
+    },
+    {
+      "source": "/api/billing/overview",
+      "destination": "/api/billing/user?__vk_route=overview"
+    },
+    {
+      "source": "/api/billing/overview/",
+      "destination": "/api/billing/user?__vk_route=overview"
+    },
+    {
       "source": "/api/billing/usage",
       "destination": "/api/billing/user?__vk_route=usage"
     },

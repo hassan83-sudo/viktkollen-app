@@ -19,3 +19,30 @@ describe('BILL-7X1 read adapters stay non-mutating', () => {
     expect(route).not.toMatch(/createSubscriptionAuthority|createQuotaEngine|inspectServerQuota|getServerSubscription/)
   })
 })
+
+describe('#236 carry-over grants in the display read', async () => {
+  const { readQuotaGrantTotal } = await import('./quotaRead.js')
+  function billing(rows, error = null) {
+    const query = {
+      eq() { return query },
+      select() { return query },
+      then(resolve) { return Promise.resolve({ data: rows, error }).then(resolve) },
+    }
+    return { from(table) { expect(table).toBe('quota_grants'); return query } }
+  }
+  const period = { period_end: '2027-01-05T10:00:00.000Z', period_start: '2026-12-06T10:00:00.000Z', quota_window: 'subscription' }
+
+  it('counts grants only for exactly this period and only for food.scan', async () => {
+    const rows = [
+      { period_end: '2027-01-05T10:00:00+00:00', period_start: '2026-12-06T10:00:00+00:00', quantity: 50 },
+      { period_end: '2027-02-04T10:00:00Z', period_start: '2027-01-05T10:00:00Z', quantity: 30 },
+    ]
+    expect(await readQuotaGrantTotal(billing(rows), { featureId: 'food.scan', period, userId: 'u' })).toBe(50)
+    expect(await readQuotaGrantTotal(billing(rows), { featureId: 'body.scan', period, userId: 'u' })).toBe(0)
+    expect(await readQuotaGrantTotal(billing(rows), { featureId: 'food.scan', period: { ...period, period_start: '2027-01-05T10:00:00Z', period_end: '2027-02-04T10:00:00Z' }, userId: 'u' })).toBe(30)
+  })
+
+  it('falls back to the ordinary quota when grants cannot be read', async () => {
+    expect(await readQuotaGrantTotal(billing(null, { message: 'missing' }), { featureId: 'food.scan', period, userId: 'u' })).toBe(0)
+  })
+})

@@ -10,6 +10,8 @@ import { listFeatureAccess } from '../../_shared/featureAccess.js'
 import { getConfiguredSumUpAdapter } from '../../_shared/billing/providers/sumup.js'
 import { classifySumUpMerchantIdentity } from '../../_shared/billing/sumupOneTimeCheckout.js'
 import { readPlanComparison } from '../../_shared/billing/planComparisonRead.js'
+import { readBillingOverview } from '../../_shared/billing/billingOverviewRead.js'
+import { beginSubscriptionCheckout, subscriptionCheckoutStatus } from '../../_shared/billing/subscriptionCheckout.js'
 import { readUsageSnapshot } from '../../_shared/billing/usageSnapshotRead.js'
 import { applyOwnerFoodScanStatus, resolveFoodScanOwnerStatus } from '../../_shared/billing/foodScanOwnerExemption.js'
 import {
@@ -47,6 +49,7 @@ const PUBLIC_OPS = Object.freeze({
   '/api/billing/plans': 'plans',
   '/api/billing/usage': 'usage',
   '/api/billing/capability': 'capability',
+  '/api/billing/overview': 'overview',
   '/api/entitlements': 'entitlements',
 })
 
@@ -55,12 +58,14 @@ const POST_OPS = Object.freeze({
   '/api/billing/plan-change': 'plan_change',
   '/api/billing/checkout': 'checkout',
   '/api/billing/checkout/status': 'checkout_status',
+  '/api/billing/subscribe': 'subscribe',
+  '/api/billing/subscribe/status': 'subscribe_status',
   '/api/billing/sumup-sandbox': 'sumup_sandbox',
   '/api/billing/cancel': 'schedule_cancel',
   '/api/billing/cancel-undo': 'undo_cancel',
 })
 
-const INTERNAL_OPS = Object.freeze(['quota', 'subscription', 'entitlements', 'plans', 'usage', 'capability', 'sumup_live_check', 'trial'])
+const INTERNAL_OPS = Object.freeze(['quota', 'subscription', 'entitlements', 'plans', 'usage', 'capability', 'overview', 'sumup_live_check', 'trial'])
 
 function header(request, name) {
   const headers = request?.headers || {}
@@ -259,6 +264,22 @@ async function handlePlans(request, response, auth, requestId) {
   })
 }
 
+async function handleOverview(request, response, auth, requestId) {
+  void request.query?.user_id
+  void request.query?.plan_id
+  const overview = await readBillingOverview(auth.user.id)
+  if (!overview) {
+    return sendSafeAiError(response, {
+      code: aiRouteErrorCodes.PROVIDER_UNAVAILABLE,
+      requestId,
+      retryable: true,
+      safeMessage: 'Betalningsöversikten kunde inte hämtas just nu.',
+      status: 503,
+    })
+  }
+  return response.status(200).json({ ok: true, overview, requestId })
+}
+
 async function handleSumUpLiveCheck(request, response, requestId) {
   // Diagnostic only: no checkout, no credentials or merchant details in responses.
   const admin = await requireBillingAdmin(request, { requestId })
@@ -420,6 +441,25 @@ export default async function handler(request, response) {
   if (postOperation === 'checkout') return handleCheckoutRequest(request, response)
   if (postOperation === 'checkout_status') return handleCheckoutStatusRequest(request, response)
   if (postOperation === 'sumup_sandbox') return handleSumUpSandbox(request, response, requestId)
+  if (postOperation === 'subscribe' || postOperation === 'subscribe_status') {
+    if (request.method !== 'POST') {
+      response.setHeader('Allow', 'POST')
+      return response.status(405).json({ error: { code: 'INVALID_REQUEST' }, ok: false, requestId })
+    }
+    const subAuth = await verifySupabaseUser(request, { requestId })
+    if (!subAuth.authenticated) return response.status(subAuth.status).json({ error: subAuth.error, ok: false })
+    const result = postOperation === 'subscribe'
+      ? await beginSubscriptionCheckout({ body: request.body, userId: subAuth.user.id })
+      : await subscriptionCheckoutStatus({ body: request.body, userId: subAuth.user.id })
+    return response.status(result.status).json({
+      accessGranted: result.accessGranted === true,
+      ...(result.checkoutId ? { amount: result.amount, checkoutId: result.checkoutId, currency: result.currency } : {}),
+      ...(result.state ? { state: result.state } : {}),
+      ...(result.ok ? {} : { error: { code: result.code } }),
+      ok: result.ok === true,
+      requestId,
+    })
+  }
   if (postOperation) {
     if (request.method !== 'POST') {
       response.setHeader('Allow', 'POST')
@@ -506,6 +546,7 @@ export default async function handler(request, response) {
   if (operation === 'plans') return handlePlans(request, response, auth, requestId)
   if (operation === 'usage') return handleUsage(request, response, auth, requestId)
   if (operation === 'capability') return handleCapability(request, response, auth, requestId)
+  if (operation === 'overview') return handleOverview(request, response, auth, requestId)
 
   return sendSafeAiError(response, {
     code: aiRouteErrorCodes.INVALID_REQUEST,

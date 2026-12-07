@@ -115,19 +115,20 @@ describe('BILL-9A checkout boundary', () => {
   it('rejects a missing, disabled, or free plan and ignores client authority', async () => {
     setCheckoutSaleReaderForTests(saleFor)
     await expect(beginCheckout({
-      body: { plan_id: 'plan.missing', user_id: OTHER },
+      body: { billing_country: 'SE', plan_id: 'plan.missing', user_id: OTHER },
       userId: USER,
     })).resolves.toMatchObject({ accessGranted: false, code: 'INVALID_PLAN', ok: false })
     await expect(beginCheckout({
-      body: { plan_id: OTHER_PLAN, status: 'ACTIVE' },
+      body: { billing_country: 'SE', plan_id: OTHER_PLAN, status: 'ACTIVE' },
       userId: USER,
     })).resolves.toMatchObject({ code: 'INVALID_PLAN' })
     await expect(beginCheckout({
-      body: { enabled_for_sale: true, plan_id: 'plan.free', quota: { ai: 999 } },
+      body: { billing_country: 'SE', enabled_for_sale: true, plan_id: 'plan.free', quota: { ai: 999 } },
       userId: USER,
     })).resolves.toMatchObject({ code: 'INVALID_PLAN' })
     const accepted = await beginCheckout({
       body: {
+        billing_country: 'SE',
         current_period_end: NEXT,
         entitlements: { paid: true },
         plan_id: PAID,
@@ -157,6 +158,7 @@ describe('BILL-9A checkout boundary', () => {
     setCheckoutSaleReaderForTests(saleFor)
     const response = responseStub()
     await checkoutHandler(checkoutRequest({
+      billing_country: 'SE',
       plan_id: PAID,
       user_id: OTHER,
       status: 'ACTIVE',

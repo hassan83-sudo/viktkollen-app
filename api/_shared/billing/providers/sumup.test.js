@@ -147,15 +147,15 @@ describe('BILL-10A SumUp adapter', () => {
     setCheckoutAdapterForTests(adapter)
     setCheckoutPortsForTests(ports(db))
     await expect(beginCheckout({
-      body: { amount: 400, currency: 'SEK', plan_id: 'plan.prelim.sek.month.12', user_id: OTHER },
+      body: { billing_country: 'SE', amount: 400, currency: 'SEK', plan_id: 'plan.prelim.sek.month.12', user_id: OTHER },
       userId: USER,
     })).resolves.toMatchObject({ code: 'INVALID_AMOUNT' })
     await expect(beginCheckout({
-      body: { amount: 12, currency: 'USD', plan_id: 'plan.prelim.sek.month.12' },
+      body: { billing_country: 'SE', amount: 12, currency: 'USD', plan_id: 'plan.prelim.sek.month.12' },
       userId: USER,
     })).resolves.toMatchObject({ code: 'INVALID_CURRENCY' })
     await expect(beginCheckout({
-      body: { plan_id: 'plan.free' },
+      body: { billing_country: 'SE', plan_id: 'plan.free' },
       userId: USER,
     })).resolves.toMatchObject({ code: 'INVALID_PLAN' })
     expect(transport.calls).toEqual([])
@@ -173,7 +173,7 @@ describe('BILL-10A SumUp adapter', () => {
     setCheckoutAdapterForTests(adapter)
     setOneTimeCheckoutPortsForTests(oneTimePorts(db))
     const pending = await beginCheckout({
-      body: { amount: 12, currency: 'sek', plan_id: 'plan.prelim.sek.month.12', user_id: OTHER },
+      body: { billing_country: 'SE', amount: 12, currency: 'sek', plan_id: 'plan.prelim.sek.month.12', user_id: OTHER },
       userId: USER,
     })
     expect(pending).toMatchObject({
@@ -212,7 +212,7 @@ describe('BILL-10A SumUp adapter', () => {
     })
     setCheckoutAdapterForTests(failing)
     const failed = await beginCheckout({
-      body: { plan_id: 'plan.prelim.sek.month.12' },
+      body: { billing_country: 'SE', plan_id: 'plan.prelim.sek.month.12' },
       userId: USER,
     })
     expect(failed).toMatchObject({ accessGranted: false, code: 'SUMUP_CHECKOUT_FAILED' })
@@ -253,7 +253,7 @@ describe('BILL-10A SumUp adapter', () => {
     }))
     setOneTimeCheckoutPortsForTests(oneTimePorts(db))
     const pending = await beginCheckout({
-      body: { plan_id: 'plan.prelim.sek.month.12' },
+      body: { billing_country: 'SE', plan_id: 'plan.prelim.sek.month.12' },
       userId: USER,
     })
     expect(pending).toMatchObject({
@@ -298,7 +298,7 @@ describe('BILL-10A SumUp adapter', () => {
     }))
     setOneTimeCheckoutPortsForTests(oneTimePorts(db))
     const pending = await beginCheckout({
-      body: { plan_id: 'plan.prelim.sek.month.12' },
+      body: { billing_country: 'SE', plan_id: 'plan.prelim.sek.month.12' },
       userId: USER,
     })
     expect(pending).toMatchObject({
@@ -365,7 +365,7 @@ describe('BILL-10A SumUp adapter', () => {
       }))
       setOneTimeCheckoutPortsForTests(oneTimePorts(db, { onBind: () => { binds += 1 } }))
       const result = await beginCheckout({
-        body: { plan_id: 'plan.prelim.sek.month.12' },
+        body: { billing_country: 'SE', plan_id: 'plan.prelim.sek.month.12' },
         userId: USER,
       })
       expect(result).toMatchObject({ accessGranted: false, code: 'SUMUP_CHECKOUT_FAILED' })
@@ -384,7 +384,7 @@ describe('BILL-10A SumUp adapter', () => {
     setCheckoutAdapterForTests(adapter)
     setOneTimeCheckoutPortsForTests(oneTimePorts(db))
     const pending = await beginCheckout({
-      body: { plan_id: 'plan.prelim.sek.month.12' },
+      body: { billing_country: 'SE', plan_id: 'plan.prelim.sek.month.12' },
       userId: USER,
     })
     transport.calls.length = 0
@@ -593,6 +593,7 @@ describe('BILL-10A SumUp adapter', () => {
 // SumUp Hosted Checkout (engångsköp) ports on the in-memory database.
 function oneTimePorts(db, { onBind } = {}) {
   return {
+    async recordContext() {},
     async bind({ checkoutId, providerCheckoutRef }) {
       onBind?.()
       return db.bindCheckoutRef({ checkoutId, provider: 'sumup', providerCheckoutRef })

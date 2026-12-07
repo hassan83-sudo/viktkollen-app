@@ -97,7 +97,7 @@ describe('BILL-9B durable checkout activation', () => {
       async createIntent() { calls.push('create') },
     })
     await expect(beginCheckout({
-      body: { enabled_for_sale: true, plan_id: 'plan.free', user_id: OTHER },
+      body: { billing_country: 'SE', enabled_for_sale: true, plan_id: 'plan.free', user_id: OTHER },
       userId: USER,
     })).resolves.toMatchObject({ code: 'INVALID_PLAN' })
     expect(calls).toEqual([])
@@ -105,7 +105,7 @@ describe('BILL-9B durable checkout activation', () => {
 
   it('rejects recurring mode on the one-time hosted checkout endpoint', async () => {
     const result = await beginCheckout({
-      body: { plan_id: PAID, payment_mode: 'recurring' },
+      body: { billing_country: 'SE', plan_id: PAID, payment_mode: 'recurring' },
       userId: USER,
     })
     expect(result).toMatchObject({
@@ -248,7 +248,7 @@ describe('BILL-9B durable checkout activation', () => {
       createIntent: (input) => db.createIntent(input),
     })
     const pending = await beginCheckout({
-      body: { plan_id: PAID, provider_subscription_ref: 'client_sub', user_id: OTHER },
+      body: { billing_country: 'SE', plan_id: PAID, provider_subscription_ref: 'client_sub', user_id: OTHER },
       userId: USER,
     })
     expect(pending).toMatchObject({

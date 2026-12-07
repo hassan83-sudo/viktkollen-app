@@ -37,6 +37,8 @@ export default function BugMonitorAdminEntry(){
  const[reply,setReply]=useState('')
  const[replying,setReplying]=useState(false)
  const[replyNotice,setReplyNotice]=useState('')
+ const[customerDetails,setCustomerDetails]=useState(null)
+ const[customerLoading,setCustomerLoading]=useState(false)
 
  useEffect(()=>{let cancelled=false;(async()=>{if(!supabase)return;const{data}=await supabase.auth.getSession();const accessToken=data?.session?.access_token||'';if(!accessToken)return;const response=await fetch('/api/billing/capability',{headers:{Authorization:`Bearer ${accessToken}`}});const payload=await response.json().catch(()=>({}));if(!cancelled&&response.ok&&payload?.billing_admin===true)setToken(accessToken)})().catch(()=>{});return()=>{cancelled=true}},[])
 
@@ -57,8 +59,16 @@ export default function BugMonitorAdminEntry(){
  ]
  const filteredTickets=(queueFilter==='history'?historyTickets:openTickets).filter(ticket=>queueFilter==='all'||queueFilter==='history'||(queueFilter==='today'?String(ticket.created_at||'').slice(0,10)===today:ticket.lane===queueFilter))
 
- function openQueue(filter){setQueueFilter(filter);setFocusedTicket(null);setReply('');setReplyNotice('');setActivePanel('queue')}
- function openTicket(ticket){setFocusedTicket(ticket);setReply('');setReplyNotice('');setActivePanel('ticket')}
+ function openQueue(filter){setQueueFilter(filter);setFocusedTicket(null);setCustomerDetails(null);setReply('');setReplyNotice('');setActivePanel('queue')}
+ function openTicket(ticket){setFocusedTicket(ticket);setCustomerDetails(null);setReply('');setReplyNotice('');setActivePanel('ticket')}
+ async function showCustomerDetails(){
+  if(!focusedTicket||customerLoading||customerDetails)return
+  setCustomerLoading(true)
+  const result=await requestSupport({admin:true,query:{customer:1,ticketId:focusedTicket.id}})
+  if(result.ok)setCustomerDetails(result.customer)
+  else setReplyNotice('Kontouppgifterna kunde inte hämtas.')
+  setCustomerLoading(false)
+ }
  async function sendReply(event){
   event.preventDefault();if(!focusedTicket||!reply.trim()||replying)return
   setReplying(true);setReplyNotice('')
@@ -88,6 +98,10 @@ export default function BugMonitorAdminEntry(){
   {activePanel==='ticket'&&focusedTicket?<section className="admin-panel__ticket-detail" aria-label="Svara på supportärende">
    <p className="eyebrow">{CATEGORY_LABELS[focusedTicket.category]||focusedTicket.category}</p>
    <h3>Svara kunden</h3>
+   <div className="admin-panel__customer">
+    <span><strong>{focusedTicket.customer?.name||'Kund'}</strong><small>{customerDetails?.email||focusedTicket.customer?.maskedEmail||'Ingen mejladress tillgänglig'}</small></span>
+    {!customerDetails?<button type="button" onClick={showCustomerDetails} disabled={customerLoading}>{customerLoading?'Hämtar…':'Visa kontouppgifter'}</button>:null}
+   </div>
    <div className="admin-panel__conversation">{(focusedTicket.thread||[]).map((item,index)=><p key={index}><strong>{item.role==='customer'?'Kund':'Support'}:</strong> {item.message}</p>)}</div>
    <form onSubmit={sendReply}><label htmlFor="admin-direct-reply">Meddelande</label><textarea id="admin-direct-reply" value={reply} maxLength={2000} onChange={event=>setReply(event.target.value)} placeholder="Skriv ditt svar till kunden" autoFocus/><button type="submit" className="admin-panel__reply admin-panel__reply--large" disabled={replying||!reply.trim()}>{replying?'Skickar…':'Skicka svar'}</button></form>
    {replyNotice?<p role="status">{replyNotice}</p>:null}
@@ -103,5 +117,5 @@ export default function BugMonitorAdminEntry(){
 }
 
 function TicketList({title,tickets,onReply}){
- return <section className="admin-panel__recent" aria-label={title}><h3>{title}</h3>{tickets.length===0?<p>Inga ärenden i denna kö.</p>:tickets.map(ticket=><article className="admin-panel__ticket" key={ticket.id}><span className="admin-panel__avatar" aria-hidden="true">{CATEGORY_LABELS[ticket.category]?.slice(0,1)||'K'}</span><span className="admin-panel__ticket-copy"><strong>{CATEGORY_LABELS[ticket.category]||ticket.category}</strong><small>{latestCustomerMessage(ticket)}</small></span><span className={`admin-panel__badge admin-panel__badge--${ticket.status}`}>{STATUS_LABELS[ticket.status]||ticket.status}</span><button type="button" className="admin-panel__reply" onClick={()=>onReply(ticket)}>Svara</button></article>)}</section>
+ return <section className="admin-panel__recent" aria-label={title}><h3>{title}</h3>{tickets.length===0?<p>Inga ärenden i denna kö.</p>:tickets.map(ticket=><article className="admin-panel__ticket" key={ticket.id}><span className="admin-panel__avatar" aria-hidden="true">{CATEGORY_LABELS[ticket.category]?.slice(0,1)||'K'}</span><span className="admin-panel__ticket-copy"><strong>{ticket.customer?.name||'Kund'} · {CATEGORY_LABELS[ticket.category]||ticket.category}</strong><small>{ticket.customer?.maskedEmail?ticket.customer.maskedEmail+' · ':''}{latestCustomerMessage(ticket)}</small></span><span className={`admin-panel__badge admin-panel__badge--${ticket.status}`}>{STATUS_LABELS[ticket.status]||ticket.status}</span><button type="button" className="admin-panel__reply" onClick={()=>onReply(ticket)}>Svara</button></article>)}</section>
 }

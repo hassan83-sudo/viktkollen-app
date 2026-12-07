@@ -21,6 +21,10 @@ import {
 import { createServerSubscriptionRpcCaller } from './subscriptionRpcCaller.js'
 
 const PLAN_ID_RE = /^[A-Za-z0-9._-]{1,80}$/
+const EU_BILLING_COUNTRIES = new Set([
+  'AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE',
+  'IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE',
+])
 let saleReaderOverride = null
 let checkoutAdapterOverride = null
 let checkoutPortsOverride = null
@@ -121,6 +125,8 @@ export async function beginCheckout({
   void input.live_enabled
   void input.sumup_live
 
+  const countryCode = String(input.billing_country || '').trim().toUpperCase()
+  if (!EU_BILLING_COUNTRIES.has(countryCode)) return fail('COUNTRY_NOT_SUPPORTED', 403)
   const paymentMode = input.payment_mode == null ? 'one_time' : input.payment_mode
   if (paymentMode !== 'one_time') return fail('UNSUPPORTED_PAYMENT_MODE', 400)
   const planId = String(input.plan_id || planIdFromOfferKey(input.offer_key)).trim()
@@ -160,8 +166,10 @@ export async function beginCheckout({
   if (adapter.provider === SUMUP_PROVIDER) {
     return beginSumUpOneTimeCheckout({
       adapter,
+      countryCode,
       env,
       planId,
+      amountMinor: plan.price_minor,
       ports: oneTimePorts || oneTimePortsOverride || createOneTimeCheckoutPorts(),
       userId,
     })
@@ -215,7 +223,7 @@ export async function beginCheckout({
  * payable checkout per user: an open one for the same plan is reused, another
  * plan or an open subscription is refused. Nothing here grants access.
  */
-async function beginSumUpOneTimeCheckout({ adapter, env, planId, ports, userId }) {
+async function beginSumUpOneTimeCheckout({ adapter, amountMinor, countryCode, env, planId, ports, userId }) {
   const identity = oneTimeCheckoutMode(env)
   if (!identity.ok) {
     return fail(identity.code, identity.code === 'LIVE_IDENTITY_REQUIRED' ? 403 : 503, { validated: true })
@@ -263,6 +271,22 @@ async function beginSumUpOneTimeCheckout({ adapter, env, planId, ports, userId }
     if (error?.code === 'active_period_exists') return fail('ACTIVE_PERIOD_EXISTS', 409, { validated: true })
     if (error?.code === 'checkout_in_progress') return fail('CHECKOUT_IN_PROGRESS', 409, { validated: true })
     if (error?.code === 'invalid_checkout_intent') return fail('INVALID_PLAN', 400)
+    return fail('DURABLE_UNAVAILABLE', 503, { validated: true })
+  }
+  if (typeof ports.recordContext !== 'function') {
+    if (!intent.reused) await ports.cancel(intent.checkoutId).catch(() => {})
+    return fail('DURABLE_UNAVAILABLE', 503, { validated: true })
+  }
+  try {
+    await ports.recordContext({
+      amountMinor,
+      checkoutId: intent.checkoutId,
+      countryCode,
+      currency: 'SEK',
+      userId,
+    })
+  } catch {
+    if (!intent.reused) await ports.cancel(intent.checkoutId).catch(() => {})
     return fail('DURABLE_UNAVAILABLE', 503, { validated: true })
   }
   if (intent.reused && intent.providerCheckoutRef && isValidHostedCheckoutUrl(intent.hostedUrl)) {

@@ -2,7 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { normalizeLanguageCode, getLanguageDefinition } from '../../i18n/languages.js'
 import { requestSupport } from './supportClient.js'
-import { markSupportRead } from './SupportInboxButton.jsx'
+import {
+  CUSTOMER_SUPPORT_POLL_MS,
+  compareCustomerTickets,
+  customerTicketStatus,
+  markSupportRead,
+  publishSupportTickets,
+  unreadSupportReplies,
+} from './supportUnread.js'
 import { supportChrome } from './supportChrome.js'
 
 const supportHours = {
@@ -52,6 +59,29 @@ function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
       <button className="secondary-button" disabled={busy || !reply.trim()}>{chrome.reply}</button>
     </form>}
   </article>
+}
+
+function CustomerTicket({ ticket, userId, chrome, onCommand, busy, eligible }) {
+  const [open, setOpen] = useState(false)
+  const [reply, setReply] = useState('')
+  const unread = unreadSupportReplies(userId, ticket)
+  const status = customerTicketStatus(ticket)
+  useEffect(() => {
+    if (open && userId) markSupportRead(userId, ticket)
+  }, [open, userId, ticket])
+  return <details className="support-ticket" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>
+      <span className="support-ticket-title">{chrome[ticket.category]}</span>
+      <span className={`support-ticket-status support-ticket-status-${status}`}>{chrome[status]}</span>
+      {unread > 0 && <span className="support-ticket-unread">{unread} {chrome.unread}</span>}
+    </summary>
+    <small>{ticket.id} · {ticket.created_at}</small>
+    {ticket.thread.map((item, index) => <p key={index}><strong>{chrome[item.role]}:</strong> {item.message}</p>)}
+    {eligible && <form onSubmit={async (event) => { event.preventDefault(); if (await onCommand({ action: 'reply', ticketId: ticket.id, version: ticket.version, message: reply })) setReply('') }}>
+      <label>{chrome.message}<textarea value={reply} maxLength={2000} onChange={(e) => setReply(e.target.value)} placeholder={chrome.placeholder} /></label>
+      <button className="secondary-button" disabled={busy || !reply.trim()}>{chrome.reply}</button>
+    </form>}
+  </details>
 }
 
 function QueueSection({ title, queue, emptyLabel, previousLabel, nextLabel, onPage, admin, chrome, busy, eligible, onCommand }) {
@@ -126,19 +156,24 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
         setPagePaid(result.queues.paid.page)
         setPageFree(result.queues.free.page)
       }
-      if (!admin && userId) for (const ticket of result.tickets || []) markSupportRead(userId, ticket)
+      if (!admin) publishSupportTickets(result.tickets || [])
       setLoadFailed(false)
     } finally {
       if (sequence === loadSequence.current) { inFlight.current = false; if (active.current) setLoading(false) }
     }
-  }, [admin, userId, pagePaid, pageFree])
+  }, [admin, pagePaid, pageFree])
   useEffect(() => {
     if (!opened) return undefined
-    // Start asynchronously; cleanup prevents a private reply reaching an unmounted/account-switched panel.
+    const pollMs = admin ? 30000 : CUSTOMER_SUPPORT_POLL_MS
     const initial = setTimeout(() => { void load() }, 0)
-    const timer = setInterval(() => { void load() }, 30000)
+    const timer = setInterval(() => { void load() }, pollMs)
     return () => { clearTimeout(initial); clearInterval(timer); loadSequence.current += 1 }
-  }, [opened, load])
+  }, [opened, load, admin])
+  useEffect(() => {
+    if (!opened || admin || !loadFailed) return undefined
+    const retry = setTimeout(() => { void load() }, 3000)
+    return () => clearTimeout(retry)
+  }, [opened, admin, loadFailed, load])
 
   async function command(body) {
     if (busy || inFlight.current) return false
@@ -161,6 +196,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const visibleTickets = queueView
     ? [...(data.queues.paid.tickets || []), ...(data.queues.free.tickets || [])]
     : (data?.tickets || [])
+  const customerTickets = [...(data?.tickets || [])].sort((a, b) => compareCustomerTickets(userId, a, b))
 
   async function sendBulkDelay() {
     if (busy || !window.confirm('Skicka fördröjningsmeddelandet till valda kunder?')) return
@@ -174,43 +210,45 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
     } finally { setBusy(false) }
   }
 
+  const hoursBlock = !admin && <><p><strong>{hours[0]}</strong></p><p>{hours[1]}</p><p>{hours[2]}</p></>
+  const newTicketForm = !admin && data && <form aria-label={chrome.newTicket} onSubmit={async (event) => {
+    event.preventDefault()
+    requestId.current ||= crypto.randomUUID()
+    if (await command({ action: 'create', requestId: requestId.current, category: data.eligible ? category : 'billing', message })) { setMessage(''); requestId.current = null }
+  }}>
+    <h4>{chrome.newTicket}</h4>
+    <label>{chrome.title}<select disabled={busy} value={data.eligible ? category : 'billing'} onChange={(e) => { setCategory(e.target.value); requestId.current = null }}>{(data.eligible ? ['billing','technical','account','other'] : ['billing']).map((value) => <option key={value} value={value}>{chrome[value]}</option>)}</select></label>
+    <label>{chrome.message}<textarea disabled={busy} value={message} maxLength={2000} placeholder={chrome.placeholder} onChange={(e) => { setMessage(e.target.value); requestId.current = null }} /></label>
+    <button className="secondary-button" disabled={busy || !message.trim()}>{chrome.create}</button>
+  </form>
+
   return <section className="app-information support-panel" aria-label={admin ? chrome.adminTitle : chrome.title} dir={getLanguageDefinition(language).direction} lang={language}>
-    <h3>{admin ? chrome.adminTitle : chrome.title}</h3>
-    {!admin && <><p><strong>{hours[0]}</strong></p><p>{hours[1]}</p><p>{hours[2]}</p></>}
-    <p>{chrome.policy}</p>
+    <h3>{admin ? chrome.adminTitle : chrome.myTickets}</h3>
+    {!opened && hoursBlock}
+    {!opened && <p>{chrome.policy}</p>}
     {!opened && <button type="button" className="secondary-button" onClick={() => setOpened(true)}>{chrome.check}</button>}
-    {opened && <>
+    {opened && admin && <>
+      <p>{chrome.policy}</p>
       <p>{chrome.notice}</p>
       <button type="button" className="secondary-button" onClick={() => { void load() }} disabled={busy}>{chrome.refresh}</button>
-      {admin && <>
-        <div className="app-information" aria-label="Massmeddelande om svarstid">
-          <h4>Massmeddelande om längre svarstid</h4>
-          <label>Beräknad svarstid: {delayHours} {delayHours === 1 ? 'timme' : 'timmar'}
-            <input type="range" min="1" max="24" step="1" value={delayHours} onChange={event => setDelayHours(Number(event.target.value))} />
-          </label>
-          <label>Mottagare <select value={bulkAudience} onChange={event => setBulkAudience(event.target.value)}><option value="waiting">Alla väntande ärenden</option><option value="selected">Markerade ärenden</option></select></label>
-          {bulkAudience === 'selected' && visibleTickets.filter(ticket => ['open','in_progress'].includes(ticket.status)).map(ticket => <label key={ticket.id}><input type="checkbox" checked={selectedTickets.includes(ticket.id)} onChange={event => setSelectedTickets(current => event.target.checked ? [...current,ticket.id] : current.filter(id => id !== ticket.id))} /> {Number.isInteger(ticket.queueNumber) ? `Kö ${ticket.queueNumber} · ` : ''}{ticket.category} · {ticket.id}</label>)}
-          <p>Vi har för närvarande många supportärenden. Det kan därför dröja upp till {delayHours} {delayHours === 1 ? 'timme' : 'timmar'} innan du får svar. Tack för ditt tålamod!</p>
-          <button type="button" className="secondary-button" disabled={busy || !data || (bulkAudience === 'selected' && !selectedTickets.length)} onClick={() => void sendBulkDelay()}>Skicka till valda kunder</button>
-        </div>
-        <p role="status">{chrome.pending}: {data?.pendingCount ?? '—'}</p>
-        <button className="secondary-button" type="button" onClick={async () => {
-          try {
-            const permission = await window.Notification?.requestPermission()
-            setNotice(permission === 'granted' ? chrome.notificationsEnabled : chrome.notificationsDenied)
-          } catch { setNotice(chrome.notificationsDenied) }
-        }}>{chrome.enableNotifications}</button>
-      </>}
+      <div className="app-information" aria-label="Massmeddelande om svarstid">
+        <h4>Massmeddelande om längre svarstid</h4>
+        <label>Beräknad svarstid: {delayHours} {delayHours === 1 ? 'timme' : 'timmar'}
+          <input type="range" min="1" max="24" step="1" value={delayHours} onChange={event => setDelayHours(Number(event.target.value))} />
+        </label>
+        <label>Mottagare <select value={bulkAudience} onChange={event => setBulkAudience(event.target.value)}><option value="waiting">Alla väntande ärenden</option><option value="selected">Markerade ärenden</option></select></label>
+        {bulkAudience === 'selected' && visibleTickets.filter(ticket => ['open','in_progress'].includes(ticket.status)).map(ticket => <label key={ticket.id}><input type="checkbox" checked={selectedTickets.includes(ticket.id)} onChange={event => setSelectedTickets(current => event.target.checked ? [...current,ticket.id] : current.filter(id => id !== ticket.id))} /> {Number.isInteger(ticket.queueNumber) ? `Kö ${ticket.queueNumber} · ` : ''}{ticket.category} · {ticket.id}</label>)}
+        <p>Vi har för närvarande många supportärenden. Det kan därför dröja upp till {delayHours} {delayHours === 1 ? 'timme' : 'timmar'} innan du får svar. Tack för ditt tålamod!</p>
+        <button type="button" className="secondary-button" disabled={busy || !data || (bulkAudience === 'selected' && !selectedTickets.length)} onClick={() => void sendBulkDelay()}>Skicka till valda kunder</button>
+      </div>
+      <p role="status">{chrome.pending}: {data?.pendingCount ?? '—'}</p>
+      <button className="secondary-button" type="button" onClick={async () => {
+        try {
+          const permission = await window.Notification?.requestPermission()
+          setNotice(permission === 'granted' ? chrome.notificationsEnabled : chrome.notificationsDenied)
+        } catch { setNotice(chrome.notificationsDenied) }
+      }}>{chrome.enableNotifications}</button>
       {(loadFailed || notice) && <p role="status">{loadFailed ? chrome.error : notice}</p>}
-      {!admin && data && <form onSubmit={async (event) => {
-        event.preventDefault()
-        requestId.current ||= crypto.randomUUID()
-        if (await command({ action: 'create', requestId: requestId.current, category: data.eligible ? category : 'billing', message })) { setMessage(''); requestId.current = null }
-      }}>
-        <label>{chrome.title}<select disabled={busy} value={data.eligible ? category : 'billing'} onChange={(e) => { setCategory(e.target.value); requestId.current = null }}>{(data.eligible ? ['billing','technical','account','other'] : ['billing']).map((value) => <option key={value} value={value}>{chrome[value]}</option>)}</select></label>
-        <label>{chrome.message}<textarea disabled={busy} value={message} maxLength={2000} placeholder={chrome.placeholder} onChange={(e) => { setMessage(e.target.value); requestId.current = null }} /></label>
-        <button className="secondary-button" disabled={busy || !message.trim()}>{chrome.create}</button>
-      </form>}
       {queueView ? <>
         <p>Väntande totalt: {data.waiting?.total ?? 0}. Betalande: {data.waiting?.paid ?? 0}. Gratis: {data.waiting?.free ?? 0}.</p>
         {data.next?.queueNumber ? <>
@@ -226,6 +264,16 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
         {data?.tickets?.length === 0 && <p>{chrome.empty}</p>}
         {(data?.tickets || []).map((ticket) => <Ticket key={`${ticket.id}:${ticket.version}`} ticket={ticket} admin={admin} chrome={chrome} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing'} onCommand={command} />)}
       </>}
+    </>}
+    {opened && !admin && <>
+      {(loadFailed || notice) && <p role="status">{loadFailed ? chrome.error : notice}</p>}
+      <div className="support-my-tickets" aria-label={chrome.myTickets}>
+        {data?.tickets?.length === 0 && <p>{chrome.empty}</p>}
+        {customerTickets.map((ticket) => <CustomerTicket key={ticket.id} ticket={ticket} userId={userId} chrome={chrome} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing'} onCommand={command} />)}
+      </div>
+      {newTicketForm}
+      {hoursBlock}
+      <p>{chrome.policy}</p>
     </>}
   </section>
 }

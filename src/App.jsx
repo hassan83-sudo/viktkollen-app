@@ -3375,7 +3375,6 @@ function App() {
             <article className="panel">
               <h2>Kundtjänst</h2>
               <p>Få hjälp med appen, abonnemang, betalningar och ditt konto.</p>
-              <SupportInboxButton key={authUserId} userId={authUserId} onOpen={() => window.dispatchEvent(new Event('viktkollen:open-human-support'))} />
               <SupportPanel key={authUserId || 'guest'} userId={authUserId} initiallyOpened />
               <AiHelpPanel />
             </article>
@@ -3491,6 +3490,7 @@ function App() {
         onSectionChange={handleAppSectionChange}
         showNotices={reminderHubUiEnabled}
         showSocial={socialUiEnabled}
+        userId={authUserId}
       />
     </main>
     </>

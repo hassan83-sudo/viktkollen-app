@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../i18n/index.js'
 import SupportPanel from './SupportPanel.jsx'
@@ -41,12 +41,11 @@ describe('admin support notification polling', () => {
     expect(window.Notification).not.toHaveBeenCalled()
   })
 
-  it.each([true, false])('clears a temporary load failure after a successful refresh (admin=%s)', async (admin) => {
+  it('clears a temporary load failure after a successful refresh (admin)', async () => {
     requestSupport.mockResolvedValueOnce({ ok: false, code: 'SUPPORT_UNAVAILABLE' })
       .mockResolvedValueOnce({ ok: true, eligible: false, pendingCount: 0, tickets: [] })
       .mockResolvedValue({ ok: false, code: 'SUPPORT_UNAVAILABLE' })
-    render(<SupportPanel admin={admin} />)
-    if (!admin) screen.getByRole('button', { name: 'Kontrollera supportåtkomst' }).click()
+    render(<SupportPanel admin />)
     const error = 'Supporten kunde inte nås. Försök igen.'
     await screen.findByText(error)
     screen.getByRole('button', { name: 'Uppdatera ärenden' }).click()
@@ -56,5 +55,19 @@ describe('admin support notification polling', () => {
     await screen.findByText(error)
     expect(screen.queryByText('Inga ärenden.')).toBeNull()
     expect(requestSupport).toHaveBeenCalledTimes(3)
+  })
+
+  it('retries a failed customer load without a refresh button', async () => {
+    vi.useFakeTimers()
+    requestSupport.mockResolvedValueOnce({ ok: false, code: 'SUPPORT_UNAVAILABLE' })
+      .mockResolvedValue({ ok: true, eligible: false, tickets: [] })
+    render(<SupportPanel />)
+    screen.getByRole('button', { name: 'Kontrollera supportåtkomst' }).click()
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(screen.getByText('Supporten kunde inte nås. Försök igen.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Uppdatera ärenden' })).toBeNull()
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+    expect(screen.getByText('Inga ärenden.')).toBeTruthy()
+    expect(screen.getByText('Mina ärenden')).toBeTruthy()
   })
 })

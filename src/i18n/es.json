@@ -171,8 +171,13 @@
       "social": {
         "aria": "Abrir el punto de encuentro",
         "label": "Encuentro"
+      },
+      "support": {
+        "aria": "Abrir Atención al cliente",
+        "label": "Atención al cliente"
       }
-    }
+    },
+    "unreadSupportReplies": "respuestas no leídas"
   },
   "home": {
     "actionDescriptions": {

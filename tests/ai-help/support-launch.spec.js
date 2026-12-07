@@ -94,8 +94,7 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
   await queue.getByRole('textbox', { name: 'Meddelande' }).fill('Vi hjälper dig med betalningsfrågan här.')
   await queue.getByRole('button', { name: 'Svara', exact: true }).click()
   await expect(queue.getByText('Vi hjälper dig med betalningsfrågan här.', { exact: false })).toBeVisible()
-  await support.getByRole('button', { name: 'Uppdatera ärenden' }).click()
-  await expect(support.getByText('Vi hjälper dig med betalningsfrågan här.', { exact: false })).toBeVisible()
+  await expect(support.getByText('Vi hjälper dig med betalningsfrågan här.', { exact: false })).toBeVisible({ timeout: 15000 })
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1)
 })
 

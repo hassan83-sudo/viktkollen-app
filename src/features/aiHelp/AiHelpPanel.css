@@ -79,6 +79,16 @@
 .support-panel form, .support-panel label { display: grid; gap: 8px; min-width: 0; }
 .support-panel textarea, .support-panel select { max-width: 100%; width: 100%; font-size: 16px; }
 .support-panel textarea { min-height: 80px; resize: vertical; }
+.support-my-tickets { display: grid; gap: 8px; margin: 0 0 16px; }
+.support-ticket { border: 1px solid #303b54; border-radius: 12px; padding: 8px 12px; background: #151b2c; }
+.support-ticket > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.support-ticket > summary::-webkit-details-marker { display: none; }
+.support-ticket-title { font-weight: 700; }
+.support-ticket-status { border-radius: 999px; padding: 2px 8px; font-size: .78rem; font-weight: 600; background: #2a3346; }
+.support-ticket-status-waitingReply { background: #3a2f14; color: #f5d48a; }
+.support-ticket-status-answered { background: #163528; color: #86efac; }
+.support-ticket-status-closed { background: #2a3142; color: #c5cce0; }
+.support-ticket-unread { border-radius: 999px; padding: 2px 8px; background: #b91c1c; color: #fff; font-size: .78rem; font-weight: 700; }
 
 /* Keep the reply composer accessible above long answers and the fixed mobile nav. */
 .ai-help-panel { min-width: 0; }

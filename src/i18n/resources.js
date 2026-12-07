@@ -72,7 +72,9 @@ const sv = {
       progress: { aria: 'Öppna vikt och framsteg', label: 'Framsteg' },
       redo: { aria: 'Öppna Redo!', label: 'Redo!' },
       social: { aria: 'Öppna Stället', label: 'Stället' },
+      support: { aria: 'Öppna Kundtjänst', label: 'Kundtjänst' },
     },
+    unreadSupportReplies: 'olästa svar',
   },
   home: {
     actionDescriptions: {
@@ -2102,7 +2104,9 @@ const en = {
       progress: { aria: 'Open weight and progress', label: 'Progress' },
       redo: { aria: 'Open Ready!', label: 'Ready!' },
       social: { aria: 'Open The Spot', label: 'The Spot' },
+      support: { aria: 'Open Customer service', label: 'Customer service' },
     },
+    unreadSupportReplies: 'unread replies',
   },
   home: {
     actionDescriptions: {

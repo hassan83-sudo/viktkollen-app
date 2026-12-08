@@ -9,41 +9,23 @@ import BillingCountryPicker from './BillingCountryPicker.jsx'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
 
-const LABELS = Object.freeze({
-  ai_coach: 'AI-coach',
-  ai_ear: 'AI-Örat',
-  ai_eye: 'AI-Ögat',
-  body_scan: 'Kroppsscanning',
-  food_scan: 'Matscanning',
-  friend_chat: 'Vänchatt',
-  gps: 'GPS/platsdelning',
-  gps_live: 'GPS Live',
-  sos: 'SOS/trygghetsfunktioner',
-  speech: 'Uppläsning',
-  voice_input: 'Röstinmatning',
-})
+
 
 const QUOTA_KEYS = Object.freeze(['ai_coach', 'food_scan', 'body_scan', 'ai_eye'])
-const CHECKOUT_ERRORS = Object.freeze({
-  ACTIVE_PERIOD_EXISTS: 'Du har redan en aktiv period. Ett nytt köp kan göras när den har tagit slut.',
-  CHECKOUT_IN_PROGRESS: 'Du har en påbörjad betalning för en annan plan. Slutför den eller vänta en halvtimme tills den har gått ut.',
-  COUNTRY_NOT_SUPPORTED: 'Betalning från det valda landet är inte öppen ännu.',
-  COUNTRY_TAX_REVIEW: 'Betalning från det valda landet är tillfälligt pausad medan skatteuppgifterna ses över.',
-  PROVIDER_NOT_CONFIGURED: 'Betalning är inte tillgänglig just nu.',
-})
 
-function formatSwedishCount(value) {
-  return new Intl.NumberFormat('sv-SE', {
+
+function formatCount(value, language) {
+  return new Intl.NumberFormat(language === 'sv' ? 'sv-SE' : language, {
     maximumFractionDigits: 0,
     useGrouping: true,
   }).format(value).replace(/[\u00a0\u202f]/g, ' ')
 }
 
-function presentPlan(plan) {
+function presentPlan(plan, t) {
   if (!plan || typeof plan.priceText !== 'string' || typeof plan.name !== 'string') return null
   const quotas = Array.isArray(plan.quotas)
     ? plan.quotas.map((row) => {
-      const label = LABELS[row?.key]
+      const label = row?.key ? t(`billing.features.${row.key}`) : ''
       const limit = Number(row?.limit)
       if (!label || !QUOTA_KEYS.includes(row?.key) || !Number.isInteger(limit) || limit < 0) return null
       return { key: row.key, label, limit }
@@ -51,13 +33,13 @@ function presentPlan(plan) {
     : []
   const complete = plan.complete === true && quotas.filter(Boolean).length === QUOTA_KEYS.length
   const unlimited = Array.isArray(plan.unlimited)
-    ? plan.unlimited.map((row) => LABELS[row?.key]).filter(Boolean)
+    ? plan.unlimited.map((row) => row?.key ? t(`billing.features.${row.key}`) : '').filter(Boolean)
     : []
   const availability = plan.current === true
-    ? 'Din plan'
+    ? t('billing.currentPlan')
     : plan.forSale === true || plan.complimentary === true
-      ? 'Tillgänglig'
-      : 'Kommer snart'
+      ? t('billing.available')
+      : t('billing.comingSoon')
   return {
     availability,
     complete,
@@ -75,7 +57,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
   const [remote, setRemote] = useState({ authKey, comparison: null, status: 'idle' })
   const [checkout, setCheckout] = useState({ pending: null, error: '' })
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation('settings')
   const language = i18n?.resolvedLanguage || i18n?.language || 'sv'
   // Sverige föreslås för svenska kunder; kunden kan alltid byta land.
   const [billingCountry, setBillingCountry] = useState(() => suggestedBillingCountry({
@@ -90,28 +72,28 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
   async function buyOnce(offerKey) {
     if (!supabase || checkout.pending) return
     if (!countryReady) {
-      setCheckout({ pending: null, error: 'Välj landet där du bor innan du betalar.' })
+      setCheckout({ pending: null, error: t('billing.countryBeforePayment') })
       return
     }
     setCheckout({ pending: offerKey, error: '' })
     try {
       const { data } = await supabase.auth.getSession()
       const token = data?.session?.access_token
-      if (!token) throw new Error('Logga in för att betala.')
+      if (!token) throw new Error(t('billing.loginToPay'))
       const response = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ billing_country: billingCountry, offer_key: offerKey, payment_mode: 'one_time' }),
       })
       const payload = await response.json().catch(() => null)
-      const known = CHECKOUT_ERRORS[payload?.error?.code]
+      const known = payload?.error?.code ? t(`billing.checkoutErrors.${payload.error.code}`, { defaultValue: '' }) : ''
       if (response.status !== 202 && known) throw new Error(known)
-      if (response.status !== 202 || !payload?.hostedCheckoutUrl) throw new Error('Betalningen kunde inte startas.')
+      if (response.status !== 202 || !payload?.hostedCheckoutUrl) throw new Error(t('billing.paymentCouldNotStart'))
       const url = new URL(payload.hostedCheckoutUrl)
-      if (url.protocol !== 'https:' || url.hostname !== 'checkout.sumup.com') throw new Error('Ogiltig betalningslänk.')
+      if (url.protocol !== 'https:' || url.hostname !== 'checkout.sumup.com') throw new Error(t('billing.invalidPaymentLink'))
       openHostedCheckout(url.href)
     } catch (error) {
-      setCheckout({ pending: null, error: error.message || 'Betalningen kunde inte startas.' })
+      setCheckout({ pending: null, error: error.message || t('billing.paymentCouldNotStart') })
     }
   }
   if (remote.authKey !== authKey) {
@@ -165,7 +147,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
         ? remote.status
         : 'loading'
   const plans = Array.isArray(comparison?.plans)
-    ? comparison.plans.map(presentPlan).filter(Boolean)
+    ? comparison.plans.map((plan) => presentPlan(plan, t)).filter(Boolean)
     : []
   const unlimited = []
   for (const plan of plans) {
@@ -180,9 +162,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
         <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => setReloadKey((value) => value + 1)} />
       ) : null}
       <details>
-        <summary id="plan-compare-title">Jämför abonnemang</summary>
+        <summary id="plan-compare-title">{t('billing.compareTitle')}</summary>
         {isAuthenticated && <TrialOffer onStarted={() => setReloadKey((value) => value + 1)} />}
-        <p>Gratis: 5 skanningar per månad, gemensamt för mat och AI Natur. Konto med e-postadress och lösenord. Abonnemang: 12 kr/månad, alla abonnemangsfunktioner ingår. Separata skanningar säljs inte. Redan köpta krediter behålls.</p>
+        <p>{t('billing.freePlanIntro')}</p>
         {isAuthenticated ? (
           <BillingCountryPicker
             language={language}
@@ -193,14 +175,14 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
             }}
           />
         ) : null}
-        {state === 'loading' ? <p role="status">Hämtar abonnemang…</p> : null}
-        {state === 'signed-out' ? <p>Logga in för att jämföra abonnemang.</p> : null}
-        {state === 'unavailable' ? <p role="status">Jämförelsen kunde inte hämtas just nu.</p> : null}
+        {state === 'loading' ? <p role="status">{t('billing.loading')}</p> : null}
+        {state === 'signed-out' ? <p>{t('billing.signInCompare')}</p> : null}
+        {state === 'unavailable' ? <p role="status">{t('billing.compareUnavailable')}</p> : null}
         {state === 'ready' && plans.length ? (
           <>
             <ul className="plan-compare-list">
               {plans.map((plan) => {
-                const quotaText = plan.quotas.map((row) => `${row.label} ${formatSwedishCount(row.limit)}`).join(', ')
+                const quotaText = plan.quotas.map((row) => `${row.label} ${formatCount(row.limit, language)}`).join(', ')
                 return (
                   <li
                     className="plan-compare-card"
@@ -211,7 +193,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
                     <p className="plan-compare-state">{plan.availability}</p>
                     {plan.forSale && !plan.current && plan.offerKey ? (
                       <button type="button" disabled={checkout.pending !== null || !countryReady} onClick={() => buyOnce(plan.offerKey)}>
-                        {checkout.pending === plan.offerKey ? 'Öppnar SumUp…' : 'Betala en gång – 30 dagar, ingen förnyelse'}
+                        {checkout.pending === plan.offerKey ? t('billing.openingSumUp') : t('billing.oneTime30Days')}
                       </button>
                     ) : null}
                     {plan.complete ? (
@@ -224,7 +206,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
                         ))}
                       </ul>
                     ) : (
-                      <p>Kvoten kunde inte visas.</p>
+                      <p>{t('billing.quotaUnavailable')}</p>
                     )}
                   </li>
                 )
@@ -233,14 +215,14 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
             {checkout.error ? <p role="alert">{checkout.error}</p> : null}
             {unlimited.length ? (
               <>
-                <h4>Ingår utan användningsgräns</h4>
-                <p>Obegränsat</p>
-                <ul className="plan-compare-unlimited" aria-label={unlimited.map((label) => `${label}: obegränsat`).join(', ')}>
+                <h4>{t('billing.includedWithoutLimit')}</h4>
+                <p>{t('billing.unlimited')}</p>
+                <ul className="plan-compare-unlimited" aria-label={unlimited.map((label) => `${label}: ${t('billing.unlimited')}`).join(', ')}>
                   {unlimited.map((label) => (
                     <li key={label}>{label}</li>
                   ))}
                 </ul>
-                <p className="plan-compare-note">Normal användning. Tekniska säkerhetsgränser gäller.</p>
+                <p className="plan-compare-note">{t('billing.normalUseNote')}</p>
               </>
             ) : null}
           </>
@@ -264,8 +246,8 @@ class PlanComparisonErrorBoundary extends Component {
     if (this.state.failed) {
       return (
         <section className="app-information plan-compare" aria-labelledby="plan-compare-title">
-          <h3 id="plan-compare-title">Jämför abonnemang</h3>
-          <p role="status">Jämförelsen kunde inte hämtas just nu.</p>
+          <h3 id="plan-compare-title">{this.props.t('billing.compareTitle')}</h3>
+          <p role="status">{this.props.t('billing.compareUnavailable')}</p>
         </section>
       )
     }
@@ -274,8 +256,9 @@ class PlanComparisonErrorBoundary extends Component {
 }
 
 export default function PlanComparisonBoundary(props) {
+  const { t } = useTranslation('settings')
   return (
-    <PlanComparisonErrorBoundary>
+    <PlanComparisonErrorBoundary t={t}>
       <PlanComparison {...props} />
     </PlanComparisonErrorBoundary>
   )

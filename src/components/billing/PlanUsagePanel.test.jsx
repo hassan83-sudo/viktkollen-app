@@ -49,10 +49,11 @@ function mockSnapshot(body, ok = true) {
 }
 
 describe('PlanUsagePanel', () => {
-  afterEach(() => {
+  afterEach(async () => {
     cleanup()
     vi.unstubAllGlobals()
     localStorage.clear()
+    await changeAppLanguage('sv')
   })
 
   it('shows the server snapshot, reset date, and unlimited features without a purchase action', async () => {

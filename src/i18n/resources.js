@@ -417,6 +417,7 @@ const sv = {
   education: educationSv,
   settings: {
     billing: {
+      freePlanName: 'Gratis', trialPlanName: 'Provperiod', trialPlanPrice: '30 dagar gratis',
       title: 'Abonnemang & användning', loading: 'Hämtar abonnemang…', signInUsage: 'Logga in för att se abonnemang och användning.', unavailable: 'Abonnemanget kunde inte hämtas just nu.',
       quotaResets: 'Kvoten återställs {{date}}', accessUntil: 'Tillgång till {{date}}', unlimited: 'Obegränsat', unlimitedFor: 'Obegränsad {{name}} – max {{count}} per 24 timmar',
       last24Hours: '{{count}} de senaste 24 timmarna', dailyLimitReached: 'Dygnstaket är nått', usedOf: '{{used}} av {{limit}} använda', remaining: '{{count}} kvar', quotaEmpty: 'Kvoten är slut',
@@ -2489,6 +2490,7 @@ const en = {
   education: educationEn,
   settings: {
     billing: {
+      freePlanName: 'Free', trialPlanName: 'Trial period', trialPlanPrice: '30 days free',
       title: 'Subscription & usage', loading: 'Loading subscription…', signInUsage: 'Sign in to view your subscription and usage.', unavailable: 'Your subscription could not be loaded right now.',
       quotaResets: 'Quota resets {{date}}', accessUntil: 'Access until {{date}}', unlimited: 'Unlimited', unlimitedFor: 'Unlimited {{name}} – max {{count}} per 24 hours',
       last24Hours: '{{count}} in the last 24 hours', dailyLimitReached: 'Daily limit reached', usedOf: '{{used}} of {{limit}} used', remaining: '{{count}} remaining', quotaEmpty: 'Quota exhausted',

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useAppUpdateBlock } from '../../services/appUpdateGate.js'
 import { supabase } from '../../services/supabaseClient.js'
 
@@ -9,15 +10,7 @@ import { supabase } from '../../services/supabaseClient.js'
 const POLL_MS = 3000
 const MAX_POLLS = 40
 
-const MESSAGES = Object.freeze({
-  cancelled: 'Köpet slutfördes inte: betalningen avbröts eller gick ut. Inget abonnemang har registrerats.',
-  failed: 'Betalningen misslyckades. Inget abonnemang har registrerats. Du kan försöka igen.',
-  paid: 'Betalningen är bekräftad.',
-  pending: 'Väntar på bekräftelse från SumUp …',
-  review: 'Betalningen behöver kontrolleras manuellt innan planen kan aktiveras. Kontakta supporten om det inte löser sig.',
-  slow: 'Betalningen är ännu inte bekräftad. Det kan ta en stund. Du kan kontrollera igen.',
-  unknown: 'Betalningsstatus kunde inte hämtas just nu.',
-})
+
 
 function clearReturnParam() {
   try {
@@ -47,15 +40,17 @@ async function fetchStatus(checkoutId) {
   }
 }
 
-function formatDate(value) {
+function formatDate(value, language) {
   try {
-    return new Date(value).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric' })
+    return new Date(value).toLocaleDateString(language === 'sv' ? 'sv-SE' : language, { day: 'numeric', month: 'long', year: 'numeric' })
   } catch {
     return ''
   }
 }
 
 export default function CheckoutReturnStatus({ checkoutId, onPaid, fetchImpl = fetchStatus }) {
+  const { t, i18n } = useTranslation('settings')
+  const language = i18n.resolvedLanguage || i18n.language || 'sv'
   const [status, setStatus] = useState({ state: 'pending', currentPeriodEnd: '' })
   const [round, setRound] = useState(0)
   const polls = useRef(0)
@@ -95,13 +90,13 @@ export default function CheckoutReturnStatus({ checkoutId, onPaid, fetchImpl = f
     }
   }, [check, round])
 
-  const message = MESSAGES[status.state] || MESSAGES.unknown
+  const message = t(`billing.checkoutStatus.${status.state}`, { defaultValue: t('billing.checkoutStatus.unknown') })
   const tone = status.state === 'paid' ? 'form-success' : ['failed', 'review'].includes(status.state) ? 'form-error' : ''
   return (
     <div className="checkout-return-status" role="status" aria-live="polite" aria-busy={status.state === 'pending'}>
       <p className={tone}>
         {message}
-        {status.state === 'paid' && status.currentPeriodEnd ? ` Planen gäller till ${formatDate(status.currentPeriodEnd)}.` : ''}
+        {status.state === 'paid' && status.currentPeriodEnd ? ` ${t('billing.checkoutStatus.planUntil', { date: formatDate(status.currentPeriodEnd, language) })}` : ''}
       </p>
       {['slow', 'unknown'].includes(status.state) ? (
         <button

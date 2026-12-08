@@ -428,7 +428,7 @@ const sv = {
     language: {
       description: 'Byt språk direkt utan att ladda om. Svenska är källspråk.',
       help: 'Valt språk sparas i profilinställningen när profil finns, annars lokalt i webbläsaren.',
-      label: 'Språk / Language',
+      label: 'Språk',
       title: 'Språk',
     },
     more: {
@@ -628,7 +628,7 @@ const sv = {
     signedInAs: 'Inloggad som',
     subscriptionTitle: 'Abonnemang',
     unknownEmail: 'okänd e-post',
-    profileBasis: 'Profilunderlag',
+    profileBasis: 'Profilöversikt',
     unnamedProfile: 'Profil utan namn',
     goalMissing: 'Mål saknas',
     activityMissing: 'Aktivitet saknas',
@@ -638,7 +638,7 @@ const sv = {
     profileAnytime: 'Profilen kan kompletteras när som helst.',
     remoteImageAnalysis: 'Bildanalys via extern tjänst',
     remoteGrantedSince: 'Godkänd för den här användaren sedan {{date}}.',
-    remoteNotGranted: 'Remote bildanalys är inte godkänd för den här användaren.',
+    remoteNotGranted: 'Bildanalys via extern tjänst är inte godkänd för den här användaren.',
     revokeConsent: 'Återkalla samtycke för bildanalys',
     appSettingsDevices: 'Appinställningar och enheter',
     thisDevice: 'Den här enheten',
@@ -2464,7 +2464,7 @@ const en = {
     language: {
       description: 'Change language instantly without reloading. Swedish remains the source language.',
       help: 'The selected language is saved in the profile setting when a profile exists, otherwise locally in the browser.',
-      label: 'Language / Språk',
+      label: 'Language',
       title: 'Language',
     },
     more: {
@@ -2664,7 +2664,7 @@ const en = {
     signedInAs: 'Signed in as',
     subscriptionTitle: 'Subscription',
     unknownEmail: 'unknown email',
-    profileBasis: 'Profile basis',
+    profileBasis: 'Profile overview',
     unnamedProfile: 'Unnamed profile',
     goalMissing: 'Goal missing',
     activityMissing: 'Activity missing',

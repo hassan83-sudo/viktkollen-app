@@ -468,6 +468,8 @@ function MoreSection({
                   <p>{t('legal.paymentText')}</p>
                   <h4>{t('legal.usage')}</h4>
                   <p>{t('legal.usageText')}</p>
+                  <h4>{t('legal.consumerRights')}</h4>
+                  <p>{t('legal.consumerRightsText')}</p>
                   <h4>{t('legal.contact')}</h4>
                   <p>AppsOnTheGo</p>
                 </div>

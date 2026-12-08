@@ -1,6 +1,7 @@
 import es from './es.json' with { type: 'json' }
 import { companionEn, companionSv } from './companionResources.js'
 import { confirmEn, confirmSv } from './confirmDialogResources.js'
+import { consumerRightsByLanguage } from './consumerRightsResources.js'
 import { educationEn, educationSv } from './educationResources.js'
 import { placeEn, placeSv, readyEn, readySv } from './readyPlaceResources.js'
 
@@ -5404,7 +5405,16 @@ const vi = mergeTranslation(en, {})
 const th = mergeTranslation(en, {})
 const ms = mergeTranslation(en, {})
 
-export const translationResources = {
+// Köpvillkor: konsumenträttigheter på varje språk (settings:legal).
+function withConsumerRights(resources) {
+  return Object.fromEntries(Object.entries(resources).map(([code, bundle]) => {
+    const rights = consumerRightsByLanguage[code] || consumerRightsByLanguage.en
+    const settings = bundle.settings || {}
+    return [code, { ...bundle, settings: { ...settings, legal: { ...settings.legal, ...rights } } }]
+  }))
+}
+
+export const translationResources = withConsumerRights({
   ar,
   cs,
   da,
@@ -5434,6 +5444,6 @@ export const translationResources = {
   vi,
   'zh-CN': zhCN,
   'zh-TW': zhTW,
-}
+})
 
 export const i18nNamespaces = Object.keys(sv)

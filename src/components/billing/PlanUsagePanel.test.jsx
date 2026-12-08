@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PlanUsagePanel from './PlanUsagePanel.jsx'
+import { changeAppLanguage } from '../../i18n/index.js'
 
 const getSession = vi.fn()
 
@@ -87,6 +88,21 @@ describe('PlanUsagePanel', () => {
     expect(screen.queryByText('99 kr/mån')).toBeNull()
     expect(container.textContent).not.toMatch(/ai\.text\.request|food\.scan|body\.scan|ai\.eye\.analysis|tts\.request|gps_standard|ready_avatar|smart_ai/)
     expect(container.querySelector('.plan-usage').scrollWidth).toBeLessThanOrEqual(390)
+  })
+
+  it('renders the subscription usage panel in English when English is selected', async () => {
+    await changeAppLanguage('en')
+    mockSnapshot({ ok: true, snapshot })
+    const { container } = render(<PlanUsagePanel isAuthenticated />)
+
+    expect(await screen.findByText('Subscription & usage')).toBeTruthy()
+    expect(screen.getByText('Free')).toBeTruthy()
+    expect(screen.getByText('SEK 0/month')).toBeTruthy()
+    expect(screen.getByText('Food scan')).toBeTruthy()
+    expect(screen.getByText('4 of 20 used')).toBeTruthy()
+    expect(screen.getByText('16 remaining')).toBeTruthy()
+    expect(container.textContent).not.toMatch(/[ÅÄÖåäö]/)
+    await changeAppLanguage('sv')
   })
 
   it('shows only the shared food and nature meter for customers using the server limit', async () => {

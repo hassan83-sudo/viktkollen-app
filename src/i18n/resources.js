@@ -6,6 +6,33 @@ import { educationEn, educationSv } from './educationResources.js'
 import { placeEn, placeSv, readyEn, readySv } from './readyPlaceResources.js'
 
 const sv = {
+  settings: {
+    billing: {
+      title: 'Abonnemang & användning', loading: 'Hämtar abonnemang…', signInUsage: 'Logga in för att se abonnemang och användning.', unavailable: 'Abonnemanget kunde inte hämtas just nu.',
+      quotaResets: 'Kvoten återställs {{date}}', accessUntil: 'Tillgång till {{date}}', unlimited: 'Obegränsat', unlimitedFor: 'Obegränsad {{name}} – max {{count}} per 24 timmar',
+      last24Hours: '{{count}} de senaste 24 timmarna', dailyLimitReached: 'Dygnstaket är nått', usedOf: '{{used}} av {{limit}} använda', remaining: '{{count}} kvar', quotaEmpty: 'Kvoten är slut',
+      noQuota: 'Ingen kvot kunde visas.', includedWithoutLimit: 'Ingår utan användningsgräns', normalUseNote: 'Normal användning. Tekniska säkerhetsgränser gäller.',
+      compareTitle: 'Jämför abonnemang', freePlanIntro: 'Gratis: 5 skanningar per månad, gemensamt för mat och AI Natur. Konto med e-postadress och lösenord. Abonnemang: 12 kr/månad, alla abonnemangsfunktioner ingår. Separata skanningar säljs inte. Redan köpta krediter behålls.',
+      signInCompare: 'Logga in för att jämföra abonnemang.', compareUnavailable: 'Jämförelsen kunde inte hämtas just nu.', oneTime30Days: 'Betala en gång – 30 dagar, ingen förnyelse', openingSumUp: 'Öppnar SumUp…',
+      quotaUnavailable: 'Kvoten kunde inte visas.', currentPlan: 'Din plan', available: 'Tillgänglig', comingSoon: 'Kommer snart',
+      countryBeforePayment: 'Välj landet där du bor innan du betalar.', loginToPay: 'Logga in för att betala.', paymentCouldNotStart: 'Betalningen kunde inte startas.', invalidPaymentLink: 'Ogiltig betalningslänk.',
+      checkoutErrors: {
+        ACTIVE_PERIOD_EXISTS: 'Du har redan en aktiv period. Ett nytt köp kan göras när den har tagit slut.',
+        CHECKOUT_IN_PROGRESS: 'Du har en påbörjad betalning för en annan plan. Slutför den eller vänta en halvtimme tills den har gått ut.',
+        COUNTRY_NOT_SUPPORTED: 'Betalning från det valda landet är inte öppen ännu.',
+        COUNTRY_TAX_REVIEW: 'Betalning från det valda landet är tillfälligt pausad medan skatteuppgifterna ses över.',
+        PROVIDER_NOT_CONFIGURED: 'Betalning är inte tillgänglig just nu.',
+      },
+      features: { ai_coach: 'AI-coach', ai_ear: 'AI-Örat', ai_eye: 'AI-Ögat', ai_nature: 'AI Natur', body_scan: 'Kroppsscanning', food_scan: 'Matscanning', friend_chat: 'Vänchatt', gps: 'GPS/platsdelning', gps_live: 'GPS Live', sos: 'SOS/trygghetsfunktioner', speech: 'Uppläsning', voice_input: 'Röstinmatning' },
+      cancelTitle: 'Säg upp abonnemang', cancelNoCommitment: 'Ingen bindningstid. Ingen uppsägningstid. Avsluta när du vill, utan att kontakta kundtjänst.',
+      cancelUseUntil: 'Du kan fortsätta använda alla funktioner som ingår i ditt abonnemang fram till slutet av den betalda perioden. Ingen ytterligare debitering sker.',
+      cancelConfirmQuestion: 'Vill du avsluta abonnemanget vid betalperiodens slut?', confirmCancellation: 'Bekräfta uppsägning', processing: 'Bearbetar…', keepSubscription: 'Behåll abonnemanget',
+      cancelSignIn: 'Logga in igen för att säga upp abonnemanget.',
+      cancelSuccess: 'Uppsägningen är bekräftad. Du kan fortsätta använda alla funktioner som ingår i ditt abonnemang fram till slutet av den betalda perioden. Ingen ytterligare debitering sker.',
+      cancelNotVerified: 'Uppsägningen kunde inte bekräftas. Ingen uppsägning har verifierats.',
+      cancelError: 'Det gick inte att genomföra uppsägningen just nu. Försök igen.',
+    },
+  },
   common: {
     appName: 'Viktkollen',
     importModeDialog: {
@@ -2042,6 +2069,33 @@ const sv = {
 }
 
 const en = {
+  settings: {
+    billing: {
+      title: 'Subscription & usage', loading: 'Loading subscription…', signInUsage: 'Sign in to view your subscription and usage.', unavailable: 'Your subscription could not be loaded right now.',
+      quotaResets: 'Quota resets {{date}}', accessUntil: 'Access until {{date}}', unlimited: 'Unlimited', unlimitedFor: 'Unlimited {{name}} – max {{count}} per 24 hours',
+      last24Hours: '{{count}} in the last 24 hours', dailyLimitReached: 'Daily limit reached', usedOf: '{{used}} of {{limit}} used', remaining: '{{count}} remaining', quotaEmpty: 'Quota exhausted',
+      noQuota: 'No quota information is available.', includedWithoutLimit: 'Included without a usage limit', normalUseNote: 'Normal use. Technical safety limits apply.',
+      compareTitle: 'Compare subscriptions', freePlanIntro: 'Free: 5 scans per month, shared between food and Discover Nature. Account with email address and password. Subscription: SEK 12/month, all subscription features included. Separate scans are not sold. Previously purchased credits are retained.',
+      signInCompare: 'Sign in to compare subscriptions.', compareUnavailable: 'The comparison could not be loaded right now.', oneTime30Days: 'Pay once – 30 days, no renewal', openingSumUp: 'Opening SumUp…',
+      quotaUnavailable: 'Quota information is unavailable.', currentPlan: 'Your plan', available: 'Available', comingSoon: 'Coming soon',
+      countryBeforePayment: 'Select your country of residence before paying.', loginToPay: 'Sign in to pay.', paymentCouldNotStart: 'The payment could not be started.', invalidPaymentLink: 'Invalid payment link.',
+      checkoutErrors: {
+        ACTIVE_PERIOD_EXISTS: 'You already have an active period. You can make a new purchase after it ends.',
+        CHECKOUT_IN_PROGRESS: 'You have a payment in progress for another plan. Complete it or wait 30 minutes for it to expire.',
+        COUNTRY_NOT_SUPPORTED: 'Payments from the selected country are not available yet.',
+        COUNTRY_TAX_REVIEW: 'Payments from the selected country are temporarily paused while tax details are reviewed.',
+        PROVIDER_NOT_CONFIGURED: 'Payments are not available right now.',
+      },
+      features: { ai_coach: 'AI Coach', ai_ear: 'AI Ear', ai_eye: 'AI Vision', ai_nature: 'Discover Nature', body_scan: 'Body scan', food_scan: 'Food scan', friend_chat: 'Friend chat', gps: 'GPS/location sharing', gps_live: 'GPS Live', sos: 'SOS/safety features', speech: 'Read aloud', voice_input: 'Voice input' },
+      cancelTitle: 'Cancel subscription', cancelNoCommitment: 'No contract period and no notice period. Cancel whenever you want without contacting customer support.',
+      cancelUseUntil: 'You can continue using all features included in your subscription until the end of the paid period. No further charges will be made.',
+      cancelConfirmQuestion: 'Do you want to end your subscription at the end of the billing period?', confirmCancellation: 'Confirm cancellation', processing: 'Processing…', keepSubscription: 'Keep subscription',
+      cancelSignIn: 'Please sign in again to cancel your subscription.',
+      cancelSuccess: 'Your cancellation is confirmed. You can continue using all features included in your subscription until the end of the paid period. No further charges will be made.',
+      cancelNotVerified: 'The cancellation could not be confirmed. No cancellation has been verified.',
+      cancelError: 'The cancellation could not be completed right now. Please try again.',
+    },
+  },
   common: {
     appName: 'Viktkollen',
     importModeDialog: {

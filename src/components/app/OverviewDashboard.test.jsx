@@ -81,8 +81,8 @@ describe('OverviewDashboard', () => {
     expect(markup).not.toContain('class="overview-avatar-photo"')
   })
 
-  it('keeps three equal neon primary cards with Tryck på bilden', () => {
-    const markup = renderOverview()
+  it('keeps the admin eye card and the customer food and wardrobe cards', () => {
+    const markup = renderOverview({ isAdmin: true })
     const eyesIndex = markup.indexOf('Smart kamera och AI-ögon')
     const foodIndex = markup.indexOf('AI-matscanning av måltid')
     const bodyIndex = markup.indexOf('Kroppsscanning')
@@ -115,7 +115,7 @@ describe('OverviewDashboard', () => {
     expect(markup).toContain('overview-body-scan-rings')
   })
 
-  it('always shows AI Ögon even when Smart Camera is off', () => {
+  it('hides AI Ögon from customers even when Smart Camera is off', () => {
     const markup = renderOverview({
       featureFlags: {
         eyes: false,
@@ -126,11 +126,17 @@ describe('OverviewDashboard', () => {
       },
     })
 
-    expect(markup).toContain('Smart kamera och AI-ögon')
-    expect(markup).toContain('is-eyes')
-    expect(markup).toContain('Öppna kameran')
+    expect(markup).not.toContain('Smart kamera och AI-ögon')
+    expect(markup).not.toContain('is-eyes')
+    expect(markup).not.toContain('Se vad som saknas')
     expect(markup).toContain('Kroppsscanning')
     expect(markup).toContain('AI-matscanning av måltid')
+  })
+
+  it('keeps AI Ögon available to administrators', () => {
+    const markup = renderOverview({ isAdmin: true, featureFlags: { smartCamera: false } })
+    expect(markup).toContain('Smart kamera och AI-ögon')
+    expect(markup).toContain('Se vad som saknas')
   })
 
   it('renders Dagens läge with Må bra instead of sensitive mood data', () => {

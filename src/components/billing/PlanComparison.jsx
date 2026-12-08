@@ -21,6 +21,16 @@ function formatCount(value, language) {
   }).format(value).replace(/[\u00a0\u202f]/g, ' ')
 }
 
+function localizePlanValue(value, language, t) {
+  const text = String(value || '')
+  if (text === 'Gratis') return t('billing.freePlanName')
+  const monthly = text.match(/^(\\d+(?:[.,]\\d+)?)\\s*kr\\/mån$/)
+  if (monthly && language !== 'sv') return `SEK ${monthly[1]}/month`
+  const amount = text.match(/^(\\d+(?:[.,]\\d+)?)\\s*kr$/)
+  if (amount && language !== 'sv') return `SEK ${amount[1]}`
+  return text
+}
+
 function presentPlan(plan, t) {
   if (!plan || typeof plan.priceText !== 'string' || typeof plan.name !== 'string') return null
   const quotas = Array.isArray(plan.quotas)
@@ -44,10 +54,10 @@ function presentPlan(plan, t) {
     availability,
     complete,
     current: plan.current === true,
-    name: plan.name,
+    name: localizePlanValue(plan.name, t.i18n?.language || 'en', t),
     forSale: plan.forSale === true,
     offerKey: typeof plan.offerKey === 'string' ? plan.offerKey : '',
-    priceText: plan.priceText,
+    priceText: localizePlanValue(plan.priceText, t.i18n?.language || 'en', t),
     quotas: complete ? quotas.filter(Boolean) : [],
     unlimited: complete ? unlimited : [],
   }

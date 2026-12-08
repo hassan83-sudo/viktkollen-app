@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildPlanComparison } from '../../services/billing/planComparison.js'
 import { defaultPlanCatalog } from '../../services/billing/planCatalog.js'
 import PlanComparison from './PlanComparison.jsx'
+import { changeAppLanguage } from '../../i18n/index.js'
 
 const { openHostedCheckout } = vi.hoisted(() => ({ openHostedCheckout: vi.fn() }))
 
@@ -79,6 +80,22 @@ describe('PlanComparison', () => {
     expect(container.querySelectorAll('button')).toHaveLength(0)
     expect(container.textContent).not.toMatch(/plan\.free|plan\.prelim|ai\.text\.request|food\.scan|body\.scan|ai\.eye\.analysis|tts\.request|gps_standard|ready_avatar|smart_ai/)
     expect(screen.queryByText('99 kr')).toBeNull()
+  })
+
+  it('renders subscription comparison and country picker in English', async () => {
+    await changeAppLanguage('en')
+    mockComparison({ comparison, ok: true })
+    const { container } = render(<PlanComparison isAuthenticated />)
+
+    fireEvent.click(await screen.findByText('Compare subscriptions'))
+    expect(screen.getByText(/Free: 5 scans per month/)).toBeTruthy()
+    expect(screen.getByText('Free')).toBeTruthy()
+    expect(screen.getByText('SEK 12/month')).toBeTruthy()
+    expect(screen.getByText('Your plan')).toBeTruthy()
+    expect(screen.getByLabelText('Which country do you live in?')).toBeTruthy()
+    expect(screen.getByPlaceholderText('Search countries')).toBeTruthy()
+    expect(container.textContent).not.toMatch(/[ÅÄÖåäö]/)
+    await changeAppLanguage('sv')
   })
 
   it('shows an incomplete plan without a client fallback quota', async () => {

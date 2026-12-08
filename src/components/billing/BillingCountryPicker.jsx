@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { billingCountryOptions, filterBillingCountries } from '../../services/billing/billingCountries.js'
 
 /**
@@ -8,6 +9,7 @@ import { billingCountryOptions, filterBillingCountries } from '../../services/bi
  */
 export default function BillingCountryPicker({ language = 'sv', onChange, value = '' }) {
   const id = useId()
+  const { t } = useTranslation('settings')
   const [query, setQuery] = useState('')
   const options = useMemo(() => billingCountryOptions(language), [language])
   const visible = useMemo(() => {
@@ -23,29 +25,29 @@ export default function BillingCountryPicker({ language = 'sv', onChange, value 
 
   return (
     <div className="plan-compare-country">
-      <label htmlFor={`${id}-country`}>Vilket land bor du i?</label>
+      <label htmlFor={`${id}-country`}>{t('billing.countryLabel')}</label>
       <input
         aria-controls={`${id}-country`}
-        aria-label="Sök land"
+        aria-label={t('billing.searchCountryAria')}
         autoComplete="country-name"
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Sök land"
+        placeholder={t('billing.searchCountry')}
         type="search"
         value={query}
       />
       <select id={`${id}-country`} value={value} onChange={(event) => onChange?.(event.target.value)}>
-        <option value="">Välj land</option>
+        <option value="">{t('billing.chooseCountry')}</option>
         {visible.map((option) => (
           <option key={option.code} value={option.code}>
-            {option.enabled ? option.name : `${option.name} – betalning inte tillgänglig ännu`}
+            {option.enabled ? option.name : t('billing.countryPaymentUnavailable', { country: option.name })}
           </option>
         ))}
       </select>
-      {query && visible.length === 0 ? <p role="status">Inget land matchar sökningen.</p> : null}
+      {query && visible.length === 0 ? <p role="status">{t('billing.noCountryMatch')}</p> : null}
       {selected && !selected.enabled ? (
-        <p role="status">Betalning från {selected.name} är inte öppen ännu. Vi öppnar fler länder när betalnings- och skattereglerna där är klarlagda.</p>
+        <p role="status">{t('billing.countryNotOpen', { country: selected.name })}</p>
       ) : null}
-      <p>Betalningen debiteras i svenska kronor (SEK). Din bank växlar automatiskt till din valuta och kan ta ut en valutaavgift, vanligtvis 0–3 %. Kontrollera villkoren hos din bank.</p>
+      <p>{t('billing.currencyNotice')}</p>
     </div>
   )
 }

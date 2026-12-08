@@ -516,6 +516,8 @@ const sv = {
       coach: {
         title: 'AI Coach',
         description: 'Fullständig AI Coach',
+        body: 'Öppna hela AI Coach-upplevelsen. Historik och status delas med Hem och Redo!.',
+        open: 'Öppna AI Coach',
       },
       wellbeing: {
         title: 'Må bra',
@@ -2589,6 +2591,8 @@ const en = {
       coach: {
         title: 'AI Coach',
         description: 'Full AI Coach',
+        body: 'Open the full AI Coach experience. History and state are shared with Home and Ready!.',
+        open: 'Open AI Coach',
       },
       wellbeing: {
         title: 'Wellbeing',

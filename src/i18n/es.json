@@ -1313,7 +1313,9 @@
       },
       "coach": {
         "title": "Asesor de IA",
-        "description": "Asesor de IA completo"
+        "description": "Asesor de IA completo",
+        "body": "Abre la experiencia completa de AI Coach. El historial y el estado se comparten con Inicio y ¡Listo!.",
+        "open": "Abrir AI Coach"
       },
       "wellbeing": {
         "title": "Bienestar",

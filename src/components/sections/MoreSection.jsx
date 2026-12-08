@@ -396,7 +396,7 @@ function MoreSection({
             </p>
 
             <p>
-              <button className="secondary-button" type="button" onClick={() => setActiveFolder('abonnemang')}>Abonnemang</button>
+              <button className="secondary-button" type="button" onClick={() => setActiveFolder('abonnemang')}>{t('subscriptionTitle')}</button>
             </p>
 
             <div className="app-information">

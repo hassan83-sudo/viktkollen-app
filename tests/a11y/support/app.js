@@ -70,7 +70,20 @@ export function silentSpeech() {
 export async function openApp(page, { preferences = null, clockAt = null, speech = false, reducedMotion = null } = {}) {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.route(`${supabaseUrl}/**`, (route) => route.abort())
+  const session = fakeSession()
+  await page.route(`${supabaseUrl}/**`, async (route) => {
+    const url = route.request().url()
+    if (url.includes('/auth/v1/')) {
+      const body = url.includes('/auth/v1/user') ? session.user : session
+      await route.fulfill({
+        body: JSON.stringify(body),
+        contentType: 'application/json',
+        status: 200,
+      })
+      return
+    }
+    await route.abort()
+  })
   // Accessibility specs cover the full admin Home/nav (Dagens läge, Coach,
   // Viktkollen Live). Ordinary customers no longer have those surfaces (#236).
   await page.route('**/api/billing/capability', async (route) => {
@@ -80,7 +93,7 @@ export async function openApp(page, { preferences = null, clockAt = null, speech
       status: 200,
     })
   })
-  await page.addInitScript(seedSession, [JSON.stringify(fakeSession()), preferences ? JSON.stringify(preferences) : null, accessibilityPreferencesKey])
+  await page.addInitScript(seedSession, [JSON.stringify(session), preferences ? JSON.stringify(preferences) : null, accessibilityPreferencesKey])
   if (speech) await page.addInitScript(silentSpeech)
   if (clockAt) await page.clock.install({ time: clockAt })
   // page.emulateMedia is used (not the reducedMotion context option) because
@@ -90,6 +103,7 @@ export async function openApp(page, { preferences = null, clockAt = null, speech
   await expect(page.locator('main.app-shell')).toBeVisible({ timeout: 30000 })
   await expect(page.locator('#app-section-home h1').first()).toBeVisible()
   await expect(bottomNavLink(page, 'Min resa')).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole('region', { name: 'Dagens läge' })).toBeVisible()
   return { errors }
 }
 

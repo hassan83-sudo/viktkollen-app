@@ -37,7 +37,7 @@ test('Hem, Mer and Tillgänglighet have one main, one h1 and a valid skip-link t
   await openApp(page)
   await expectSoundStructure(page, 'Hem')
   await goToSection(page, 'Mer', 'more')
-  await expectSoundStructure(page, 'Mer')
+  await expectSoundStructure(page, 'Inställningar')
   await openAccessibilityFolder(page)
   await expectSoundStructure(page, 'Tillgänglighet & hjälpmedel')
 })
@@ -45,6 +45,7 @@ test('Hem, Mer and Tillgänglighet have one main, one h1 and a valid skip-link t
 test('open dialogs are named, modal and the only exposed layer', async ({ page }) => {
   await openApp(page)
   await page.getByRole('button', { name: 'Öppna Coach' }).first().click()
+  await expect(page.getByRole('dialog', { name: 'AI Coach' })).toBeVisible()
   const dialogs = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], dialog[open]')]
     .filter((dialog) => dialog.getClientRects().length)
     .map((dialog) => {

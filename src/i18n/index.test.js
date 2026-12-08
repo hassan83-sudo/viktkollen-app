@@ -52,7 +52,11 @@ describe('i18n foundation', () => {
     for (const locale of locales) {
       await changeAppLanguage(locale)
       expect(i18n.t('settings:profileBasis')).toBe(expectedProfileTitles[locale])
-      expect(i18n.t('settings:remoteImageAnalysis')).not.toBe('Remote image analysis')
+      if (locale === 'en') {
+        expect(i18n.t('settings:remoteImageAnalysis')).toBe('Remote image analysis')
+      } else {
+        expect(i18n.t('settings:remoteImageAnalysis')).not.toBe('Remote image analysis')
+      }
       expect(i18n.t('settings:language.label')).toBeTruthy()
       expect(i18n.t('settings:profileActions.name')).toBeTruthy()
       expect(i18n.t('settings:weightDirections.loss')).toBeTruthy()

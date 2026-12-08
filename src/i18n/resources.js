@@ -83,6 +83,8 @@ const sv = {
       ear: 'Hör vad som saknas',
       coach: 'Personliga råd från din data',
       food: 'Skanna maten, uppskatta näringen',
+      nature: 'Upptäck djur, växter och natur',
+      wardrobe: 'Välj kläder och skapa outfits',
       smartCamera: 'Se vad som saknas',
     },
     labels: {
@@ -92,6 +94,8 @@ const sv = {
       calories: 'Kalorier',
       healthScore: 'Health Score',
       home: 'Hem',
+      nature: 'Skanna och upptäck naturen',
+      wardrobe: 'Min garderob',
       openAiCoach: 'Öppna AI Coach',
       openAiEyes: 'Öppna AI Ögon',
       proteinToday: 'Protein idag',
@@ -134,6 +138,8 @@ const sv = {
     cardActions: {
       openCamera: 'Öppna kameran',
       scanFood: 'Skanna mat/frukt eller grönsak',
+      openNature: 'Öppna naturen',
+      openWardrobe: 'Öppna min garderob',
     },
     mood: {
       chat: 'Chatten',
@@ -172,7 +178,8 @@ const sv = {
     glowBrightnessAria: 'Ljusstyrka för neonringen', glowBrightness: 'Ljusstyrka', glowLow: 'Låg', glowNormal: 'Normal', glowStrong: 'Stark', glowExtra: 'Extra', chooseFoodImageAria: 'Välj matbild från bildbiblioteket', estimateNutrition: 'Uppskatta näring', tapIconBelow: 'Tryck på ikonen nedan',
     chooseImage: 'Välj bild',
     quickShortcuts: { title: 'Snabbt', timer: 'Timer', alarm: 'Väckarklocka', reminder: 'Påminnelse', bathroom: 'Badrum', allNotices: 'Alla notiser', actions: 'Viktiga snabbknappar', place: 'Plats', openPlace: 'Öppna Plats' },
-    checklists: { title: 'Checklistor', description: 'Skapa och öppna checklistor' },
+    checklists: { title: 'Checklistor', description: 'Skapa och öppna checklistor', packing: 'Packning' },
+    mealCalendar: 'Matkalender',
     adviceAndNotices: 'Råd och notiser',
     sectionLabel: 'Hem och översikt',
     overviewError: 'Översikten kunde inte visas',
@@ -2158,6 +2165,8 @@ const en = {
       ear: 'Hear what is missing',
       coach: 'Personal guidance from your data',
       food: 'Scan food and estimate nutrition',
+      nature: 'Discover animals, plants and nature',
+      wardrobe: 'Choose clothes and create outfits',
       smartCamera: 'Memory, clothes and final check',
     },
     labels: {
@@ -2167,6 +2176,8 @@ const en = {
       calories: 'Calories',
       healthScore: 'Health Score',
       home: 'Home',
+      nature: 'Scan and discover nature',
+      wardrobe: 'My wardrobe',
       openAiCoach: 'Open AI Coach',
       openAiEyes: 'Open AI Eyes',
       proteinToday: 'Protein today',
@@ -2209,6 +2220,8 @@ const en = {
     cardActions: {
       openCamera: 'Open camera',
       scanFood: 'Scan food',
+      openNature: 'Explore nature',
+      openWardrobe: 'Open my wardrobe',
     },
     mood: {
       chat: 'Chat',
@@ -2247,7 +2260,8 @@ const en = {
     glowBrightnessAria: 'Neon ring brightness', glowBrightness: 'Brightness', glowLow: 'Low', glowNormal: 'Normal', glowStrong: 'Strong', glowExtra: 'Extra', chooseFoodImageAria: 'Choose food image from photo library', estimateNutrition: 'Estimate nutrition', tapIconBelow: 'Tap the icon below',
     chooseImage: 'Choose image',
     quickShortcuts: { title: 'Quick actions', timer: 'Timer', alarm: 'Alarm clock', reminder: 'Reminder', bathroom: 'Bathroom', allNotices: 'All notices', actions: 'Important shortcuts', place: 'Location', openPlace: 'Open location' },
-    checklists: { title: 'Checklists', description: 'Create and open checklists' },
+    checklists: { title: 'Checklists', description: 'Create and open checklists', packing: 'Packing' },
+    mealCalendar: 'Meal calendar',
     adviceAndNotices: 'Advice and notices',
     sectionLabel: 'Home and overview',
     overviewError: 'The overview could not be shown',

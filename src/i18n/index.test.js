@@ -38,6 +38,29 @@ describe('i18n foundation', () => {
     }
   })
 
+  it('translates the account settings profile summary in the five core languages', async () => {
+    const locales = ['sv', 'en', 'es', 'ar', 'zh-CN', 'zh-TW']
+    const expectedProfileTitles = {
+      sv: 'Profilöversikt',
+      en: 'Profile overview',
+      es: 'Resumen del perfil',
+      ar: 'ملخص الملف الشخصي',
+      'zh-CN': '个人资料概览',
+      'zh-TW': '個人資料摘要',
+    }
+
+    for (const locale of locales) {
+      await changeAppLanguage(locale)
+      expect(i18n.t('settings:profileBasis')).toBe(expectedProfileTitles[locale])
+      expect(i18n.t('settings:remoteImageAnalysis')).not.toBe('Remote image analysis')
+      expect(i18n.t('settings:language.label')).toBeTruthy()
+      expect(i18n.t('settings:profileActions.name')).toBeTruthy()
+      expect(i18n.t('settings:weightDirections.loss')).toBeTruthy()
+      expect(i18n.t('settings:activityLevels.moderate')).toBeTruthy()
+      expect(i18n.t('settings:subscriptionTitle')).toBeTruthy()
+    }
+  })
+
   it('supports interpolation and pluralization', async () => {
     await changeAppLanguage('en')
     expect(i18n.t('common:units.days', { count: 1 })).toBe('1 day')

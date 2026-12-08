@@ -751,6 +751,7 @@ function scrollToTarget(targetId) {
 
 function OverviewPrimaryActions({
   featureFlags,
+  isAdmin = false,
   onNavigateSection,
   onOpenBodyScan,
   onOpenWardrobe,
@@ -980,7 +981,7 @@ function OverviewPrimaryActions({
         </div>
       )}
       <section className="overview-primary-actions" data-glow-level={glowLevel} aria-label={t('home:labels.home')}>
-      {actions.map((action) => (
+      {actions.filter((action) => action.accent !== 'eyes' || isAdmin).map((action) => (
         <div className={`overview-primary-action is-${action.accent}`} key={action.label}>
           <button
             className="overview-primary-action-hit"
@@ -1576,6 +1577,7 @@ function OverviewDashboard({
       <section className="overview-home-section" aria-label={t('home:startAria')}>
         <OverviewPrimaryActions
           featureFlags={flags}
+          isAdmin={isAdmin}
           onNavigateSection={onNavigateSection}
           onOpenBodyScan={() => setBodyScanOpen(true)}
           onOpenWardrobe={() => {

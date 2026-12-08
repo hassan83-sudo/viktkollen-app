@@ -217,6 +217,8 @@ const sv = {
       eyes: 'Smart kamera och AI-ögon',
       body: 'Kroppsscanning med person och AI-scan-interface',
       food: 'AI-matscanning av måltid',
+      nature: 'Skanning av växter och natur',
+      wardrobe: 'Digital garderob med kläder',
     },
     coachAdviceProtein:
       'JUST NU. Du har nått {{percent}} % av proteinmålet. Kyckling, nötkött eller ägg kan hjälpa dig vidare.',
@@ -2299,6 +2301,8 @@ const en = {
       eyes: 'Smart camera and AI eyes',
       body: 'Body scan with person and AI scan interface',
       food: 'AI food scan of a meal',
+      nature: 'Nature scanning and discovery',
+      wardrobe: 'Digital wardrobe with clothing',
     },
     coachAdviceProtein:
       'RIGHT NOW. You have reached {{percent}} % of your protein goal. Chicken, beef or eggs can help you further.',

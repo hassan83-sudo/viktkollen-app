@@ -21,6 +21,18 @@ function formatQuotaReset(periodEnd, language) {
 // Funktioner där servern kan ge ägarkontot obegränsad månadskvot.
 const OWNER_UNLIMITED_NOUN_KEYS = ['ai_nature', 'body_scan', 'food_scan']
 
+function localizePlanValue(value, language, t) {
+  const text = String(value || '')
+  if (text === 'Gratis') return t('billing.freePlanName')
+  if (text === 'Provperiod') return t('billing.trialPlanName')
+  if (text === '30 dagar gratis') return t('billing.trialPlanPrice')
+  const monthly = text.match(/^(\\d+(?:[.,]\\d+)?)\\s*kr\\/mån$/)
+  if (monthly && language !== 'sv') return `SEK ${monthly[1]}/month`
+  const amount = text.match(/^(\\d+(?:[.,]\\d+)?)\\s*kr$/)
+  if (amount && language !== 'sv') return `SEK ${amount[1]}`
+  return text
+}
+
 function presentQuota(row, t) {
   // Satt endast av servern efter verifierad ägarbehörighet.
   if (OWNER_UNLIMITED_NOUN_KEYS.includes(row?.key) && row.owner_unlimited === true) {
@@ -135,10 +147,10 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
       {state === 'unavailable' ? <p role="status">{t('billing.unavailable')}</p> : null}
       {state === 'ready' && snapshot ? (
         <>
-          <p aria-label={`${t('billing.currentPlan')}: ${snapshot.plan.name}, ${snapshot.plan.priceText}`}>
+          <p aria-label={`${t('billing.currentPlan')}: ${localizePlanValue(snapshot.plan.name, language, t)}, ${snapshot.plan.priceText}`}>
             {snapshot.plan.name}
           </p>
-          <p>{snapshot.plan.priceText}</p>
+          <p>{localizePlanValue(snapshot.plan.priceText, language, t)}</p>
           {resetLabel ? (
             <p aria-label={t('billing.quotaResets', { date: resetLabel })}>{t('billing.quotaResets', { date: resetLabel })}</p>
           ) : null}

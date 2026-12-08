@@ -45,10 +45,11 @@ function card(priceText) {
 }
 
 describe('PlanComparison', () => {
-  afterEach(() => {
+  afterEach(async () => {
     cleanup()
     vi.unstubAllGlobals()
     localStorage.clear()
+    await changeAppLanguage('sv')
   })
 
   it('renders the server comparison without a purchase action', async () => {

@@ -26,9 +26,9 @@ function localizePlanValue(value, language, t) {
   if (text === 'Gratis') return t('billing.freePlanName')
   if (text === 'Provperiod') return t('billing.trialPlanName')
   if (text === '30 dagar gratis') return t('billing.trialPlanPrice')
-  const monthly = text.match(/^(\\d+(?:[.,]\\d+)?)\\s*kr\\/mån$/)
+  const monthly = text.match(/^(\d+(?:[.,]\d+)?)\s*kr\/mån$/)
   if (monthly && language !== 'sv') return `SEK ${monthly[1]}/month`
-  const amount = text.match(/^(\\d+(?:[.,]\\d+)?)\\s*kr$/)
+  const amount = text.match(/^(\d+(?:[.,]\d+)?)\s*kr$/)
   if (amount && language !== 'sv') return `SEK ${amount[1]}`
   return text
 }

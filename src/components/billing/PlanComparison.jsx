@@ -31,7 +31,7 @@ function localizePlanValue(value, language, t) {
   return text
 }
 
-function presentPlan(plan, t) {
+function presentPlan(plan, t, language) {
   if (!plan || typeof plan.priceText !== 'string' || typeof plan.name !== 'string') return null
   const quotas = Array.isArray(plan.quotas)
     ? plan.quotas.map((row) => {
@@ -54,10 +54,10 @@ function presentPlan(plan, t) {
     availability,
     complete,
     current: plan.current === true,
-    name: localizePlanValue(plan.name, t.i18n?.language || 'en', t),
+    name: localizePlanValue(plan.name, language, t),
     forSale: plan.forSale === true,
     offerKey: typeof plan.offerKey === 'string' ? plan.offerKey : '',
-    priceText: localizePlanValue(plan.priceText, t.i18n?.language || 'en', t),
+    priceText: localizePlanValue(plan.priceText, language, t),
     quotas: complete ? quotas.filter(Boolean) : [],
     unlimited: complete ? unlimited : [],
   }
@@ -157,7 +157,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
         ? remote.status
         : 'loading'
   const plans = Array.isArray(comparison?.plans)
-    ? comparison.plans.map((plan) => presentPlan(plan, t)).filter(Boolean)
+    ? comparison.plans.map((plan) => presentPlan(plan, t, language)).filter(Boolean)
     : []
   const unlimited = []
   for (const plan of plans) {

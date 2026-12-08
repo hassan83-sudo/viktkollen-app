@@ -402,10 +402,12 @@ function MoreSection({
             <div className="app-information">
               <h3>{t('profileBasis')}</h3>
               <p>
-                {profile?.displayName || profile?.name || t('unnamedProfile')} · {profile?.weightDirectionLabel || t('goalMissing')} · {profile?.activityLevelLabel || t('activityMissing')}
+                {profile?.displayName || profile?.name || t('unnamedProfile')} · {t(['gain', 'loss', 'maintain'].includes(profile?.weightDirection) ? `weightDirections.${profile.weightDirection}` : 'goalMissing')} · {t(['high', 'light', 'low', 'moderate'].includes(profile?.activityLevel) ? `activityLevels.${profile.activityLevel}` : 'activityMissing')}
               </p>
               <p>
-                {profileCompleteness?.nextBestAction || t('profileAnytime')}
+                {profileCompleteness?.missing?.[0]?.id
+                  ? t(`profileActions.${profileCompleteness.missing[0].id}`, { defaultValue: profileCompleteness.nextBestAction || t('profileAnytime') })
+                  : t('profileActions.complete', { defaultValue: profileCompleteness?.nextBestAction || t('profileAnytime') })}
               </p>
             </div>
 

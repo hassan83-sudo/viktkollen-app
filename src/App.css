@@ -19176,37 +19176,3 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   color: #fff;
 }
 
-
-/* Home header: place the existing live weather/date panel in the open sky area at the right. */
-@media (max-width: 430px) {
-  #app-section-home.is-active .overview-app-header {
-    position: relative;
-    display: block;
-    min-height: 250px;
-  }
-
-  #app-section-home.is-active .overview-live-meta {
-    position: absolute;
-    z-index: 3;
-    top: clamp(108px, 38vw, 164px);
-    right: 10px;
-    left: auto;
-    width: min(62%, 250px);
-    max-width: 250px;
-    padding: 9px 10px;
-    border: 1px solid rgba(220, 235, 255, 0.28);
-    border-radius: 14px;
-    background: rgba(5, 20, 43, 0.62);
-    box-sizing: border-box;
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
-  }
-
-  #app-section-home.is-active .overview-header-weather-art {
-    display: none;
-  }
-
-  #app-section-home.is-active .overview-app-header > div[style*="margin-top"] {
-    margin-top: 12px !important;
-  }
-}

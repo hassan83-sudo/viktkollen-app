@@ -4,12 +4,6 @@ import { isCustomerVisibleQuotaMeter } from '../../services/customerSurface.js'
 import { supabase } from '../../services/supabaseClient.js'
 import './PlanUsagePanel.css'
 
-const LABEL_KEYS = Object.freeze([
-  'ai_coach', 'ai_ear', 'ai_eye', 'ai_nature', 'body_scan', 'food_scan',
-  'friend_chat', 'gps', 'gps_live', 'sos', 'speech', 'voice_input',
-])
-
-
 
 function formatQuotaReset(periodEnd, language) {
   const date = new Date(periodEnd)
@@ -25,15 +19,11 @@ function formatQuotaReset(periodEnd, language) {
 }
 
 // Funktioner där servern kan ge ägarkontot obegränsad månadskvot.
-const OWNER_UNLIMITED_NOUNS = {
-  ai_nature: 'AI Natur',
-  body_scan: 'kroppsscanning',
-  food_scan: 'matscanning',
-}
+const OWNER_UNLIMITED_NOUN_KEYS = ['ai_nature', 'body_scan', 'food_scan']
 
 function presentQuota(row, t) {
   // Satt endast av servern efter verifierad ägarbehörighet.
-  if (OWNER_UNLIMITED_NOUNS[row?.key] && row.owner_unlimited === true) {
+  if (OWNER_UNLIMITED_NOUN_KEYS.includes(row?.key) && row.owner_unlimited === true) {
     const dailyCap = Number(row.daily_cap)
     const usedLast24h = Number(row.used_last_24h)
     if (!Number.isInteger(dailyCap) || dailyCap < 1) return null
@@ -41,7 +31,7 @@ function presentQuota(row, t) {
       dailyCap,
       key: row.key,
       label: t(`billing.features.${row.key}`),
-      noun: OWNER_UNLIMITED_NOUNS[row.key],
+      noun: t(`billing.features.${row.key}`),
       ownerUnlimited: true,
       usedLast24h: Number.isInteger(usedLast24h) && usedLast24h >= 0 ? usedLast24h : null,
     }
@@ -55,7 +45,7 @@ function presentQuota(row, t) {
     : Math.max(0, limit - safeUsed)
   return {
     key: row.key,
-    label: LABELS[row.key],
+    label: t(`billing.features.${row.key}`),
     limit,
     remaining,
     used: safeUsed,
@@ -69,7 +59,7 @@ function rowsWithSharedScanQuota(rows, t) {
     ...food,
     key: 'ai_nature',
     label: t('billing.features.ai_nature'),
-    noun: food.ownerUnlimited ? OWNER_UNLIMITED_NOUNS.ai_nature : food.noun,
+    noun: food.ownerUnlimited ? t('billing.features.ai_nature') : food.noun,
   }
   return rows.flatMap((row) => (row.key === 'food_scan' ? [row, nature] : [row]))
 }
@@ -145,7 +135,7 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
       {state === 'unavailable' ? <p role="status">{t('billing.unavailable')}</p> : null}
       {state === 'ready' && snapshot ? (
         <>
-          <p aria-label={`Nuvarande plan ${snapshot.plan.name}, ${snapshot.plan.priceText}`}>
+          <p aria-label={`${t('billing.currentPlan')}: ${snapshot.plan.name}, ${snapshot.plan.priceText}`}>
             {snapshot.plan.name}
           </p>
           <p>{snapshot.plan.priceText}</p>

@@ -4,7 +4,12 @@ import { supabase } from '../../services/supabaseClient.js'
 import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
 import { openHostedCheckout, readReturnedCheckoutId } from '../../services/billing/checkoutReturn.js'
 import { useTranslation } from 'react-i18next'
-import { isPaymentCountryEnabled, suggestedBillingCountry } from '../../services/billing/billingCountries.js'
+import {
+  isPaymentCountryEnabled,
+  isPaymentMarketEnabled,
+  regionRequired,
+  suggestedBillingCountry,
+} from '../../services/billing/billingCountries.js'
 import BillingCountryPicker from './BillingCountryPicker.jsx'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
@@ -74,7 +79,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
     language,
     navigatorLanguages: typeof navigator === 'undefined' ? [] : navigator.languages,
   }))
-  const countryReady = isPaymentCountryEnabled(billingCountry)
+  const [billingRegion, setBillingRegion] = useState('')
+  const countryReady = isPaymentMarketEnabled(billingCountry, billingRegion)
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
   const [reloadKey, setReloadKey] = useState(0)
   useAppUpdateBlock('payment', Boolean(checkout.pending))
@@ -82,7 +88,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
   async function buyOnce(offerKey) {
     if (!supabase || checkout.pending) return
     if (!countryReady) {
-      setCheckout({ pending: null, error: t('billing.countryBeforePayment') })
+      const regionMissing = isPaymentCountryEnabled(billingCountry) && regionRequired(billingCountry)
+      setCheckout({ pending: null, error: t(regionMissing ? 'billing.regionBeforePayment' : 'billing.countryBeforePayment') })
       return
     }
     setCheckout({ pending: offerKey, error: '' })
@@ -93,7 +100,12 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
       const response = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ billing_country: billingCountry, offer_key: offerKey, payment_mode: 'one_time' }),
+        body: JSON.stringify({
+          billing_country: billingCountry,
+          ...(billingRegion ? { billing_region: billingRegion } : {}),
+          offer_key: offerKey,
+          payment_mode: 'one_time',
+        }),
       })
       const payload = await response.json().catch(() => null)
       const known = payload?.error?.code ? t(`billing.checkoutErrors.${payload.error.code}`, { defaultValue: '' }) : ''
@@ -179,8 +191,14 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
           <BillingCountryPicker
             language={language}
             value={billingCountry}
+            region={billingRegion}
             onChange={(code) => {
               setBillingCountry(code)
+              setBillingRegion('')
+              setCheckout({ pending: null, error: '' })
+            }}
+            onRegionChange={(code) => {
+              setBillingRegion(code)
               setCheckout({ pending: null, error: '' })
             }}
           />
@@ -211,7 +229,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
                         {plan.quotas.map((row) => (
                           <li key={row.key}>
                             <span>{row.label}</span>
-                            <span>{formatSwedishCount(row.limit)}</span>
+                            <span>{formatCount(row.limit, language)}</span>
                           </li>
                         ))}
                       </ul>

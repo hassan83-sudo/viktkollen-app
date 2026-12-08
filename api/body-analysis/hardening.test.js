@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import handler, { bodyAnalysisRouteInternals, validateImageFieldNames } from './index.js'
+import handler, { setBodyScanOwnerLookupForTests, bodyAnalysisRouteInternals, validateImageFieldNames } from './index.js'
 import { setAiRateLimitAdapterForTests } from '../_shared/aiRateLimiter.js'
 import { setSupabaseAuthVerifierForTests } from '../_shared/verifySupabaseUser.js'
 import { analysisConsentPurposes, computeCanonicalImageHash, issueAnalysisConsentToken } from '../_shared/analysisConsent.js'
@@ -95,6 +95,7 @@ describe('body analysis API hardening', () => {
   const originalEnv = { ...process.env }
 
   beforeEach(() => {
+    setBodyScanOwnerLookupForTests(async () => true)
     vi.restoreAllMocks()
     process.env = { ...originalEnv, ANALYSIS_CONSENT_SECRET: TEST_ANALYSIS_CONSENT_SECRET }
     setAiRateLimitAdapterForTests()

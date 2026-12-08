@@ -15,6 +15,7 @@ import {
   mapBodyScanBillingHttp,
   resolveBodyScanBillingRuntime,
 } from '../_shared/billing/bodyScanLiveBilling.js'
+import { lookupBillingAdmin } from '../_shared/billing/admin.js'
 import { resolveBodyScanOwnerExemption, withOwnerUnlimitedQuota } from '../_shared/billing/bodyScanOwnerExemption.js'
 import { DISPATCH_CAS_RESULT } from '../../src/services/billing/durableOperationStore.js'
 
@@ -626,6 +627,13 @@ async function respondWithServerQuota({ images, request, requestId, response, us
   })
 }
 
+let isBodyScanOwner = lookupBillingAdmin
+
+/** Endast för tester. */
+export function setBodyScanOwnerLookupForTests(lookup) {
+  isBodyScanOwner = typeof lookup === 'function' ? lookup : lookupBillingAdmin
+}
+
 export default async function handler(request, response) {
   const requestId = `body-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   let images
@@ -656,6 +664,16 @@ export default async function handler(request, response) {
     return response.status(auth.status).json({
       error: auth.error,
       ok: false,
+    })
+  }
+  // Kroppsskanning är ingen aktiv kundfunktion: bara den serververifierade ägaren
+  // (billing_admin) når analysen, före bilder, samtycke och leverantörsanrop.
+  const bodyScanOwner = await isBodyScanOwner(auth.user.id).catch(() => false)
+  if (bodyScanOwner !== true) {
+    return sendSafeAiError(response, {
+      code: aiRouteErrorCodes.INVALID_REQUEST,
+      requestId,
+      status: 403,
     })
   }
   // Higher short-window test allowance only for the server-verified owner in Preview.

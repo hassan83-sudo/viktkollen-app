@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import handler from './index.js'
+import handler, { setBodyScanOwnerLookupForTests } from './index.js'
 import { analysisConsentPurposes, computeCanonicalImageHash, issueAnalysisConsentToken } from '../_shared/analysisConsent.js'
 import { setAiRateLimitAdapterForTests } from '../_shared/aiRateLimiter.js'
 import { installBodyScanBillingTestRuntime, setBodyScanBillingRuntimeForTests } from '../_shared/billing/bodyScanLiveBilling.js'
@@ -120,6 +120,7 @@ describe('body.scan server quota', () => {
   let runtime
 
   beforeEach(() => {
+    setBodyScanOwnerLookupForTests(async () => true)
     process.env = {
       ...originalEnv,
       ANALYSIS_CONSENT_SECRET: TEST_SECRET,

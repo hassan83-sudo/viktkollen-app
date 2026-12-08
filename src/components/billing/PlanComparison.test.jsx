@@ -153,6 +153,43 @@ describe('PlanComparison', () => {
     expect(checkoutCall[1].headers.Authorization).toBe('Bearer session-token')
   })
 
+
+  it('kräver en öppen delstat för USA och skickar regionen', async () => {
+    const plan = {
+      ...comparison.plans.find((row) => row.priceText === '12 kr/mån'),
+      forSale: true,
+      offerKey: 'sek-1200',
+    }
+    getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
+    openHostedCheckout.mockClear()
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (String(url) === '/api/billing/checkout') {
+        return {
+          json: async () => ({ hostedCheckoutUrl: 'https://checkout.sumup.com/pay/page-1' }),
+          ok: true,
+          status: 202,
+        }
+      }
+      return { json: async () => ({ comparison: { plans: [plan] }, ok: true }), ok: true, status: 200 }
+    }))
+    await changeAppLanguage('sv')
+    render(<PlanComparison isAuthenticated />)
+    fireEvent.click(await screen.findByText('Jämför abonnemang'))
+    fireEvent.change(screen.getByLabelText('Vilket land bor du i?'), { target: { value: 'US' } })
+    const buy = await screen.findByRole('button', { name: 'Betala en gång – 30 dagar, ingen förnyelse' })
+    expect(buy.disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Vilken delstat bor du i?'), { target: { value: 'US-NY' } })
+    expect(buy.disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Vilken delstat bor du i?'), { target: { value: 'US-TX' } })
+    expect(buy.disabled).toBe(false)
+    fireEvent.click(buy)
+    await waitFor(() => {
+      expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/page-1')
+    })
+    const checkoutCall = vi.mocked(fetch).mock.calls.find((call) => call[0] === '/api/billing/checkout')
+    expect(JSON.parse(checkoutCall[1].body)).toEqual({ billing_country: 'US', billing_region: 'US-TX', offer_key: 'sek-1200', payment_mode: 'one_time' })
+    expect(checkoutCall[1].headers.Authorization).toBe('Bearer session-token')
+  })
   it('keeps a sale flag from adding a purchase action', async () => {
     mockComparison({
       comparison: {

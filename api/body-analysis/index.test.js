@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import handler, { bodyAnalysisRouteInternals } from './index.js'
+import handler, { setBodyScanOwnerLookupForTests, bodyAnalysisRouteInternals } from './index.js'
 import { setAiRateLimitAdapterForTests } from '../_shared/aiRateLimiter.js'
 import { installBodyScanBillingTestRuntime, setBodyScanBillingRuntimeForTests } from '../_shared/billing/bodyScanLiveBilling.js'
 import { setSupabaseAuthVerifierForTests } from '../_shared/verifySupabaseUser.js'
@@ -89,6 +89,7 @@ describe('body analysis API route', () => {
   const originalEnv = { ...process.env }
 
   beforeEach(() => {
+    setBodyScanOwnerLookupForTests(async () => true)
     vi.restoreAllMocks()
     process.env = { ...originalEnv }
     setAiRateLimitAdapterForTests()
@@ -254,5 +255,27 @@ describe('body analysis API route', () => {
     expect(response.statusCode).toBe(429)
     expect(response.body.error.code).toBe('RATE_LIMITED')
     expect(response.headers['Retry-After']).toBe('30')
+  })
+})
+
+describe('kroppsskanning är dold för vanliga konton', () => {
+  afterEach(() => {
+    setBodyScanOwnerLookupForTests(async () => true)
+    setSupabaseAuthVerifierForTests(null)
+    setBodyScanBillingRuntimeForTests(null)
+    vi.unstubAllGlobals()
+  })
+
+  it('nekar ett inloggat konto som inte är ägare före bilder, samtycke och leverantör', async () => {
+    const lookups = []
+    setBodyScanOwnerLookupForTests(async (id) => { lookups.push(id); return false })
+    setSupabaseAuthVerifierForTests(async () => ({ user: { id: USER_ID } }))
+    installBodyScanBillingTestRuntime()
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const response = await callRoute(createRequest({ body: multipartBody(), headers: consentHeadersForBodyImages() }))
+    expect(response.statusCode).toBe(403)
+    expect(lookups).toEqual([USER_ID])
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

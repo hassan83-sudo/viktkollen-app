@@ -38,12 +38,48 @@ const EU_OTHER_SET = new Set(EU_OTHER_COUNTRY_CODES)
 /**
  * Länder där betalning är öppen: betalningsstöd och skattekrav är klarlagda.
  * Samma lista finns i billing.payment_countries, som servern och databasen
- * kontrollerar. Utanför EU: Norge (VOEC-gräns NOK 50 000/12 mån) och Schweiz
- * (skattskyldighet vid global omsättning CHF 100 000), båda med bevakning.
- * Övriga länder öppnas först när reglerna där är verifierade.
+ * kontrollerar. Utanför EU gäller individuella omsättningsspärrar med
+ * marginal (se migrationerna). Övriga länder öppnas först när reglerna där
+ * är verifierade.
  */
-export const PAYMENT_COUNTRY_CODES = Object.freeze(['SE', ...EU_OTHER_COUNTRY_CODES, 'NO', 'CH'])
+export const PAYMENT_COUNTRY_CODES = Object.freeze([
+  'SE', ...EU_OTHER_COUNTRY_CODES, 'NO', 'CH',
+  'IS', 'LI', 'UA', 'QA', 'KW', 'SG', 'MY', 'PH', 'TW', 'HK', 'ZA', 'BW', 'AU', 'NZ', 'US', 'CA',
+])
 const PAYMENT_COUNTRY_SET = new Set(PAYMENT_COUNTRY_CODES)
+
+/**
+ * Länder där kunden även måste välja delstat/provins (ISO 3166-2). Bara de
+ * markerade regionerna är öppna; samma lista finns i billing.payment_regions.
+ * Namnen är officiella engelska namn.
+ */
+export const BILLING_REGIONS = Object.freeze({
+  US: Object.freeze([
+    ['AL', 'Alabama', true], ['AK', 'Alaska', true], ['AZ', 'Arizona', true], ['AR', 'Arkansas', false],
+    ['CA', 'California', true], ['CO', 'Colorado', true], ['CT', 'Connecticut', false], ['DE', 'Delaware', true],
+    ['DC', 'District of Columbia', false], ['FL', 'Florida', true], ['GA', 'Georgia', false], ['HI', 'Hawaii', false],
+    ['ID', 'Idaho', true], ['IL', 'Illinois', true], ['IN', 'Indiana', true], ['IA', 'Iowa', true],
+    ['KS', 'Kansas', true], ['KY', 'Kentucky', true], ['LA', 'Louisiana', true], ['ME', 'Maine', true],
+    ['MD', 'Maryland', false], ['MA', 'Massachusetts', true], ['MI', 'Michigan', false], ['MN', 'Minnesota', false],
+    ['MS', 'Mississippi', true], ['MO', 'Missouri', true], ['MT', 'Montana', true], ['NE', 'Nebraska', false],
+    ['NV', 'Nevada', false], ['NH', 'New Hampshire', true], ['NJ', 'New Jersey', false], ['NM', 'New Mexico', true],
+    ['NY', 'New York', false], ['NC', 'North Carolina', true], ['ND', 'North Dakota', true], ['OH', 'Ohio', false],
+    ['OK', 'Oklahoma', true], ['OR', 'Oregon', true], ['PA', 'Pennsylvania', true], ['RI', 'Rhode Island', false],
+    ['SC', 'South Carolina', true], ['SD', 'South Dakota', true], ['TN', 'Tennessee', true], ['TX', 'Texas', true],
+    ['UT', 'Utah', true], ['VT', 'Vermont', false], ['VA', 'Virginia', false], ['WA', 'Washington', true],
+    ['WV', 'West Virginia', false], ['WI', 'Wisconsin', true], ['WY', 'Wyoming', true],
+    ['AS', 'American Samoa', false], ['GU', 'Guam', false], ['MP', 'Northern Mariana Islands', false],
+    ['PR', 'Puerto Rico', false], ['UM', 'U.S. Minor Outlying Islands', false], ['VI', 'U.S. Virgin Islands', false],
+  ].map(([code, name, enabled]) => Object.freeze({ code: `US-${code}`, name, enabled }))),
+  CA: Object.freeze([
+    ['AB', 'Alberta', true], ['BC', 'British Columbia', false], ['MB', 'Manitoba', false],
+    ['NB', 'New Brunswick', true], ['NL', 'Newfoundland and Labrador', true], ['NT', 'Northwest Territories', true],
+    ['NS', 'Nova Scotia', true], ['NU', 'Nunavut', true], ['ON', 'Ontario', true],
+    ['PE', 'Prince Edward Island', true], ['QC', 'Quebec', false], ['SK', 'Saskatchewan', false], ['YT', 'Yukon', true],
+  ].map(([code, name, enabled]) => Object.freeze({ code: `CA-${code}`, name, enabled }))),
+})
+
+const REGION_INDEX = new Map(Object.values(BILLING_REGIONS).flat().map((region) => [region.code, region]))
 
 export function normalizeCountryCode(value) {
   const code = String(value || '').trim().toUpperCase()
@@ -52,6 +88,33 @@ export function normalizeCountryCode(value) {
 
 export function isPaymentCountryEnabled(code) {
   return PAYMENT_COUNTRY_SET.has(normalizeCountryCode(code))
+}
+
+export function regionRequired(countryCode) {
+  return Object.hasOwn(BILLING_REGIONS, normalizeCountryCode(countryCode))
+}
+
+/** Delstater/provinser för ett land, eller tom lista. */
+export function billingRegionOptions(countryCode) {
+  return BILLING_REGIONS[normalizeCountryCode(countryCode)] || []
+}
+
+/** ISO 3166-2-kod för en känd region i landet, annars ''. Tar även emot "TX" med landet "US". */
+export function normalizeRegionCode(countryCode, value) {
+  const country = normalizeCountryCode(countryCode)
+  const raw = String(value || '').trim().toUpperCase()
+  if (!country || !raw) return ''
+  const code = raw.includes('-') ? raw : `${country}-${raw}`
+  const region = REGION_INDEX.get(code)
+  return region && code.startsWith(`${country}-`) ? code : ''
+}
+
+/** Betalning öppen för land + region. Länder utan regionkrav får ingen region. */
+export function isPaymentMarketEnabled(countryCode, regionCode = '') {
+  if (!isPaymentCountryEnabled(countryCode)) return false
+  if (!regionRequired(countryCode)) return !String(regionCode || '').trim()
+  const region = REGION_INDEX.get(normalizeRegionCode(countryCode, regionCode))
+  return Boolean(region?.enabled)
 }
 
 /** SE, EU (övriga EU) eller NON_EU. */

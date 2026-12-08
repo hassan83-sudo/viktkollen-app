@@ -4,7 +4,13 @@ import { verifySupabaseUser } from '../verifySupabaseUser.js'
 import { readServerPlanSale } from './userLifecycleIntent.js'
 import { lookupBillingAdmin } from './admin.js'
 import { getPlanById, isBillingAdminOnlyPlan, listActivePlans, PUBLIC_PAID_PLAN_ID } from '../../../src/services/billing/planCatalog.js'
-import { isPaymentCountryEnabled, normalizeCountryCode } from '../../../src/services/billing/billingCountries.js'
+import {
+  isPaymentCountryEnabled,
+  isPaymentMarketEnabled,
+  normalizeCountryCode,
+  normalizeRegionCode,
+  regionRequired,
+} from '../../../src/services/billing/billingCountries.js'
 import { createServerCheckoutIntentPorts } from './sumupSandboxSetup.js'
 import { getConfiguredSumUpAdapter, minorUnitsFromSumUpAmount, SUMUP_PROVIDER } from './providers/sumup.js'
 import {
@@ -95,6 +101,7 @@ export async function beginCheckout({
   ports = checkoutPortsOverride || createServerCheckoutIntentPorts(),
   readSale = saleReaderOverride || defaultReadSale,
   requestIpCountry = '',
+  requestIpRegion = '',
   userId,
 } = {}) {
   if (!userId) return fail('AUTH_REQUIRED', 401)
@@ -126,8 +133,15 @@ export async function beginCheckout({
   // Bosättningsland: kundens val, kontrolleras mot servern och databasens landspolicy.
   const countryCode = normalizeCountryCode(input.billing_country)
   if (!isPaymentCountryEnabled(countryCode)) return fail('COUNTRY_NOT_SUPPORTED', 403)
-  // Oberoende bevis: landet för IP-adressen enligt Vercel, aldrig från klienten.
+  // Delstat/provins (USA, Kanada): krävs, måste vara öppen och kontrolleras igen i databasen.
+  const rawRegion = String(input.billing_region || '').trim()
+  const regionCode = regionRequired(countryCode) ? normalizeRegionCode(countryCode, rawRegion) : ''
+  if (regionRequired(countryCode) ? !isPaymentMarketEnabled(countryCode, regionCode) : rawRegion) {
+    return fail('REGION_NOT_SUPPORTED', 403)
+  }
+  // Oberoende bevis: landet och regionen för IP-adressen enligt Vercel, aldrig från klienten.
   const ipCountry = normalizeCountryCode(requestIpCountry)
+  const ipRegion = ipCountry && regionRequired(ipCountry) ? normalizeRegionCode(ipCountry, requestIpRegion) : ''
   const paymentMode = input.payment_mode == null ? 'one_time' : input.payment_mode
   if (paymentMode !== 'one_time') return fail('UNSUPPORTED_PAYMENT_MODE', 400)
   const planId = String(input.plan_id || planIdFromOfferKey(input.offer_key)).trim()
@@ -170,7 +184,9 @@ export async function beginCheckout({
       countryCode,
       env,
       ipCountry,
+      ipRegion,
       planId,
+      regionCode,
       amountMinor: plan.price_minor,
       ports: oneTimePorts || oneTimePortsOverride || createOneTimeCheckoutPorts(),
       userId,
@@ -225,7 +241,9 @@ export async function beginCheckout({
  * payable checkout per user: an open one for the same plan is reused, another
  * plan or an open subscription is refused. Nothing here grants access.
  */
-async function beginSumUpOneTimeCheckout({ adapter, amountMinor, countryCode, env, ipCountry = '', planId, ports, userId }) {
+async function beginSumUpOneTimeCheckout({
+  adapter, amountMinor, countryCode, env, ipCountry = '', ipRegion = '', planId, ports, regionCode = '', userId,
+}) {
   const identity = oneTimeCheckoutMode(env)
   if (!identity.ok) {
     return fail(identity.code, identity.code === 'LIVE_IDENTITY_REQUIRED' ? 403 : 503, { validated: true })
@@ -286,11 +304,14 @@ async function beginSumUpOneTimeCheckout({ adapter, amountMinor, countryCode, en
       countryCode,
       currency: 'SEK',
       ipCountry,
+      ipRegion,
+      regionCode,
       userId,
     })
   } catch (error) {
     if (!intent.reused) await ports.cancel(intent.checkoutId).catch(() => {})
     if (error?.code === 'country_not_supported') return fail('COUNTRY_NOT_SUPPORTED', 403, { validated: true })
+    if (error?.code === 'region_not_supported') return fail('REGION_NOT_SUPPORTED', 403, { validated: true })
     if (error?.code === 'tax_review_required') return fail('COUNTRY_TAX_REVIEW', 403, { validated: true })
     return fail('DURABLE_UNAVAILABLE', 503, { validated: true })
   }
@@ -379,6 +400,7 @@ export async function handleCheckoutRequest(request, response) {
   const result = await beginCheckout({
     body: request.body,
     requestIpCountry: request.headers?.['x-vercel-ip-country'],
+    requestIpRegion: request.headers?.['x-vercel-ip-country-region'],
     userId: auth.user.id,
   })
   return response.status(result.status).json({

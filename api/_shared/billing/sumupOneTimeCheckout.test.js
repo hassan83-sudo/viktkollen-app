@@ -7,6 +7,7 @@ import { handleWebhookRequest } from './providerWebhookIngress.js'
 import {
   activateVerifiedOneTimeCheckout,
   classifySumUpMerchantIdentity,
+  createOneTimeCheckoutPorts,
   createOneTimeIntentReader,
   hostedCheckoutUrls,
   LIVE_CHECKOUT_ENV,
@@ -321,7 +322,7 @@ describe('start av engångsköp', () => {
   })
 
   it('nekar länder där betalning inte är öppen innan något skapas hos SumUp', async () => {
-    for (const country of ['US', 'GB', 'IS', '', 'XX']) {
+    for (const country of ['GB', 'JP', 'EG', '', 'XX']) {
       const calls = setup()
       const result = await beginCheckout({ body: { billing_country: country, offer_key: 'sek-1200' }, userId: USER })
       expect(result).toMatchObject({ accessGranted: false, code: 'COUNTRY_NOT_SUPPORTED', status: 403 })
@@ -330,8 +331,29 @@ describe('start av engångsköp', () => {
     }
   })
 
+  it('kräver en öppen delstat eller provins för USA och Kanada innan något skapas hos SumUp', async () => {
+    for (const [country, region] of [['US', ''], ['US', 'US-NY'], ['US', 'US-DC'], ['CA', 'CA-QC'], ['CA', 'US-TX'], ['SE', 'US-TX']]) {
+      const calls = setup()
+      const result = await beginCheckout({ body: { billing_country: country, billing_region: region, offer_key: 'sek-1200' }, userId: USER })
+      expect(result).toMatchObject({ accessGranted: false, code: 'REGION_NOT_SUPPORTED', status: 403 })
+      expect(calls.create).toEqual([])
+      expect(calls.context).toBeUndefined()
+    }
+  })
+
+  it('skickar delstat och IP-region till databasen', async () => {
+    const calls = setup()
+    await beginCheckout({
+      body: { billing_country: 'US', billing_region: 'us-tx', offer_key: 'sek-1200' },
+      requestIpCountry: 'US',
+      requestIpRegion: 'CA',
+      userId: USER,
+    })
+    expect(calls.context?.[0]).toMatchObject({ countryCode: 'US', ipCountry: 'US', ipRegion: 'US-CA', regionCode: 'US-TX' })
+  })
+
   it('stänger köpet när databasen nekar landet eller kräver skattegranskning', async () => {
-    for (const [dbError, code] of [['country_not_supported', 'COUNTRY_NOT_SUPPORTED'], ['tax_review_required', 'COUNTRY_TAX_REVIEW']]) {
+    for (const [dbError, code] of [['country_not_supported', 'COUNTRY_NOT_SUPPORTED'], ['region_not_supported', 'REGION_NOT_SUPPORTED'], ['tax_review_required', 'COUNTRY_TAX_REVIEW']]) {
       const calls = setup()
       setOneTimeCheckoutPortsForTests({
         async bind(input) { calls.bind.push(input) },
@@ -695,5 +717,35 @@ describe('rutt för kundens återkomst', () => {
     expect(resolveUserBillingPost({ url: '/api/billing/checkout/status' })).toBe('checkout_status')
     expect(resolveUserBillingPost({ query: { __vk_route: 'checkout_status' }, url: '/api/billing/user?__vk_route=checkout_status' })).toBe('checkout_status')
     expect(resolveUserBillingPost({ url: '/api/billing/checkout' })).toBe('checkout')
+  })
+})
+
+describe('försäljningskontext i databasen', () => {
+  function portsWith(reply) {
+    const calls = []
+    const client = {
+      schema: () => ({
+        rpc: async (name, args) => {
+          calls.push({ args, name })
+          return reply(args)
+        },
+      }),
+    }
+    return { calls, ports: createOneTimeCheckoutPorts({ client }) }
+  }
+
+  it('skickar delstat och IP-region och kräver att databasen bekräftar regionen', async () => {
+    const ok = (args) => ({ data: { amount_minor: args.p_amount_minor, checkout_id: args.p_checkout_id, country_code: args.p_country_code, currency: 'SEK', region_code: args.p_region_code }, error: null })
+    const { calls, ports } = portsWith(ok)
+    await ports.recordContext({ amountMinor: 1200, checkoutId: 'chk_1', countryCode: 'US', currency: 'SEK', ipCountry: 'US', ipRegion: 'US-CA', regionCode: 'US-TX', userId: 'u1' })
+    expect(calls[0]).toMatchObject({ name: 'record_checkout_sale_context', args: { p_ip_region: 'US-CA', p_region_code: 'US-TX' } })
+
+    const wrong = portsWith((args) => ({ data: { ...ok(args).data, region_code: null }, error: null }))
+    await expect(wrong.ports.recordContext({ amountMinor: 1200, checkoutId: 'chk_1', countryCode: 'US', currency: 'SEK', regionCode: 'US-TX', userId: 'u1' }))
+      .rejects.toMatchObject({ code: 'checkout_intent_failed' })
+
+    const denied = portsWith(() => ({ data: null, error: { message: 'region_not_supported' } }))
+    await expect(denied.ports.recordContext({ amountMinor: 1200, checkoutId: 'chk_1', countryCode: 'US', currency: 'SEK', regionCode: 'US-NY', userId: 'u1' }))
+      .rejects.toMatchObject({ code: 'region_not_supported' })
   })
 })

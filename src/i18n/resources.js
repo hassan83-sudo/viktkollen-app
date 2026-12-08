@@ -1,6 +1,7 @@
 import es from './es.json' with { type: 'json' }
 import { companionEn, companionSv } from './companionResources.js'
 import { confirmEn, confirmSv } from './confirmDialogResources.js'
+import { withBillingRegions } from './billingRegionResources.js'
 import { consumerRightsByLanguage } from './consumerRightsResources.js'
 import { educationEn, educationSv } from './educationResources.js'
 import { placeEn, placeSv, readyEn, readySv } from './readyPlaceResources.js'
@@ -5545,7 +5546,7 @@ function withConsumerRights(resources) {
   }))
 }
 
-export const translationResources = withConsumerRights({
+export const translationResources = withBillingRegions(withConsumerRights({
   ar,
   cs,
   da,
@@ -5575,6 +5576,6 @@ export const translationResources = withConsumerRights({
   vi,
   'zh-CN': zhCN,
   'zh-TW': zhTW,
-})
+}))
 
 export const i18nNamespaces = Object.keys(sv)

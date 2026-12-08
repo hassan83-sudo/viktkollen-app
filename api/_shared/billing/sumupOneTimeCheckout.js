@@ -182,7 +182,7 @@ export function createOneTimeCheckoutPorts({ client } = {}) {
       const message = String(error.message || '')
       const wrapped = new Error(message)
       wrapped.code = ['active_period_exists', 'checkout_in_progress', 'country_not_supported', 'invalid_checkout_intent',
-        'provider_checkout_conflict', 'tax_review_required']
+        'provider_checkout_conflict', 'region_not_supported', 'tax_review_required']
         .includes(message) ? message : 'checkout_intent_failed'
       throw wrapped
     }
@@ -211,16 +211,19 @@ export function createOneTimeCheckoutPorts({ client } = {}) {
         reused: data.reused === true,
       }
     },
-    async recordContext({ amountMinor, checkoutId, countryCode, currency, ipCountry = '', userId }) {
+    async recordContext({ amountMinor, checkoutId, countryCode, currency, ipCountry = '', ipRegion = '', regionCode = '', userId }) {
       const data = await rpc('record_checkout_sale_context', {
         p_amount_minor: amountMinor,
         p_checkout_id: checkoutId,
         p_country_code: countryCode,
         p_currency: currency,
         p_ip_country: ipCountry || null,
+        p_ip_region: ipRegion || null,
+        p_region_code: regionCode || null,
         p_user_id: userId,
       })
       if (data?.checkout_id !== checkoutId || data?.country_code !== countryCode
+        || (data?.region_code || '') !== (regionCode || '')
         || data?.amount_minor !== amountMinor || data?.currency !== currency) {
         const wrapped = new Error('invalid_sale_context')
         wrapped.code = 'checkout_intent_failed'

@@ -73,9 +73,10 @@ export default function SalesSummaryAdmin({ token, fetcher = fetch }) {
             </p>
           ) : null}
           {(summary.watched_countries || []).map((watch) => (
-            <p key={watch.country} className={watch.reached ? 'admin-panel__alert' : ''}>
-              {countryName(watch.country)}: bevakningsgräns {formatSek(watch.watch_minor)}
-              {watch.scope === 'worldwide_calendar_year' ? ' (global försäljning i år)' : ' (senaste 12 månader)'}
+            <p key={`${watch.country}-${watch.subregion || ''}`} className={watch.reached ? 'admin-panel__alert' : ''}>
+              {countryName(watch.country)}{watch.subregion ? ` ${watch.subregion}` : ''}: bevakningsgräns {formatSek(watch.watch_minor)}
+              {watch.scope === 'worldwide_calendar_year' ? ' (global försäljning i år)'
+                : watch.scope === 'strict' ? ' (12 månader, i år och i fjol)' : ' (senaste 12 månader)'}
               {watch.reached ? ' är nådd. Nya köp därifrån är pausade.' : '.'}
             </p>
           ))}
@@ -102,10 +103,10 @@ export default function SalesSummaryAdmin({ token, fetcher = fetch }) {
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={`${row.period}-${row.region}-${row.country}`}>
+                    <tr key={`${row.period}-${row.region}-${row.country}-${row.subregion || ''}`}>
                       <td>{row.period}</td>
                       <td>{REGION_LABELS[row.region] || row.region}</td>
-                      <td>{countryName(row.country)} ({row.country})</td>
+                      <td>{countryName(row.country)} ({row.subregion || row.country})</td>
                       <td>{row.payments}{row.needs_review ? ` (${row.needs_review} granskas)` : ''}</td>
                       <td>{formatSek(row.incl_minor)}</td>
                       <td>{row.excl_minor == null ? '–' : formatSek(row.excl_minor)}</td>

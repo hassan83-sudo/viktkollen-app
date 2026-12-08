@@ -85,11 +85,11 @@ export default function BugMonitorAdminEntry(){
   <header className="admin-panel__header">
    {activePanel!=='overview'?<button type="button" className="admin-panel__back" onClick={back} aria-label="Tillbaka">‹</button>:null}
    <div className="admin-panel__title"><h2>Adminpanel</h2></div>
-   <div className="admin-panel__identity" aria-label="Administratör Hassan"><span className="admin-panel__shield" aria-hidden="true">✓</span><span><strong>Hassan</strong><small>Administratör</small></span></div>
+   <div className="admin-panel__identity" role="group" aria-label="Administratör Hassan"><span className="admin-panel__shield" aria-hidden="true">✓</span><span><strong>Hassan</strong><small>Administratör</small></span></div>
   </header>
 
   {activePanel==='overview'?<>
-   <div className="admin-panel__metrics admin-panel__metrics--five" aria-label="Administratörsöversikt">{metrics.map(metric=><button type="button" className="admin-panel__metric" key={metric.id} onClick={()=>openQueue(metric.id)} aria-label={`Öppna ${metric.label.toLowerCase()}: ${metric.value}`}><small>{metric.label}</small><strong>{metric.value}</strong></button>)}</div>
+   <div className="admin-panel__metrics admin-panel__metrics--five" role="group" aria-label="Administratörsöversikt">{metrics.map(metric=><button type="button" className="admin-panel__metric" key={metric.id} onClick={()=>openQueue(metric.id)} aria-label={`Öppna ${metric.label.toLowerCase()}: ${metric.value}`}><small>{metric.label}</small><strong>{metric.value}</strong></button>)}</div>
    <nav className="admin-panel__grid" aria-label="Adminområden">{ADMIN_SECTIONS.map(section=><button key={section.id} type="button" className="admin-panel__card" onClick={()=>setActivePanel(section.id)}><span className="admin-panel__card-symbol" aria-hidden="true">{section.symbol}</span><span><strong>{section.title}</strong><small>{section.description}</small></span><span className="admin-panel__chevron" aria-hidden="true">›</span></button>)}</nav>
    <TicketList title="Senaste supportärenden" tickets={tickets.slice(0,3)} onReply={openTicket}/>
   </>:null}

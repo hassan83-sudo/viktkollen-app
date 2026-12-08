@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { goToSection, openApp } from './support/app.js'
+import { accountAppFolderName, goToSection, openApp } from './support/app.js'
 import { expectNoBlockingAxeViolations } from './support/axe.js'
 import { inspectFocusedElement, settleFocus } from './support/hiddenFocus.js'
 
@@ -13,7 +13,7 @@ const moderate = ['critical', 'serious', 'moderate']
 async function openSearch(page) {
   await openApp(page, { reducedMotion: 'reduce' })
   await goToSection(page, 'Mer', 'more')
-  const folder = page.locator('#app-section-more').getByRole('button', { name: /^Inställningar/ })
+  const folder = page.locator('#app-section-more').getByRole('button', { name: accountAppFolderName })
   await folder.focus()
   await page.keyboard.press('Enter')
   const opener = page.getByRole('button', { name: 'Öppna global sökning' })

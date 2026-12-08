@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { bottomNavLink, goToSection, openAccessibilityFolder, openApp, supabaseUrl } from './support/app.js'
+import { accountAppFolderName, bottomNavLink, goToSection, openAccessibilityFolder, openApp, supabaseUrl } from './support/app.js'
 import { expectNoBlockingAxeViolations } from './support/axe.js'
 import { expectBackgroundInert, expectFocusInside, expectFocusNotOnBody, expectTabTrappedIn, intentionallyInert, leftoverInertCount } from './support/focus.js'
 
@@ -26,7 +26,7 @@ test.describe('keyboard: navigation', () => {
     await openApp(page)
     await goToSection(page, 'Mer', 'more')
     await expect(page.locator('#app-section-more').getByRole('heading', { level: 1 }).first()).toBeFocused()
-    await expect(page).toHaveTitle('Mer – Viktkollen')
+    await expect(page).toHaveTitle('Inställningar – Viktkollen')
 
     const folder = page.locator('#app-section-more').getByRole('button', { name: /^Tillgänglighet & hjälpmedel/ })
     await folder.focus()
@@ -37,7 +37,7 @@ test.describe('keyboard: navigation', () => {
     await page.locator('#app-section-more').getByRole('button', { name: /Tillbaka/ }).first().focus()
     await page.keyboard.press('Enter')
     await expect(folder).toBeFocused()
-    await expect(page).toHaveTitle('Mer – Viktkollen')
+    await expect(page).toHaveTitle('Inställningar – Viktkollen')
 
     await bottomNavLink(page, 'Hem').focus()
     await page.keyboard.press('Enter')
@@ -61,7 +61,7 @@ test.describe('keyboard: AI Coach dialog', () => {
     await expectTabTrappedIn(page, dialog, 24)
 
     // The background cannot be reached: focusing it programmatically fails too.
-    await bottomNavLink(page, 'Mer').evaluate((element) => element.focus())
+    await bottomNavLink(page, 'Inställningar').evaluate((element) => element.focus())
     await expectFocusInside(page, dialog)
 
     await page.keyboard.press('Escape')
@@ -157,7 +157,7 @@ test.describe('keyboard: GlobalSearch dialog', () => {
   async function openSearch(page) {
     await openApp(page, { reducedMotion: 'reduce' })
     await goToSection(page, 'Mer', 'more')
-    const folder = page.locator('#app-section-more').getByRole('button', { name: /^Inställningar/ })
+    const folder = page.locator('#app-section-more').getByRole('button', { name: accountAppFolderName })
     await folder.focus()
     await page.keyboard.press('Enter')
     const opener = page.getByRole('button', { name: 'Öppna global sökning' })

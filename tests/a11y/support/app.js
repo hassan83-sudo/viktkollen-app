@@ -113,6 +113,9 @@ export function bottomNavLink(page, label) {
   return page.getByRole('navigation', { name: 'Huvudnavigation' }).getByRole('link', { name: label, exact: true })
 }
 
+// Visible Mer-hub folder that holds global search (settings.folders.settings).
+export const accountAppFolderName = /^Konto och app/
+
 // Keyboard navigation to a main section via the real, user-facing entry point.
 export async function goToSection(page, label, sectionId) {
   // Secondary sections are not bottom-navigation tabs. Open them through

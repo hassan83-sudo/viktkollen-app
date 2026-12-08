@@ -1,61 +1,27 @@
 import { Component, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { isCustomerVisibleQuotaMeter } from '../../services/customerSurface.js'
 import { supabase } from '../../services/supabaseClient.js'
 import './PlanUsagePanel.css'
 
-const LABELS = Object.freeze({
-  ai_coach: 'AI-coach',
-  ai_ear: 'AI-Örat',
-  ai_eye: 'AI-Ögat',
-  ai_nature: 'AI Natur',
-  body_scan: 'Kroppsscanning',
-  food_scan: 'Matscanning',
-  friend_chat: 'Vänchatt',
-  gps: 'GPS/platsdelning',
-  gps_live: 'GPS Live',
-  sos: 'SOS/trygghetsfunktioner',
-  speech: 'Uppläsning',
-  voice_input: 'Röstinmatning',
-})
-
-const MONTHS = Object.freeze([
-  'januari',
-  'februari',
-  'mars',
-  'april',
-  'maj',
-  'juni',
-  'juli',
-  'augusti',
-  'september',
-  'oktober',
-  'november',
-  'december',
+const LABEL_KEYS = Object.freeze([
+  'ai_coach', 'ai_ear', 'ai_eye', 'ai_nature', 'body_scan', 'food_scan',
+  'friend_chat', 'gps', 'gps_live', 'sos', 'speech', 'voice_input',
 ])
 
-function formatQuotaReset(periodEnd) {
+
+
+function formatQuotaReset(periodEnd, language) {
   const date = new Date(periodEnd)
   if (Number.isNaN(date.getTime())) return ''
-  const parts = new Intl.DateTimeFormat('sv-SE', {
+  const locale = language === 'sv' ? 'sv-SE' : language
+  return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    month: 'numeric',
+    month: 'long',
     timeZone: 'Europe/Stockholm',
-  }).formatToParts(date)
-  const day = Number(parts.find((part) => part.type === 'day')?.value)
-  const month = Number(parts.find((part) => part.type === 'month')?.value)
-  if (!day || !month || !MONTHS[month - 1]) return ''
-  const label = `${day} ${MONTHS[month - 1]}`
-  const midnightUtc = date.getUTCHours() === 0
-    && date.getUTCMinutes() === 0
-    && date.getUTCSeconds() === 0
-    && date.getUTCMilliseconds() === 0
-  if (midnightUtc) return label
-  const hour = parts.find((part) => part.type === 'hour')?.value
-  const minute = parts.find((part) => part.type === 'minute')?.value
-  if (!hour || !minute) return label
-  return `${label} kl. ${hour}:${minute}`
+  }).format(date)
 }
 
 // Funktioner där servern kan ge ägarkontot obegränsad månadskvot.
@@ -65,7 +31,7 @@ const OWNER_UNLIMITED_NOUNS = {
   food_scan: 'matscanning',
 }
 
-function presentQuota(row) {
+function presentQuota(row, t) {
   // Satt endast av servern efter verifierad ägarbehörighet.
   if (OWNER_UNLIMITED_NOUNS[row?.key] && row.owner_unlimited === true) {
     const dailyCap = Number(row.daily_cap)
@@ -74,7 +40,7 @@ function presentQuota(row) {
     return {
       dailyCap,
       key: row.key,
-      label: LABELS[row.key],
+      label: t(`billing.features.${row.key}`),
       noun: OWNER_UNLIMITED_NOUNS[row.key],
       ownerUnlimited: true,
       usedLast24h: Number.isInteger(usedLast24h) && usedLast24h >= 0 ? usedLast24h : null,
@@ -96,19 +62,19 @@ function presentQuota(row) {
   }
 }
 
-function rowsWithSharedScanQuota(rows) {
+function rowsWithSharedScanQuota(rows, t) {
   const food = rows.find((row) => row.key === 'food_scan')
   if (!food) return rows
   const nature = {
     ...food,
     key: 'ai_nature',
-    label: LABELS.ai_nature,
+    label: t('billing.features.ai_nature'),
     noun: food.ownerUnlimited ? OWNER_UNLIMITED_NOUNS.ai_nature : food.noun,
   }
   return rows.flatMap((row) => (row.key === 'food_scan' ? [row, nature] : [row]))
 }
 
-function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated = false }) {
+function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated = false, t, language }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
   const [remote, setRemote] = useState({ authKey, snapshot: null, status: 'idle' })
   if (remote.authKey !== authKey) {
@@ -161,22 +127,22 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
         ? remote.status
         : 'loading'
 
-  const resetLabel = snapshot?.period?.end ? formatQuotaReset(snapshot.period.end) : ''
-  const accessLabel = snapshot?.access?.end ? formatQuotaReset(snapshot.access.end) : ''
+  const resetLabel = snapshot?.period?.end ? formatQuotaReset(snapshot.period.end, language) : ''
+  const accessLabel = snapshot?.access?.end ? formatQuotaReset(snapshot.access.end, language) : ''
   const quotas = Array.isArray(snapshot?.quotas)
-    ? rowsWithSharedScanQuota(snapshot.quotas.map(presentQuota).filter((row) => row?.label))
+    ? rowsWithSharedScanQuota(snapshot.quotas.map((row) => presentQuota(row, t)).filter((row) => row?.label), t)
       .filter((row) => isCustomerVisibleQuotaMeter(row.key, isAdmin))
     : []
   const unlimited = isAdmin && Array.isArray(snapshot?.unlimited)
-    ? snapshot.unlimited.map((row) => LABELS[row?.key]).filter(Boolean)
+    ? snapshot.unlimited.map((row) => row?.key ? t(`billing.features.${row.key}`) : '').filter(Boolean)
     : []
 
   return (
     <section className="app-information plan-usage" aria-labelledby="plan-usage-title">
-      <h3 id="plan-usage-title">Abonnemang & användning</h3>
-      {state === 'loading' ? <p role="status">Hämtar abonnemang…</p> : null}
-      {state === 'signed-out' ? <p>Logga in för att se abonnemang och användning.</p> : null}
-      {state === 'unavailable' ? <p role="status">Abonnemanget kunde inte hämtas just nu.</p> : null}
+      <h3 id="plan-usage-title">{t('billing.title')}</h3>
+      {state === 'loading' ? <p role="status">{t('billing.loading')}</p> : null}
+      {state === 'signed-out' ? <p>{t('billing.signInUsage')}</p> : null}
+      {state === 'unavailable' ? <p role="status">{t('billing.unavailable')}</p> : null}
       {state === 'ready' && snapshot ? (
         <>
           <p aria-label={`Nuvarande plan ${snapshot.plan.name}, ${snapshot.plan.priceText}`}>
@@ -184,10 +150,10 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
           </p>
           <p>{snapshot.plan.priceText}</p>
           {resetLabel ? (
-            <p aria-label={`Kvoten återställs ${resetLabel}`}>Kvoten återställs {resetLabel}</p>
+            <p aria-label={t('billing.quotaResets', { date: resetLabel })}>{t('billing.quotaResets', { date: resetLabel })}</p>
           ) : null}
           {accessLabel ? (
-            <p aria-label={`Tillgång till ${accessLabel}`}>Tillgång till {accessLabel}</p>
+            <p aria-label={t('billing.accessUntil', { date: accessLabel })}>{t('billing.accessUntil', { date: accessLabel })}</p>
           ) : null}
           {quotas.length ? (
             <ul className="plan-usage-list">
@@ -195,14 +161,14 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
                 <li
                   className="plan-usage-quota"
                   key={row.key}
-                  aria-label={`${row.label}: obegränsad ${row.noun}, max ${row.dailyCap} per 24 timmar`}
+                  aria-label={t('billing.unlimitedFor', { name: row.noun, count: row.dailyCap })}
                 >
                   <strong>{row.label}</strong>
-                  <span>Obegränsad {row.noun} – max {row.dailyCap} per 24 timmar</span>
+                  <span>{t('billing.unlimitedFor', { name: row.noun, count: row.dailyCap })}</span>
                   {row.usedLast24h !== null ? (
                     <span>
-                      {row.usedLast24h} de senaste 24 timmarna
-                      {row.usedLast24h >= row.dailyCap ? '. Dygnstaket är nått' : ''}
+                      {t('billing.last24Hours', { count: row.usedLast24h })}
+                      {row.usedLast24h >= row.dailyCap ? t('billing.dailyLimitReached') : ''}
                     </span>
                   ) : null}
                 </li>
@@ -210,27 +176,27 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
                 <li
                   className="plan-usage-quota"
                   key={row.key}
-                  aria-label={`${row.label}: ${row.used} av ${row.limit} använda, ${row.remaining} kvar`}
+                  aria-label={`${row.label}: ${t('billing.usedOf', { used: row.used, limit: row.limit })}, ${t('billing.remaining', { count: row.remaining })}`}
                 >
                   <strong>{row.label}</strong>
-                  <span>{row.used} av {row.limit} använda</span>
-                  <span>{row.remaining} kvar{row.remaining === 0 ? '. Kvoten är slut' : ''}</span>
+                  <span>{t('billing.usedOf', { used: row.used, limit: row.limit })}</span>
+                  <span>{t('billing.remaining', { count: row.remaining })}{row.remaining === 0 ? `. ${t('billing.quotaEmpty')}` : ''}</span>
                 </li>
               )))}
             </ul>
           ) : (
-            <p>Ingen kvot kunde visas.</p>
+            <p>{t('billing.noQuota')}</p>
           )}
           {unlimited.length ? (
             <>
-              <h4>Ingår utan användningsgräns</h4>
-              <p>Obegränsat</p>
-              <ul className="plan-usage-unlimited" aria-label={unlimited.map((label) => `${label}: obegränsat`).join(', ')}>
+              <h4>{t('billing.includedWithoutLimit')}</h4>
+              <p>{t('billing.unlimited')}</p>
+              <ul className="plan-usage-unlimited" aria-label={unlimited.map((label) => `${label}: ${t('billing.unlimited')}`).join(', ')}>
                 {unlimited.map((label) => (
                   <li key={label}>{label}</li>
                 ))}
               </ul>
-              <p className="plan-usage-note">Normal användning. Tekniska säkerhetsgränser gäller.</p>
+              <p className="plan-usage-note">{t('billing.normalUseNote')}</p>
             </>
           ) : null}
         </>
@@ -253,8 +219,8 @@ class PlanUsageErrorBoundary extends Component {
     if (this.state.failed) {
       return (
         <section className="app-information plan-usage" aria-labelledby="plan-usage-title">
-          <h3 id="plan-usage-title">Abonnemang & användning</h3>
-          <p role="status">Abonnemanget kunde inte hämtas just nu.</p>
+          <h3 id="plan-usage-title">{this.props.t('billing.title')}</h3>
+          <p role="status">{this.props.t('billing.unavailable')}</p>
         </section>
       )
     }
@@ -263,9 +229,10 @@ class PlanUsageErrorBoundary extends Component {
 }
 
 export default function PlanUsagePanelBoundary(props) {
+  const { t, i18n } = useTranslation('settings')
   return (
-    <PlanUsageErrorBoundary>
-      <PlanUsagePanel {...props} />
+    <PlanUsageErrorBoundary t={t}>
+      <PlanUsagePanel {...props} t={t} language={i18n.resolvedLanguage || i18n.language || 'sv'} />
     </PlanUsageErrorBoundary>
   )
 }

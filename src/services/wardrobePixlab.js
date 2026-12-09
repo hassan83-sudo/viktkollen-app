@@ -1,5 +1,6 @@
 import { getCurrentAiAuthorization, hasSameAiAuthUser } from './ai/aiAuthTransport.js'
-import { isWardrobePhoto } from './wardrobeStorage.js'
+import { isolateMainGarment } from './wardrobeGarmentMask.js'
+import { rasterCanvas, rasterPhoto, storablePhoto } from './wardrobePhotoEncoding.js'
 
 export const wardrobePixlabEnabled = () => import.meta.env.VITE_WARDROBE_PIXLAB_ENABLED === 'true'
 const fail = (code) => Object.assign(new Error(code), { code })
@@ -10,18 +11,21 @@ async function loadPhoto(src) {
   return image
 }
 
-async function rasterPhoto(image, maxEdge, type) {
-  const scale=Math.min(1,maxEdge/Math.max(image.naturalWidth,image.naturalHeight))
-  const canvas=document.createElement('canvas')
-  canvas.width=Math.max(1,Math.round(image.naturalWidth*scale)); canvas.height=Math.max(1,Math.round(image.naturalHeight*scale))
-  const ctx=canvas.getContext('2d')
-  if (!ctx) throw fail('background-removal-failed')
-  ctx.drawImage(image,0,0,canvas.width,canvas.height)
-  return canvas.toDataURL(type,0.9)
+// PixLab cuts out every foreground object. Keep only the garment in the middle
+// of the photo; no extra API call is made.
+function keepMainGarment(output, onWarning) {
+  const { canvas, ctx }=rasterCanvas(output,1024)
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height)
+  const result=isolateMainGarment(pixels)
+  if (result.status==='not-found') throw fail('garment-not-isolated')
+  pixels.data.set(result.pixels)
+  ctx.putImageData(pixels,0,0)
+  if (result.status==='uncertain') onWarning?.('garment-uncertain')
+  return canvas
 }
 
 // Called only after the local people check. Canvas strips metadata before upload.
-export async function removeWardrobeBackground(file, { fetchImpl = fetch } = {}) {
+export async function removeWardrobeBackground(file, { fetchImpl = fetch, onWarning } = {}) {
   const auth=await getCurrentAiAuthorization()
   if (!auth.ok) throw fail('wardrobe-login-required')
   const url=URL.createObjectURL(file)
@@ -42,9 +46,5 @@ export async function removeWardrobeBackground(file, { fetchImpl = fetch } = {})
   if (typeof payload.image !== 'string' || !payload.image.startsWith('data:image/png;base64,') || payload.image.length > 12000000) throw fail('background-removal-failed')
   const output=await loadPhoto(payload.image)
   // Fit the existing local storage limit without flattening alpha to JPEG.
-  for (const edge of [480,360,256,192,128]) {
-    const png=await rasterPhoto(output,edge,'image/png')
-    if (isWardrobePhoto(png)) return png
-  }
-  throw fail('background-image-too-large')
+  return storablePhoto(keepMainGarment(output,onWarning))
 }

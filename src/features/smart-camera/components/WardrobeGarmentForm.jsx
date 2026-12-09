@@ -3,6 +3,7 @@ import { useAppUpdateBlock } from '../../../services/appUpdateGate.js'
 import { garmentTypes } from '../../../services/wardrobeStorage.js'
 import { createWardrobePhoto } from '../../../services/wardrobePhoto.js'
 import { wardrobePixlabEnabled } from '../../../services/wardrobePixlab.js'
+import { garmentNotIsolatedNotice, garmentUncertainNotice } from './wardrobeGarmentNotices.js'
 import { imageFromPasteEvent, isEditableTarget } from './wardrobePaste.js'
 import './wardrobePaste.css'
 
@@ -52,16 +53,19 @@ export default function WardrobeGarmentForm({ onAdd }) {
     setImage('')
     setNotice('')
     try {
-      const photo = await createWardrobePhoto(file)
+      let uncertain = false
+      const photo = await createWardrobePhoto(file, { onWarning: () => { uncertain = true } })
       if (current !== generation.current) return
       setImage(photo)
-      setNotice(wardrobePixlabEnabled() ? 'Bakgrunden är borttagen. Granska plagget innan du sparar.' : 'Bilden är klar att sparas. Ange plaggets namn.')
+      setNotice(uncertain ? garmentUncertainNotice : wardrobePixlabEnabled() ? 'Bakgrunden är borttagen. Granska plagget innan du sparar.' : 'Bilden är klar att sparas. Ange plaggets namn.')
     } catch (error) {
       if (current !== generation.current) return
       if (['person-detected', 'check-unavailable'].includes(error?.code)) {
         setNotice(error.message)
       } else if (error?.code === 'wardrobe-login-required') {
         setNotice('Logga in för att ta bort bakgrunden.')
+      } else if (error?.code === 'garment-not-isolated') {
+        setNotice(garmentNotIsolatedNotice)
       } else if (['background-removal-failed', 'background-image-too-large'].includes(error?.code)) {
         setNotice('Bakgrunden kunde inte tas bort. Ingen ny bild har sparats. Välj en annan bild eller försök igen.')
       } else {

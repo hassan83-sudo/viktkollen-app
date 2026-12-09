@@ -3,6 +3,7 @@ import { useAppUpdateBlock } from '../../../services/appUpdateGate.js'
 import { garmentTypes } from '../../../services/wardrobeStorage.js'
 import { createWardrobePhoto } from '../../../services/wardrobePhoto.js'
 import { wardrobePixlabEnabled } from '../../../services/wardrobePixlab.js'
+import { garmentNotIsolatedNotice, garmentUncertainNotice } from './wardrobeGarmentNotices.js'
 
 // Photograph several separate garments in a row (#227). Each photo goes
 // through createWardrobePhoto exactly once (person check before any upload,
@@ -13,6 +14,7 @@ import { wardrobePixlabEnabled } from '../../../services/wardrobePixlab.js'
 function photoError(error) {
   if (['person-detected', 'check-unavailable'].includes(error?.code)) return error.message
   if (error?.code === 'wardrobe-login-required') return 'Logga in för att ta bort bakgrunden.'
+  if (error?.code === 'garment-not-isolated') return garmentNotIsolatedNotice
   if (['background-removal-failed', 'background-image-too-large'].includes(error?.code)) return 'Bakgrunden kunde inte tas bort. Ta bort bilden och försök igen.'
   return 'Bilden kunde inte läsas. Välj JPG, PNG eller WebP, högst 8 MB.'
 }
@@ -45,8 +47,9 @@ export default function WardrobeBatchCapture({ onAdd, onDone }) {
       queue.current = queue.current.then(async () => {
         if (!alive.current || removed.current.has(id)) return
         try {
-          const image = await createWardrobePhoto(file)
-          if (alive.current && !removed.current.has(id)) patch(id, { status: 'ready', image })
+          let warning = ''
+          const image = await createWardrobePhoto(file, { onWarning: () => { warning = garmentUncertainNotice } })
+          if (alive.current && !removed.current.has(id)) patch(id, { status: 'ready', image, warning })
         } catch (error) {
           if (alive.current && !removed.current.has(id)) patch(id, { status: 'failed', error: photoError(error) })
         }
@@ -95,6 +98,7 @@ export default function WardrobeBatchCapture({ onAdd, onDone }) {
         {item.status === 'ready' && <img className="wardrobe-photo-preview" src={item.image} alt={`Förhandsvisning av plagg ${index + 1}`} />}
         {item.status === 'processing' && <p role="status">Plagg {index + 1}: {wardrobePixlabEnabled() ? 'kontrollerar bilden och tar bort bakgrunden…' : 'läser bilden…'}</p>}
         {item.status === 'failed' && <p role="alert">Plagg {index + 1}: {item.error}</p>}
+        {item.status === 'ready' && item.warning && <p role="status">Plagg {index + 1}: {item.warning}</p>}
         {item.status === 'ready' && <>
           <label>Namn på plagg {index + 1}<input type="text" autoComplete="off" maxLength={60} required value={item.name} onChange={(event) => patch(item.id, { name: event.target.value })} /></label>
           <label>Plaggtyp för plagg {index + 1}<select value={item.type} onChange={(event) => patch(item.id, { type: event.target.value })}>{garmentTypes.map((value) => <option key={value}>{value}</option>)}</select></label>

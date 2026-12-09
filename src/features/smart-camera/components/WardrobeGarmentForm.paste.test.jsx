@@ -32,7 +32,7 @@ describe('Klistra in bild i Digital garderob', () => {
     expect(event.defaultPrevented).toBe(true)
     await waitFor(() => expect(screen.getByAltText('Förhandsvisning av nytt plagg').getAttribute('src')).toBe(png))
     expect(createWardrobePhoto).toHaveBeenCalledTimes(1)
-    expect(createWardrobePhoto).toHaveBeenCalledWith(file)
+    expect(createWardrobePhoto).toHaveBeenCalledWith(file, expect.objectContaining({ onWarning: expect.any(Function) }))
     expect(onAdd).not.toHaveBeenCalled()
 
     fireEvent.input(screen.getByLabelText('Plaggets namn'), { target: { value: 'Skjorta' } })

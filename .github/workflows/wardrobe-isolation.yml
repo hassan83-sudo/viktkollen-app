@@ -1,0 +1,32 @@
+name: Wardrobe isolation
+
+on:
+  push:
+    branches: ['claude/wardrobe-**']
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Wardrobe unit and component tests
+        run: npx vitest run src/services/wardrobe src/features/smart-camera/components/Wardrobe api/_shared/wardrobePixlab api/ai/wardrobeRoute.test.js
+      - name: Lint changed files
+        run: npx eslint src/services/wardrobeGarmentMask.js src/services/wardrobeGarmentMask.test.js src/services/wardrobePhotoEncoding.js src/services/wardrobePixlab.js src/services/wardrobePhoto.js src/services/wardrobeStorage.legacy.test.js src/features/smart-camera/components/WardrobeGarmentForm.jsx src/features/smart-camera/components/WardrobeBatchCapture.jsx src/features/smart-camera/components/wardrobeGarmentNotices.js tests/wardrobe playwright.wardrobe.config.js
+      - name: Full lint (compared with main, informational)
+        run: npm run lint
+        continue-on-error: true
+      - run: npm run build
+      - name: Full vitest suite (compared with main, informational)
+        run: npx vitest run
+        continue-on-error: true
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Photo encoding in Chromium and iPhone WebKit
+        run: npx playwright test --config playwright.wardrobe.config.js

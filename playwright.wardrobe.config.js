@@ -6,15 +6,17 @@ export default defineConfig({
   timeout: 60000,
   workers: 1,
   reporter: [['list']],
-  use: { baseURL: 'http://127.0.0.1:4174' },
+  // The dev server uses a self-signed certificate (plugin-basic-ssl).
+  use: { baseURL: 'https://127.0.0.1:4174', ignoreHTTPSErrors: true },
   webServer: {
     command: 'node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4174 --strictPort',
-    url: 'http://127.0.0.1:4174/body-scan-preview.html',
+    url: 'https://127.0.0.1:4174/body-scan-preview.html',
+    ignoreHTTPSErrors: true,
     reuseExistingServer: false,
     timeout: 60000,
   },
   projects: [
-    { name: 'android-chromium', use: { ...devices['Pixel 5'] } },
-    { name: 'iphone-webkit', use: { ...devices['iPhone 13'] } },
+    { name: 'android-chromium', use: { ...devices['Pixel 5'], ignoreHTTPSErrors: true } },
+    { name: 'iphone-webkit', use: { ...devices['iPhone 13'], ignoreHTTPSErrors: true } },
   ],
 })

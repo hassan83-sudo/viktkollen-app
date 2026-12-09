@@ -761,7 +761,7 @@ function OverviewPrimaryActions({
   onScanFood,
   userId = 'local-user',
 }) {
-  const { t } = useTranslation(['bodyScan', 'home'])
+  const { t, i18n } = useTranslation(['bodyScan', 'home'])
   const prefersReducedMotion = usePrefersReducedMotion()
   const [foodCameraInput, setFoodCameraInput] = useState(null)
   const [foodLibraryInput, setFoodLibraryInput] = useState(null)
@@ -905,31 +905,31 @@ function OverviewPrimaryActions({
     },
     {
       accent: 'nature',
-      alt: 'AI Natur mm',
+      alt: t('home:actionAlts.nature'),
       art: 'eyes',
-      description: 'Upptäck djur, växter och natur – under utveckling',
-      footerLabel: 'Öppna AI Natur mm',
-      hitLabel: 'Öppna AI Natur mm',
-      image: '/ai-natur-home.svg',
+      description: t('home:actionDescriptions.nature'),
+      footerLabel: t('home:cardActions.openNature'),
+      hitLabel: t('home:cardActions.openNature'),
+      image: i18n.resolvedLanguage?.startsWith('en') ? '/ai-natur-home-en.svg' : '/ai-natur-home.svg',
       imageHeight: 623,
       imageWidth: 480,
       icon: 'eye',
       imageOnClick: () => setNatureOpen(true),
-      label: 'AI Natur mm',
+      label: t('home:labels.nature'),
       onClick: () => setNatureOpen(true),
     },
     ...(smartCameraOn ? [{
       accent: 'body',
-      alt: 'Brun garderob',
+      alt: t('home:actionAlts.wardrobe'),
       art: 'body',
-      description: 'Välj kläder och skapa outfits',
-      footerLabel: 'Min garderob',
-      hitLabel: 'Öppna Min garderob',
+      description: t('home:actionDescriptions.wardrobe'),
+      footerLabel: t('home:cardActions.openWardrobe'),
+      hitLabel: t('home:cardActions.openWardrobe'),
       image: '/wardrobe-home.svg',
       imageHeight: 542,
       imageWidth: 480,
       icon: 'wardrobe',
-      label: 'Min garderob',
+      label: t('home:labels.wardrobe'),
       onClick: onOpenWardrobe,
       onPreload: preloadWardrobe,
     }] : []),
@@ -1362,7 +1362,7 @@ function OverviewDashboard({
     { id: 'checklists-bank', icon: '📋', title: t('home:checklists.title') },
   ]
   if (isFeatureEnabled('smartCamera', flags) && isFeatureEnabled('memory', flags)) {
-    checklistShortcuts.push({ id: 'pack', icon: '🧳', title: 'Packning' })
+    checklistShortcuts.push({ id: 'pack', icon: '🧳', title: t('home:checklists.packing') })
   }
   // 'forgotten' opens the AI Eye (Smart kamera) flow; 'ai-ear' opens AI Ear - both are
   // existing Smart kamera modes, reached the same one-shot way from outside Home.
@@ -1651,7 +1651,7 @@ function OverviewDashboard({
             <circle cx="18" cy="79" r="10" fill="#e52b21" /><circle cx="31" cy="83" r="9" fill="#f24222" />
             <path d="M18 69l-6-5 7 2 4-6 1 8M31 74l-3-7 7 5 5-3-4 8" fill="#36b958" />
           </svg>
-          <strong>Matkalender</strong>
+          <strong>{t('home:mealCalendar')}</strong>
         </button>
       </div>
 

@@ -4,7 +4,7 @@ import { openApp, goToSection, horizontalOverflow } from '../a11y/support/app.js
 async function openHelp(page) {
   await openApp(page)
   await goToSection(page, 'Mer', 'more')
-  await page.locator('#app-section-more').getByRole('button', { name: /Inställningar/ }).click()
+  await page.locator('#app-section-more').getByRole('button', { name: /Konto och app/ }).click()
   const panel = page.getByRole('region', { name: 'AI-Hjälp', exact: true })
   await panel.getByRole('button', { name: 'Öppna AI-Hjälp' }).click()
   return panel

@@ -10,7 +10,7 @@ it('sends only an approved image to the removal pipeline and returns its PNG unc
   mocks.guard.mockResolvedValue();mocks.remove.mockResolvedValue('data:image/png;base64,AAAA')
   expect(await createWardrobePhoto(file)).toBe('data:image/png;base64,AAAA')
   expect(mocks.guard.mock.invocationCallOrder[0]).toBeLessThan(mocks.remove.mock.invocationCallOrder[0])
-  expect(mocks.remove).toHaveBeenCalledWith(file)
+  expect(mocks.remove).toHaveBeenCalledWith(file,{onWarning:undefined})
   expect(mocks.local).not.toHaveBeenCalled()
 })
 it.each(['person-detected','check-unavailable'])('makes no upload when local people check fails: %s',async(code)=>{

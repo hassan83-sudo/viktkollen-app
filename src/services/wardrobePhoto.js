@@ -2,7 +2,7 @@ import { createProfilePhotoFromFile } from './profilePhotoStorage.js'
 import { isWardrobePhoto } from './wardrobeStorage.js'
 
 // Existing raster pipeline re-encodes the image to JPEG and discards EXIF/GPS.
-export async function createWardrobePhoto(file) {
+export async function createWardrobePhoto(file, { onWarning } = {}) {
   if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) throw new Error('invalid_photo')
   // The wardrobe stays local, but it follows the same people policy as
   // Matskanning and AI Natur. Fail closed before the photo is processed or
@@ -10,7 +10,7 @@ export async function createWardrobePhoto(file) {
   const { assertNoPersonInImage } = await import('./imageSafety/localPersonDetection.js')
   await assertNoPersonInImage(file, { subject: 'garment' })
   const { wardrobePixlabEnabled, removeWardrobeBackground } = await import('./wardrobePixlab.js')
-  if (wardrobePixlabEnabled()) return removeWardrobeBackground(file)
+  if (wardrobePixlabEnabled()) return removeWardrobeBackground(file, { onWarning })
   const image = await createProfilePhotoFromFile(file)
   if (!isWardrobePhoto(image)) throw new Error('invalid_photo')
   return image

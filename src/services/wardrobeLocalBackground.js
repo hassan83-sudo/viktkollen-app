@@ -69,7 +69,13 @@ export function removeUniformBackground({ data, width, height }) {
   for (let index = 0; index < end; index++) data[queue[index] * 4 + 3] = 0
   // Bright neutral remnants are visible around dark garments on pale backdrops.
   if (Math.min(...background) >= 230) cleanPaleBackdropMask(data, width, height)
+  else removeDetachedFragments(data, width, height)
   return true
+}
+
+function removeDetachedFragments(data, width, height) {
+  const garment = isolateMainGarment({ data, width, height })
+  if (garment.status === 'ok') data.set(garment.pixels)
 }
 
 function cleanPaleBackdropMask(data, width, height) {
@@ -87,12 +93,14 @@ function cleanPaleBackdropMask(data, width, height) {
   }
   if (darkPixels < size * 0.12) {
     // Pale garments can still leave detached strips of backdrop after masking.
-    const garment = isolateMainGarment({ data, width, height })
-    if (garment.status === 'ok') data.set(garment.pixels)
+    removeDetachedFragments(data, width, height)
     return
   }
   const garment = isolateMainGarment({ data: candidate, width, height })
-  if (garment.status !== 'ok') return
+  if (garment.status !== 'ok') {
+    removeDetachedFragments(data, width, height)
+    return
+  }
   const pixels = garment.pixels
   data.set(pixels)
   const { box } = garment

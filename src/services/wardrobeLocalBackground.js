@@ -5,7 +5,12 @@ const BACKGROUND_TOLERANCE = 7
 export function removeUniformBackground({ data, width, height }) {
   const size = width * height
   const corners = [0, width - 1, size - width, size - 1]
-  const background = data.slice(0, 3)
+  const sample = corners.find((corner) => corners.filter((other) =>
+    [0, 1, 2].every((channel) =>
+      Math.abs(data[corner * 4 + channel] - data[other * 4 + channel]) < BACKGROUND_TOLERANCE),
+  ).length >= 3)
+  if (sample === undefined) return false
+  const background = data.slice(sample * 4, sample * 4 + 3)
   const lightNeutral = Math.min(...background) >= 210 && background[2] - background[0] >= 2 &&
     Math.max(...background) - Math.min(...background) <= 8
   const matchesBackground = (pixel) => {
@@ -20,7 +25,7 @@ export function removeUniformBackground({ data, width, height }) {
       Math.abs(red - green) <= 4 && Math.abs(red - blue) <= 4
   }
 
-  if (!corners.every(matchesBackground)) return false
+  if (corners.filter(matchesBackground).length < 3) return false
 
   const visited = new Uint8Array(size)
   const queue = new Uint32Array(size)
@@ -73,8 +78,20 @@ export async function createLocalWardrobeCutout(file) {
     }
     const alreadyTransparent = transparentPixels >= canvas.width * canvas.height * 0.01
     if (!alreadyTransparent) {
-      if (!removeUniformBackground(pixels)) return null
-      ctx.putImageData(pixels, 0, 0)
+      if (removeUniformBackground(pixels)) {
+        ctx.putImageData(pixels, 0, 0)
+      } else {
+        // Cropped screenshots can include a narrow border from the viewer.
+        const inset = Math.max(1, Math.round(Math.min(canvas.width, canvas.height) * 0.02))
+        const width = canvas.width - 2 * inset
+        const height = canvas.height - 2 * inset
+        if (width < 2 || height < 2) return null
+        const interior = ctx.getImageData(inset, inset, width, height)
+        if (!removeUniformBackground(interior)) return null
+        canvas.width = width
+        canvas.height = height
+        ctx.putImageData(interior, 0, 0)
+      }
     }
     return await storablePhoto(canvas)
   } finally {

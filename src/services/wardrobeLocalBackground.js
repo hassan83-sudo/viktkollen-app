@@ -1,3 +1,4 @@
+import { isolateMainGarment } from './wardrobeGarmentMask.js'
 import { rasterCanvas, storablePhoto } from './wardrobePhotoEncoding.js'
 
 const BACKGROUND_TOLERANCE = 7
@@ -61,7 +62,25 @@ export function removeUniformBackground({ data, width, height }) {
   // Keep the original when the mask covers almost all or almost none of it.
   if (end < size * 0.1 || end > size * 0.95) return false
   for (let index = 0; index < end; index++) data[queue[index] * 4 + 3] = 0
+  // Bright neutral remnants are visible around dark garments on pale backdrops.
+  if (Math.min(...background) >= 230) cleanDarkGarment(data, width, height)
   return true
+}
+
+function cleanDarkGarment(data, width, height) {
+  const size = width * height
+  const candidate = new Uint8ClampedArray(data)
+  let darkPixels = 0
+  for (let offset = 0; offset < candidate.length; offset += 4) {
+    if (!candidate[offset + 3]) continue
+    const lightest = Math.max(candidate[offset], candidate[offset + 1], candidate[offset + 2])
+    const darkest = Math.min(candidate[offset], candidate[offset + 1], candidate[offset + 2])
+    if (lightest <= 150) darkPixels++
+    if (darkest >= 175 && lightest - darkest <= 25) candidate[offset + 3] = 0
+  }
+  if (darkPixels < size * 0.12) return
+  const garment = isolateMainGarment({ data: candidate, width, height })
+  if (garment.status === 'ok') data.set(garment.pixels)
 }
 
 export async function createLocalWardrobeCutout(file) {

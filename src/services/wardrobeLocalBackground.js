@@ -80,7 +80,24 @@ function cleanDarkGarment(data, width, height) {
   }
   if (darkPixels < size * 0.12) return
   const garment = isolateMainGarment({ data: candidate, width, height })
-  if (garment.status === 'ok') data.set(garment.pixels)
+  if (garment.status !== 'ok') return
+  const pixels = garment.pixels
+  data.set(pixels)
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const offset = (y * width + x) * 4
+      if (!pixels[offset + 3]) continue
+      const touchesTransparency = [-4, 4, -width * 4, width * 4].some(
+        (neighbor) => pixels[offset + neighbor + 3] < 32,
+      )
+      if (!touchesTransparency) continue
+      const darkest = Math.min(pixels[offset], pixels[offset + 1], pixels[offset + 2])
+      const lightest = Math.max(pixels[offset], pixels[offset + 1], pixels[offset + 2])
+      if (darkest < 130 || lightest - darkest > 23) continue
+      // Fade only light, neutral edge pixels left by the original background.
+      data[offset + 3] = Math.round(pixels[offset + 3] * Math.max(0, (165 - darkest) / 35))
+    }
+  }
 }
 
 export async function createLocalWardrobeCutout(file) {

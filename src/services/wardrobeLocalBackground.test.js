@@ -164,6 +164,32 @@ describe('removeUniformBackground', () => {
     expect(lightResidue(image, { x0: 0, y0: 0, x1: 100, y1: H }, 120)).toBe(0)
   })
 
+  it('keeps a cream jacket with soft folds whole on a white backdrop', () => {
+    const outline = [[110, 50], [210, 50], [285, 250], [255, 262], [215, 160], [220, 390],
+      [100, 390], [105, 160], [65, 262], [35, 250]]
+    const image = photo({
+      points: outline,
+      fabric: [242, 234, 214],
+      backdrop: [248, 248, 248],
+      paint: (x) => (Math.floor(x / 12) % 2 ? [222, 214, 194] : null),
+    })
+    expect(removeUniformBackground(image)).toBe(true)
+
+    // Every pixel more than three pixels inside the outline stays opaque.
+    const inside = coverage(outline)
+    let faded = 0
+    for (let y = 3; y < H - 3; y++) {
+      for (let x = 3; x < W - 3; x++) {
+        let deep = true
+        for (let dy = -3; dy <= 3 && deep; dy++) {
+          for (let dx = -3; dx <= 3; dx++) if (inside[(y + dy) * W + x + dx] < 1) { deep = false; break }
+        }
+        if (deep && !opaque(image, x, y)) faded++
+      }
+    }
+    expect(faded).toBe(0)
+  })
+
   it('does not eat into a pale garment that barely differs from the backdrop', () => {
     const outline = [[110, 50], [210, 50], [290, 130], [255, 170], [220, 140], [220, 380],
       [100, 380], [100, 140], [65, 170], [30, 130]]

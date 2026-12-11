@@ -86,6 +86,8 @@ const CORE_DEPTH = 5
 const CORE_CONTRAST = 40
 const CORE_REACH = 64
 const FRINGE_STEPS = 3
+const SEPARABLE_HUE = 36
+const TINT_PREFERENCE = 6
 
 // Background left by the flood fill is either a thin blend with the
 // garment along its outline or a shaded part of the backdrop (a shadow
@@ -123,8 +125,10 @@ export function cleanGarmentEdges(data, width, height, background) {
   }
 
   // Solid fabric: away from the outline, clearly different from the
-  // backdrop and not just the backdrop in shadow.
-  const core = new Uint8Array(size)
+  // backdrop and not just the backdrop in shadow. Fabric with its own hue
+  // is kept apart from neutral grey, which may also be deep shadow.
+  const tinted = new Uint8Array(size)
+  const neutral = new Uint8Array(size)
   for (let pixel = 0; pixel < size; pixel++) {
     if (removed[pixel] || depth[pixel] < CORE_DEPTH) continue
     const offset = pixel * 4
@@ -132,32 +136,20 @@ export function cleanGarmentEdges(data, width, height, background) {
     if (distance(color, background) < CORE_CONTRAST) continue
     const { scale, residual } = shade(color, background)
     if (residual < 10 && scale >= 0.68 && scale <= 1.25) continue
-    core[pixel] = 1
+    if (residual < 10 && scale >= 0.25) neutral[pixel] = 1
+    else tinted[pixel] = 1
   }
 
-  const fabric = boxAverage(source, core, width, height, 2)
   const backdrop = boxAverage(source, removed, width, height, 2)
-
-  // Carry the nearest fabric color outwards to the outline.
-  const fabricSource = new Int32Array(size).fill(-1)
-  const fabricSteps = new Uint8Array(size)
-  end = 0
-  for (let pixel = 0; pixel < size; pixel++) {
-    if (core[pixel]) { fabricSource[pixel] = pixel; queue[end++] = pixel }
-  }
-  for (let head = 0; head < end; head++) {
-    const pixel = queue[head]
-    if (fabricSteps[pixel] >= CORE_REACH) continue
-    neighbors(pixel, (next) => {
-      if (fabricSource[next] !== -1) return
-      fabricSource[next] = fabricSource[pixel]
-      fabricSteps[next] = fabricSteps[pixel] + 1
-      queue[end++] = next
-    })
-  }
+  const nearestTinted = nearestFabric(tinted, boxAverage(source, tinted, width, height, 2), width, height, queue)
+  const nearestNeutral = nearestFabric(neutral, boxAverage(source, neutral, width, height, 2), width, height, queue)
+  // Prefer a hued fabric close by over grey that may be shadow.
   const fabricColor = (pixel) => {
-    const origin = fabricSource[pixel]
-    return origin === -1 ? null : fabric.subarray(origin * 3, origin * 3 + 3)
+    const hued = nearestTinted(pixel)
+    const grey = nearestNeutral(pixel)
+    if (!grey) return hued ? hued.color : null
+    if (!hued) return grey.color
+    return hued.steps <= grey.steps + TINT_PREFERENCE ? hued.color : grey.color
   }
 
   // Grow the cleared area through backdrop-colored pixels. The local
@@ -180,7 +172,7 @@ export function cleanGarmentEdges(data, width, height, background) {
       const solid = fabricColor(next)
       const step = steps[pixel] + 1
       const plain = isPlainBackdrop(color, local, background, solid)
-      if (!plain && !isBlendedEdge(color, local, solid, step)) return
+      if (!plain && !isBlendedEdge(color, local, background, solid, step)) return
       removed[next] = 1
       // Distance from the nearest pure backdrop pixel.
       steps[next] = plain ? 0 : step
@@ -214,6 +206,7 @@ export function cleanGarmentEdges(data, width, height, background) {
     const local = backdrop.subarray(origin * 3, origin * 3 + 3)
     const offset = pixel * 4
     const color = [source[offset], source[offset + 1], source[offset + 2]]
+    if (!separableFabric(solid, background)) continue
     const share = fabricShare(color, local, solid)
     if (share === null || share >= 0.95) continue
     const inner = blendLevel[pixel] > 0
@@ -238,21 +231,72 @@ export function cleanGarmentEdges(data, width, height, background) {
   }
 }
 
+// The nearest fabric pixel of one kind, found by spreading out from it.
+function nearestFabric(mask, colors, width, height, queue) {
+  const size = width * height
+  const origin = new Int32Array(size).fill(-1)
+  const steps = new Uint8Array(size)
+  let end = 0
+  for (let pixel = 0; pixel < size; pixel++) {
+    if (mask[pixel]) { origin[pixel] = pixel; queue[end++] = pixel }
+  }
+  for (let head = 0; head < end; head++) {
+    const pixel = queue[head]
+    if (steps[pixel] >= CORE_REACH) continue
+    const column = pixel % width
+    const spread = (next) => {
+      if (origin[next] !== -1) return
+      origin[next] = origin[pixel]
+      steps[next] = steps[pixel] + 1
+      queue[end++] = next
+    }
+    if (column > 0) spread(pixel - 1)
+    if (column < width - 1) spread(pixel + 1)
+    if (pixel >= width) spread(pixel - width)
+    if (pixel < size - width) spread(pixel + width)
+  }
+  return (pixel) => {
+    const source = origin[pixel]
+    if (source === -1) return null
+    return { color: colors.subarray(source * 3, source * 3 + 3), steps: steps[pixel] }
+  }
+}
+
 // The backdrop itself, lit or in shadow: the same hue as the local
 // backdrop and clearly closer to that than to the fabric nearby.
 function isPlainBackdrop(color, backdrop, background, fabric) {
   if (!fabric || fabricShare(color, backdrop, fabric) === null) return false
   const { scale, residual } = shade(color, backdrop)
-  if (scale < 0.6 || scale > 1.2 || residual >= 16) return false
+  // Compare the fabric with the backdrop at the corners: the local
+  // backdrop color follows a shadow and would make the fabric look lighter.
+  const solid = shade(fabric, background)
+  // Fabric with its own hue (blue denim on grey) lets deep shadow in a
+  // narrow opening count as backdrop, as long as the shadow keeps the
+  // backdrop's hue.
+  const hueSeparable = solid.residual >= SEPARABLE_HUE
+  const darkest = hueSeparable ? 0.25 : 0.6
+  if (scale < darkest || scale > 1.2 || residual >= 16) return false
+  if (scale < 0.6 && residual >= Math.max(4, 0.12 * Math.hypot(...color))) return false
   // Keep the search tied to the backdrop sampled at the photo's corners.
   const overall = shade(color, background)
-  if (overall.scale < 0.5 || overall.scale > 1.25 || overall.residual >= 24) return false
-  return distance(color, fabric) > 2 * residual + 24
+  if (overall.scale < 0.25 || overall.scale > 1.25 || overall.residual >= 24) return false
+  // The fabric itself must be told apart from a lit or shaded backdrop:
+  // by its hue, or by being clearly darker than this pixel. A cream or
+  // pale garment is never followed this way.
+  const separable = hueSeparable || (solid.scale < 0.7 && solid.scale <= overall.scale * 0.8)
+  return separable && distance(color, fabric) > 2 * residual + 24
+}
+
+// Fabric that differs from the backdrop by hue or by being much darker.
+// A cream jacket on white does not: its folds look like shaded backdrop.
+function separableFabric(fabric, backdrop) {
+  const solid = shade(fabric, backdrop)
+  return solid.residual >= SEPARABLE_HUE || solid.scale < 0.7
 }
 
 // A pixel along the outline that mixes fabric with the backdrop.
-function isBlendedEdge(color, backdrop, fabric, step) {
-  const share = fabric ? fabricShare(color, backdrop, fabric) : null
+function isBlendedEdge(color, backdrop, background, fabric, step) {
+  const share = fabric && separableFabric(fabric, background) ? fabricShare(color, backdrop, fabric) : null
   if (share === null) {
     // Without a clearly different fabric nearby, only remove what is
     // practically the backdrop itself and only right at the outline.

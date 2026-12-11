@@ -76,11 +76,13 @@ function cleanDarkGarment(data, width, height) {
   const size = width * height
   const candidate = new Uint8ClampedArray(data)
   let darkPixels = 0
+  let bluePixels = 0
   for (let offset = 0; offset < candidate.length; offset += 4) {
     if (!candidate[offset + 3]) continue
     const lightest = Math.max(candidate[offset], candidate[offset + 1], candidate[offset + 2])
     const darkest = Math.min(candidate[offset], candidate[offset + 1], candidate[offset + 2])
     if (lightest <= 150) darkPixels++
+    if (candidate[offset + 2] - candidate[offset] >= 22) bluePixels++
     if (darkest >= 175 && lightest - darkest <= 25) candidate[offset + 3] = 0
   }
   if (darkPixels < size * 0.12) return
@@ -91,15 +93,23 @@ function cleanDarkGarment(data, width, height) {
   const { box } = garment
   const gapLeft = Math.floor(box.x + box.width * 0.35)
   const gapRight = Math.ceil(box.x + box.width * 0.65)
-  const gapTop = Math.floor(box.y + box.height * 0.55)
+  const blueGarment = bluePixels >= size * 0.12
+  const gapTop = Math.floor(box.y + box.height * (blueGarment ? 0.5 : 0.55))
   // Remove backdrop mixed into the inner edges of the two legs. The search
   // starts at the transparent opening and stops when it reaches colored fabric.
-  for (let y = gapTop; y < box.y + box.height; y++) {
+  for (let y = box.y + box.height - 1; y >= gapTop; y--) {
     for (let x = gapLeft; x < gapRight; x++) {
       const offset = (y * width + x) * 4
-      if (pixels[offset + 3] >= 32) continue
+      const paleGap = blueGarment && Math.min(pixels[offset], pixels[offset + 1], pixels[offset + 2]) >= 130 &&
+        Math.abs(pixels[offset + 2] - pixels[offset]) <= 18
+      const shadowAboveGap = blueGarment && data[offset + width * 4 + 3] < 32 &&
+        pixels[offset + 2] <= pixels[offset] + 12 &&
+        Math.abs(pixels[offset + 1] - pixels[offset]) <= 12
+      if (pixels[offset + 3] >= 32 && !paleGap && !shadowAboveGap) continue
+      data[offset + 3] = 0
       for (const direction of [-1, 1]) {
-        for (let step = 1; step <= 5; step++) {
+        const reach = blueGarment ? Math.max(5, Math.round(box.width * 0.15)) : 5
+        for (let step = 1; step <= reach; step++) {
           const neighbor = x + direction * step
           if (neighbor < gapLeft || neighbor >= gapRight) break
           const edge = (y * width + neighbor) * 4
@@ -109,12 +119,14 @@ function cleanDarkGarment(data, width, height) {
           const lightest = Math.max(red, green, blue)
           const nearlyNeutral = blue <= red + 8 && lightest - darkest <= 24
           const paleFringe = darkest >= 105 && lightest - darkest <= 30
-          if (darkest < 60 || (!nearlyNeutral && !paleFringe)) break
+          const neutralShadow = blueGarment && blue <= red + 14 && lightest - darkest <= 25
+          if (!neutralShadow && (darkest < 60 || (!nearlyNeutral && !paleFringe))) break
           data[edge + 3] = 0
         }
       }
     }
   }
+  if (blueGarment) clearNeutralFringe(data, width, height)
   for (let y = 1; y < height - 1; y++) {
     for (let x = 1; x < width - 1; x++) {
       const offset = (y * width + x) * 4
@@ -128,6 +140,27 @@ function cleanDarkGarment(data, width, height) {
       if (darkest < 130 || lightest - darkest > 23) continue
       // Fade only light, neutral edge pixels left by the original background.
       data[offset + 3] = Math.round(pixels[offset + 3] * Math.max(0, (165 - darkest) / 35))
+    }
+  }
+}
+
+function clearNeutralFringe(data, width, height) {
+  // A pale outline can span several adjacent pixels after resampling.
+  const neighbors = [-4, 4, -width * 4, width * 4]
+  for (let pass = 0; pass < 3; pass++) {
+    const pixels = data.slice()
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const offset = (y * width + x) * 4
+        if (!pixels[offset + 3]) continue
+        if (!neighbors.some((neighbor) => pixels[offset + neighbor + 3] < 32)) continue
+        const red = pixels[offset]
+        const green = pixels[offset + 1]
+        const blue = pixels[offset + 2]
+        if (Math.min(red, green, blue) >= 76 && Math.max(red, green, blue) - Math.min(red, green, blue) <= 23) {
+          data[offset + 3] = 0
+        }
+      }
     }
   }
 }

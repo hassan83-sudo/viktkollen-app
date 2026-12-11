@@ -50,6 +50,11 @@ export function removeUniformBackground({ data, width, height }) {
     visit(y * width + width - 1)
   }
 
+  const perimeter = 2 * (width + height) - 4
+  // If a pale photo is enclosed by a viewer frame, the outside edge is not
+  // a reliable backdrop sample. Let the caller evaluate inside that frame.
+  if (Math.min(...background) >= 210 && end < perimeter * 0.7) return false
+
   for (let head = 0; head < end; head++) {
     const pixel = queue[head]
     const column = pixel % width
@@ -144,16 +149,20 @@ export async function createLocalWardrobeCutout(file) {
       if (removeUniformBackground(pixels)) {
         ctx.putImageData(pixels, 0, 0)
       } else {
-        // Cropped screenshots can include a narrow border from the viewer.
-        const inset = Math.max(1, Math.round(Math.min(canvas.width, canvas.height) * 0.02))
-        const width = canvas.width - 2 * inset
-        const height = canvas.height - 2 * inset
-        if (width < 2 || height < 2) return null
-        const interior = ctx.getImageData(inset, inset, width, height)
-        if (!removeUniformBackground(interior)) return null
-        canvas.width = width
-        canvas.height = height
-        ctx.putImageData(interior, 0, 0)
+        const edge = Math.min(canvas.width, canvas.height)
+        const insets = new Set([0.02, 0.04, 0.06].map((fraction) => Math.max(1, Math.round(edge * fraction))))
+        for (const inset of insets) {
+          const width = canvas.width - 2 * inset
+          const height = canvas.height - 2 * inset
+          if (width < 2 || height < 2) return null
+          const interior = ctx.getImageData(inset, inset, width, height)
+          if (!removeUniformBackground(interior)) continue
+          canvas.width = width
+          canvas.height = height
+          ctx.putImageData(interior, 0, 0)
+          return await storablePhoto(canvas)
+        }
+        return null
       }
     }
     return await storablePhoto(canvas)

@@ -83,10 +83,37 @@ function cleanDarkGarment(data, width, height) {
   if (garment.status !== 'ok') return
   const pixels = garment.pixels
   data.set(pixels)
+  const { box } = garment
+  const gapLeft = Math.floor(box.x + box.width * 0.35)
+  const gapRight = Math.ceil(box.x + box.width * 0.65)
+  const gapTop = Math.floor(box.y + box.height * 0.55)
+  // Remove backdrop mixed into the inner edges of the two legs. The search
+  // starts at the transparent opening and stops when it reaches colored fabric.
+  for (let y = gapTop; y < box.y + box.height; y++) {
+    for (let x = gapLeft; x < gapRight; x++) {
+      const offset = (y * width + x) * 4
+      if (pixels[offset + 3] >= 32) continue
+      for (const direction of [-1, 1]) {
+        for (let step = 1; step <= 5; step++) {
+          const neighbor = x + direction * step
+          if (neighbor < gapLeft || neighbor >= gapRight) break
+          const edge = (y * width + neighbor) * 4
+          if (pixels[edge + 3] < 32) break
+          const [red, green, blue] = pixels.subarray(edge, edge + 3)
+          const darkest = Math.min(red, green, blue)
+          const lightest = Math.max(red, green, blue)
+          const nearlyNeutral = blue <= red + 8 && lightest - darkest <= 24
+          const paleFringe = darkest >= 105 && lightest - darkest <= 30
+          if (darkest < 60 || (!nearlyNeutral && !paleFringe)) break
+          data[edge + 3] = 0
+        }
+      }
+    }
+  }
   for (let y = 1; y < height - 1; y++) {
     for (let x = 1; x < width - 1; x++) {
       const offset = (y * width + x) * 4
-      if (!pixels[offset + 3]) continue
+      if (!data[offset + 3]) continue
       const touchesTransparency = [-4, 4, -width * 4, width * 4].some(
         (neighbor) => pixels[offset + neighbor + 3] < 32,
       )

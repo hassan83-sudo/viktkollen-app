@@ -6,10 +6,18 @@ export function removeUniformBackground({ data, width, height }) {
   const size = width * height
   const corners = [0, width - 1, size - width, size - 1]
   const background = data.slice(0, 3)
+  const lightNeutral = Math.min(...background) >= 210 && background[2] - background[0] >= 2 &&
+    Math.max(...background) - Math.min(...background) <= 8
   const matchesBackground = (pixel) => {
     const offset = pixel * 4
-    return data[offset + 3] === 255 &&
-      background.every((channel, index) => Math.abs(channel - data[offset + index]) < BACKGROUND_TOLERANCE)
+    if (data[offset + 3] !== 255) return false
+    const red = data[offset] - background[0]
+    const green = data[offset + 1] - background[1]
+    const blue = data[offset + 2] - background[2]
+    if (Math.max(Math.abs(red), Math.abs(green), Math.abs(blue)) < BACKGROUND_TOLERANCE) return true
+    // A shadow on a pale neutral backdrop lowers all three channels similarly.
+    return lightNeutral && red >= -32 && red <= 8 &&
+      Math.abs(red - green) <= 4 && Math.abs(red - blue) <= 4
   }
 
   if (!corners.every(matchesBackground)) return false
@@ -59,7 +67,11 @@ export async function createLocalWardrobeCutout(file) {
     await image.decode()
     const { canvas, ctx } = rasterCanvas(image, 640)
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    const alreadyTransparent = pixels.data.some((value, index) => index % 4 === 3 && value < 255)
+    let transparentPixels = 0
+    for (let index = 3; index < pixels.data.length; index += 4) {
+      if (pixels.data[index] < 32) transparentPixels++
+    }
+    const alreadyTransparent = transparentPixels >= canvas.width * canvas.height * 0.01
     if (!alreadyTransparent) {
       if (!removeUniformBackground(pixels)) return null
       ctx.putImageData(pixels, 0, 0)

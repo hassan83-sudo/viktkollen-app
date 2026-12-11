@@ -78,7 +78,43 @@ export function removeUniformBackground({ data, width, height }) {
   // Bright neutral remnants are visible around dark garments on pale backdrops.
   if (Math.min(...background) >= 230) cleanPaleBackdropMask(data, width, height)
   else removeDetachedFragments(data, width, height)
+  if (warmOnNeutral) refineWarmFabricEdge(data, width, height)
   return true
+}
+
+function refineWarmFabricEdge(data, width, height) {
+  const source = data.slice()
+  const directions = [-1, 1, -width, width]
+  // A cast shadow can pick up the fabric color. Trim dark edge pixels only
+  // where there is substantially brighter opaque fabric immediately inside.
+  for (let y = 5; y < height - 5; y++) {
+    for (let x = 5; x < width - 5; x++) {
+      const offset = (y * width + x) * 4
+      if (source[offset + 3] < 224) continue
+      for (const direction of directions) {
+        if (source[offset + direction * 4 + 3] >= 32) continue
+        const inside = offset - direction * 20
+        if (source[inside + 3] < 224 || source[inside] < 215) continue
+        for (let step = 0; step < 5; step++) {
+          const edge = offset - direction * step * 4
+          if (source[edge + 3] < 224 || source[inside] - source[edge] < 27 ||
+            source[inside + 1] - source[edge + 1] < 24) break
+          data[edge + 3] = 0
+        }
+      }
+    }
+  }
+
+  // Soften the one-pixel silhouette without changing the opaque interior.
+  const contour = data.slice()
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const offset = (y * width + x) * 4 + 3
+      if (contour[offset] !== 255) continue
+      const clearSides = directions.filter((direction) => contour[offset + direction * 4] === 0).length
+      if (clearSides) data[offset] -= Math.min(96, clearSides * 32)
+    }
+  }
 }
 
 function removeDetachedFragments(data, width, height) {

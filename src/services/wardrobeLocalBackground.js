@@ -75,161 +75,276 @@ export function removeUniformBackground({ data, width, height }) {
   // Keep the original when the mask covers almost all or almost none of it.
   if (end < size * 0.1 || end > size * 0.95) return false
   for (let index = 0; index < end; index++) data[queue[index] * 4 + 3] = 0
-  // Bright neutral remnants are visible around dark garments on pale backdrops.
-  if (Math.min(...background) >= 230) cleanPaleBackdropMask(data, width, height)
-  else removeDetachedFragments(data, width, height)
-  if (warmOnNeutral) refineWarmFabricEdge(data, width, height)
+  // One shared edge cleanup for every garment type, run at import before
+  // the type is known. It also clears openings such as the gap between legs.
+  cleanGarmentEdges(data, width, height, background)
+  removeDetachedFragments(data, width, height)
   return true
 }
 
-function refineWarmFabricEdge(data, width, height) {
+const CORE_DEPTH = 5
+const CORE_CONTRAST = 40
+const CORE_REACH = 64
+const FRINGE_STEPS = 3
+
+// Background left by the flood fill is either a thin blend with the
+// garment along its outline or a shaded part of the backdrop (a shadow
+// between two legs, a lit strip along one side). Each pixel next to the
+// cleared area is compared with the local backdrop color B and the nearest
+// solid fabric color F: when it lies closer to B than to F along the line
+// between them, it is backdrop and the search continues through it.
+export function cleanGarmentEdges(data, width, height, background) {
+  const size = width * height
   const source = data.slice()
-  const directions = [-1, 1, -width, width]
-  // A cast shadow can pick up the fabric color. Trim dark edge pixels only
-  // where there is substantially brighter opaque fabric immediately inside.
-  for (let y = 5; y < height - 5; y++) {
-    for (let x = 5; x < width - 5; x++) {
-      const offset = (y * width + x) * 4
-      if (source[offset + 3] < 224) continue
-      for (const direction of directions) {
-        if (source[offset + direction * 4 + 3] >= 32) continue
-        const inside = offset - direction * 20
-        if (source[inside + 3] < 224 || source[inside] < 215) continue
-        for (let step = 0; step < 5; step++) {
-          const edge = offset - direction * step * 4
-          if (source[edge + 3] < 224 || source[inside] - source[edge] < 27 ||
-            source[inside + 1] - source[edge + 1] < 24) break
-          data[edge + 3] = 0
-        }
+  const removed = new Uint8Array(size)
+  for (let pixel = 0; pixel < size; pixel++) if (source[pixel * 4 + 3] < 32) removed[pixel] = 1
+
+  const neighbors = (pixel, callback) => {
+    const column = pixel % width
+    if (column > 0) callback(pixel - 1)
+    if (column < width - 1) callback(pixel + 1)
+    if (pixel >= width) callback(pixel - width)
+    if (pixel < size - width) callback(pixel + width)
+  }
+
+  // Distance of each remaining pixel from the cleared area.
+  const depth = new Uint8Array(size).fill(255)
+  const queue = new Int32Array(size)
+  let end = 0
+  for (let pixel = 0; pixel < size; pixel++) {
+    if (removed[pixel]) { depth[pixel] = 0; queue[end++] = pixel }
+  }
+  for (let head = 0; head < end; head++) {
+    const pixel = queue[head]
+    if (depth[pixel] >= CORE_DEPTH) continue
+    neighbors(pixel, (next) => {
+      if (depth[next] === 255) { depth[next] = depth[pixel] + 1; queue[end++] = next }
+    })
+  }
+
+  // Solid fabric: away from the outline, clearly different from the
+  // backdrop and not just the backdrop in shadow.
+  const core = new Uint8Array(size)
+  for (let pixel = 0; pixel < size; pixel++) {
+    if (removed[pixel] || depth[pixel] < CORE_DEPTH) continue
+    const offset = pixel * 4
+    const color = [source[offset], source[offset + 1], source[offset + 2]]
+    if (distance(color, background) < CORE_CONTRAST) continue
+    const { scale, residual } = shade(color, background)
+    if (residual < 10 && scale >= 0.68 && scale <= 1.25) continue
+    core[pixel] = 1
+  }
+
+  const fabric = boxAverage(source, core, width, height, 2)
+  const backdrop = boxAverage(source, removed, width, height, 2)
+
+  // Carry the nearest fabric color outwards to the outline.
+  const fabricSource = new Int32Array(size).fill(-1)
+  const fabricSteps = new Uint8Array(size)
+  end = 0
+  for (let pixel = 0; pixel < size; pixel++) {
+    if (core[pixel]) { fabricSource[pixel] = pixel; queue[end++] = pixel }
+  }
+  for (let head = 0; head < end; head++) {
+    const pixel = queue[head]
+    if (fabricSteps[pixel] >= CORE_REACH) continue
+    neighbors(pixel, (next) => {
+      if (fabricSource[next] !== -1) return
+      fabricSource[next] = fabricSource[pixel]
+      fabricSteps[next] = fabricSteps[pixel] + 1
+      queue[end++] = next
+    })
+  }
+  const fabricColor = (pixel) => {
+    const origin = fabricSource[pixel]
+    return origin === -1 ? null : fabric.subarray(origin * 3, origin * 3 + 3)
+  }
+
+  // Grow the cleared area through backdrop-colored pixels. The local
+  // backdrop color follows shading, but only through pure backdrop pixels.
+  const steps = new Uint16Array(size)
+  end = 0
+  for (let pixel = 0; pixel < size; pixel++) {
+    if (!removed[pixel]) continue
+    let touchesFabric = false
+    neighbors(pixel, (next) => { if (!removed[next]) touchesFabric = true })
+    if (touchesFabric) queue[end++] = pixel
+  }
+  for (let head = 0; head < end; head++) {
+    const pixel = queue[head]
+    const local = backdrop.subarray(pixel * 3, pixel * 3 + 3)
+    neighbors(pixel, (next) => {
+      if (removed[next]) return
+      const offset = next * 4
+      const color = [source[offset], source[offset + 1], source[offset + 2]]
+      const solid = fabricColor(next)
+      const step = steps[pixel] + 1
+      const plain = isPlainBackdrop(color, local, background, solid)
+      if (!plain && !isBlendedEdge(color, local, solid, step)) return
+      removed[next] = 1
+      // Distance from the nearest pure backdrop pixel.
+      steps[next] = plain ? 0 : step
+      for (let channel = 0; channel < 3; channel++) {
+        backdrop[next * 3 + channel] = plain
+          ? (local[channel] + color[channel]) / 2
+          : local[channel]
+      }
+      data[offset + 3] = 0
+      queue[end++] = next
+    })
+  }
+
+  // Blend the outline: a pixel mixed from fabric and backdrop keeps the
+  // fabric share as opacity and loses the backdrop tint in its color. The
+  // narrow tip of an opening (where two legs meet) is followed inwards
+  // while its pixels stay clearly mixed with the backdrop.
+  const blendFrom = new Int32Array(size).fill(-1)
+  const blendLevel = new Uint8Array(size)
+  end = 0
+  for (let pixel = 0; pixel < size; pixel++) {
+    if (removed[pixel]) continue
+    neighbors(pixel, (next) => { if (removed[next] && blendFrom[pixel] === -1) blendFrom[pixel] = next })
+    if (blendFrom[pixel] !== -1) queue[end++] = pixel
+  }
+  for (let head = 0; head < end; head++) {
+    const pixel = queue[head]
+    const solid = fabricColor(pixel)
+    if (!solid) continue
+    const origin = blendFrom[pixel]
+    const local = backdrop.subarray(origin * 3, origin * 3 + 3)
+    const offset = pixel * 4
+    const color = [source[offset], source[offset + 1], source[offset + 2]]
+    const share = fabricShare(color, local, solid)
+    if (share === null || share >= 0.95) continue
+    const inner = blendLevel[pixel] > 0
+    if (offMix(color, local, solid, share) >= (inner ? 16 : 28)) continue
+    const opacity = Math.max(0, share)
+    if (opacity < 0.15) {
+      data[offset + 3] = 0
+      continue
+    }
+    for (let channel = 0; channel < 3; channel++) {
+      const unmixed = (color[channel] - (1 - opacity) * local[channel]) / opacity
+      data[offset + channel] = Math.max(0, Math.min(255, Math.round(unmixed)))
+    }
+    data[offset + 3] = Math.min(data[offset + 3], Math.round(255 * opacity))
+    if (share >= 0.8 || blendLevel[pixel] >= 16) continue
+    neighbors(pixel, (next) => {
+      if (removed[next] || blendFrom[next] !== -1) return
+      blendFrom[next] = origin
+      blendLevel[next] = blendLevel[pixel] + 1
+      queue[end++] = next
+    })
+  }
+}
+
+// The backdrop itself, lit or in shadow: the same hue as the local
+// backdrop and clearly closer to that than to the fabric nearby.
+function isPlainBackdrop(color, backdrop, background, fabric) {
+  if (!fabric || fabricShare(color, backdrop, fabric) === null) return false
+  const { scale, residual } = shade(color, backdrop)
+  if (scale < 0.6 || scale > 1.2 || residual >= 16) return false
+  // Keep the search tied to the backdrop sampled at the photo's corners.
+  const overall = shade(color, background)
+  if (overall.scale < 0.5 || overall.scale > 1.25 || overall.residual >= 24) return false
+  return distance(color, fabric) > 2 * residual + 24
+}
+
+// A pixel along the outline that mixes fabric with the backdrop.
+function isBlendedEdge(color, backdrop, fabric, step) {
+  const share = fabric ? fabricShare(color, backdrop, fabric) : null
+  if (share === null) {
+    // Without a clearly different fabric nearby, only remove what is
+    // practically the backdrop itself and only right at the outline.
+    return step <= 2 && distance(color, backdrop) < 12
+  }
+  if (step > FRINGE_STEPS) return false
+  const { scale } = shade(color, backdrop)
+  return share < 0.5 && offMix(color, backdrop, fabric, share) < 28 && scale >= 0.3 && scale <= 1.3
+}
+
+// Distance from the color that a plain mix of backdrop and fabric would give.
+function offMix(color, backdrop, fabric, share) {
+  const mix = Math.max(0, Math.min(1, share))
+  return Math.hypot(
+    color[0] - backdrop[0] - mix * (fabric[0] - backdrop[0]),
+    color[1] - backdrop[1] - mix * (fabric[1] - backdrop[1]),
+    color[2] - backdrop[2] - mix * (fabric[2] - backdrop[2]))
+}
+
+// Position of a color on the line from backdrop (0) to fabric (1).
+function fabricShare(color, backdrop, fabric) {
+  let along = 0
+  let length = 0
+  for (let channel = 0; channel < 3; channel++) {
+    const span = fabric[channel] - backdrop[channel]
+    along += (color[channel] - backdrop[channel]) * span
+    length += span * span
+  }
+  if (length < CORE_CONTRAST * CORE_CONTRAST) return null
+  return along / length
+}
+
+// Brightness of a color relative to the backdrop, and how far its hue is
+// from a lighter or darker version of the backdrop.
+function shade(color, backdrop) {
+  const energy = backdrop[0] ** 2 + backdrop[1] ** 2 + backdrop[2] ** 2
+  if (energy < 1) return { scale: 1, residual: Math.hypot(...color) }
+  const scale = (color[0] * backdrop[0] + color[1] * backdrop[1] + color[2] * backdrop[2]) / energy
+  return {
+    scale,
+    residual: Math.hypot(
+      color[0] - scale * backdrop[0], color[1] - scale * backdrop[1], color[2] - scale * backdrop[2]),
+  }
+}
+
+function distance(a, b) {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+}
+
+// Mean color of the masked pixels in a square window around each pixel.
+function boxAverage(source, mask, width, height, radius) {
+  const stride = width + 1
+  const sums = new Float64Array(stride * (height + 1) * 4)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const pixel = y * width + x
+      const here = ((y + 1) * stride + x + 1) * 4
+      const left = here - 4
+      const up = here - stride * 4
+      const diagonal = up - 4
+      for (let channel = 0; channel < 4; channel++) {
+        const value = mask[pixel] ? (channel === 3 ? 1 : source[pixel * 4 + channel]) : 0
+        sums[here + channel] = value + sums[left + channel] + sums[up + channel] - sums[diagonal + channel]
       }
     }
   }
-
-  // Soften the one-pixel silhouette without changing the opaque interior.
-  const contour = data.slice()
-  for (let y = 1; y < height - 1; y++) {
-    for (let x = 1; x < width - 1; x++) {
-      const offset = (y * width + x) * 4 + 3
-      if (contour[offset] !== 255) continue
-      const clearSides = directions.filter((direction) => contour[offset + direction * 4] === 0).length
-      if (clearSides) data[offset] -= Math.min(96, clearSides * 32)
+  const out = new Float32Array(width * height * 3)
+  for (let y = 0; y < height; y++) {
+    const top = Math.max(0, y - radius)
+    const bottom = Math.min(height, y + radius + 1)
+    for (let x = 0; x < width; x++) {
+      const pixel = y * width + x
+      if (!mask[pixel]) continue
+      const left = Math.max(0, x - radius)
+      const right = Math.min(width, x + radius + 1)
+      const a = (top * stride + left) * 4
+      const b = (top * stride + right) * 4
+      const c = (bottom * stride + left) * 4
+      const d = (bottom * stride + right) * 4
+      const count = sums[d + 3] - sums[b + 3] - sums[c + 3] + sums[a + 3]
+      for (let channel = 0; channel < 3; channel++) {
+        out[pixel * 3 + channel] =
+          (sums[d + channel] - sums[b + channel] - sums[c + channel] + sums[a + channel]) / count
+      }
     }
   }
+  return out
 }
 
 function removeDetachedFragments(data, width, height) {
   const garment = isolateMainGarment({ data, width, height })
   if (garment.status === 'ok') data.set(garment.pixels)
-}
-
-function cleanPaleBackdropMask(data, width, height) {
-  const size = width * height
-  const candidate = new Uint8ClampedArray(data)
-  let darkPixels = 0
-  let bluePixels = 0
-  for (let offset = 0; offset < candidate.length; offset += 4) {
-    if (!candidate[offset + 3]) continue
-    const lightest = Math.max(candidate[offset], candidate[offset + 1], candidate[offset + 2])
-    const darkest = Math.min(candidate[offset], candidate[offset + 1], candidate[offset + 2])
-    if (lightest <= 150) darkPixels++
-    if (candidate[offset + 2] - candidate[offset] >= 22) bluePixels++
-    if (darkest >= 175 && lightest - darkest <= 25) candidate[offset + 3] = 0
-  }
-  if (darkPixels < size * 0.12) {
-    // Pale garments can still leave detached strips of backdrop after masking.
-    removeDetachedFragments(data, width, height)
-    return
-  }
-  const garment = isolateMainGarment({ data: candidate, width, height })
-  if (garment.status !== 'ok') {
-    removeDetachedFragments(data, width, height)
-    return
-  }
-  const pixels = garment.pixels
-  data.set(pixels)
-  const { box } = garment
-  const gapLeft = Math.floor(box.x + box.width * 0.35)
-  const gapRight = Math.ceil(box.x + box.width * 0.65)
-  const blueGarment = bluePixels >= size * 0.12
-  const gapTop = Math.floor(box.y + box.height * (blueGarment ? 0.5 : 0.55))
-  // Remove backdrop mixed into the inner edges of the two legs. The search
-  // starts at the transparent opening and stops when it reaches colored fabric.
-  for (let y = box.y + box.height - 1; y >= gapTop; y--) {
-    for (let x = gapLeft; x < gapRight; x++) {
-      const offset = (y * width + x) * 4
-      const paleGap = blueGarment && Math.min(pixels[offset], pixels[offset + 1], pixels[offset + 2]) >= 130 &&
-        Math.abs(pixels[offset + 2] - pixels[offset]) <= 18
-      const shadowAboveGap = blueGarment && data[offset + width * 4 + 3] < 32 &&
-        pixels[offset + 2] <= pixels[offset] + 12 &&
-        Math.abs(pixels[offset + 1] - pixels[offset]) <= 12
-      if (pixels[offset + 3] >= 32 && !paleGap && !shadowAboveGap) continue
-      data[offset + 3] = 0
-      for (const direction of [-1, 1]) {
-        const reach = blueGarment ? Math.max(5, Math.round(box.width * 0.15)) : 5
-        for (let step = 1; step <= reach; step++) {
-          const neighbor = x + direction * step
-          if (neighbor < gapLeft || neighbor >= gapRight) break
-          const edge = (y * width + neighbor) * 4
-          if (pixels[edge + 3] < 32) break
-          const [red, green, blue] = pixels.subarray(edge, edge + 3)
-          const darkest = Math.min(red, green, blue)
-          const lightest = Math.max(red, green, blue)
-          const nearlyNeutral = blue <= red + 8 && lightest - darkest <= 24
-          const paleFringe = darkest >= 105 && lightest - darkest <= 30
-          const neutralShadow = blueGarment && blue <= red + 14 && lightest - darkest <= 25
-          if (!neutralShadow && (darkest < 60 || (!nearlyNeutral && !paleFringe))) break
-          data[edge + 3] = 0
-        }
-      }
-    }
-  }
-  if (blueGarment) clearNeutralFringe(data, width, height)
-  for (let y = 1; y < height - 1; y++) {
-    for (let x = 1; x < width - 1; x++) {
-      const offset = (y * width + x) * 4
-      if (!data[offset + 3]) continue
-      const touchesTransparency = [-4, 4, -width * 4, width * 4].some(
-        (neighbor) => pixels[offset + neighbor + 3] < 32,
-      )
-      if (!touchesTransparency) continue
-      const darkest = Math.min(pixels[offset], pixels[offset + 1], pixels[offset + 2])
-      const lightest = Math.max(pixels[offset], pixels[offset + 1], pixels[offset + 2])
-      if (darkest < 130 || lightest - darkest > 23) continue
-      // Fade only light, neutral edge pixels left by the original background.
-      data[offset + 3] = Math.round(pixels[offset + 3] * Math.max(0, (165 - darkest) / 35))
-    }
-  }
-}
-
-function clearNeutralFringe(data, width, height) {
-  // A pale outline can span several adjacent pixels after resampling.
-  const neighbors = [-4, 4, -width * 4, width * 4]
-  for (let pass = 0; pass < 3; pass++) {
-    const pixels = data.slice()
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
-        const offset = (y * width + x) * 4
-        if (!pixels[offset + 3]) continue
-        const outward = neighbors.filter((neighbor) => pixels[offset + neighbor + 3] < 32)
-        if (!outward.length) continue
-        const red = pixels[offset]
-        const green = pixels[offset + 1]
-        const blue = pixels[offset + 2]
-        const darkest = Math.min(red, green, blue)
-        const neutral = darkest >= 76 && Math.max(red, green, blue) - darkest <= 23
-        // Mixed background pixels can still look blue. Compare with opaque
-        // fabric just inside the contour before dropping a bright fringe.
-        const blended = darkest >= 125 && outward.some((neighbor) => {
-          const inside = offset - neighbor
-          return pixels[inside + 3] >= 224 &&
-            red - pixels[inside] >= 40 &&
-            green - pixels[inside + 1] >= 40 &&
-            blue - pixels[inside + 2] >= 30
-        })
-        if (neutral || blended) data[offset + 3] = 0
-      }
-    }
-  }
 }
 
 export async function createLocalWardrobeCutout(file) {

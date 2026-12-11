@@ -11,6 +11,14 @@ export async function createWardrobePhoto(file, { onWarning } = {}) {
   await assertNoPersonInImage(file, { subject: 'garment' })
   const { wardrobePixlabEnabled, removeWardrobeBackground } = await import('./wardrobePixlab.js')
   if (wardrobePixlabEnabled()) return removeWardrobeBackground(file, { onWarning })
+  let cutout
+  try {
+    const { createLocalWardrobeCutout } = await import('./wardrobeLocalBackground.js')
+    cutout = await createLocalWardrobeCutout(file)
+  } catch {
+    // Use the ordinary photo when the browser cannot produce a cutout.
+  }
+  if (cutout) return cutout
   const image = await createProfilePhotoFromFile(file)
   if (!isWardrobePhoto(image)) throw new Error('invalid_photo')
   return image

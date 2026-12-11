@@ -153,13 +153,23 @@ function clearNeutralFringe(data, width, height) {
       for (let x = 1; x < width - 1; x++) {
         const offset = (y * width + x) * 4
         if (!pixels[offset + 3]) continue
-        if (!neighbors.some((neighbor) => pixels[offset + neighbor + 3] < 32)) continue
+        const outward = neighbors.filter((neighbor) => pixels[offset + neighbor + 3] < 32)
+        if (!outward.length) continue
         const red = pixels[offset]
         const green = pixels[offset + 1]
         const blue = pixels[offset + 2]
-        if (Math.min(red, green, blue) >= 76 && Math.max(red, green, blue) - Math.min(red, green, blue) <= 23) {
-          data[offset + 3] = 0
-        }
+        const darkest = Math.min(red, green, blue)
+        const neutral = darkest >= 76 && Math.max(red, green, blue) - darkest <= 23
+        // Mixed background pixels can still look blue. Compare with opaque
+        // fabric just inside the contour before dropping a bright fringe.
+        const blended = darkest >= 125 && outward.some((neighbor) => {
+          const inside = offset - neighbor
+          return pixels[inside + 3] >= 224 &&
+            red - pixels[inside] >= 40 &&
+            green - pixels[inside + 1] >= 40 &&
+            blue - pixels[inside + 2] >= 30
+        })
+        if (neutral || blended) data[offset + 3] = 0
       }
     }
   }

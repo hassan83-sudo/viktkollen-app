@@ -14,6 +14,12 @@ export function removeUniformBackground({ data, width, height }) {
   const background = data.slice(sample * 4, sample * 4 + 3)
   const lightNeutral = Math.min(...background) >= 210 && background[2] - background[0] >= 2 &&
     Math.max(...background) - Math.min(...background) <= 8
+  let warmPixels = 0
+  for (let offset = 0; offset < data.length; offset += 4) {
+    if (data[offset + 3] === 255 && data[offset] >= 180 && data[offset] - data[offset + 2] >= 16) warmPixels++
+  }
+  const warmOnNeutral = Math.min(...background) >= 230 &&
+    Math.max(...background) - Math.min(...background) <= 5 && warmPixels >= size * 0.18
   const matchesBackground = (pixel) => {
     const offset = pixel * 4
     if (data[offset + 3] !== 255) return false
@@ -21,6 +27,8 @@ export function removeUniformBackground({ data, width, height }) {
     const green = data[offset + 1] - background[1]
     const blue = data[offset + 2] - background[2]
     if (Math.max(Math.abs(red), Math.abs(green), Math.abs(blue)) < BACKGROUND_TOLERANCE) return true
+    if (warmOnNeutral && data[offset] >= 170 && red <= 8 &&
+      Math.abs(red - green) <= 8 && Math.abs(red - blue) <= 12) return true
     // A shadow on a pale neutral backdrop lowers all three channels similarly.
     return lightNeutral && red >= -32 && red <= 8 &&
       Math.abs(red - green) <= 4 && Math.abs(red - blue) <= 4

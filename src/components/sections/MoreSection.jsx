@@ -32,6 +32,7 @@ import {
   revokeNutritionRemoteConsent,
 } from '../../services/nutritionRemoteConsent.js'
 import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
+import { HelpCenterEntry } from '../helpCenter/HelpCenter.jsx'
 
 function MoreSection({
   activeSection,
@@ -437,6 +438,10 @@ function MoreSection({
 
             <div className="app-information">
               <AiHelpPanel key={userId || 'signed-out'} />
+            </div>
+
+            <div className="app-information">
+              <HelpCenterEntry onContactSupport={onSearchNavigate ? () => onSearchNavigate({ section: 'support' }) : undefined} />
             </div>
 
             <div className="app-information">

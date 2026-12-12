@@ -4,6 +4,7 @@ import { confirmEn, confirmSv } from './confirmDialogResources.js'
 import { withBillingRegions } from './billingRegionResources.js'
 import { consumerRightsByLanguage } from './consumerRightsResources.js'
 import { educationEn, educationSv } from './educationResources.js'
+import { helpCenterEn, helpCenterSv } from './helpCenterResources.js'
 import { placeEn, placeSv, readyEn, readySv } from './readyPlaceResources.js'
 
 const sv = {
@@ -425,6 +426,7 @@ const sv = {
     wheel: { description: 'Rund tavla med månadens utgifter per kategori.', table: 'Textalternativ till utgiftstavlan', title: 'Rund utgiftstavla', columns: { amount: 'Belopp', category: 'Kategori', share: 'Andel' } },
   },
   education: educationSv,
+  helpCenter: helpCenterSv,
   settings: {
     billing: {
       freePlanName: 'Gratis', trialPlanName: 'Provperiod', trialPlanPrice: '30 dagar gratis',
@@ -2509,6 +2511,7 @@ const en = {
     wheel: { description: 'Round board with monthly expenses by category.', table: 'Text alternative for the expense board', title: 'Round expense board', columns: { amount: 'Amount', category: 'Category', share: 'Share' } },
   },
   education: educationEn,
+  helpCenter: helpCenterEn,
   settings: {
     billing: {
       freePlanName: 'Free', trialPlanName: 'Trial period', trialPlanPrice: '30 days free',
@@ -5571,7 +5574,7 @@ export const translationResources = withBillingRegions(withConsumerRights({
   de,
   el,
   en,
-  es,
+  es: { ...es, helpCenter: helpCenterEn },
   fi,
   fr,
   he,

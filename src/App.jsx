@@ -12,6 +12,7 @@ import PlaceSection from './components/sections/PlaceSection.jsx'
 import AiHelpPanel from './features/aiHelp/AiHelpPanel.jsx'
 import SupportInboxButton from './features/aiHelp/SupportInboxButton.jsx'
 import SupportPanel from './features/aiHelp/SupportPanel.jsx'
+import { HelpCenterEntry } from './components/helpCenter/HelpCenter.jsx'
 import ProgressSection from './components/sections/ProgressSection.jsx'
 import ReadySection from './components/sections/ReadySection.jsx'
 import WellbeingSection from './components/sections/WellbeingSection.jsx'
@@ -3449,6 +3450,7 @@ function App() {
             <article className="panel">
               <h2>Kundtjänst</h2>
               <p>Få hjälp med appen, abonnemang, betalningar och ditt konto.</p>
+              <HelpCenterEntry context="support" />
               <SupportPanel key={authUserId || 'guest'} userId={authUserId} initiallyOpened />
               <AiHelpPanel />
             </article>

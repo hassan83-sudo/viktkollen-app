@@ -10,7 +10,48 @@ const MAX_BACKGROUND_SHARE = 0.92
 const SIGNIFICANT_PART_SHARE = 0.02 // parts smaller than this are specks
 const MAX_SIGNIFICANT_PARTS = 2 // one garment, or a pair of shoes
 const MAX_SPECK_SHARE = 0.05 // more loose fragments than this means a torn cutout
-const MAX_ENCLOSED_BACKGROUND_SHARE = 0.04 // background removed from inside the garment
+const MAX_ENCLOSED_BACKGROUND_SHARE = 0.04 // suspicious enclosed light pixels
+const MAX_ENCLOSED_COMPONENT_SHARE = 0.12 // never erase a large light fabric area
+
+function markSmallEnclosedLightComponents(data, w, h, background) {
+  const total = w * h
+  const seen = new Uint8Array(total)
+  const queue = new Int32Array(total)
+  const neighbours = new Int32Array(4)
+  for (let start = 0; start < total; start++) {
+    if (seen[start] || background[start] || !isLight(data[start * 4], data[start * 4 + 1], data[start * 4 + 2])) continue
+    let end = 0
+    let minX = w; let minY = h; let maxX = -1; let maxY = -1
+    seen[start] = 1
+    queue[end++] = start
+    for (let head = 0; head < end; head++) {
+      const i = queue[head]
+      const x = i % w
+      const y = (i / w) | 0
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x)
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y)
+      let count = 0
+      if (x > 0) { neighbours[count] = i - 1; count += 1 }
+      if (x + 1 < w) { neighbours[count] = i + 1; count += 1 }
+      if (i >= w) { neighbours[count] = i - w; count += 1 }
+      if (i + w < total) { neighbours[count] = i + w; count += 1 }
+      for (let k = 0; k < count; k++) {
+        const n = neighbours[k]
+        const p = n * 4
+        if (!seen[n] && !background[n] && isLight(data[p], data[p + 1], data[p + 2])) {
+          seen[n] = 1
+          queue[end++] = n
+        }
+      }
+    }
+    // A small light island fully surrounded by garment pixels is a genuine
+    // opening (strap/handle/under-sleeve), not light fabric. Large islands
+    // remain untouched so white and grey garments are not hollowed out.
+    if (end >= 4 && end <= total * MAX_ENCLOSED_COMPONENT_SHARE && minX > 0 && minY > 0 && maxX < w - 1 && maxY < h - 1) {
+      for (let i = 0; i < end; i++) background[queue[i]] = 1
+    }
+  }
+}
 
 /**
  * Removes near-white background connected to the image border, in place.
@@ -60,6 +101,11 @@ export function cutoutLightBackground(data, w, h) {
     }
   }
   if (tail < total * MIN_BACKGROUND_SHARE || tail > total * MAX_BACKGROUND_SHARE) return null
+
+  // Border flood fill alone misses closed light gaps. Promote only small,
+  // fully enclosed light components to background; this removes strap/hem
+  // openings while leaving large white garment surfaces intact.
+  markSmallEnclosedLightComponents(data, w, h, background)
 
   // 2. Label the remaining garment pixels into connected parts.
   const label = new Int32Array(total) // 0 = background, >0 = part id
@@ -122,6 +168,9 @@ export function cutoutLightBackground(data, w, h) {
     const y = (i / w) | 0
     if (y > colTop[x] && y < colBottom[x] && x > rowLeft[y] && x < rowRight[y]) enclosed++
   }
+  // A large remaining enclosed share is still evidence that a light print or
+  // fabric region leaked into the mask. Keep the old fail-closed behaviour for
+  // that case; only small enclosed islands are newly treated as openings.
   if (enclosed / kept > MAX_ENCLOSED_BACKGROUND_SHARE) return null
 
   // 4. Make background and loose specks transparent; measure the kept garment

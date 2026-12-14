@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useAppUpdateBlock } from '../../../services/appUpdateGate.js'
 import { garmentTypes } from '../../../services/wardrobeStorage.js'
 import { createWardrobePhoto } from '../../../services/wardrobePhoto.js'
-import { wardrobePixlabEnabled } from '../../../services/wardrobePixlab.js'
-import { garmentNotIsolatedNotice, garmentUncertainNotice } from './wardrobeGarmentNotices.js'
+import WardrobeBrush from './WardrobeBrush.jsx'
+import { wardrobeEngine } from '../../../services/wardrobeAI.js'
+import { storablePhoto } from '../../../services/wardrobePhotoEncoding.js'
+import { garmentNotIsolatedNotice } from './wardrobeGarmentNotices.js'
 import { imageFromPasteEvent, isEditableTarget } from './wardrobePaste.js'
 import './wardrobePaste.css'
 
@@ -42,22 +44,65 @@ export default function WardrobeGarmentForm({ onAdd }) {
     await processPhoto(file)
   }
 
+  const [engine] = useState(wardrobeEngine)
+  const [edit,setEdit] = useState(null)
+  const [running,setRunning] = useState(false)
+  const [encoding,setEncoding] = useState(false)
+  const revision = useRef(0)
+  useEffect(()=>()=>{ engine.stop(); generation.current++; revision.current++ },[engine])
+  async function encode(canvas) {
+    const id = ++revision.current
+    setEncoding(true)
+    try {
+      const photo = await storablePhoto(canvas)
+      if (id === revision.current) setImage(photo)
+    } catch {
+      if (id === revision.current) {
+        setImage('')
+        setNotice('Bilden kunde inte sparas. Välj en mindre bild.')
+      }
+    } finally { if (id === revision.current) setEncoding(false) }
+  }
+  async function applyModel(source,model,current) {
+    let result = source
+    const start = performance.now()
+    setRunning(model !== 'original')
+    try {
+      if (model !== 'original') result = await engine.run(source,model)
+      if (current !== generation.current) return
+      setNotice(model === 'original' ? 'Originalbild. Sudda bakgrunden för hand.' :
+        (model === 'fast' ? 'Snabb' : 'Detalj')+' · '+((performance.now()-start)/1000).toFixed(1)+' s. Granska kanterna innan du sparar.')
+    } catch {
+      if (current !== generation.current) return
+      setNotice('Automatisk borttagning avbröts. Originalet visas för manuell redigering.')
+    }
+    setRunning(false)
+    setEdit({source,result,id:current})
+    await encode(result)
+  }
+  async function retry(model) {
+    if (busyRef.current || encoding) return
+    busyRef.current=true
+    setBusy(true)
+    await applyModel(edit.source,model,++generation.current)
+    busyRef.current=false
+    setBusy(false)
+  }
   // Every source (camera, library, paste) goes through createWardrobePhoto
-  // exactly once: the person check before upload, then the PixLab rules.
+  // exactly once: local person check before any background processing.
   async function processPhoto(file) {
-    if (!file || busyRef.current) return
+    if (!file || busyRef.current || encoding) return
     busyRef.current = true
     setPasteFallback(false)
     const current = ++generation.current
     setBusy(true)
     setImage('')
+    setEdit(null)
     setNotice('')
     try {
-      let uncertain = false
-      const photo = await createWardrobePhoto(file, { onWarning: () => { uncertain = true } })
+      const source = await createWardrobePhoto(file, { forEditor: true })
       if (current !== generation.current) return
-      setImage(photo)
-      setNotice(uncertain ? garmentUncertainNotice : wardrobePixlabEnabled() ? 'Bakgrunden är borttagen. Granska plagget innan du sparar.' : 'Bilden är klar att sparas. Ange plaggets namn.')
+      await applyModel(source,'fast',current)
     } catch (error) {
       if (current !== generation.current) return
       if (['person-detected', 'check-unavailable'].includes(error?.code)) {
@@ -128,17 +173,17 @@ export default function WardrobeGarmentForm({ onAdd }) {
     return () => document.removeEventListener('paste', onPaste)
   }, [])
 
-  const canSave = !busy && Boolean(name.trim())
+  const canSave = !busy && !encoding && (!edit || Boolean(image)) && Boolean(name.trim())
   function save(nextPhoto) {
     const enteredName = nameInput.current?.value?.trim() || ''
-    if (busy || !enteredName) {
+    if (!canSave || !enteredName) {
       nameInput.current?.focus()
       return
     }
     if (onAdd({ name: enteredName.slice(0, 60), type, color, image })) {
       generation.current += 1
       if (nameInput.current) nameInput.current.value = ''
-      setName('')
+      setName(''); setEdit(null)
       setImage('')
       setNotice('Plagget är sparat lokalt.')
       if (nextPhoto) cameraInput.current?.click()
@@ -147,8 +192,7 @@ export default function WardrobeGarmentForm({ onAdd }) {
 
   return <form className="wardrobe-form" onSubmit={(event) => { event.preventDefault(); save(false) }} aria-label="Lägg till plagg">
     <h4>Lägg till plagg</h4>
-    <p>Fotografera ett plagg eller välj en bild. Ange namn, typ och färg.{!wardrobePixlabEnabled() && ' Ingen AI-analys används.'}</p>
-    <p>{wardrobePixlabEnabled() ? 'Bilden kontrolleras lokalt för människor och får metadata borttagen innan den skickas till PixLab för bakgrundsborttagning. Granska resultatet innan plagget sparas i den här webbläsaren.' : 'Bilden kontrolleras lokalt för människor, förminskas och får GPS-metadata borttagen. Plagget sparas endast i den här webbläsaren.'}</p>
+    <p>Bakgrunden tas bort på din enhet efter en lokal personkontroll. Vid första användningen hämtas snabbläget och bildmotorn (cirka 26 MB).</p>
     <section aria-label="Fototips">
       <button type="button" aria-expanded={tipsVisible} aria-controls="wardrobe-photo-tips" onClick={toggleTips}>
         Tips för bästa bildresultat – {tipsVisible ? 'Dölj' : 'Visa'}
@@ -172,9 +216,11 @@ export default function WardrobeGarmentForm({ onAdd }) {
       <p id="wardrobe-paste-hint" className="wardrobe-paste-hint">Kopiera en bild eller skärmbild och tryck här. På dator fungerar även Ctrl + V eller Cmd + V.</p>
       {pasteFallback && <button type="button" className="wardrobe-paste-button" onClick={() => libraryInput.current?.click()} disabled={busy}>Välj från bildbiblioteket</button>}
     </div>
-    {image && <>
-      <img className="wardrobe-photo-preview" src={image} alt="Förhandsvisning av nytt plagg" />
-      <button type="button" disabled={busy} onClick={() => { generation.current += 1; setImage(''); setNotice('') }}>Ta bort osparad bild</button>
+    <p role="status">{busy ? (running ? 'Tar bort bakgrunden på enheten…' : 'Kontrollerar bilden…') : notice}</p>
+    {running && <button type="button" onClick={()=>engine.stop()}>Avbryt och redigera manuellt</button>}
+    {edit && <>
+      <WardrobeBrush key={edit.id} {...edit} busy={busy||encoding} change={encode} retry={retry}/>
+      <button type="button" disabled={busy||encoding} onClick={() => { generation.current += 1; setEdit(null); setImage(''); setNotice('') }}>Ta bort osparad bild</button>
     </>}
     <label htmlFor="wardrobe-new-garment-name">Plaggets namn</label>
     <input id="wardrobe-new-garment-name" ref={nameInput} type="text" autoComplete="off" maxLength={60} required onInput={(event) => setName(event.currentTarget.value)} />
@@ -182,6 +228,6 @@ export default function WardrobeGarmentForm({ onAdd }) {
     <label>Färg på dockan<input type="color" value={color} onChange={(e) => setColor(e.target.value)} /></label>
     <button type="submit" disabled={!canSave}>Spara plagg</button>
     <button type="button" disabled={!canSave} onClick={() => save(true)}>Spara och fota nästa</button>
-    <p role="status">{busy ? (wardrobePixlabEnabled() ? 'Kontrollerar bilden och tar bort bakgrunden…' : 'Läser bilden…') : notice}</p>
   </form>
 }
+

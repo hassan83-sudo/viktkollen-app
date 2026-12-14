@@ -1,0 +1,10 @@
+.vk-brush {min-width:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.vk-brush-stage {max-height:42vh;overflow:auto;border-radius:12px;overscroll-behavior:contain}
+.vk-brush canvas {display:block;max-width:none;height:auto;cursor:crosshair}
+.vk-brush div:not(.vk-brush-stage) {display:flex;flex-wrap:wrap;gap:5px}
+.wardrobe-form .vk-brush button {flex:1 0 auto;width:auto;min-height:40px;padding:6px 9px;border-radius:10px;font-size:13px;background:#25314a;color:white}
+.wardrobe-form .vk-brush button[aria-pressed=true] {background:#74e0eb;color:#101523}
+.wardrobe-form .vk-brush button:disabled {opacity:.55}
+.wardrobe-form .vk-brush label {display:grid;grid-template-columns:58px 1fr;align-items:center}
+.wardrobe-form .vk-brush input {padding:0;accent-color:#74e0eb;width:100%}
+.vk-brush p {font-size:12px;line-height:1.4;margin:0}

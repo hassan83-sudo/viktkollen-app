@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/wardrobe-assets.mjs",
     "i18n:check": "node scripts/check-i18n.mjs",
     "i18n:hardcoded": "node scripts/check-hardcoded-ui.mjs",
     "lint": "eslint .",

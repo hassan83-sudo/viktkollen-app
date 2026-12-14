@@ -134,66 +134,81 @@ function traceFabric(alpha, rgb, size) {
     alpha[p]=neighbours===4 ? 255 : Math.max(alpha[p],neighbours*61)
   }
 }
-// A flat studio background can include a thin horizontal UI line below
-// the hem. Require a separate garment edge above it and neutral space
-// on both sides of the line. Retain the original mask on both sleeves.
-function clearBelowHem(alpha, pixels, size) {
-  const step = Math.max(2,Math.round(size*0.009))
-  const red = p => pixels[4*p]
-  const blue = p => pixels[4*p+2]
-  const neutral = p => red(p)>=190 && Math.abs(blue(p)-red(p))<=6 &&
-    Math.abs(pixels[4*p+1]-red(p))<=6
-  const side = Math.floor(size*0.035)
-  for (let y=size-2*step-1;y>size*0.58;y--) {
-    const row=y*size
-    let x=side
-    while (x<size-side) {
-      const first=x
-      while (x<size-side && red(row+x)<174 && neutral(row+x-step*size) &&
-        neutral(row+x+step*size)) x++
-      const last=x++
-      if (last-first<size*0.19 || first<size*0.1 || last>size*0.9 ||
-        first>size*0.48 || last<size*0.52 || !neutral(row+first-step) || !neutral(row+last+step)) continue
-      // Locate a sustained change from shaded background to fabric.
-      const edges=[]
-      for (let col=first;col<last;col++) {
-        let r=y+step*2
-        for (;r>y+step && (neutral(r*size+col) || !alpha[r*size+col]);r--) {}
-        if (r>y+step) continue
-        for (r=y-step;r>y-size*0.16 && neutral(r*size+col);r--) {
-          const p=r*size+col
-          if (blue(p-step*size)-red(p-step*size)>=7 &&
-              blue(p-step*size)-blue(p)>10 && alpha[p-step*size]>120) {
-            while (r>y-size*0.16 && neutral((r-1)*size+col)) r--
-            edges.push(r)
-            break
-          }
+// Look for a common fabric edge above a smooth shadow that fades into
+// the studio backdrop. Measure the colour relative to that backdrop.
+function clearStudioShadow(alpha, pixels, size) {
+  const corners=[0,size-1,size*size-size,size*size-1]
+  const bg=[0,1,2].map(c=>corners.map(p=>pixels[p*4+c]).sort((a,b)=>a-b)[1])
+  if (Math.min(...bg)<218 || Math.max(...bg)-Math.min(...bg)>12) return
+  const shade=p=>bg[1]-pixels[4*p+1]
+  function tint(p) {
+    const g=shade(p)
+    return Math.max(Math.abs(bg[0]-pixels[4*p]-g),Math.abs(bg[2]-pixels[4*p+2]-g))
+  }
+  const neutral=p=>tint(p)<=6 && shade(p)>=-7 && shade(p)<=57
+  const step=Math.max(2,Math.round(size*0.009))
+  const edges=new Int32Array(size)
+  const votes=new Uint16Array(size)
+  const floor=Math.floor(size*0.45)
+  for (let x=0;x<size;x++) {
+    for (let y=floor;y<size-step*3;y++) {
+      const p=y*size+x
+      if (!neutral(p) || shade(p)<10 || tint(p-size)<=6 || tint(p-step*size)<=6 || alpha[p-step*size]<180) continue
+      let r=y, thin=0, clear=0
+      for (;r<size && r-y<size*0.18;r++) {
+        const q=r*size+x
+        if (alpha[q]<32) {clear++;if(clear>=step) break;continue}
+        if (!neutral(q)) {
+          if(shade(q)<60 || r-y<step || ++thin>step+1) break
+        } else if (shade(p)-shade(q)>=8) {
+          if (r-y>=step*2) { edges[x]=y;break }
         }
       }
-      if (edges.length<(last-first)*0.65) continue
-      edges.sort((a,b)=>a-b)
-      const hem=edges[Math.floor(edges.length/2)]
-      if (edges.filter(r=>Math.abs(r-hem)<=step).length<edges.length*0.8) continue
-      let left=first,right=last
-      while (left>first-side && neutral(row+left-1)) left--
-      while (right<last+side && neutral(row+right)) right++
-      if (alpha[row+left-1]<100 || alpha[row+right]<100) continue
-      for (let r=hem;r<size;r++) {
-        const offset=r*size
-        let l=first,h=last
-        while (l>left && neutral(offset+l-1)) l--
-        while (h<right && neutral(offset+h)) h++
-        for (let col=l;col<h;col++) {
-          const p=offset+col
-          if (neutral(p) || (Math.abs(r-y)<=step && col>=first && col<last)) alpha[p]=0
-        }
-      }
-      return
+      if (edges[x]) {for(let d=-step;d<=step;d++) votes[y+d]++;break}
     }
   }
+  const peak=Math.max(...votes)
+  if (peak<size*0.16) return
+  const row=votes.indexOf(peak)
+  const aligned=[]
+  for(let x=0;x<size;x++) if(Math.abs(edges[x]-row)<=step) aligned.push(x)
+  const first=aligned[0],last=aligned[aligned.length-1]
+  if (peak<(last-first)*0.68 || first<size*0.04 || last>size*0.96) return
+  const hem=aligned.map(x=>edges[x]).sort((a,b)=>a-b)[peak>>1]
+  // Require cloth on both sides below the edge, to protect printed stripes.
+  function side(x,dir) {
+    for(let i=0;i<size*0.10 && x>=0 && x<size;i++,x+=dir) {
+      const p=(hem+step*2)*size+x
+      if(alpha[p]>160 && tint(p)>6) return x
+    }
+    return -1
+  }
+  const left=side(first,-1),right=side(last,1)
+  if(left<0 || right<0) return
+  for(let x=left+1;x<right;x++) {
+    const matched=Math.abs(edges[x]-hem)<=step*2
+    const start=matched ? edges[x] : hem
+    if (x<first-step*3 || x>last+step*3) continue
+    // Only remove a band that leads out to background. A narrow
+    // interruption must return to neutral before it can be crossed.
+    let end=start, gap=0, interruption=0, open=false
+    for(let y=start;y<size && y-start<size*0.19;y++) {
+      const p=y*size+x
+      if(alpha[p]<32) {
+        if(++gap>=step || y===size-1) {open=true;break}
+        continue
+      }
+      gap=0
+      if (!neutral(p)) {
+        if (!matched || y-start<step || ++interruption>step*4) break
+        continue
+      }
+      end=y+1
+      if(end===size && shade(p)<=8) open=true
+    }
+    if(open) for(let y=start;y<end;y++) alpha[y*size+x]=0
+  }
 }
-// Treat only mixed neighbourhoods as uncertain. Read from an immutable mask
-// so a decision cannot propagate down a strap or across an opening.
 function refineEdges(alpha, pixels, size) {
   const mask = alpha.slice()
   const offsets = [-1,1,-size,size,-size-1,-size+1,size-1,size+1]
@@ -308,7 +323,7 @@ async function predict(model, pixels, gpu, bg) {
   if (values.length !== n || !(high-low > 0.01)) throw Error('mask')
   for (let i = 0; i < n; i++) alpha[i] = 255*((values[i]-low)/(high-low)-0.055)/0.89
   traceFabric(alpha,pixels,size)
-  clearBelowHem(alpha,pixels,size)
+  clearStudioShadow(alpha,pixels,size)
   refineEdges(alpha,pixels,size)
   restoreFabricPinholes(alpha,pixels,size)
   output.dispose()

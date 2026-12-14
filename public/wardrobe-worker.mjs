@@ -14,6 +14,29 @@ function traceFabric(alpha, rgb, size) {
     return Math.max(Math.abs(rgb[a]-rgb[b]), Math.abs(rgb[a+1]-rgb[b+1]), Math.abs(rgb[a+2]-rgb[b+2]))
   }
   const bg = corners.find(p=>corners.filter(q=>difference(p,q)<=7).length>=3)
+  // Only clear uniform channels open to the bottom border and bounded
+  // on both sides by distinct fabric. Leave enclosed white panels alone.
+  if (bg!==undefined) {
+    const open = new Uint8Array(size).fill(1)
+    for (let y=size-1;y>=0;y--) {
+      const row=y*size
+      let start=-1
+      for (let x=0;x<size;x++) {
+        const p=row+x
+        if (open[x] && difference(p,bg)>2) open[x]=0
+        if (open[x]) {
+          if (start<0) start=x
+          continue
+        }
+        if (start>=2 && x<size-1 && x-start>=2 && x-start<=size*0.18 &&
+          difference(row+start-2,bg)>=15 && difference(p+1,bg)>=15 &&
+          alpha[row+start-2]>32 && alpha[p+1]>32) {
+          alpha.fill(0,row+start,p)
+        }
+        start=-1
+      }
+    }
+  }
   let end = 0
   for (let p=0;p<n;p++) {
     if (alpha[p]>=156) {

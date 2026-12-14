@@ -192,6 +192,46 @@ function clearBelowHem(alpha, pixels, size) {
     }
   }
 }
+// Treat only mixed neighbourhoods as uncertain. Read from an immutable mask
+// so a decision cannot propagate down a strap or across an opening.
+function refineEdges(alpha, pixels, size) {
+  const mask = alpha.slice()
+  const offsets = [-1,1,-size,size,-size-1,-size+1,size-1,size+1]
+  for (let y=1;y<size-1;y++) {
+    for (let x=1;x<size-1;x++) {
+      const i=y*size+x
+      const value=mask[i]
+      const background=value<128
+      let opposite=0
+      for (let k=0;k<4;k++) {
+        if ((mask[i+offsets[k]]<128)!==background) opposite++
+      }
+      const uncertain=value>15 && value<240
+      if (opposite<3 && (!uncertain || !opposite)) continue
+      let close=0, distinct=0, fg=0, bg=0, fgDist=0, bgDist=0
+      for (let k=0;k<8;k++) {
+        const j=i+offsets[k]
+        const d=Math.max(Math.abs(pixels[i*4]-pixels[j*4]),
+          Math.abs(pixels[i*4+1]-pixels[j*4+1]),Math.abs(pixels[i*4+2]-pixels[j*4+2]))
+        if (mask[j]>=240) { fg++; fgDist+=d }
+        else if (mask[j]<=15) { bg++; bgDist+=d }
+        else continue
+        if ((mask[j]<128)!==background && d<=5) close++
+        if ((mask[j]<128)===background && d>=9) distinct++
+      }
+      if (opposite>=3 && close>=5 && distinct>=2) {
+        alpha[i]=background ? 255 : 0
+      } else if (uncertain && fg>=2 && bg>=2) {
+        // Adjust soft pixels only with distinct foreground/background evidence.
+        // Leave ambiguous near-white edges and fine threads alone.
+        const f=fgDist/fg, b=bgDist/bg
+        if (Math.abs(f-b)<12 || Math.min(f,b)>6) continue
+        if (f<b && fg>=3) alpha[i]=value+(255-value)*0.55
+        if (b<f && bg>=3 && opposite>=2) alpha[i]=value*0.45
+      }
+    }
+  }
+}
 async function predict(model, pixels, gpu) {
   const size = model === 'fast' ? 320 : 1024
   const n = size * size
@@ -220,6 +260,7 @@ async function predict(model, pixels, gpu) {
   for (let i = 0; i < n; i++) alpha[i] = 255*((values[i]-low)/(high-low)-0.055)/0.89
   traceFabric(alpha,pixels,size)
   clearBelowHem(alpha,pixels,size)
+  refineEdges(alpha,pixels,size)
   output.dispose()
   tensor.dispose()
   self.postMessage({alpha}, [alpha.buffer])

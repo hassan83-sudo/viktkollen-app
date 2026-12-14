@@ -315,6 +315,21 @@ function restoreFabricPinholes(alpha, pixels, size) {
 }
 // On pale studio images, follow the sharp rise from a soft cast shadow
 // into the cloth. Only move an exterior boundary backed by solid material.
+// A tight crop may fail the studio framing test. Keep its original
+// geometry and allow edge refinement only on pale, plain backgrounds.
+function paleCrop(pixels,size) {
+  const n=size*size
+  for(const p of [0,size-1,n-size,n-1]) {
+    for(let c=0;c<3;c++) if(pixels[4*p+c]<220 || Math.abs(pixels[4*p+c]-pixels[0])>8) return false
+  }
+  let light=0, border=0
+  for(let i=0;i<n;i+=7) if(Math.min(pixels[i*4],pixels[i*4+1],pixels[i*4+2])>184) light++
+  if(light*7<n*0.93) return false
+  for(let i=0;i<size;i++) for(const p of [i,n-size+i,i*size,i*size+size-1]) {
+    if(Math.abs(pixels[p*4+1]-pixels[1])<=6) border++
+  }
+  return border>=size*2.3
+}
 function polishStudio(alpha,pixels,size) {
   const scale=size/320
   const reach=Math.round(15*scale), d=Math.round(2*scale)
@@ -395,7 +410,7 @@ async function predict(model, pixels, gpu, bg) {
   clearStudioShadow(alpha,pixels,size)
   refineEdges(alpha,pixels,size)
   restoreFabricPinholes(alpha,pixels,size)
-  if(bg) polishStudio(alpha,pixels,size)
+  if(bg || paleCrop(pixels,size)) polishStudio(alpha,pixels,size)
   output.dispose()
   tensor.dispose()
   self.postMessage({alpha}, [alpha.buffer])
@@ -410,7 +425,7 @@ self.onmessage = async ({data}) => {
       try {
         await session?.release()
         session = null
-        await predict(data.model,data.pixels,false)
+        await predict(data.model,data.pixels,false,data.bg)
         return
       } catch { /* offer manual editing */ }
     }

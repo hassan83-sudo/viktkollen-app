@@ -395,6 +395,52 @@ function polishStudio(alpha,pixels,size) {
       if(limit) for(let j=-d;j<limit;j++) alpha[y*size+x+j*dir]=0
     }
   }
+  // On cool whites the fabric tint survives even in deep folds. Use
+  // sustained colour evidence to separate it from a neutral cast shadow.
+  const blue=i=>pixels[4*i+2]-pixels[4*i]
+  let cool=0, solid=0
+  for(let i=0;i<alpha.length;i+=5) if(alpha[i]>225) {
+    solid++
+    if(green(i)>170 && blue(i)>=4 && blue(i)<=22) cool++
+  }
+  if(solid && cool>solid*0.55 && Math.abs(blue(0))<=1) {
+    for(const dir of [1,-1]) {
+      const rows=tracks[1+dir].rows
+      for(let y=0;y<size;y++) {
+        if(!rows[y]) continue
+        const {x}=rows[y],p=y*size+x
+        let min=255, edge=0, gain=0, streak=0
+        for(let j=0;j<reach*4;j++) {
+          const q=p+j*dir
+          if(x+j*dir<d || x+j*dir>=size-d || green(q)<148 || blue(q)<-10) break
+          min=Math.min(min,green(q))
+          const rise=green(q+d*dir)-green(q-d*dir)
+          if(rise>gain && green(q+d*dir)>195) {gain=rise;edge=j}
+          streak=blue(q)>=2 ? streak+1 : 0
+          if(streak<d+1) continue
+          const start=j-streak+1
+          if(min<229 && start>0 && alpha[q]>150) {
+            const cut=gain>=12 && Math.abs(start-edge)<=5*d ? edge : start
+            rows[y].boundary=x+cut*dir
+          }
+          break
+        }
+      }
+      for(let y=0;y<size;y++) {
+        const row=rows[y]
+        if(row?.boundary==null) continue
+        const nearby=[]
+        for(let k=y-d;k<=y+d;k++) if(rows[k]?.boundary!=null) nearby.push(rows[k].boundary)
+        nearby.sort((a,b)=>a-b)
+        const cut=(nearby[nearby.length>>1]-row.x)*dir
+        if(cut<=0 || Math.abs(nearby[nearby.length>>1]-row.boundary)>3*d) {
+          for(let k=-d;k<(row.boundary-row.x)*dir;k++) alpha[y*size+row.x+k*dir]=0
+          continue
+        }
+        for(let k=-d;k<cut;k++) alpha[y*size+row.x+k*dir]=0
+      }
+    }
+  }
   // Estimate fractional edge coverage from a fixed neighbourhood.
   const source=alpha.slice()
   const r=Math.round(3*scale)

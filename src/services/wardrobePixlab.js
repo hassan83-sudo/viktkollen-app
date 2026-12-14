@@ -2,7 +2,7 @@ import { getCurrentAiAuthorization, hasSameAiAuthUser } from './ai/aiAuthTranspo
 import { isolateMainGarment } from './wardrobeGarmentMask.js'
 import { rasterCanvas, rasterPhoto, storablePhoto } from './wardrobePhotoEncoding.js'
 
-export const wardrobePixlabEnabled = () => import.meta.env.VITE_WARDROBE_PIXLAB_ENABLED === 'true'
+export const wardrobePixlabEnabled = () => false
 const fail = (code) => Object.assign(new Error(code), { code })
 
 async function loadPhoto(src) {

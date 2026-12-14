@@ -232,6 +232,50 @@ function refineEdges(alpha, pixels, size) {
     }
   }
 }
+// Repair only small enclosed mask defects. The original image is still
+// composited with destination-in, so this never paints over source details.
+function restoreFabricPinholes(alpha, pixels, size) {
+  const maxArea = Math.ceil(alpha.length * 0.00055)
+  const span = Math.ceil(size * 0.035)
+  const seen = new Uint8Array(alpha.length)
+  const queue = new Uint32Array(alpha.length)
+  const offsets = [-size-1,-size,-size+1,-1,1,size-1,size,size+1]
+  for (let start=0;start<alpha.length;start++) {
+    if (alpha[start]>=250 || seen[start]) continue
+    let count=1, eligible=true, deepest=255
+    let left=size, right=0, top=size, bottom=0
+    let samples=0, matches=0
+    seen[start]=1
+    queue[0]=start
+    for (let k=0;k<count;k++) {
+      const p=queue[k], x=p%size, y=(p-x)/size
+      const border=!x || !y || x===size-1 || y===size-1
+      if (border || count>maxArea || pixels[4*p+3]<245) eligible=false
+      if (eligible) {
+        left=Math.min(left,x); right=Math.max(right,x)
+        top=Math.min(top,y); bottom=Math.max(bottom,y)
+        deepest=Math.min(deepest,alpha[p])
+        if (right-left>=span || bottom-top>=span) eligible=false
+      }
+      // Eight-connected paths, including diagonal slits, stay open.
+      for (let j=0;j<8;j++) {
+        const q=p+offsets[j]
+        if (border && (q<0 || q>=alpha.length || Math.abs(q%size-x)>1)) continue
+        if (alpha[q]<250) {
+          if (!seen[q]) { seen[q]=1; queue[count++]=q }
+        } else if (eligible) {
+          samples++
+          if (Math.max(Math.abs(pixels[p*4]-pixels[q*4]),
+            Math.abs(pixels[p*4+1]-pixels[q*4+1]),
+            Math.abs(pixels[p*4+2]-pixels[q*4+2]))<=12) matches++
+        }
+      }
+    }
+    if (eligible && deepest<128 && samples && matches>=samples*0.85) {
+      for (let k=0;k<count;k++) alpha[queue[k]]=255
+    }
+  }
+}
 async function predict(model, pixels, gpu) {
   const size = model === 'fast' ? 320 : 1024
   const n = size * size
@@ -261,6 +305,7 @@ async function predict(model, pixels, gpu) {
   traceFabric(alpha,pixels,size)
   clearBelowHem(alpha,pixels,size)
   refineEdges(alpha,pixels,size)
+  restoreFabricPinholes(alpha,pixels,size)
   output.dispose()
   tensor.dispose()
   self.postMessage({alpha}, [alpha.buffer])

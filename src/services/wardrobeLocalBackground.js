@@ -96,6 +96,7 @@ export function removeUniformBackground({ data, width, height }) {
     if (!cleanPaleBackdropMask(data, width, height, background, smooth)) return false
   } else removeDetachedFragments(data, width, height)
   if (warmOnNeutral) refineWarmFabricEdge(data, width, height)
+  if (Math.min(...background) >= 175) clearPairedStrapShadows(data, width, height)
   return true
 }
 
@@ -508,6 +509,69 @@ function shadowOfBackdrop(data, pixel, background) {
   // JPEG colour subsampling lets nearby fabric tint the backdrop slightly.
   return Math.abs(data[offset + 2] - data[offset] - shade * (background[2] - background[0])) <= 6 &&
     Math.abs(data[offset + 1] - data[offset] - shade * (background[1] - background[0])) <= 6
+}
+
+// Two matching tapered openings provide evidence for the actual shadow
+// colour, even when the studio background is grey rather than white.
+function clearPairedStrapShadows(data, width, height) {
+  const box = opaqueBox(data, width, height)
+  if (!box) return
+  const w = box.width
+  const h = box.height
+  const seen = new Uint8Array(width * height)
+  const gaps = []
+  const neutral = (p) => {
+    const i = p * 4
+    const lo = Math.min(data[i], data[i + 1], data[i + 2])
+    return data[i + 3] >= 32 && lo >= 158 && Math.max(data[i], data[i + 1], data[i + 2]) - lo <= 24
+  }
+  for (let p = 0; p < seen.length; p++) {
+    if (seen[p] || !neutral(p)) continue
+    const pixels = [p]
+    seen[p] = 1
+    let top = height, bottom = 0, left = width, right = 0, sum = 0
+    for (const q of pixels) {
+      const x = q % width, y = Math.floor(q / width)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      sum += data[q * 4 + 1]
+      for (const n of [q - width, q + width, q - 1, q + 1]) {
+        if (n < 0 || n >= seen.length || seen[n] || Math.abs(n % width - x) > 1 || !neutral(n)) continue
+        seen[n] = 1
+        pixels.push(n)
+      }
+    }
+    const span = bottom - top + 1
+    if (span < h * 0.22 || top > box.y + h * 0.35 || bottom > box.y + h * 0.74 ||
+      right - left > w * 0.26 || pixels.length < w * h * 0.01) continue
+    let upper = 0
+    for (const q of pixels) if (Math.floor(q / width) < top + span / 2) upper++
+    if (upper < pixels.length * 0.4) gaps.push({ pixels, top, bottom, left, right, shade: sum / pixels.length })
+  }
+  if (gaps.length !== 2) return
+  const [a, b] = gaps.sort((u, v) => u.left - v.left)
+  if (b.left - a.right < w * 0.2 || Math.abs(a.top - b.top) > h * 0.12 ||
+    Math.abs(a.bottom - b.bottom) > h * 0.1 || Math.abs(a.shade - b.shade) > 16) return
+  for (const gap of gaps) for (const p of gap.pixels) data[p * 4 + 3] = 0
+  // Follow only the exterior rim up to the first non-matching fabric.
+  const shade = (a.shade + b.shade) / 2
+  for (let x = box.x; x <= box.x + w - 1; x++) {
+    let y = box.y + h - 1
+    while (y > box.y && data[(y * width + x) * 4 + 3] < 32) y--
+    if (y < box.y + h * 0.65) continue
+    const outer = y * width + x
+    if (y > box.y && !neutral(outer) && neutral(outer - width) &&
+      Math.abs(data[outer * 4] - data[outer * 4 + 2]) < 18) y--
+    const limit = y - Math.ceil(h * 0.065)
+    let end = y
+    while (end > limit && neutral(end * width + x) && Math.abs(data[(end * width + x) * 4 + 1] - shade) < 38) end--
+    const i = (end * width + x) * 4
+    if (end > limit && data[i + 3] >= 32 && data[i + 1] < shade - 45) {
+      for (; y > end; y--) data[(y * width + x) * 4 + 3] = 0
+    }
+  }
 }
 
 function opaqueBox(data, width, height) {

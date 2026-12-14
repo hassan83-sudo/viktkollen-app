@@ -134,6 +134,64 @@ function traceFabric(alpha, rgb, size) {
     alpha[p]=neighbours===4 ? 255 : Math.max(alpha[p],neighbours*61)
   }
 }
+// A flat studio background can include a thin horizontal UI line below
+// the hem. Require a separate garment edge above it and neutral space
+// on both sides of the line. Retain the original mask on both sleeves.
+function clearBelowHem(alpha, pixels, size) {
+  const step = Math.max(2,Math.round(size*0.009))
+  const red = p => pixels[4*p]
+  const blue = p => pixels[4*p+2]
+  const neutral = p => red(p)>=190 && Math.abs(blue(p)-red(p))<=6 &&
+    Math.abs(pixels[4*p+1]-red(p))<=6
+  const side = Math.floor(size*0.035)
+  for (let y=size-2*step-1;y>size*0.58;y--) {
+    const row=y*size
+    let x=side
+    while (x<size-side) {
+      const first=x
+      while (x<size-side && red(row+x)<174 && neutral(row+x-step*size) &&
+        neutral(row+x+step*size)) x++
+      const last=x++
+      if (last-first<size*0.19 || first<size*0.1 || last>size*0.9 ||
+        first>size*0.48 || last<size*0.52 || !neutral(row+first-step) || !neutral(row+last+step)) continue
+      // Locate a sustained change from shaded background to fabric.
+      const edges=[]
+      for (let col=first;col<last;col++) {
+        let r=y+step*2
+        for (;r>y+step && (neutral(r*size+col) || !alpha[r*size+col]);r--) {}
+        if (r>y+step) continue
+        for (r=y-step;r>y-size*0.16 && neutral(r*size+col);r--) {
+          const p=r*size+col
+          if (blue(p-step*size)-red(p-step*size)>=7 &&
+              blue(p-step*size)-blue(p)>10 && alpha[p-step*size]>120) {
+            while (r>y-size*0.16 && neutral((r-1)*size+col)) r--
+            edges.push(r)
+            break
+          }
+        }
+      }
+      if (edges.length<(last-first)*0.65) continue
+      edges.sort((a,b)=>a-b)
+      const hem=edges[Math.floor(edges.length/2)]
+      if (edges.filter(r=>Math.abs(r-hem)<=step).length<edges.length*0.8) continue
+      let left=first,right=last
+      while (left>first-side && neutral(row+left-1)) left--
+      while (right<last+side && neutral(row+right)) right++
+      if (alpha[row+left-1]<100 || alpha[row+right]<100) continue
+      for (let r=hem;r<size;r++) {
+        const offset=r*size
+        let l=first,h=last
+        while (l>left && neutral(offset+l-1)) l--
+        while (h<right && neutral(offset+h)) h++
+        for (let col=l;col<h;col++) {
+          const p=offset+col
+          if (neutral(p) || (Math.abs(r-y)<=step && col>=first && col<last)) alpha[p]=0
+        }
+      }
+      return
+    }
+  }
+}
 async function predict(model, pixels, gpu) {
   const size = model === 'fast' ? 320 : 1024
   const n = size * size
@@ -161,6 +219,7 @@ async function predict(model, pixels, gpu) {
   if (values.length !== n || !(high-low > 0.01)) throw Error('mask')
   for (let i = 0; i < n; i++) alpha[i] = 255*((values[i]-low)/(high-low)-0.055)/0.89
   traceFabric(alpha,pixels,size)
+  clearBelowHem(alpha,pixels,size)
   output.dispose()
   tensor.dispose()
   self.postMessage({alpha}, [alpha.buffer])

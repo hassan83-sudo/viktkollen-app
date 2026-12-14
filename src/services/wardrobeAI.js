@@ -43,33 +43,63 @@ function studioFrame(source,size) {
 
 export function wardrobeEngine() {
   let worker, mode, cancel
+  let generation=0, selected
+  const unavailable=new Set()
   function stop() {
+    generation++
+    reset()
+  }
+  async function run(source, requested) {
+    if(cancel) stop()
+    const id=++generation
+    const auto=requested==='auto'
+    const choices=auto ? ['bi','detail','fast'] : [requested]
+    for(const model of choices) {
+      if(auto && model!=='fast' && unavailable.has(model)) continue
+      try {
+        const image=await attempt(source,model,auto)
+        if(id!==generation) throw Error('cancelled')
+        selected=model
+        return image
+      } catch(error) {
+        if(id!==generation) throw error
+        reset()
+        if(!auto || model==='fast') throw error
+        unavailable.add(model)
+      }
+    }
+  }
+  function reset() {
     worker?.terminate()
     worker = null
     cancel?.()
   }
-  async function run(source, model) {
+  async function attempt(source, model, auto) {
     if (mode !== model || !worker) {
-      stop()
+      reset()
       worker = new Worker('/wardrobe-worker.mjs', { type: 'module' })
       mode = model
     }
-    const size = model !== 'detail' ? 320 : 1024
+    const size = model === "bi" ? 512 : model !== 'detail' ? 320 : 1024
     const tmp = document.createElement('canvas')
     tmp.width = tmp.height = size
     const ctx = tmp.getContext('2d')
-    const frame=studioFrame(source,size)
+    const frame=model==="bi" ? null : studioFrame(source,size)
     const {x,y,w,h,bg}=frame || {x:0,y:0,w:size,h:size}
     ctx.fillStyle = bg ? 'rgb('+bg.join(',')+')' : 'white'
     ctx.fillRect(0,0,size,size)
     ctx.drawImage(source,x,y,w,h)
     const pixels = ctx.getImageData(0,0,size,size)
     const alpha = await new Promise((resolve,reject) => {
-      const timer = setTimeout(stop, model === 'fast' ? 30000 : 60000)
+      const active=worker
+      const fail=()=>{ if(worker===active) reset() }
+      const timeout=auto ? (model==="bi" ? 25000 : 6500) : 60000
+      const timer=setTimeout(fail, model==="fast" ? 30000 : timeout)
       cancel = () => { clearTimeout(timer); cancel = null; reject(Error('mask unavailable')) }
-      worker.onerror = stop
+      worker.onerror = fail
       worker.onmessage = ({data}) => {
-        if (!data.alpha) return stop()
+        if(worker!==active) return
+        if (!data.alpha) return fail()
         clearTimeout(timer)
         cancel = null
         resolve(data.alpha)
@@ -85,6 +115,7 @@ export function wardrobeEngine() {
     out.ctx.globalCompositeOperation = 'source-over'
     return out.canvas
   }
-  return {run,stop}
+  return {run,stop,get selected(){return selected}}
 }
+
 

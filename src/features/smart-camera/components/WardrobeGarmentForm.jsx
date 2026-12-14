@@ -70,8 +70,9 @@ export default function WardrobeGarmentForm({ onAdd }) {
     try {
       if (model !== 'original') result = await engine.run(source,model)
       if (current !== generation.current) return
+      if(model==='auto') model=engine.selected
       setNotice(model === 'original' ? 'Originalbild. Sudda bakgrunden för hand.' :
-        (model === 'fast' ? 'Snabb' : model === 'silueta' ? 'Silueta' : 'Detalj')+' · '+((performance.now()-start)/1000).toFixed(1)+' s. Granska kanterna innan du sparar.')
+        (model === 'bi' ? 'BiRefNet Lite' : model === 'fast' ? 'Snabb' : model === 'silueta' ? 'Silueta' : 'Detalj')+' · '+((performance.now()-start)/1000).toFixed(1)+' s. Granska kanterna innan du sparar.')
     } catch {
       if (current !== generation.current) return
       setNotice('Automatisk borttagning avbröts. Originalet visas för manuell redigering.')
@@ -102,7 +103,7 @@ export default function WardrobeGarmentForm({ onAdd }) {
     try {
       const source = await createWardrobePhoto(file, { forEditor: true })
       if (current !== generation.current) return
-      await applyModel(source,'fast',current)
+      await applyModel(source,'auto',current)
     } catch (error) {
       if (current !== generation.current) return
       if (['person-detected', 'check-unavailable'].includes(error?.code)) {

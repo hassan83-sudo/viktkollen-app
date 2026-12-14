@@ -462,7 +462,7 @@ function polishStudio(alpha,pixels,size) {
   }
 }
 async function predict(model, pixels, gpu, bg) {
-  const size = model !== 'detail' ? 320 : 1024
+  const size = model === "bi" ? 512 : model !== 'detail' ? 320 : 1024
   const n = size * size
   const input = new Float32Array(3 * n)
   for (let c = 0; c < 3; c++) {
@@ -476,11 +476,19 @@ async function predict(model, pixels, gpu, bg) {
     }
   }
   if (!session) {
+    if(model==='bi') {
+      const adapter=await self.navigator.gpu?.requestAdapter()
+      if(!adapter || adapter.isFallbackAdapter || adapter.info?.isFallbackAdapter ||
+         !adapter.features.has('shader-f16') || adapter.limits.maxStorageBuffersPerShaderStage<7) {
+        throw Error('FP16 unavailable')
+      }
+      ort.env.webgpu.adapter=adapter
+    }
     const url = new URL('./wardrobe-ai/'+model+'.onnx', self.location.href)
     const response = await fetch(url, {cache:'force-cache'})
     if (!response.ok) throw Error('model')
     session = await ort.InferenceSession.create(await response.arrayBuffer(), {
-      executionProviders: gpu ? ['webgpu','wasm'] : ['wasm']
+      executionProviders: model==="bi" ? ["webgpu"] : gpu ? ['webgpu','wasm'] : ['wasm']
     })
   }
   const tensor = new ort.Tensor('float32', input, [1,3,size,size])
@@ -491,6 +499,14 @@ async function predict(model, pixels, gpu, bg) {
   for (const v of values) { low = Math.min(low,v); high = Math.max(high,v) }
   const alpha = new Uint8ClampedArray(n)
   if (values.length !== n || !(high-low > 0.01)) throw Error('mask')
+  if(model==='bi') {
+    if(!ort.env.webgpu.device) throw Error('WebGPU unavailable')
+    for(let i=0;i<n;i++) alpha[i]=255/(1+Math.exp(-values[i]))
+    output.dispose()
+    tensor.dispose()
+    self.postMessage({alpha},[alpha.buffer])
+    return
+  }
   for (let i = 0; i < n; i++) alpha[i] = 255*((values[i]-low)/(high-low)-0.055)/0.89
   traceFabric(alpha,pixels,size)
   clearStudioShadow(alpha,pixels,size)
@@ -506,7 +522,7 @@ self.onmessage = async ({data}) => {
   try {
     await predict(data.model,data.pixels,gpu,data.bg)
   } catch {
-    if (gpu) {
+    if (gpu && data.model!=="bi") {
       gpu = false
       try {
         await session?.release()

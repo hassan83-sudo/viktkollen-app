@@ -469,7 +469,27 @@ function clearEnclosedBackdrop(data, width, height, background, pale, smooth, ba
     // between a sleeve and the body: mostly smooth, the backdrop's colour or
     // its tint in shadow, and neither tiny (a logo) nor large (a panel).
     const count = members.length
-    if (!touchesBackdrop && count >= size * 0.001 && count <= size * 0.015 &&
+    if (touchesBackdrop || count < size * 0.001 || count > size * 0.08) continue
+    // A strap opening widens towards the body. Keep rectangular light panels
+    // and narrow constant-width details even when they match the backdrop.
+    let first = height
+    let last = 0
+    for (const pixel of members) {
+      const row = Math.floor(pixel / width)
+      first = Math.min(first, row)
+      last = Math.max(last, row)
+    }
+    const span = last - first + 1
+    let upper = 0
+    let lower = 0
+    for (const pixel of members) {
+      const row = Math.floor(pixel / width) - first
+      if (row < span / 3) upper++
+      if (row >= 2 * span / 3) lower++
+    }
+    const strapGap = span >= height * 0.18 && count / span >= 3 &&
+      lower > upper * 1.8 && difference / count <= 28 && smoothPixels >= count * 0.65
+    if ((count <= size * 0.015 || strapGap) &&
       difference / count <= 45 && tintedShadow >= count * 0.6 && smoothPixels >= count * 0.4) {
       for (const pixel of members) {
         data[pixel * 4 + 3] = 0

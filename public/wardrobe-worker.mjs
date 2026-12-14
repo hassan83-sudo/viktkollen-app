@@ -334,6 +334,7 @@ function polishStudio(alpha,pixels,size) {
   const scale=size/320
   const reach=Math.round(15*scale), d=Math.round(2*scale)
   const green=i=>pixels[i*4+1]
+  const tracks=[{},{},{}]
   for(let y=0;y<size;y++) {
     for(const dir of [1,-1]) {
       const row=y*size
@@ -341,15 +342,34 @@ function polishStudio(alpha,pixels,size) {
       while(x>=0 && x<size && alpha[row+x]<128) x+=dir
       if(x<reach || x>=size-reach) continue
       const p=row+x
-      let best=12, cut=0
-      for(let j=0;j<=reach-2*d;j++) {
+      // Follow a wider shadow only from a light neutral margin. Stop at the first trough to avoid crossing seams.
+      let best=12, cut=0, minimum=255
+      for(let j=0;j<=reach*2-2*d;j++) {
         const q=p+j*dir
+        if(x+j*dir<2*d || x+j*dir>=size-2*d) break
+        minimum=Math.min(minimum,green(q-d*dir))
+        if(j>reach-2*d && green(q-d*dir)>minimum+10) break
+        if(j>reach-2*d && (cut || Math.abs(pixels[p*4]-pixels[p*4+2])>5 || green(p)<215 || green(p+j*dir)<157)) break
         if(alpha[q]<160 && j>0) break
         const rise=green(q+d*dir)-green(q-d*dir)
-        if(rise>best && green(q-d*dir)<212 && green(q+2*d*dir)>211 &&
+        if(j>reach-2*d && (rise<20 || green(p)-green(q-d*dir)<19)) continue
+        if(rise>best && green(q-d*dir)<212 && green(q+2*d*dir)>(rise>=23 && green(q-d*dir)<192 ? 198 : 211) &&
            alpha[q+2*d*dir]>220 && green(p-reach*dir)>green(q-d*dir)+10) {
           cut=j
           best=rise
+        }
+      }
+      // Follow a confirmed sleeve edge briefly as its shadow fades at the cuff.
+      const track=tracks[1+dir]
+      if(cut && green(p)>215) {
+        const edge=x+dir*cut
+        track.run=y===track.y+1 && Math.abs(edge-track.edge)<=d ? track.run+1 : 1
+        track.y=y
+        track.edge=edge
+      } else if(!cut && track.run>=3 && y-track.y<=12*scale && green(p)>235) {
+        const span=(track.edge-x)*dir
+        if(span>0 && span<=2*reach && alpha[row+track.edge]>160) {
+          while(cut<span && green(p+dir*cut)>165) cut++
         }
       }
       if(cut) for(let j=-d;j<cut;j++) alpha[p+j*dir]=0
@@ -432,5 +452,6 @@ self.onmessage = async ({data}) => {
     self.postMessage({error:true})
   }
 }
+
 
 

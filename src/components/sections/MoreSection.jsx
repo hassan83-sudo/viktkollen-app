@@ -5,6 +5,7 @@ import BugMonitorAdminEntry from '../billing/BugMonitorAdminEntry.jsx'
 import TestFeedbackPage from '../../features/testFeedback/TestFeedbackPage.jsx'
 import PlanComparison from '../billing/PlanComparison.jsx'
 import PlanUsagePanel from '../billing/PlanUsagePanel.jsx'
+import ContractWithdrawal from '../billing/ContractWithdrawal.jsx'
 import CancelSubscriptionSelfService from '../billing/CancelSubscriptionSelfService.jsx'
 import SumUpSandboxWidget from '../billing/SumUpSandboxWidget.jsx'
 import CloudBackupPanel from '../CloudBackupPanel.jsx'
@@ -378,6 +379,7 @@ function MoreSection({
             </div>
             <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
             <PlanComparison authLoading={authLoading} isAuthenticated={isAuthenticated} />
+            <ContractWithdrawal key={userId} isAuthenticated={isAuthenticated} />
             <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
           </article>
         )}

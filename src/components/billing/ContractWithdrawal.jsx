@@ -1,0 +1,120 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { getCurrentAiAuthorization, hasSameAiAuthUser } from '../../services/ai/aiAuthTransport.js'
+import { withdrawalCopy } from '../../i18n/withdrawalCopy.js'
+
+const endpoint = '/api/billing/withdrawal'
+
+export default function ContractWithdrawal({ isAuthenticated }) {
+  const { i18n } = useTranslation()
+  const language = i18n.resolvedLanguage?.startsWith('sv') ? 'sv' : 'en'
+  const t = withdrawalCopy[language]
+  const [form, setForm] = useState(null)
+  const [name, setName] = useState('')
+  const [checkoutId, setCheckoutId] = useState('')
+  const [result, setResult] = useState(null)
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+
+  async function invoke(options, previousScope) {
+    const auth = await getCurrentAiAuthorization()
+    if (!auth.ok || (previousScope && auth.userScope !== previousScope)) throw new Error('auth')
+    const response = await fetch(endpoint, {
+      method: options ? 'POST' : 'GET',
+      cache: 'no-store',
+      headers: { Authorization: auth.authorizationHeader, ...(options ? { 'Content-Type': 'application/json' } : {}) },
+      ...(options ? { body: JSON.stringify(options) } : {}),
+    })
+    const payload = await response.json()
+    if (!response.ok || !payload.ok || !(await hasSameAiAuthUser(auth.userScope))) throw new Error('withdrawal')
+    return { ...payload, scope: auth.userScope }
+  }
+
+  async function open() {
+    setBusy(true)
+    setStatus('')
+    try {
+      const data = await invoke()
+      setForm(data)
+      setCheckoutId(data.contracts[0]?.checkout_id ?? '')
+    } catch {
+      setStatus(t.unavailable)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submit() {
+    if (busy) return
+    setBusy(true)
+    setStatus('')
+    try {
+      setResult(await invoke({ checkoutId, name, confirm: true, locale: language, receiptMethod: 'email' }, form.scope))
+      setConfirming(false)
+    } catch {
+      setStatus(t.unavailable)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function downloadReceipt() {
+    const { id, name: consumer, contract, receivedAt } = result.receipt
+    const body = [t.received, `${t.name}: ${consumer}`, `${t.contract}: ${contract}`, `UTC: ${receivedAt}`, `${t.reference}: ${id}`, t.notRefund].join('\n')
+    const url = URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `viktkollen-withdrawal-${id}.txt`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  if (!isAuthenticated || import.meta.env.VITE_BILLING_WITHDRAWAL_STAGING_ENABLED !== 'true') return null
+
+  return (
+    <section className="app-information" aria-label={t.title}>
+      <h3>{t.title}</h3>
+      <p>{t.explainer}</p>
+      {!form && <button type="button" disabled={busy} onClick={open}>{t.title}</button>}
+      {form && !form.contracts.length && <p role="status">{t.noContracts}</p>}
+      {form?.contracts.length > 0 && !result && (
+        <form onSubmit={(event) => {
+          event.preventDefault()
+          if (!busy && !confirming) setConfirming(true)
+        }}>
+          <label>
+            {t.contract}
+            <select value={checkoutId} onChange={(event) => setCheckoutId(event.target.value)} disabled={confirming || busy} required>
+              {form.contracts.map((contract) => (
+                <option key={contract.checkout_id} value={contract.checkout_id}>
+                  {new Date(contract.purchased_at).toLocaleDateString(language)} · {contract.checkout_id}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>{t.name}<input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required disabled={confirming || busy} autoComplete="name" /></label>
+          <p>{t.email} <b>{form.email}</b></p>
+          {!confirming ? (
+            <button type="submit" disabled={busy || !name.trim()}>{t.review}</button>
+          ) : (
+            <>
+              <p>{t.confirmQuestion}</p>
+              <button type="button" disabled={busy} onClick={submit}>{t.confirm}</button>{' '}
+              <button type="button" disabled={busy} onClick={() => setConfirming(false)}>{t.back}</button>
+            </>
+          )}
+        </form>
+      )}
+      {status && <p role="alert">{status}</p>}
+      {result && (
+        <div>
+          <p role="status">{t.received} {t.reference}: {result.receipt.id}. {t.notRefund}</p>
+          <p>{result.emailAccepted ? t.emailAccepted : t.emailPending}</p>
+          <button type="button" onClick={downloadReceipt}>{t.download}</button>{' '}
+          {!result.emailAccepted && <button type="button" disabled={busy} onClick={submit}>{t.retry}</button>}
+        </div>
+      )}
+    </section>
+  )
+}

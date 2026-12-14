@@ -334,7 +334,7 @@ function polishStudio(alpha,pixels,size) {
   const scale=size/320
   const reach=Math.round(15*scale), d=Math.round(2*scale)
   const green=i=>pixels[i*4+1]
-  const tracks=[{},{},{}]
+  const tracks=[{rows:[]},null,{rows:[]}]
   for(let y=0;y<size;y++) {
     for(const dir of [1,-1]) {
       const row=y*size
@@ -372,7 +372,27 @@ function polishStudio(alpha,pixels,size) {
           while(cut<span && green(p+dir*cut)>165) cut++
         }
       }
-      if(cut) for(let j=-d;j<cut;j++) alpha[p+j*dir]=0
+      tracks[1+dir].rows[y]={x,cut}
+    }
+  }
+  // Limit abrupt inward steps introduced by shadow trimming. Only reduce
+  // a proposed cut, never expand beyond the original mask or cut deeper.
+  for(const dir of [1,-1]) {
+    const rows=tracks[1+dir].rows
+    for(let y=0;y<size;y++) {
+      const current=rows[y]
+      if(!current?.cut) continue
+      const {x,cut}=current
+      let limit=cut
+      for(const dy of [-1,1]) {
+        for(let distance=1;distance<=cut;distance++) {
+          const adjacent=rows[y+dy*distance]
+          if(!adjacent || Math.abs(adjacent.x-x)>reach) break
+          const offset=(adjacent.x-x)*dir+adjacent.cut
+          limit=Math.min(limit,Math.max(0,offset+distance))
+        }
+      }
+      if(limit) for(let j=-d;j<limit;j++) alpha[y*size+x+j*dir]=0
     }
   }
   // Estimate fractional edge coverage from a fixed neighbourhood.

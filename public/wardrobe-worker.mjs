@@ -185,6 +185,7 @@ function clearStudioShadow(alpha, pixels, size) {
   }
   const left=side(first,-1),right=side(last,1)
   if(left<0 || right<0) return
+  const ends=new Int32Array(size)
   for(let x=left+1;x<right;x++) {
     const matched=Math.abs(edges[x]-hem)<=step*2
     const start=matched ? edges[x] : hem
@@ -206,7 +207,28 @@ function clearStudioShadow(alpha, pixels, size) {
       end=y+1
       if(end===size && shade(p)<=8) open=true
     }
-    if(open) for(let y=start;y<end;y++) alpha[y*size+x]=0
+    if(open && end>hem) ends[x]=end
+  }
+  // Apply the shared hem only after measuring each column independently.
+  // Bridge narrow missed strips only between confirmed shadow columns.
+  let previous=-1
+  for(let x=left+1;x<right;x++) {
+    if(!ends[x]) continue
+    if(previous>=0 && x-previous<=step+1) {
+      const bottom=Math.min(ends[previous],ends[x])
+      for(let j=previous+1;j<x;j++) {
+        let shadow=true
+        for(let y=hem;y<bottom;y++) {
+          const p=y*size+j
+          if(alpha[p]>=32 && ((y>hem && tint(p)>9) || shade(p)>65)) {shadow=false;break}
+        }
+        if(shadow) ends[j]=bottom
+      }
+    }
+    previous=x
+  }
+  for(let x=left+1;x<right;x++) {
+    for(let y=hem;y<ends[x];y++) alpha[y*size+x]=0
   }
 }
 function refineEdges(alpha, pixels, size) {

@@ -83,7 +83,7 @@ function traceFabric(alpha, rgb, size) {
       const reach=(p,from)=>{
         if (inside[p]) return
         const j=p*4
-        if (rgb[j+3]<245 || rgb[j+1]<209 || (rgb[j]-rgb[j+2]-tint)*sign<5 ||
+        if (rgb[j+3]<245 || rgb[j+1]<205 || (rgb[j]-rgb[j+2]-tint)*sign<5 ||
           difference(p,from)>18 || difference(p,bg)<8) return
         inside[p]=1
         queue[end++]=p
@@ -97,6 +97,31 @@ function traceFabric(alpha, rgb, size) {
       }
       if (end-initial>maxExtra) {
         while (end>initial) inside[queue[--end]]=0
+      } else {
+        // A shaded fold can be darker than the surrounding pale fabric.
+        // Bridge only narrow runs bounded by cloth on both sides, with
+        // continuous fabric tint throughout. Never bridge neutral gaps.
+        for (let row=0;row<n;row+=size) {
+          let start=row
+          for (let p=row;p<row+size;p++) {
+            if (!inside[p]) continue
+            if (start>row && p>start && p-start<=size*0.105) {
+              let q=start
+              for (;q<p;q++) {
+                const j=q*4
+                if (rgb[j+3]<245 || (rgb[j]-rgb[j+2]-tint)*sign<9 ||
+                  rgb[j+1]<130 || difference(q,q-1)>32) break
+              }
+              if (q===p && difference(p,p-1)<=32) {
+                for (q=start;q<p;q++) {
+                  inside[q]=1
+                  queue[end++]=q
+                }
+              }
+            }
+            start=p+1
+          }
+        }
       }
     }
   }
@@ -157,3 +182,4 @@ self.onmessage = async ({data}) => {
     self.postMessage({error:true})
   }
 }
+

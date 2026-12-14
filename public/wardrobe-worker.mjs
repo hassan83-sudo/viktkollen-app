@@ -276,14 +276,19 @@ function restoreFabricPinholes(alpha, pixels, size) {
     }
   }
 }
-async function predict(model, pixels, gpu) {
+async function predict(model, pixels, gpu, bg) {
   const size = model !== 'detail' ? 320 : 1024
   const n = size * size
   const input = new Float32Array(3 * n)
   for (let c = 0; c < 3; c++) {
     const center = model !== 'detail' ? [0.485,0.456,0.406][c] : 0.5
     const scale = model !== 'detail' ? [0.229,0.224,0.225][c] : 1
-    for (let i = 0; i < n; i++) input[c*n+i] = (pixels[4*i+c]/255-center)/scale
+    // Stretch contrast for inference only. Preserve original RGB for refinement.
+    for (let i = 0; i < n; i++) {
+      const v=pixels[4*i+c]
+      const adjusted=bg ? Math.max(0,Math.min(255,bg[c]+(v-bg[c])*1.8)) : v
+      input[c*n+i] = (adjusted/255-center)/scale
+    }
   }
   if (!session) {
     const url = new URL('./wardrobe-ai/'+model+'.onnx', self.location.href)
@@ -313,7 +318,7 @@ async function predict(model, pixels, gpu) {
 let gpu = Boolean(self.navigator.gpu)
 self.onmessage = async ({data}) => {
   try {
-    await predict(data.model,data.pixels,gpu)
+    await predict(data.model,data.pixels,gpu,data.bg)
   } catch {
     if (gpu) {
       gpu = false
@@ -327,4 +332,5 @@ self.onmessage = async ({data}) => {
     self.postMessage({error:true})
   }
 }
+
 

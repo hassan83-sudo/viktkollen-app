@@ -14,6 +14,12 @@ function traceFabric(alpha, rgb, size) {
     return Math.max(Math.abs(rgb[a]-rgb[b]), Math.abs(rgb[a+1]-rgb[b+1]), Math.abs(rgb[a+2]-rgb[b+2]))
   }
   const bg = corners.find(p=>corners.filter(q=>difference(p,q)<=7).length>=3)
+  function fabricEdge(p,step,available) {
+    for (let d=0;d<Math.min(available,size*0.075);d++,p+=step) {
+      if (alpha[p]>32 && difference(p,bg)>=15) return true
+    }
+    return false
+  }
   // Only clear uniform channels open to the bottom border and bounded
   // on both sides by distinct fabric. Leave enclosed white panels alone.
   if (bg!==undefined) {
@@ -23,14 +29,13 @@ function traceFabric(alpha, rgb, size) {
       let start=-1
       for (let x=0;x<size;x++) {
         const p=row+x
-        if (open[x] && difference(p,bg)>2) open[x]=0
+        if (open[x] && difference(p,bg)>5) open[x]=0
         if (open[x]) {
           if (start<0) start=x
           continue
         }
-        if (start>=2 && x<size-1 && x-start>=2 && x-start<=size*0.18 &&
-          difference(row+start-2,bg)>=15 && difference(p+1,bg)>=15 &&
-          alpha[row+start-2]>32 && alpha[p+1]>32) {
+        if (start>=2 && x<size-1 && x-start>=2 && x-start<=size*0.48 &&
+          fabricEdge(row+start-1,-1,start) && fabricEdge(p,1,size-x)) {
           alpha.fill(0,row+start,p)
         }
         start=-1
@@ -57,6 +62,43 @@ function traceFabric(alpha, rgb, size) {
     if (x<size-1) visit(p+1,p)
     if (p>=size) visit(p-size,p)
     if (p<n-size) visit(p+size,p)
+  }
+  // On neutral studio backdrops, a small crop can make the model omit an
+  // entire pale sleeve. Recover connected tinted fabric from the source,
+  // stopping at neutral shadows, colour edges and transparent pixels.
+  if (bg!==undefined && rgb[bg*4]>222 && Math.abs(rgb[bg*4]-rgb[bg*4+2])<=3) {
+    const tint = rgb[bg*4]-rgb[bg*4+2]
+    let warm=0, cool=0
+    for (let i=0;i<end;i++) {
+      const j=queue[i]*4
+      if (rgb[j+1]<190) continue
+      const delta=rgb[j]-rgb[j+2]-tint
+      if (delta>=6) warm++
+      if (delta<=-6) cool++
+    }
+    const sign=warm>cool ? 1 : -1
+    if (end>n*0.04 && Math.max(warm,cool)>end*0.32) {
+      const initial=end
+      const maxExtra=Math.min(n*0.16,initial*0.45)
+      const reach=(p,from)=>{
+        if (inside[p]) return
+        const j=p*4
+        if (rgb[j+3]<245 || rgb[j+1]<209 || (rgb[j]-rgb[j+2]-tint)*sign<5 ||
+          difference(p,from)>18 || difference(p,bg)<8) return
+        inside[p]=1
+        queue[end++]=p
+      }
+      for (let i=0;i<end && end-initial<=maxExtra;i++) {
+        const p=queue[i], x=p%size
+        if (x) reach(p-1,p)
+        if (x<size-1) reach(p+1,p)
+        if (p>=size) reach(p-size,p)
+        if (p<n-size) reach(p+size,p)
+      }
+      if (end-initial>maxExtra) {
+        while (end>initial) inside[queue[--end]]=0
+      }
+    }
   }
   // Soften only a one-pixel contour. Disconnected details and genuine
   // openings retain the original mask. Source alpha is applied by the canvas.

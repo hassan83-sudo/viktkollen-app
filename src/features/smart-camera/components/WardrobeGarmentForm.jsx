@@ -71,7 +71,7 @@ export default function WardrobeGarmentForm({ onAdd }) {
       if (model !== 'original') result = await engine.run(source,model)
       if (current !== generation.current) return
       setNotice(model === 'original' ? 'Originalbild. Sudda bakgrunden för hand.' :
-        (model === 'fast' ? 'Snabb' : 'Detalj')+' · '+((performance.now()-start)/1000).toFixed(1)+' s. Granska kanterna innan du sparar.')
+        (model === 'fast' ? 'Snabb' : model === 'silueta' ? 'Silueta' : 'Detalj')+' · '+((performance.now()-start)/1000).toFixed(1)+' s. Granska kanterna innan du sparar.')
     } catch {
       if (current !== generation.current) return
       setNotice('Automatisk borttagning avbröts. Originalet visas för manuell redigering.')

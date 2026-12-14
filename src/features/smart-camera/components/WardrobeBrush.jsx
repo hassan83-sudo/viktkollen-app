@@ -73,7 +73,7 @@ export default function WardrobeBrush({ source, result, change, retry, busy }) {
       <button type="button" onClick={()=>setLight(!light)}>{light?'Mörk':'Ljus'} vy</button>
     </div>
     <p>En ny bearbetning utgår från originalet och ersätter dina penseldrag.</p>
-    <div>{[['fast','Snabb'],['detail','Detalj · 47 MB'],['original','Original']].map(([key,label])=>
+    <div>{[['fast','Snabb'],['silueta','Silueta · 44 MB'],['detail','Detalj · 47 MB'],['original','Original']].map(([key,label])=>
       <button key={key} type="button" disabled={busy} onClick={()=>retry(key)}>{label}</button>)}</div>
   </section>
 }

@@ -13,7 +13,7 @@ export function wardrobeEngine() {
       worker = new Worker('/wardrobe-worker.mjs', { type: 'module' })
       mode = model
     }
-    const size = model === 'fast' ? 320 : 1024
+    const size = model !== 'detail' ? 320 : 1024
     const tmp = document.createElement('canvas')
     tmp.width = tmp.height = size
     const ctx = tmp.getContext('2d')

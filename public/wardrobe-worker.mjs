@@ -277,12 +277,12 @@ function restoreFabricPinholes(alpha, pixels, size) {
   }
 }
 async function predict(model, pixels, gpu) {
-  const size = model === 'fast' ? 320 : 1024
+  const size = model !== 'detail' ? 320 : 1024
   const n = size * size
   const input = new Float32Array(3 * n)
   for (let c = 0; c < 3; c++) {
-    const center = model === 'fast' ? [0.485,0.456,0.406][c] : 0.5
-    const scale = model === 'fast' ? [0.229,0.224,0.225][c] : 1
+    const center = model !== 'detail' ? [0.485,0.456,0.406][c] : 0.5
+    const scale = model !== 'detail' ? [0.229,0.224,0.225][c] : 1
     for (let i = 0; i < n; i++) input[c*n+i] = (pixels[4*i+c]/255-center)/scale
   }
   if (!session) {

@@ -313,6 +313,53 @@ function restoreFabricPinholes(alpha, pixels, size) {
     }
   }
 }
+// On pale studio images, follow the sharp rise from a soft cast shadow
+// into the cloth. Only move an exterior boundary backed by solid material.
+function polishStudio(alpha,pixels,size) {
+  const scale=size/320
+  const reach=Math.round(15*scale), d=Math.round(2*scale)
+  const green=i=>pixels[i*4+1]
+  for(let y=0;y<size;y++) {
+    for(const dir of [1,-1]) {
+      const row=y*size
+      let x=dir===1 ? 0 : size-1
+      while(x>=0 && x<size && alpha[row+x]<128) x+=dir
+      if(x<reach || x>=size-reach) continue
+      const p=row+x
+      let best=12, cut=0
+      for(let j=0;j<=reach-2*d;j++) {
+        const q=p+j*dir
+        if(alpha[q]<160 && j>0) break
+        const rise=green(q+d*dir)-green(q-d*dir)
+        if(rise>best && green(q-d*dir)<212 && green(q+2*d*dir)>211 &&
+           alpha[q+2*d*dir]>220 && green(p-reach*dir)>green(q-d*dir)+10) {
+          cut=j
+          best=rise
+        }
+      }
+      if(cut) for(let j=-d;j<cut;j++) alpha[p+j*dir]=0
+    }
+  }
+  // Estimate fractional edge coverage from a fixed neighbourhood.
+  const source=alpha.slice()
+  const r=Math.round(3*scale)
+  for(let y=r;y<size-r;y++) for(let x=r;x<size-r;x++) {
+    const p=y*size+x
+    if(source[p]===source[p-r] && source[p]===source[p+r] &&
+       source[p]===source[p-r*size] && source[p]===source[p+r*size]) continue
+    let sum=0
+    for(let i=-r;i<=r;i++) for(let j=-r;j<=r;j++) sum+=source[p+i*size+j]
+    const fraction=sum/(255*(2*r+1)**2)
+    // Keep fine straps and narrow openings that continue across the window.
+    if(fraction<0.32 || fraction>0.68) {
+      const target=source[p]>128
+      if(x>=4*r && x<size-4*r && y>=4*r && y<size-4*r && target===(fraction<0.32) && [1,size,size+1,size-1].some(k=>
+        (source[p-k*r*4]>128)===target && (source[p+k*r*4]>128)===target)) continue
+    }
+    if(fraction<0.32 && source[p]>128 && green(p)<160) continue
+    alpha[p]=255*Math.max(0,Math.min(1,0.5+(fraction-0.5)*3))
+  }
+}
 async function predict(model, pixels, gpu, bg) {
   const size = model !== 'detail' ? 320 : 1024
   const n = size * size
@@ -348,6 +395,7 @@ async function predict(model, pixels, gpu, bg) {
   clearStudioShadow(alpha,pixels,size)
   refineEdges(alpha,pixels,size)
   restoreFabricPinholes(alpha,pixels,size)
+  if(bg) polishStudio(alpha,pixels,size)
   output.dispose()
   tensor.dispose()
   self.postMessage({alpha}, [alpha.buffer])

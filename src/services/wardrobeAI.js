@@ -44,7 +44,6 @@ function studioFrame(source,size) {
 export function wardrobeEngine() {
   let worker, mode, cancel
   let generation=0, selected
-  const unavailable=new Set()
   function stop() {
     generation++
     reset()
@@ -53,9 +52,8 @@ export function wardrobeEngine() {
     if(cancel) stop()
     const id=++generation
     const auto=requested==='auto'
-    const choices=auto ? ['bi','detail','fast'] : [requested]
+    const choices=auto ? ['bi','fast'] : [requested]
     for(const model of choices) {
-      if(auto && model!=='fast' && unavailable.has(model)) continue
       try {
         const image=await attempt(source,model,auto)
         if(id!==generation) throw Error('cancelled')
@@ -65,7 +63,6 @@ export function wardrobeEngine() {
         if(id!==generation) throw error
         reset()
         if(!auto || model==='fast') throw error
-        unavailable.add(model)
       }
     }
   }
@@ -93,7 +90,7 @@ export function wardrobeEngine() {
     const alpha = await new Promise((resolve,reject) => {
       const active=worker
       const fail=()=>{ if(worker===active) reset() }
-      const timeout=auto ? (model==="bi" ? 25000 : 6500) : 60000
+      const timeout=auto ? 12000 : 60000
       const timer=setTimeout(fail, model==="fast" ? 30000 : timeout)
       cancel = () => { clearTimeout(timer); cancel = null; reject(Error('mask unavailable')) }
       worker.onerror = fail
@@ -117,5 +114,6 @@ export function wardrobeEngine() {
   }
   return {run,stop,get selected(){return selected}}
 }
+
 
 

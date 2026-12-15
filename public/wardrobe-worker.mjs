@@ -461,17 +461,56 @@ function polishStudio(alpha,pixels,size) {
     alpha[p]=255*Math.max(0,Math.min(1,0.5+(fraction-0.5)*3))
   }
 }
+// Suppress continuous soft cast shadows on the analysis copy only.
+// Require a neutral descent from the margin and a sharper rise into pale fabric.
+function softenShadow(pixels,size,bg) {
+  const copy=pixels.slice()
+  const green=p=>pixels[4*p+1]
+  for(const dir of [1,-1]) {
+    const edges=new Int16Array(size)
+    for(let y=0;y<size;y++) {
+      const start=y*size+(dir===1?0:size-1)
+      if(Math.abs(green(start)-bg[1])>9) continue
+      let min=255,begin=0
+      for(let x=1;x<size*0.39;x++) {
+        const p=start+dir*x
+        if(Math.abs(pixels[p*4]-pixels[p*4+2])>(green(p)<210?25:8) || green(p)<155) break
+        if(!begin && green(p)<bg[1]-9) begin=x
+        min=Math.min(min,green(p))
+        if(green(p)>min+13) break
+        if(begin && x-begin>=5 && x-begin<48 && min<bg[1]-35 &&
+           green(p+dir*4)>211 && green(p+dir*4)-green(p)>23 &&
+           green(p+dir*8)>210) {
+          let edge=x
+          while(edge<x+4 && green(start+dir*edge)<min+18) edge++
+          edges[y]=edge
+          break
+        }
+      }
+    }
+    for(let y=2;y<size-2;y++) {
+      const edge=edges[y]
+      if(!edge || [-2,-1,1,2].some(k=>Math.abs(edges[y+k]-edge)>4)) continue
+      for(let x=0;x<edge;x++) {
+        const p=4*(y*size+(dir===1?x:size-1-x))
+        for(let c=0;c<3;c++) copy[p+c]=Math.round(0.12*pixels[p+c]+0.88*bg[c])
+      }
+    }
+  }
+  return copy
+}
 async function predict(model, pixels, gpu, bg) {
   const phase=stage=>{ if(model==='bi') self.postMessage({stage}) }
   const size = model === "bi" ? 512 : model !== 'detail' ? 320 : 1024
   const n = size * size
   const input = new Float32Array(3 * n)
+  const analysis=model==="fast" && (bg || paleCrop(pixels,size)) ? softenShadow(pixels,size,bg ?? pixels.slice(0,3)) : pixels
   for (let c = 0; c < 3; c++) {
     const center = model !== 'detail' ? [0.485,0.456,0.406][c] : 0.5
     const scale = model !== 'detail' ? [0.229,0.224,0.225][c] : 1
     // Stretch contrast for inference only. Preserve original RGB for refinement.
     for (let i = 0; i < n; i++) {
-      const v=pixels[4*i+c]
+      const v=analysis[4*i+c]
       const adjusted=bg ? Math.max(0,Math.min(255,bg[c]+(v-bg[c])*1.8)) : v
       input[c*n+i] = (adjusted/255-center)/scale
     }

@@ -2,7 +2,7 @@ import { rasterCanvas } from './wardrobePhotoEncoding.js'
 
 // Estimate the object bounds before inference. Only reframe pale objects
 // on a consistent light studio background. Never crop the source canvas.
-function studioFrame(source,size) {
+function studioFrame(source,size,fast) {
   const {canvas,ctx}=rasterCanvas(source,256)
   const {width:w,height:h}=canvas
   if (Math.min(w,h)<32) return null
@@ -18,6 +18,32 @@ function studioFrame(source,size) {
   if(Math.min(...bg)<218 || Math.max(...bg)-Math.min(...bg)>12) return null
   function delta(i) {
     return Math.max(Math.abs(data[i]-bg[0]),Math.abs(data[i+1]-bg[1]),Math.abs(data[i+2]-bg[2]))
+  }
+  // Locate pale garments before resampling so added margins don't shift the sampling grid.
+  if(fast && Math.min(...bg)>=235 && Math.max(source.width,source.height)<=1024) {
+    const {ctx:full}=rasterCanvas(source,1024)
+    const W=source.width,H=source.height
+    const raw=full.getImageData(0,0,W,H).data
+    const xs=new Uint16Array(W),ys=new Uint16Array(H)
+    let visible=0,pale=0
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+      const p=4*(j*W+i),red=raw[p],green=raw[p+1],blue=raw[p+2]
+      if(raw[p+3]<250)return null
+      if(Math.max(Math.abs(red-bg[0]),Math.abs(green-bg[1]),Math.abs(blue-bg[2]))<14)continue
+      visible++
+      const min=Math.min(red,green,blue)
+      if(min>=195 && Math.max(red,green,blue)-min<=24)pale++
+      xs[i]++;ys[j]++
+    }
+    if(visible && pale>visible*.8) {
+      const enough=v=>v>=5
+      const left=xs.findIndex(enough),top=ys.findIndex(enough)
+      const right=W-xs.reverse().findIndex(enough),bottom=H-ys.reverse().findIndex(enough)
+      if(left>=0 && top>=0 && right-left>W*.12 && bottom-top>H*.12) {
+        const k=size*.84/Math.max(right-left,bottom-top)
+        return {bounds:{left,top,right,bottom},x:(size-(left+right)*k)/2,y:(size-(top+bottom)*k)/2,w:W*k,h:H*k,bg}
+      }
+    }
   }
   if(border.filter(i=>delta(i)<=6).length<border.length*0.82) return null
   const rows=new Uint16Array(h),cols=new Uint16Array(w)
@@ -80,11 +106,23 @@ export function wardrobeEngine() {
     const tmp = document.createElement('canvas')
     tmp.width = tmp.height = size
     const ctx = tmp.getContext('2d')
-    const frame=model==="bi" ? null : studioFrame(source,size)
+    const frame=model==="bi" ? null : studioFrame(source,size,model==="fast")
     const {x,y,w,h,bg}=frame || {x:0,y:0,w:size,h:size}
     ctx.fillStyle = bg ? 'rgb('+bg.join(',')+')' : 'white'
     ctx.fillRect(0,0,size,size)
-    ctx.drawImage(source,x,y,w,h)
+    if(frame?.bounds) {
+      // Fixed integer padding keeps canvas resampling independent of the source margins.
+      const {left,top,right,bottom}=frame.bounds
+      const tile=document.createElement('canvas')
+      tile.width=right-left+16
+      tile.height=bottom-top+16
+      const local=tile.getContext('2d')
+      local.fillStyle=ctx.fillStyle
+      local.fillRect(0,0,tile.width,tile.height)
+      local.drawImage(source,left,top,right-left,bottom-top,8,8,right-left,bottom-top)
+      const k=w/source.width
+      ctx.drawImage(tile,(size-tile.width*k)/2,(size-tile.height*k)/2,tile.width*k,tile.height*k)
+    } else ctx.drawImage(source,x,y,w,h)
     const pixels = ctx.getImageData(0,0,size,size)
     const alpha = await new Promise((resolve,reject) => {
       const active=worker
@@ -216,3 +254,4 @@ function trimPaleShadow(ctx,source) {
   }
   if(changed>w*h*.0015)ctx.putImageData(image,0,0)
 }
+

@@ -91,28 +91,41 @@ export function wardrobeEngine() {
     const alpha = await new Promise((resolve,reject) => {
       const active=worker
       let stage='start'
+      const started=performance.now()
+      let analysisStart
+      function timing() {
+        if(analysisStart===undefined) return ''
+        const seconds=ms=>(ms/1000).toFixed(1).replace('.',',')
+        return 'Start '+seconds(analysisStart-started)+' s · Analys '+seconds(performance.now()-analysisStart)+' s'
+      }
       const fail=reason=>{
         if(worker!==active || !cancel) return
         clearTimeout(timer)
         cancel=null
         const error=Error('mask unavailable')
-        error.diagnostic=stage+' · '+reason
+        error.diagnostic=[stage,reason,timing()].filter(Boolean).join(' · ')
         reject(error)
       }
       const timeout=auto ? 12000 : 60000
-      const timer=setTimeout(()=>fail(model==="bi" ? "Tidsgräns 12 s" : "Tidsgräns"), model==="fast" ? 30000 : timeout)
+      let timer=setTimeout(()=>fail(model==="bi" ? "Startgräns 12 s" : "Tidsgräns"), model==="fast" ? 30000 : timeout)
       cancel = () => { clearTimeout(timer); cancel = null; reject(Error('mask unavailable')) }
       worker.onerror = ()=>fail('Bearbetningen stoppades av webbläsaren')
       worker.onmessage = ({data}) => {
-        if(worker!==active) return
+        if(worker!==active || !cancel) return
         if(data.stage) {
           stage=data.stage
+          if(model==='bi' && stage==='bildanalys' && analysisStart===undefined) {
+            clearTimeout(timer)
+            analysisStart=performance.now()
+            timer=setTimeout(()=>fail('Analysgräns 20 s'),20000)
+          }
           report?.('BiRefNet · '+stage+'…')
           return
         }
         if (!data.alpha) return fail(data.reason || 'Okänt fel')
         clearTimeout(timer)
         cancel = null
+        if(model==='bi') report?.(timing())
         resolve(data.alpha)
       }
       worker.postMessage({model,bg,pixels:pixels.data},[pixels.data.buffer])

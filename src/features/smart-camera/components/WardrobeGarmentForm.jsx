@@ -76,7 +76,6 @@ export default function WardrobeGarmentForm({ onAdd }) {
       if (current !== generation.current) return
       if(model==='auto') {
         model=engine.selected==='fast' ? 'fallback' : engine.selected
-        if(model==='bi') setDiagnostic('')
       }
       setNotice(model === 'original' ? 'Originalbild. Sudda bakgrunden för hand.' :
         (model === 'fallback' ? 'Snabb används som reserv' : model === 'bi' ? 'BiRefNet Lite' : model === 'fast' ? 'Snabb' : model === 'silueta' ? 'Silueta' : 'Detalj')+' · '+((performance.now()-start)/1000).toFixed(1)+' s. Granska kanterna innan du sparar.')

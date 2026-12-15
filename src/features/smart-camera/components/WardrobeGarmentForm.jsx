@@ -75,13 +75,18 @@ export default function WardrobeGarmentForm({ onAdd }) {
       })
       if (current !== generation.current) return
       if(model==='auto') {
-        model=engine.selected==='fast' ? 'fallback' : engine.selected
+        model=engine.selected
       }
       setNotice(model === 'original' ? 'Originalbild. Sudda bakgrunden för hand.' :
-        (model === 'fallback' ? 'Snabb används som reserv' : model === 'bi' ? 'BiRefNet Lite' : model === 'fast' ? 'Snabb' : model === 'silueta' ? 'Silueta' : 'Detalj')+' · '+((performance.now()-start)/1000).toFixed(1)+' s. Granska kanterna innan du sparar.')
+        (model === 'bi' ? 'BiRefNet Lite' : model === 'fast' ? 'Snabb' : model === 'silueta' ? 'Silueta' : 'Detalj')+' · '+((performance.now()-start)/1000).toFixed(1)+' s. Granska kanterna innan du sparar.')
     } catch {
       if (current !== generation.current) return
       setDiagnostic(previous=>previous.endsWith('…') ? '' : previous)
+      if(model==='auto' && edit) {
+        setRunning(false)
+        setNotice('BiRefNet avbröts. Din tidigare bild och dina penseldrag är kvar.')
+        return
+      }
       setNotice('Automatisk borttagning avbröts. Originalet visas för manuell redigering.')
     }
     setRunning(false)
@@ -240,5 +245,6 @@ export default function WardrobeGarmentForm({ onAdd }) {
     <button type="button" disabled={!canSave} onClick={() => save(true)}>Spara och fota nästa</button>
   </form>
 }
+
 
 

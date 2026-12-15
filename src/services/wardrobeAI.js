@@ -52,19 +52,17 @@ export function wardrobeEngine() {
     if(cancel) stop()
     const id=++generation
     const auto=requested==='auto'
-    const choices=auto ? ['bi','fast'] : [requested]
-    for(const model of choices) {
-      try {
-        const image=await attempt(source,model,auto,report)
-        if(id!==generation) throw Error('cancelled')
-        selected=model
-        return image
-      } catch(error) {
-        if(id!==generation) throw error
-        reset()
-        if(!auto || model==='fast') throw error
-        report?.('BiRefNet · '+(error.diagnostic || 'Kunde inte starta'))
-      }
+    const model=auto ? 'bi' : requested
+    try {
+      const image=await attempt(source,model,auto,report)
+      if(id!==generation) throw Error('cancelled')
+      selected=model
+      return image
+    } catch(error) {
+      if(id!==generation) throw error
+      reset()
+      if(auto) report?.('BiRefNet · '+(error.diagnostic || 'Kunde inte starta'))
+      throw error
     }
   }
   function reset() {
@@ -91,12 +89,15 @@ export function wardrobeEngine() {
     const alpha = await new Promise((resolve,reject) => {
       const active=worker
       let stage='start'
-      const started=performance.now()
-      let analysisStart
+      let download, startup, analysisStart
       function timing() {
-        if(analysisStart===undefined) return ''
-        const seconds=ms=>(ms/1000).toFixed(1).replace('.',',')
-        return 'Start '+seconds(analysisStart-started)+' s · Analys '+seconds(performance.now()-analysisStart)+' s'
+        const now=performance.now()
+        const seconds=ms=>(ms/1000).toFixed(1).replace('.',',')+' s'
+        return [
+          download!==undefined && 'Hämtning '+seconds((startup??now)-download),
+          startup!==undefined && 'Modellstart '+seconds((analysisStart??now)-startup),
+          analysisStart!==undefined && 'Analys '+seconds(now-analysisStart)
+        ].filter(Boolean).join(' · ')
       }
       const fail=reason=>{
         if(worker!==active || !cancel) return
@@ -114,6 +115,16 @@ export function wardrobeEngine() {
         if(worker!==active || !cancel) return
         if(data.stage) {
           stage=data.stage
+          if(auto && stage==='nedladdning' && download===undefined) {
+            download=performance.now()
+            clearTimeout(timer)
+            timer=setTimeout(()=>fail('Hämtningsgräns 20 s'),20000)
+          }
+          if(auto && stage==='modellstart' && startup===undefined) {
+            startup=performance.now()
+            clearTimeout(timer)
+            timer=setTimeout(()=>fail('Startgräns 12 s'),12000)
+          }
           if(model==='bi' && stage==='bildanalys' && analysisStart===undefined) {
             clearTimeout(timer)
             analysisStart=performance.now()
@@ -141,6 +152,7 @@ export function wardrobeEngine() {
   }
   return {run,stop,get selected(){return selected}}
 }
+
 
 
 

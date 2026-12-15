@@ -18,6 +18,11 @@ function prefersLightBackdrop(result) {
   return dark>total/2
 }
 
+const backdrops = [
+  ['Mörkblå','#101523'], ['Ljusgrå','#e7ebf2'], ['Vit','#ffffff'],
+  ['Beige','#e4cbaa'], ['Grön','#739f92'], ['Blå','#86b7ed']
+]
+
 export default function WardrobeBrush({ source, result, change, retry, busy }) {
   const view = useRef(null)
   const stroke = useRef(null)
@@ -25,7 +30,7 @@ export default function WardrobeBrush({ source, result, change, retry, busy }) {
   const [zoom, setZoom] = useState(1)
   const [tool, setTool] = useState('erase')
   const [history, setHistory] = useState({past:[],future:[]})
-  const [light,setLight] = useState(()=>prefersLightBackdrop(result))
+  const [background,setBackground] = useState(()=>prefersLightBackdrop(result)?'#e7ebf2':'#101523')
   useEffect(() => {
     const canvas = view.current
     canvas.width = source.width
@@ -76,9 +81,20 @@ export default function WardrobeBrush({ source, result, change, retry, busy }) {
     change(view.current)
   }
   return <section className="vk-brush" aria-label="Redigera bakgrund">
-    <div className="vk-brush-stage" style={{backgroundColor:light?'#e7ebf2':'#101523'}}>
+    <div className="vk-brush-stage" style={{backgroundColor:background}}>
       <canvas ref={view} aria-label="Förhandsvisning av plagg" style={{width:zoom*100+'%',touchAction:tool==='pan'?'auto':'none'}}
         onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}/>
+    </div>
+    <p>Bakgrund i förhandsvisningen</p>
+    <div role="group" aria-label="Bakgrund i förhandsvisningen">
+      {backdrops.map(([name,color])=>
+        <button key={color} type="button" aria-label={name} title={name}
+          aria-pressed={background===color} onClick={()=>setBackground(color)}
+          style={{backgroundColor:color,padding:0,minWidth:32,color:color==='#101523'?'white':'#101523',fontSize:18}}>
+          {background===color?'✓':null}
+        </button>)}
+      <input type="color" aria-label="Egen färg" title="Egen färg" value={background}
+        style={{width:40,height:40,cursor:'pointer'}} onChange={event=>setBackground(event.target.value)}/>
     </div>
     <div>{[['erase','Sudda'],['restore','Återställ'],['pan','Flytta']].map(([key,title])=>
       <button type="button" key={key} aria-pressed={tool===key} onClick={()=>setTool(key)}>{title}</button>)}</div>
@@ -87,7 +103,7 @@ export default function WardrobeBrush({ source, result, change, retry, busy }) {
     <div>
       <button type="button" disabled={busy||!history.past.length} onClick={()=>step('past','future')}>Ångra</button>
       <button type="button" disabled={busy||!history.future.length} onClick={()=>step('future','past')}>Gör om</button>
-      <button type="button" onClick={()=>setLight(!light)}>{light?'Mörk':'Ljus'} vy</button>
+      <button type="button" onClick={()=>setBackground(background==='#101523'?'#e7ebf2':'#101523')}>{background!=='#101523'?'Mörk':'Ljus'} vy</button>
     </div>
     <p>En ny bearbetning utgår från originalet och ersätter dina penseldrag.</p>
     <div>{[['fast','Snabb'],['auto','BiRefNet · 98 MB'],['silueta','Silueta · 44 MB'],['detail','Detalj · 47 MB'],['original','Original']].map(([key,label])=>

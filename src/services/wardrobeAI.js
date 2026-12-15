@@ -148,12 +148,71 @@ export function wardrobeEngine() {
     out.ctx.globalCompositeOperation = 'destination-in'
     out.ctx.drawImage(tmp,x,y,w,h,0,0,out.canvas.width,out.canvas.height)
     out.ctx.globalCompositeOperation = 'source-over'
+    if(model==='fast') trimPaleShadow(out.ctx,rasterCanvas(source,1024).ctx)
     return out.canvas
   }
   return {run,stop,get selected(){return selected}}
 }
 
-
-
-
-
+// Look for a continuous transition from pale fabric to neutral shadow.
+// Read the unmasked source at export resolution. Only trim exterior pixels.
+function trimPaleShadow(ctx,source) {
+  const {width:w,height:h}=ctx.canvas
+  if(Math.min(w,h)<160)return
+  const raw=source.getImageData(0,0,w,h).data
+  const g=p=>raw[p*4+1]
+  const tint=p=>Math.max(Math.abs(raw[p*4]-g(p)),Math.abs(raw[p*4+2]-g(p)))
+  for(const p of [0,w-1,w*h-w,w*h-1]) if(g(p)<235||tint(p)>5)return
+  const image=ctx.getImageData(0,0,w,h),a=image.data
+  let pale=0,total=0
+  for(let p=0;p<w*h;p+=7) if(a[p*4+3]>180) {
+    total++
+    if(g(p)>197 && tint(p)<=24)pale++
+  }
+  if(total<w*h/140 || pale<total*.91)return
+  const d=Math.max(2,Math.round(h/160)),edges=new Int32Array(w)
+  for(let x=0;x<w;x++){
+    let y=h-1
+    while(y>0 && a[(y*w+x)*4+3]<100)y--
+    const bottom=y
+    for(;y>Math.max(3*d,bottom-h*.09);y--){
+      const p=y*w+x
+      if(g(p)<175 || tint(p)>3 || a[p*4+3]<75) break
+      if(y+d>=h || tint(p+d*w)>2 || tint(p-d*w)<4 || tint(p-2*d*w)<4)continue
+      if(g(p+d*w)<g(p)-2 || g(p+d*w)<210)continue
+      if(Math.abs(g(p-d*w)-g(p+d*w))<4 && tint(p-d*w)<6)continue
+      edges[x]=y
+      break
+    }
+  }
+  let changed=0
+  const radius=d*4
+  for(let x=radius;x<w-radius;x++){
+    const near=[]
+    for(let i=x-radius;i<=x+radius;i++)if(edges[i])near.push(edges[i])
+    if(near.length<radius)continue
+    near.sort((a,b)=>a-b)
+    const median=near[near.length>>1]
+    const band=near.filter(y=>Math.abs(y-median)<=d)
+    if(band.length<radius)continue
+    const edge=band.reduce((sum,y)=>sum+y,0)/band.length+1.5
+    const first=Math.floor(edge)-1
+    if(first>=h || a[(first*w+x)*4+3]<100)continue
+    let end=first
+    while(end<h && a[(end*w+x)*4+3])end++
+    if(end-first>h*.09)continue
+    let safe=true
+    for(let y=first;y<end;y++) {
+      const p=y*w+x
+      if(tint(p)>4 || g(p)<180)safe=false
+    }
+    if(!safe)continue
+    for(let y=first;y<end;y++){
+      const index=(y*w+x)*4+3
+      const previous=a[index]
+      a[index]=Math.round(a[index]*Math.max(0,Math.min(1,(edge-y+0.35)/1.7)))
+      changed+=(previous-a[index])/255
+    }
+  }
+  if(changed>w*h*.0015)ctx.putImageData(image,0,0)
+}

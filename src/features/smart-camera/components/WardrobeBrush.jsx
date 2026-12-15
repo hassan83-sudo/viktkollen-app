@@ -1,6 +1,23 @@
 import { useState, useRef, useEffect } from 'react'
 import './WardrobeBrush.css'
 
+// Sample visible garment pixels only. The backdrop stays outside the saved canvas.
+function prefersLightBackdrop(result) {
+  const sample=document.createElement('canvas')
+  sample.width=sample.height=48
+  const ctx=sample.getContext('2d')
+  ctx.drawImage(result,0,0,48,48)
+  const {data}=ctx.getImageData(0,0,48,48)
+  let dark=0,total=0
+  for(let i=0;i<data.length;i+=4) {
+    const weight=data[i+3]**2
+    const luma=0.2126*data[i]+0.7152*data[i+1]+0.0722*data[i+2]
+    total+=weight
+    if(luma<120) dark+=weight
+  }
+  return dark>total/2
+}
+
 export default function WardrobeBrush({ source, result, change, retry, busy }) {
   const view = useRef(null)
   const stroke = useRef(null)
@@ -8,7 +25,7 @@ export default function WardrobeBrush({ source, result, change, retry, busy }) {
   const [zoom, setZoom] = useState(1)
   const [tool, setTool] = useState('erase')
   const [history, setHistory] = useState({past:[],future:[]})
-  const [light,setLight] = useState(false)
+  const [light,setLight] = useState(()=>prefersLightBackdrop(result))
   useEffect(() => {
     const canvas = view.current
     canvas.width = source.width

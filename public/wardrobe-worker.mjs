@@ -462,6 +462,7 @@ function polishStudio(alpha,pixels,size) {
   }
 }
 async function predict(model, pixels, gpu, bg) {
+  const phase=stage=>{ if(model==='bi') self.postMessage({stage}) }
   const size = model === "bi" ? 512 : model !== 'detail' ? 320 : 1024
   const n = size * size
   const input = new Float32Array(3 * n)
@@ -477,22 +478,28 @@ async function predict(model, pixels, gpu, bg) {
   }
   if (!session) {
     if(model==='bi') {
+      phase('grafikkontroll')
       const adapter=await self.navigator.gpu?.requestAdapter()
       if(!adapter || adapter.isFallbackAdapter || adapter.info?.isFallbackAdapter ||
          !adapter.features.has('shader-f16') || adapter.limits.maxStorageBuffersPerShaderStage<7) {
-        throw Error('FP16 unavailable')
+        throw Error(!adapter ? 'WebGPU saknas' : !adapter.features.has('shader-f16') ? 'FP16 saknas' : 'Grafikstödet räcker inte')
       }
       ort.env.webgpu.adapter=adapter
     }
     const url = new URL('./wardrobe-ai/'+model+'.onnx', self.location.href)
+    phase('nedladdning')
     const response = await fetch(url, {cache:'force-cache'})
-    if (!response.ok) throw Error('model')
-    session = await ort.InferenceSession.create(await response.arrayBuffer(), {
+    if (!response.ok) throw Error('HTTP '+response.status)
+    const bytes=await response.arrayBuffer()
+    phase('modellstart')
+    session = await ort.InferenceSession.create(bytes, {
       executionProviders: model==="bi" ? ["webgpu"] : gpu ? ['webgpu','wasm'] : ['wasm']
     })
   }
+  phase('bildanalys')
   const tensor = new ort.Tensor('float32', input, [1,3,size,size])
   const result = await session.run({[session.inputNames[0]]:tensor}, [session.outputNames[0]])
+  phase('bildmask')
   const output = result[session.outputNames[0]]
   const values = output.data
   let low = Infinity, high = -Infinity
@@ -521,7 +528,16 @@ let gpu = Boolean(self.navigator.gpu)
 self.onmessage = async ({data}) => {
   try {
     await predict(data.model,data.pixels,gpu,data.bg)
-  } catch {
+  } catch (error) {
+    if(data.model==='bi') {
+      const msg=String(error?.message ?? error)
+      const reason=/out of memory|bad_alloc|memory access out of bounds|allocation failed/i.test(msg) ? 'Minnesfel' :
+        /device.*lost/i.test(msg) ? 'Grafikenheten tappades' :
+        /^(HTTP [0-9]{3}|WebGPU saknas|FP16 saknas|Grafikstödet räcker inte)$/.test(msg) ? msg :
+        msg==='mask' ? 'Ogiltig bildmask' : msg==='WebGPU unavailable' ? 'WebGPU kunde inte starta' : /shader|pipeline|validation/i.test(msg) ? 'Grafikfel' : /fetch|network/i.test(msg) ? 'Nätverksfel' : /onnx|ort|session|backend/i.test(msg) ? 'Fel i ONNX Runtime' : 'Tekniskt fel'
+      self.postMessage({error:true,reason})
+      return
+    }
     if (gpu && data.model!=="bi") {
       gpu = false
       try {
@@ -534,6 +550,7 @@ self.onmessage = async ({data}) => {
     self.postMessage({error:true})
   }
 }
+
 
 
 

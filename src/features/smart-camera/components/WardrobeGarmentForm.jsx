@@ -21,6 +21,7 @@ export default function WardrobeGarmentForm({ onAdd }) {
   const [color, setColor] = useState('#446fa4')
   const [image, setImage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [diagnostic,setDiagnostic]=useState('')
   const [notice, setNotice] = useState('')
   const [tipsVisible, setTipsVisible] = useState(() => {
     try { return localStorage.getItem('wardrobe-photo-tips-hidden') !== 'true' } catch { return true }
@@ -64,17 +65,24 @@ export default function WardrobeGarmentForm({ onAdd }) {
     } finally { if (id === revision.current) setEncoding(false) }
   }
   async function applyModel(source,model,current) {
+    setDiagnostic('')
     let result = source
     const start = performance.now()
     setRunning(model !== 'original')
     try {
-      if (model !== 'original') result = await engine.run(source,model)
+      if (model !== 'original') result = await engine.run(source,model,(message)=>{
+        if(current===generation.current) setDiagnostic(message)
+      })
       if (current !== generation.current) return
-      if(model==='auto') model=engine.selected==='fast' ? 'fallback' : engine.selected
+      if(model==='auto') {
+        model=engine.selected==='fast' ? 'fallback' : engine.selected
+        if(model==='bi') setDiagnostic('')
+      }
       setNotice(model === 'original' ? 'Originalbild. Sudda bakgrunden för hand.' :
-        (model === 'fallback' ? 'BiRefNet kunde inte köras. Snabb används' : model === 'bi' ? 'BiRefNet Lite' : model === 'fast' ? 'Snabb' : model === 'silueta' ? 'Silueta' : 'Detalj')+' · '+((performance.now()-start)/1000).toFixed(1)+' s. Granska kanterna innan du sparar.')
+        (model === 'fallback' ? 'Snabb används som reserv' : model === 'bi' ? 'BiRefNet Lite' : model === 'fast' ? 'Snabb' : model === 'silueta' ? 'Silueta' : 'Detalj')+' · '+((performance.now()-start)/1000).toFixed(1)+' s. Granska kanterna innan du sparar.')
     } catch {
       if (current !== generation.current) return
+      setDiagnostic(previous=>previous.endsWith('…') ? '' : previous)
       setNotice('Automatisk borttagning avbröts. Originalet visas för manuell redigering.')
     }
     setRunning(false)
@@ -99,6 +107,7 @@ export default function WardrobeGarmentForm({ onAdd }) {
     setBusy(true)
     setImage('')
     setEdit(null)
+    setDiagnostic('')
     setNotice('')
     try {
       const source = await createWardrobePhoto(file, { forEditor: true })
@@ -217,6 +226,7 @@ export default function WardrobeGarmentForm({ onAdd }) {
       <p id="wardrobe-paste-hint" className="wardrobe-paste-hint">Kopiera en bild eller skärmbild och tryck här. På dator fungerar även Ctrl + V eller Cmd + V.</p>
       {pasteFallback && <button type="button" className="wardrobe-paste-button" onClick={() => libraryInput.current?.click()} disabled={busy}>Välj från bildbiblioteket</button>}
     </div>
+    {diagnostic && edit && <p role="status">{diagnostic}</p>}
     <p role="status">{busy ? (running ? 'Tar bort bakgrunden på enheten…' : 'Kontrollerar bilden…') : notice}</p>
     {running && <button type="button" onClick={()=>engine.stop()}>Avbryt och redigera manuellt</button>}
     {edit && <>
@@ -231,4 +241,5 @@ export default function WardrobeGarmentForm({ onAdd }) {
     <button type="button" disabled={!canSave} onClick={() => save(true)}>Spara och fota nästa</button>
   </form>
 }
+
 

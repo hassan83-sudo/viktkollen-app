@@ -48,14 +48,14 @@ export function wardrobeEngine() {
     generation++
     reset()
   }
-  async function run(source, requested) {
+  async function run(source, requested, report) {
     if(cancel) stop()
     const id=++generation
     const auto=requested==='auto'
     const choices=auto ? ['bi','fast'] : [requested]
     for(const model of choices) {
       try {
-        const image=await attempt(source,model,auto)
+        const image=await attempt(source,model,auto,report)
         if(id!==generation) throw Error('cancelled')
         selected=model
         return image
@@ -63,6 +63,7 @@ export function wardrobeEngine() {
         if(id!==generation) throw error
         reset()
         if(!auto || model==='fast') throw error
+        report?.('BiRefNet · '+(error.diagnostic || 'Kunde inte starta'))
       }
     }
   }
@@ -71,7 +72,7 @@ export function wardrobeEngine() {
     worker = null
     cancel?.()
   }
-  async function attempt(source, model, auto) {
+  async function attempt(source, model, auto, report) {
     if (mode !== model || !worker) {
       reset()
       worker = new Worker('/wardrobe-worker.mjs', { type: 'module' })
@@ -89,14 +90,27 @@ export function wardrobeEngine() {
     const pixels = ctx.getImageData(0,0,size,size)
     const alpha = await new Promise((resolve,reject) => {
       const active=worker
-      const fail=()=>{ if(worker===active) reset() }
+      let stage='start'
+      const fail=reason=>{
+        if(worker!==active || !cancel) return
+        clearTimeout(timer)
+        cancel=null
+        const error=Error('mask unavailable')
+        error.diagnostic=stage+' · '+reason
+        reject(error)
+      }
       const timeout=auto ? 12000 : 60000
-      const timer=setTimeout(fail, model==="fast" ? 30000 : timeout)
+      const timer=setTimeout(()=>fail(model==="bi" ? "Tidsgräns 12 s" : "Tidsgräns"), model==="fast" ? 30000 : timeout)
       cancel = () => { clearTimeout(timer); cancel = null; reject(Error('mask unavailable')) }
-      worker.onerror = fail
+      worker.onerror = ()=>fail('Bearbetningen stoppades av webbläsaren')
       worker.onmessage = ({data}) => {
         if(worker!==active) return
-        if (!data.alpha) return fail()
+        if(data.stage) {
+          stage=data.stage
+          report?.('BiRefNet · '+stage+'…')
+          return
+        }
+        if (!data.alpha) return fail(data.reason || 'Okänt fel')
         clearTimeout(timer)
         cancel = null
         resolve(data.alpha)
@@ -114,6 +128,7 @@ export function wardrobeEngine() {
   }
   return {run,stop,get selected(){return selected}}
 }
+
 
 
 

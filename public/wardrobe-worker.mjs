@@ -488,12 +488,19 @@ function softenShadow(pixels,size,bg) {
         }
       }
     }
+    // Fade at the ends of each supported contour instead of creating horizontal edges.
     for(let y=2;y<size-2;y++) {
       const edge=edges[y]
-      if(!edge || [-2,-1,1,2].some(k=>Math.abs(edges[y+k]-edge)>4)) continue
+      if(!edge)continue
+      let span=1
+      while(span<=10 && y>=span && y+span<size &&
+        edges[y-span] && edges[y+span] &&
+        Math.abs(edges[y-span]-edge)<=2*span && Math.abs(edges[y+span]-edge)<=2*span)span++
+      if(span<=2)continue
+      const strength=.88*(span-2)/9
       for(let x=0;x<edge;x++) {
         const p=4*(y*size+(dir===1?x:size-1-x))
-        for(let c=0;c<3;c++) copy[p+c]=Math.round(0.12*pixels[p+c]+0.88*bg[c])
+        for(let c=0;c<3;c++) copy[p+c]=Math.round(pixels[p+c]+strength*(bg[c]-pixels[p+c]))
       }
     }
   }

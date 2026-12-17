@@ -981,7 +981,7 @@ function OverviewPrimaryActions({
         </div>
       )}
       <section className="overview-primary-actions" data-glow-level={glowLevel} aria-label={t('home:labels.home')}>
-      {actions.filter((action) => action.accent !== 'eyes' || isAdmin).map((action) => (
+      {actions.filter((action) => (action.accent !== 'eyes' || isAdmin) && (action.accent !== 'body' || isAdmin)).map((action) => (
         <div className={`overview-primary-action is-${action.accent}`} key={action.label}>
           <button
             className="overview-primary-action-hit"
@@ -1606,6 +1606,7 @@ function OverviewDashboard({
         />
       </section>
 
+      {isAdmin && (
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, alignItems: 'stretch', marginTop: 12, marginBottom: 14 }}>
         <div
           role="group"
@@ -1654,6 +1655,7 @@ function OverviewDashboard({
           <strong>{t('home:mealCalendar')}</strong>
         </button>
       </div>
+      )}
 
       {isAdmin && (
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8, marginBottom: 14 }}>

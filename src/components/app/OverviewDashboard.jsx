@@ -752,6 +752,7 @@ function scrollToTarget(targetId) {
 function OverviewPrimaryActions({
   featureFlags,
   isAdmin = false,
+  natureOnly = false,
   onNavigateSection,
   onOpenBodyScan,
   onOpenWardrobe,
@@ -937,7 +938,7 @@ function OverviewPrimaryActions({
 
   return (
     <>
-      <div className="overview-title-glow-control" role="group" aria-label={t('home:glowBrightnessAria')}>
+      {!natureOnly && <div className="overview-title-glow-control" role="group" aria-label={t('home:glowBrightnessAria')}>
         <span>{t('home:glowBrightness')}</span>
         {[
           ['low', t('home:glowLow')],
@@ -955,8 +956,8 @@ function OverviewPrimaryActions({
             {label}
           </button>
         ))}
-      </div>
-      <input
+      </div>}
+      {!natureOnly && <input
         ref={setFoodCameraInput}
         accept="image/*"
         aria-hidden="true"
@@ -965,8 +966,8 @@ function OverviewPrimaryActions({
         tabIndex={-1}
         type="file"
         onChange={handleFoodCameraFile}
-      />
-      <input
+      />}
+      {!natureOnly && <input
         ref={setFoodLibraryInput}
         accept="image/*"
         aria-label={t('home:chooseFoodImageAria')}
@@ -974,14 +975,14 @@ function OverviewPrimaryActions({
         tabIndex={-1}
         type="file"
         onChange={handleFoodCameraFile}
-      />
+      />}
       {natureOpen && (
         <div role="dialog" aria-modal="true" aria-label="AI Natur mm" style={{ position: 'fixed', inset: 0, zIndex: 9999, overflowY: 'auto', padding: 20, background: 'linear-gradient(160deg,#071b15,#123d29)', color: '#fff' }}>
           <AiNaturePanel onClose={() => setNatureOpen(false)} analysisEnabled />
         </div>
       )}
       <section className="overview-primary-actions" data-glow-level={glowLevel} aria-label={t('home:labels.home')}>
-      {actions.filter((action) => action.accent !== 'eyes' || isAdmin).map((action) => (
+      {actions.filter((action) => natureOnly ? action.accent === 'nature' : (action.accent !== 'eyes' || isAdmin)).map((action) => (
         <div className={`overview-primary-action is-${action.accent}`} key={action.label}>
           <button
             className="overview-primary-action-hit"
@@ -1524,6 +1525,16 @@ function OverviewDashboard({
       cancelled = true
     }
   }, [isAuthenticated, socialLiveEnabled, t])
+
+  if (!isAdmin) {
+    return (
+      <div className="home-overview-shell">
+        <section className="overview-home-section" aria-label={t('home:startAria')}>
+          <OverviewPrimaryActions featureFlags={flags} natureOnly userId={userId} />
+        </section>
+      </div>
+    )
+  }
 
   return (
     <div className="home-overview-shell">

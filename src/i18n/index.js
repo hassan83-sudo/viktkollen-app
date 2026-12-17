@@ -51,6 +51,7 @@ if (!i18n.isInitialized) {
         escapeValue: false,
       },
       load: 'currentOnly',
+      lng: 'en',
       missingKeyHandler(language, namespace, key) {
         if (import.meta.env.DEV) {
           console.warn(`[i18n] Missing key ${namespace}:${key} for ${language}`)
@@ -65,20 +66,20 @@ if (!i18n.isInitialized) {
       returnEmptyString: false,
       returnNull: false,
       saveMissing: import.meta.env.DEV,
-      supportedLngs: supportedLanguageCodes,
+      supportedLngs: ['en'],
     })
 }
 
 export function applyDocumentLanguage(languageCode) {
   if (typeof document === 'undefined') return
-  const normalized = normalizeLanguageCode(languageCode)
+  const normalized = 'en'
   const language = getLanguageDefinition(normalized)
   document.documentElement.lang = language.code
   document.documentElement.dir = language.direction === 'rtl' ? 'rtl' : 'ltr'
 }
 
 export function getActiveLanguageCode() {
-  return normalizeLanguageCode(i18n.resolvedLanguage || i18n.language)
+  return 'en'
 }
 
 export function getActiveDirection() {
@@ -86,13 +87,12 @@ export function getActiveDirection() {
 }
 
 export function changeAppLanguage(languageCode) {
-  const normalized = normalizeLanguageCode(languageCode)
-  return i18n.changeLanguage(normalized)
+  return i18n.changeLanguage('en')
 }
 
 applyDocumentLanguage(getActiveLanguageCode())
 i18n.on('languageChanged', (languageCode) => {
-  const normalized = normalizeLanguageCode(languageCode)
+  const normalized = 'en'
   if (typeof window !== 'undefined') {
     window.localStorage?.setItem(localeStorageKey, normalized)
   }

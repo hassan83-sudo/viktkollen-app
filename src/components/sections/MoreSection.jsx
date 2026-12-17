@@ -430,12 +430,7 @@ function MoreSection({
               </button>
             </div>
 
-            <div className="app-information">
-              <LanguageSettingsPanel
-                language={language}
-                onLanguageChange={onLanguageChange}
-              />
-            </div>
+
 
             <div className="app-information">
               <AiHelpPanel key={userId || 'signed-out'} />

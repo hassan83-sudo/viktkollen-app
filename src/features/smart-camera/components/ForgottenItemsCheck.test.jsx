@@ -44,7 +44,7 @@ function mountStage(props = {}) {
   document.body.append(container)
   const root = createRoot(container)
   act(() => {
-    root.render(<SmartCameraStage featureFlags={getFeatureFlags()} onClose={() => {}} {...props} />)
+    root.render(<SmartCameraStage featureFlags={getFeatureFlags()} initialMode="forgotten" onClose={() => {}} {...props} />)
   })
   return {
     container,
@@ -104,7 +104,6 @@ describe('"Har jag glömt något?" guided camera flow', () => {
   it('opens the dedicated guided flow directly, not the hub grid', () => {
     const stage = mountStage()
 
-    stage.click('Har jag glömt något?')
 
     expect(stage.container.querySelector('.smart-camera-hub')).toBeNull()
     expect(stage.container.querySelector('.smart-camera-forgotten-check')).not.toBeNull()
@@ -113,7 +112,6 @@ describe('"Har jag glömt något?" guided camera flow', () => {
 
   it('shows guiding text instead of a plain camera', () => {
     const stage = mountStage()
-    stage.click('Har jag glömt något?')
 
     expect(stage.container.textContent).toContain('Visa sakerna du tänker ta med dig, en i taget')
     expect(stage.container.textContent).toContain('Visa sakerna du tänker ta med dig.')
@@ -122,7 +120,6 @@ describe('"Har jag glömt något?" guided camera flow', () => {
 
   it('starts the camera immediately with the back camera and guidance, without a Starta kamera gate', () => {
     const stage = mountStage()
-    stage.click('Har jag glömt något?')
 
     expect(stage.container.textContent).not.toContain('Kameran är avstängd')
     expect(stage.container.querySelector('video')).not.toBeNull()
@@ -134,7 +131,6 @@ describe('"Har jag glömt något?" guided camera flow', () => {
 
   it('never triggers a network request while checking or showing the result', async () => {
     const stage = mountStage()
-    stage.click('Har jag glömt något?')
     await act(async () => {})
     stage.click('Mobil')
     stage.click('Se resultat')
@@ -147,7 +143,6 @@ describe('"Har jag glömt något?" guided camera flow', () => {
 
   it('stops the MediaStream tracks when the check moves to the result', async () => {
     const stage = mountStage()
-    stage.click('Har jag glömt något?')
     await act(async () => {})
     const stream = await getUserMedia.mock.results[0].value
 
@@ -159,7 +154,6 @@ describe('"Har jag glömt något?" guided camera flow', () => {
 
   it('marks an item as identified only once the user showed it, and never claims an unconfirmed item is forgotten', async () => {
     const stage = mountStage()
-    stage.click('Har jag glömt något?')
     await act(async () => {})
 
     stage.click('Mobil')
@@ -179,7 +173,6 @@ describe('"Har jag glömt något?" guided camera flow', () => {
 
   it('"Kolla igen" returns to the same guided camera check, not the hub', async () => {
     const stage = mountStage()
-    stage.click('Har jag glömt något?')
     await act(async () => {})
     stage.click('Mobil')
     stage.click('Se resultat')
@@ -218,7 +211,6 @@ describe('"Har jag glömt något?" optional remote AI check ("Kontrollera saker"
 
   async function openAndStartCamera() {
     const stage = mountStage()
-    stage.click('Har jag glömt något?')
     await act(async () => {})
     restoreCanvasStub = stubForgottenItemsCapture(stage.container)
     return stage

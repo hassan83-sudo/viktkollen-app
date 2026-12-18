@@ -33,7 +33,7 @@ describe('aiRateLimiter', () => {
   })
 
   it('supports all production AI route buckets', () => {
-    const routes = ['adaptiveCoach', 'bodyAnalysis', 'legacyAi', 'mealAnalysis', 'nutritionPhoto']
+    const routes = ['adaptiveCoach', 'bodyAnalysis', 'legacyAi', 'mealAnalysis', 'natureScan', 'nutritionPhoto']
 
     routes.forEach((route) => {
       const result = checkAiRouteRateLimit({ route, userId: 'user-a' })

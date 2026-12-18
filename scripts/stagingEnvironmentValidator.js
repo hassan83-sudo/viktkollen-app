@@ -14,6 +14,7 @@ const requiredRoutes = [
   'api/entitlements/index.js',
   'api/meal-analysis/index.js',
   'api/nutrition-photo-analysis/index.js',
+  'api/nature-scan-analysis/index.js',
 ]
 const requiredSecurityFiles = [
   'api/_shared/entitlementMapper.js',

@@ -1,14 +1,18 @@
 export const privacyLayerIds = Object.freeze(['cameraSees', 'aiReceives', 'saved'])
 
-function getAiReceivesItems(aiReceivesFrame, voiceToAi) {
+function getAiReceivesItems(aiReceivesFrame, voiceToAi, english) {
   const items = [
     aiReceivesFrame
-      ? 'En stillbild skickas till AI först när du uttryckligen väljer att analysera.'
-      : 'AI får ingen kamerabild i det här läget.',
+      ? (english
+        ? 'A still frame is sent to AI only after you choose to analyze it.'
+        : 'En stillbild skickas till AI först när du uttryckligen väljer att analysera.')
+      : (english ? 'AI does not receive a camera image in this mode.' : 'AI får ingen kamerabild i det här läget.'),
   ]
 
   if (voiceToAi) {
-    items.push('Startar du röstsamtal skickas ljudet till vår AI-leverantör för att kunna svara. Ingen kamerabild följer med.')
+    items.push(english
+      ? 'If you start a voice call, audio is sent to our AI provider so it can reply. No camera image is included.'
+      : 'Startar du röstsamtal skickas ljudet till vår AI-leverantör för att kunna svara. Ingen kamerabild följer med.')
   }
 
   return items
@@ -17,31 +21,35 @@ function getAiReceivesItems(aiReceivesFrame, voiceToAi) {
 export function getSmartCameraPrivacyLayers({
   aiReceivesFrame = false,
   cameraActive = false,
+  language = 'sv',
   savedLabels = [],
   voiceToAi = false,
 } = {}) {
+  const english = language === 'en'
   return {
     aiReceives: {
       id: 'aiReceives',
-      items: getAiReceivesItems(aiReceivesFrame, voiceToAi),
+      items: getAiReceivesItems(aiReceivesFrame, voiceToAi, english),
       localOnly: !aiReceivesFrame && !voiceToAi,
-      title: 'Vad AI får',
+      title: english ? 'What AI receives' : 'Vad AI får',
     },
     cameraSees: {
       id: 'cameraSees',
       items: cameraActive
-        ? ['Live-preview visas bara på den här enheten.']
-        : ['Kameran är inte igång.'],
+        ? [english ? 'Live preview is shown only on this device.' : 'Live-preview visas bara på den här enheten.']
+        : [english ? 'The camera is off.' : 'Kameran är inte igång.'],
       localOnly: true,
-      title: 'Vad kameran ser',
+      title: english ? 'What the camera sees' : 'Vad kameran ser',
     },
     saved: {
       id: 'saved',
       items: savedLabels.length
         ? savedLabels
-        : ['Inget från kameran sparas. Checklistor och anteckningar sparas bara om du själv skriver dem.'],
+        : [english
+          ? 'Nothing from the camera is saved.'
+          : 'Inget från kameran sparas. Checklistor och anteckningar sparas bara om du själv skriver dem.'],
       localOnly: true,
-      title: 'Vad som sparas',
+      title: english ? 'What is saved' : 'Vad som sparas',
     },
   }
 }

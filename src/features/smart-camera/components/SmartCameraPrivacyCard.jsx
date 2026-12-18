@@ -3,20 +3,21 @@ import { getSmartCameraPrivacyLayers } from '../../shared/privacy/privacyLayers.
 export default function SmartCameraPrivacyCard({
   aiReceivesFrame = false,
   cameraActive = false,
+  language = 'sv',
   savedLabels = [],
   voiceToAi = false,
 }) {
-  const layers = getSmartCameraPrivacyLayers({ aiReceivesFrame, cameraActive, savedLabels, voiceToAi })
+  const layers = getSmartCameraPrivacyLayers({ aiReceivesFrame, cameraActive, language, savedLabels, voiceToAi })
 
   return (
-    <section className="smart-camera-privacy" aria-label="Vad kameran ser, vad AI får och vad som sparas">
+    <section className="smart-camera-privacy" aria-label={language === 'en' ? 'What the camera sees, what AI receives, and what is saved' : 'Vad kameran ser, vad AI får och vad som sparas'}>
       {Object.values(layers).map((layer) => (
         <article key={layer.id}>
           <strong>{layer.title}</strong>
           {layer.items.map((item) => (
             <p key={item}>{item}</p>
           ))}
-          {layer.localOnly && <small>Lokalt</small>}
+          {layer.localOnly && <small>{language === 'en' ? 'On device' : 'Lokalt'}</small>}
         </article>
       ))}
     </section>

@@ -63,9 +63,39 @@ export async function attachStreamToVideo(video, stream) {
   return true
 }
 
-export function captureVideoFrame(video, canvas) {
+export function reticleSourceRect(source, reticle) {
+  const videoW = source?.videoWidth || source?.width || 0
+  const videoH = source?.videoHeight || source?.height || 0
+  const sourceBox = source?.getBoundingClientRect?.()
+  const mark = reticle?.getBoundingClientRect?.()
+  const fallbackSide = Math.min(videoW, videoH)
+  const fallback = { sx: (videoW - fallbackSide) / 2, sy: (videoH - fallbackSide) / 2, side: fallbackSide }
+  if (!videoW || !videoH || !sourceBox?.width || !sourceBox?.height || !mark?.width || !mark.height) return fallback
+  const scale = Math.max(sourceBox.width / videoW, sourceBox.height / videoH)
+  const offsetX = (sourceBox.width - videoW * scale) / 2
+  const offsetY = (sourceBox.height - videoH * scale) / 2
+  let side = Math.min(mark.width, mark.height) / scale
+  let sx = (mark.left - sourceBox.left - offsetX) / scale
+  let sy = (mark.top - sourceBox.top - offsetY) / scale
+  if (side > videoW) side = videoW
+  if (side > videoH) side = videoH
+  sx = Math.min(Math.max(0, sx), videoW - side)
+  sy = Math.min(Math.max(0, sy), videoH - side)
+  return { sx, sy, side }
+}
+
+export function captureVideoFrame(video, canvas, reticle) {
   const target = canvas || (typeof document !== 'undefined' ? document.createElement('canvas') : null)
   if (!target) return null
+  if (reticle) {
+    if (!video?.videoWidth || !video?.videoHeight) return null
+    const { sx, sy, side } = reticleSourceRect(video, reticle)
+    const size = 768
+    target.width = size
+    target.height = size
+    target.getContext('2d').drawImage(video, sx, sy, side, side, 0, 0, size, size)
+    return target
+  }
   const ok = drawVideoFrameToCanvas(video, target)
   return ok ? target : null
 }
@@ -147,8 +177,8 @@ export function createCameraSession(options = {}) {
       return zoom
     },
 
-    captureFrame(video, canvas) {
-      return captureVideoFrame(video, canvas)
+    captureFrame(video, canvas, reticle) {
+      return captureVideoFrame(video, canvas, reticle)
     },
   }
 }

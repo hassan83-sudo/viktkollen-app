@@ -18,7 +18,7 @@ export default function SmartCameraStage({
   voiceBar = null,
 }) {
   const flags = featureFlags || getFeatureFlags()
-  const [modeId, setModeId] = useState(initialMode)
+  const [modeId, setModeId] = useState(initialMode || 'nature')
   const [cameraActive, setCameraActive] = useState(false)
   const mode = getSmartCameraMode(modeId, flags)
 
@@ -49,12 +49,12 @@ export default function SmartCameraStage({
   return createPortal(
     <div className="smart-camera-stage" role="dialog" aria-labelledby="smart-camera-title" aria-modal="true">
       <div className="smart-camera-stage-bar">
-        <h1 id="smart-camera-title">Smart kamera</h1>
+        <h1 id="smart-camera-title">{mode?.id === 'nature' || !modeId || modeId === 'nature' ? 'Nature scan' : 'Smart kamera'}</h1>
         <p className="smart-camera-hw-indicator" aria-live="polite">
-          {cameraActive && <span className="is-camera">● Kamera aktiv</span>}
+          {cameraActive && <span className="is-camera">{mode?.id === 'nature' ? '● Camera on' : '● Kamera aktiv'}</span>}
           {isMicrophoneActive && <span className="is-mic">● Mikrofon aktiv</span>}
         </p>
-        <button className="overview-body-scan-close" type="button" onClick={onClose}>Stäng</button>
+        <button className="overview-body-scan-close" type="button" onClick={onClose}>{mode?.id === 'nature' || !modeId || modeId === 'nature' ? 'Close' : 'Stäng'}</button>
       </div>
       <div className="smart-camera-stage-body">
         {mode
@@ -69,9 +69,10 @@ export default function SmartCameraStage({
           )
           : <SmartCameraHub flags={flags} onSelectMode={setModeId} />}
         <SmartCameraPrivacyCard
-          aiReceivesFrame={false}
+          aiReceivesFrame={mode?.id === 'nature'}
           cameraActive={cameraActive}
-          savedLabels={['Checklistor, rutiner och objektplatser sparas lokalt om du redigerar dem.']}
+          language={mode?.id === 'nature' ? 'en' : 'sv'}
+          savedLabels={mode?.id === 'nature' ? ['Photos are not saved.'] : ['Checklistor, rutiner och objektplatser sparas lokalt om du redigerar dem.']}
           voiceToAi={isMicrophoneActive || mode?.id === 'ask-ai'}
         />
       </div>

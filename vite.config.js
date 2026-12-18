@@ -125,6 +125,34 @@ function legacyAiApiDevMiddleware() {
   }
 }
 
+function natureScanApiDevMiddleware() {
+  return {
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api/nature-scan-analysis', async (request, response) => {
+        try {
+          const route = await import('./api/nature-scan-analysis/index.js')
+          await route.default(request, withVercelResponseHelpers(response))
+        } catch {
+          if (!response.headersSent) {
+            response.statusCode = 500
+            response.setHeader('Content-Type', 'application/json; charset=utf-8')
+          }
+          response.end(JSON.stringify({
+            error: {
+              code: 'DEV_API_ROUTE_FAILED',
+              retryable: true,
+              safeMessage: 'Local dev server could not run the nature scan route.',
+            },
+            ok: false,
+          }))
+        }
+      })
+    },
+    name: 'viktkollen-nature-scan-api-dev-middleware',
+  }
+}
+
 function nutritionPhotoApiDevMiddleware() {
   return {
     apply: 'serve',
@@ -186,7 +214,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    plugins: [react(), basicSsl(), legacyAiApiDevMiddleware(), nutritionPhotoApiDevMiddleware()],
+    plugins: [react(), basicSsl(), legacyAiApiDevMiddleware(), nutritionPhotoApiDevMiddleware(), natureScanApiDevMiddleware()],
     server: {
       allowedHosts: true,
       host: true,

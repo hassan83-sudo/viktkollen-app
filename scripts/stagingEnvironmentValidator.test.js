@@ -27,6 +27,7 @@ describe('staging environment validator', () => {
     'api/_shared/supabaseServer.js',
     'api/_shared/verifySupabaseUser.js',
     'api/nutrition-photo-analysis/index.js',
+    'api/nature-scan-analysis/index.js',
     'src/services/accountDeletionClient.js',
     'src/services/accountDeletionReadiness.js',
     'src/services/entitlements.js',

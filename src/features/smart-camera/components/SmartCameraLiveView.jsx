@@ -3,9 +3,12 @@ import { attachStreamToVideo, createCameraSession, detachStreamFromVideo } from 
 
 const SmartCameraLiveView = forwardRef(function SmartCameraLiveView({
   autoStart = false,
+  copy = null,
   enabled,
   facingMode = 'user',
   onActiveChange,
+  reticle = false,
+  variant = '',
 }, ref) {
   const videoRef = useRef(null)
   const sessionRef = useRef(null)
@@ -27,9 +30,11 @@ const SmartCameraLiveView = forwardRef(function SmartCameraLiveView({
   // touches an upload format; only the caller decides what, if anything,
   // happens to that canvas next. Returns null when there is no active
   // session to capture from.
+  const reticleRef = useRef(null)
+
   useImperativeHandle(ref, () => ({
-    captureFrame: () => (sessionRef.current ? sessionRef.current.captureFrame(videoRef.current) : null),
-  }), [])
+    captureFrame: () => (sessionRef.current ? sessionRef.current.captureFrame(videoRef.current, undefined, reticle ? reticleRef.current : undefined) : null),
+  }), [reticle])
 
   useEffect(() => {
     if (!enabled || !requested) return undefined
@@ -86,31 +91,39 @@ const SmartCameraLiveView = forwardRef(function SmartCameraLiveView({
 
   if (!enabled) return null
 
+  const labels = copy || {
+    ariaLive: 'Lokal kameravy',
+    ariaOff: 'Kameran är avstängd',
+    flip: 'Byt kamera',
+    off: 'Kameran är avstängd. Den startar först när du trycker Starta kamera. Bilden stannar lokalt och skickas inte någonstans.',
+    start: 'Starta kamera',
+    status: '● Kamera aktiv · lokal preview',
+    stop: 'Stäng kamera',
+  }
+
   if (!requested) {
     return (
-      <section className="smart-camera-live is-off" aria-label="Kameran är avstängd">
-        <p className="smart-camera-note">
-          Kameran är avstängd. Den startar först när du trycker Starta kamera.
-          Bilden stannar lokalt och skickas inte någonstans.
-        </p>
+      <section className={`smart-camera-live is-off${variant ? ` is-${variant}` : ''}`} aria-label={labels.ariaOff}>
+        <p className="smart-camera-note">{labels.off}</p>
         <button className="primary-button" type="button" onClick={() => setRequested(true)}>
-          Starta kamera
+          {labels.start}
         </button>
       </section>
     )
   }
 
   return (
-    <section className="smart-camera-live" aria-label="Lokal kameravy">
+    <section className={`smart-camera-live${variant ? ` is-${variant}` : ''}`} aria-label={labels.ariaLive}>
       <div className="smart-camera-live-frame">
         <video ref={videoRef} playsInline muted autoPlay />
-        {active && <span className="smart-camera-live-dot">● Kamera aktiv · lokal preview</span>}
+        {reticle && <div ref={reticleRef} className="smart-camera-reticle" aria-hidden="true" />}
+        {active && <span className="smart-camera-live-dot">{labels.status}</span>}
       </div>
       {error && <p className="smart-camera-note">{error}</p>}
       <div className="smart-camera-live-actions">
-        <small>{facingLabel || 'Kamera'}</small>
-        <button className="secondary-button" type="button" onClick={flip}>Byt kamera</button>
-        <button className="secondary-button" type="button" onClick={stop}>Stäng kamera</button>
+        <small>{facingLabel || labels.start}</small>
+        <button className="secondary-button" type="button" onClick={flip}>{labels.flip}</button>
+        <button className="secondary-button" type="button" onClick={stop}>{labels.stop}</button>
       </div>
     </section>
   )

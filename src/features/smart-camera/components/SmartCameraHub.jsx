@@ -1,26 +1,17 @@
 import { getSmartCameraHubModes } from '../smartCameraModes.js'
 
-const carryListsMode = {
-  icon: '📝',
-  id: 'carry-lists',
-  label: 'Mina ta-med-listor',
-}
-
 export default function SmartCameraHub({ flags, onSelectMode }) {
   const { primary, secondary } = getSmartCameraHubModes(flags)
-  const merModes = [
-    carryListsMode,
-    ...secondary.filter((mode) => mode.id !== 'carry-lists'),
-  ]
+  const merModes = secondary
 
   return (
     <div className="smart-camera-hub">
       <header className="smart-camera-hub-header">
-        <p className="eyebrow">Smart kamera</p>
-        <h2>AI-ögon, minne och vardagsguide</h2>
-        <p>Välj ett läge. Live-preview stannar på enheten tills du själv skickar något till AI.</p>
+        <p className="eyebrow">Smart camera</p>
+        <h2>Nature scan</h2>
+        <p>Photograph a plant, animal or flag. The live preview stays on this device until you send a photo.</p>
       </header>
-      <nav className="smart-camera-mode-grid" aria-label="Smart kamera-lägen">
+      <nav className="smart-camera-mode-grid" aria-label="Smart camera modes">
         {primary.map((mode) => (
           <button key={mode.id} className="smart-camera-mode-chip" type="button" onClick={() => onSelectMode(mode.id)}>
             <span aria-hidden="true">{mode.icon}</span>

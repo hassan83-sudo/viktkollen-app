@@ -15166,6 +15166,60 @@ html:has(#app-section-more.is-active),
   object-fit: cover;
 }
 
+.smart-camera-live.is-nature .smart-camera-live-frame {
+  min-height: min(58dvh, 520px);
+}
+
+.smart-camera-live.is-nature .smart-camera-live-frame video {
+  height: min(58dvh, 520px);
+}
+
+.smart-camera-reticle {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(68%, 68dvh, 280px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 18px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.smart-camera-nature-card {
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(10, 12, 14, 0.92);
+}
+
+.smart-camera-nature-card h3 {
+  margin: 0 0 6px;
+}
+
+.smart-camera-flag-mark {
+  margin: 2px 0 8px;
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.smart-camera-flag-facts {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 5px 10px;
+  margin: 0;
+}
+
+.smart-camera-flag-facts dt {
+  color: rgba(214, 224, 255, 0.78);
+}
+
+.smart-camera-flag-facts dd {
+  margin: 0;
+  white-space: pre-line;
+}
+
 .smart-camera-live-dot,
 .smart-camera-note,
 .smart-camera-privacy small {

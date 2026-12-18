@@ -87,19 +87,17 @@ describe('Smart Camera security', () => {
   it('requires an explicit user action before the camera starts', () => {
     const stage = mountStage()
 
-    stage.click('Kolla mig')
     expect(getUserMedia).not.toHaveBeenCalled()
-    expect(stage.container.textContent).toContain('Kameran är avstängd')
+    expect(stage.container.textContent).toContain('The camera is off')
 
-    stage.click('Starta kamera')
+    stage.click('Start camera')
     expect(getUserMedia).toHaveBeenCalledTimes(1)
-    expect(getUserMedia).toHaveBeenCalledWith({ audio: false, video: { facingMode: { ideal: 'user' } } })
+    expect(getUserMedia).toHaveBeenCalledWith({ audio: false, video: { facingMode: { ideal: 'environment' } } })
     stage.unmount()
   })
 
   it('opens Mina ta-med-listor from Mer without the old Get Ready checklists', () => {
-    const stage = mountStage()
-    stage.click('Mina ta-med-listor')
+    const stage = mountStage({ initialMode: 'carry-lists' })
     expect(stage.container.textContent).toContain('Välj en lista')
     expect(stage.container.textContent).not.toContain('Att göra')
     expect(getUserMedia).not.toHaveBeenCalled()
@@ -107,8 +105,7 @@ describe('Smart Camera security', () => {
   })
 
   it('never asks for the microphone together with the camera', () => {
-    const stage = mountStage()
-    stage.click('Kolla mig')
+    const stage = mountStage({ initialMode: 'check-me' })
     stage.click('Starta kamera')
 
     getUserMedia.mock.calls.forEach(([constraints]) => {
@@ -118,8 +115,7 @@ describe('Smart Camera security', () => {
   })
 
   it('an open camera never triggers an AI request or upload', async () => {
-    const stage = mountStage()
-    stage.click('Kolla mig')
+    const stage = mountStage({ initialMode: 'check-me' })
     stage.click('Starta kamera')
     await act(async () => {})
 
@@ -128,8 +124,7 @@ describe('Smart Camera security', () => {
   })
 
   it('stops tracks and clears srcObject when the mode changes back to the hub', async () => {
-    const stage = mountStage()
-    stage.click('Kolla mig')
+    const stage = mountStage({ initialMode: 'check-me' })
     stage.click('Starta kamera')
     await act(async () => {})
 
@@ -144,8 +139,7 @@ describe('Smart Camera security', () => {
   })
 
   it('stops tracks on unmount and on the explicit stop control', async () => {
-    const stage = mountStage()
-    stage.click('Kolla mig')
+    const stage = mountStage({ initialMode: 'check-me' })
     stage.click('Starta kamera')
     await act(async () => {})
     const stream = await getUserMedia.mock.results[0].value
@@ -162,8 +156,7 @@ describe('Smart Camera security', () => {
 
   it('cleans up countdown timers so no timer survives close', async () => {
     const clearInterval = vi.spyOn(window, 'clearInterval')
-    const stage = mountStage()
-    stage.click('Kolla mig')
+    const stage = mountStage({ initialMode: 'check-me' })
     stage.click('Starta kamera')
     await act(async () => {})
     stage.click('Starta 3')
@@ -178,8 +171,7 @@ describe('Smart Camera security', () => {
     denied.name = 'NotAllowedError'
     getUserMedia.mockRejectedValueOnce(denied)
 
-    const stage = mountStage()
-    stage.click('Kolla mig')
+    const stage = mountStage({ initialMode: 'check-me' })
     stage.click('Starta kamera')
     await act(async () => {})
 
@@ -188,8 +180,7 @@ describe('Smart Camera security', () => {
   })
 
   it('shows the camera indicator only when a session is really running', async () => {
-    const stage = mountStage()
-    stage.click('Kolla mig')
+    const stage = mountStage({ initialMode: 'check-me' })
     expect(stage.container.textContent).not.toContain('● Kamera aktiv')
 
     stage.click('Starta kamera')
@@ -212,11 +203,7 @@ describe('Smart Camera security', () => {
   })
 
   it('does not claim "Lokalt" for AI when the voice mode can send audio away', () => {
-    const stage = mountStage()
-    expect(stage.container.textContent).toContain('AI får ingen kamerabild')
-    expect(stage.container.textContent).not.toContain('skickas ljudet till vår AI-leverantör')
-
-    stage.click('Fråga AI')
+    const stage = mountStage({ initialMode: 'ask-ai', isMicrophoneActive: true })
     expect(stage.container.textContent).toContain('skickas ljudet till vår AI-leverantör')
     stage.unmount()
   })
@@ -326,6 +313,7 @@ describe('no hidden capture paths in Smart Camera source', () => {
       'src/features/smart-camera/components/SmartCameraLiveView.jsx',
       'src/features/smart-camera/components/SmartCameraModeViews.jsx',
       'src/features/smart-camera/components/ForgottenItemsCheck.jsx',
+      'src/features/smart-camera/components/NatureScan.jsx',
       'src/features/smart-camera/forgottenCheckGuide.js',
       'src/features/shared/camera/cameraSession.js',
     ]

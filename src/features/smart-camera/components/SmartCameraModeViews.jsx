@@ -16,6 +16,7 @@ import {
 import { compareRecallAnswer, startRecallRound } from '../../memory/memoryRecall.js'
 import { loadMemoryState, saveMemoryState } from '../../memory/memoryStore.js'
 import { mouthFeature } from '../../mouth/mouthFeature.js'
+import NatureScan from './NatureScan.jsx'
 import {
   checkMeCountdownStart,
   checkMeCountdownStepMs,
@@ -33,7 +34,7 @@ import SmartCameraLiveView from './SmartCameraLiveView.jsx'
 function ModeHeader({ mode, onBack, title }) {
   return (
     <header className="smart-camera-mode-header">
-      <button className="smart-camera-back" type="button" onClick={onBack}>Hubb</button>
+      {mode?.id !== 'nature' && <button className="smart-camera-back" type="button" onClick={onBack}>Hubb</button>}
       <div>
         <p className="eyebrow">{mode?.icon} {mode?.label}</p>
         <h2>{title || mode?.label}</h2>
@@ -582,6 +583,7 @@ export default function SmartCameraModeViews({
   return (
     <div className="smart-camera-mode">
       <ModeHeader mode={selected} onBack={onBack} />
+      {selected.id === 'nature' && <NatureScan onCameraActive={onCameraActive} />}
       {selected.id === 'check-me' && <CheckMeMode onCameraActive={onCameraActive} />}
       {selected.id === 'grooming' && (
         <>

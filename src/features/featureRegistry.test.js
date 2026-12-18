@@ -62,10 +62,8 @@ describe('featureRegistry', () => {
     const hub = getSmartCameraHubModes(flags)
     const ids = [...hub.primary, ...hub.secondary].map((mode) => mode.id)
 
-    expect(ids).toContain('check-me')
-    expect(ids).toContain('outfit')
-    expect(ids).toContain('food')
-    expect(ids).toContain('body')
+    expect(ids).toEqual(['nature'])
+    expect(ids).not.toContain('check-me')
     expect(ids).not.toContain('eyes')
     expect(ids).not.toContain('mouth')
     expect(ids).not.toContain('items')
@@ -85,8 +83,8 @@ describe('featureRegistry', () => {
   it('shows Eyes and Mouth hub entries only when those features are on', () => {
     const on = getSmartCameraHubModes(getFeatureFlags({ eyes: true, mouth: true }))
     const off = getSmartCameraHubModes(getFeatureFlags({ eyes: false, mouth: false }))
-    expect(on.secondary.some((mode) => mode.id === 'eyes')).toBe(true)
-    expect(on.secondary.some((mode) => mode.id === 'mouth')).toBe(true)
+    expect(on.primary.some((mode) => mode.id === 'nature')).toBe(true)
+    expect(on.secondary.some((mode) => mode.id === 'eyes')).toBe(false)
     expect(off.secondary.some((mode) => mode.id === 'eyes')).toBe(false)
     expect(off.secondary.some((mode) => mode.id === 'mouth')).toBe(false)
   })

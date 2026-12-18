@@ -1,0 +1,89 @@
+/** @vitest-environment jsdom */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('./ai/aiAuthTransport.js', () => ({
+  getCurrentAiAuthorization: vi.fn(async () => ({
+    authorizationHeader: 'Bearer nature-scan-access-token',
+    ok: true,
+    userScope: 'nature-scan-user-a',
+  })),
+  hasSameAiAuthUser: vi.fn(async () => true),
+}))
+
+vi.mock('./security/analysisConsentProof.js', async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    requestAnalysisConsentToken: vi.fn(async () => ({
+      expiresAt: Date.now() + 120000,
+      imageHash: 'test-canonical-hash',
+      token: 'test-consent-token',
+    })),
+  }
+})
+
+import { analyzeNatureScanPhoto } from './natureScanAnalysis.js'
+import { getCurrentAiAuthorization, hasSameAiAuthUser } from './ai/aiAuthTransport.js'
+import { analysisConsentPurposes, analysisConsentTokenHeaderName, requestAnalysisConsentToken } from './security/analysisConsentProof.js'
+
+function createCanvas({ blob = new Blob(['frame'], { type: 'image/jpeg' }) } = {}) {
+  return {
+    toBlob: (callback) => callback(blob),
+  }
+}
+
+describe('natureScanAnalysis (client)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true })
+    getCurrentAiAuthorization.mockResolvedValue({
+      authorizationHeader: 'Bearer nature-scan-access-token',
+      ok: true,
+      userScope: 'nature-scan-user-a',
+    })
+    hasSameAiAuthUser.mockResolvedValue(true)
+    requestAnalysisConsentToken.mockResolvedValue({
+      expiresAt: Date.now() + 120000,
+      imageHash: 'test-canonical-hash',
+      token: 'test-consent-token',
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true })
+  })
+
+  it('does not send a photo without explicit consent', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const outcome = await analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: false })
+    expect(outcome).toEqual({ ok: false, reason: 'consent_not_approved' })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(requestAnalysisConsentToken).not.toHaveBeenCalled()
+  })
+
+  it('requests a nature-scan-analysis token then posts the image with the token as a header', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      json: async () => ({ ok: true, result: { state: 'identified', name: 'red fox', latin: 'Vulpes vulpes', detail: 'A wild canid.' } }),
+      ok: true,
+      status: 200,
+    })))
+
+    const outcome = await analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true })
+    expect(outcome.ok).toBe(true)
+    expect(outcome.result.name).toBe('red fox')
+    expect(requestAnalysisConsentToken).toHaveBeenCalledWith(expect.objectContaining({
+      consentApproved: true,
+      purpose: analysisConsentPurposes.natureScanAnalysis,
+    }))
+    expect(fetch).toHaveBeenCalledWith('/api/nature-scan-analysis', expect.objectContaining({
+      headers: expect.objectContaining({
+        Authorization: 'Bearer nature-scan-access-token',
+        [analysisConsentTokenHeaderName]: 'test-consent-token',
+      }),
+      method: 'POST',
+    }))
+  })
+})

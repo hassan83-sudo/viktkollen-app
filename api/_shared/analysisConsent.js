@@ -54,6 +54,7 @@ const HEX64_PATTERN = /^[a-f0-9]{64}$/i
 export const analysisConsentPurposes = Object.freeze({
   bodyAnalysis: 'body-analysis',
   forgottenItemsAnalysis: 'forgotten-items-analysis',
+  natureScanAnalysis: 'nature-scan-analysis',
   nutritionPhotoAnalysis: 'nutrition-photo-analysis',
 })
 

@@ -24,6 +24,7 @@ const copy = {
   referenceCredit: 'Reference photo',
   referenceLoading: 'Loading reference photo and facts…',
   again: 'New photo',
+  safety: 'Results can be wrong. Never eat, touch or handle a plant, berry, animal or insect because of an answer in this app. Some species are poisonous or dangerous.',
   note: 'Photograph opens your phone camera. After you agree once, each photo is identified as soon as you confirm it. People, fungi and processed foods are not identified.',
 }
 
@@ -239,6 +240,7 @@ export default function NatureScan() {
   return (
     <div className="smart-camera-nature">
       <p className="smart-camera-note">{copy.note}</p>
+      <p className="smart-camera-note" role="note"><strong>{copy.safety}</strong></p>
       <input
         ref={fileInputRef}
         accept="image/*"

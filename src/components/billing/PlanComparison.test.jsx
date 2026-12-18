@@ -144,6 +144,7 @@ describe('PlanComparison', () => {
     render(<PlanComparison isAuthenticated />)
     fireEvent.click(await screen.findByText('Jämför abonnemang'))
     fireEvent.change(screen.getByLabelText('Vilket land bor du i?'), { target: { value: 'SE' } })
+    fireEvent.click(screen.getByLabelText('I confirm that I am at least 18 years old.'))
     fireEvent.click(await screen.findByRole('button', { name: 'Betala en gång – 30 dagar, ingen förnyelse' }))
     await waitFor(() => {
       expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/page-1')
@@ -177,6 +178,8 @@ describe('PlanComparison', () => {
     fireEvent.click(await screen.findByText('Jämför abonnemang'))
     fireEvent.change(screen.getByLabelText('Vilket land bor du i?'), { target: { value: 'US' } })
     const buy = await screen.findByRole('button', { name: 'Betala en gång – 30 dagar, ingen förnyelse' })
+    expect(buy.disabled).toBe(true)
+    fireEvent.click(screen.getByLabelText('I confirm that I am at least 18 years old.'))
     expect(buy.disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Vilken delstat bor du i?'), { target: { value: 'US-NY' } })
     expect(buy.disabled).toBe(true)

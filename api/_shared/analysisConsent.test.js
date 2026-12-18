@@ -62,6 +62,9 @@ describe('isAllowedAnalysisConsentPurpose', () => {
   it('allows only the current allowlist', () => {
     expect(isAllowedAnalysisConsentPurpose(analysisConsentPurposes.bodyAnalysis)).toBe(true)
     expect(isAllowedAnalysisConsentPurpose(analysisConsentPurposes.nutritionPhotoAnalysis)).toBe(true)
+    expect(isAllowedAnalysisConsentPurpose(analysisConsentPurposes.natureScanAnalysis)).toBe(true)
+    expect(isAllowedAnalysisConsentPurpose(analysisConsentPurposes.objectBankScan)).toBe(true)
+    expect(isAllowedAnalysisConsentPurpose(analysisConsentPurposes.aiNatureIdentification)).toBe(true)
   })
 
   it('rejects legacy meal-analysis, a future eye-recognition purpose and other unknown purposes', () => {

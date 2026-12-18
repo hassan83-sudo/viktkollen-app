@@ -38,6 +38,7 @@ export default function SmartCameraStage({
   const backToHub = () => setModeId('')
   const modeView = mode && <SmartCameraModeViews adapters={adapters} mode={mode} voiceBar={voiceBar} onBack={backToHub} onCameraActive={setCameraActive} />
   // Min garderob (#227) has its own simplified header and no privacy cards.
+  const natureMode = modeId === 'nature'
   const wardrobeMode = modeId === 'outfit'
   const compactChecklist = !isAdmin && modeId === 'checklists-bank'
   const subscriptionMode = ['outfit', 'grooming', 'items', 'pack', 'get-ready', 'carry-lists', 'last-check', 'routines'].includes(modeId)
@@ -69,12 +70,12 @@ export default function SmartCameraStage({
   return createPortal(
     <div className="smart-camera-stage" role="dialog" aria-labelledby="smart-camera-title" aria-modal="true">
       <div className="smart-camera-stage-bar">
-        <h1 id="smart-camera-title">{compactChecklist ? 'Checklistor' : wardrobeMode ? 'Min garderob' : 'Vardagshjälp'}</h1>
+        <h1 id="smart-camera-title">{compactChecklist ? 'Checklistor' : natureMode ? 'Nature scan' : wardrobeMode ? 'Min garderob' : 'Vardagshjälp'}</h1>
         <p className="smart-camera-hw-indicator" aria-live="polite">
-          {cameraActive && <span className="is-camera">● Kamera aktiv</span>}
+          {cameraActive && <span className="is-camera">{natureMode ? '● Camera on' : '● Kamera aktiv'}</span>}
           {isMicrophoneActive && <span className="is-mic">● Mikrofon aktiv</span>}
         </p>
-        {!compactChecklist && <button className="overview-body-scan-close" type="button" onClick={onClose}>Stäng</button>}
+        {!compactChecklist && <button className="overview-body-scan-close" type="button" onClick={onClose}>{natureMode ? 'Close' : 'Stäng'}</button>}
       </div>
       <div className="smart-camera-stage-body">
         {modeId === 'object-bank'
@@ -87,10 +88,11 @@ export default function SmartCameraStage({
                 : modeView || <SmartCameraHub flags={flags} isAdmin={isAdmin} onSelectMode={selectMode} />}
         {compactChecklist && <button type="button" className="secondary-button" onClick={onClose}>← Tillbaka</button>}
         {!wardrobeMode && !compactChecklist && <SmartCameraPrivacyCard
-          aiReceivesFrame={false}
+          aiReceivesFrame={natureMode}
           audioToServer={mode?.id === 'ai-ear'}
           cameraActive={cameraActive}
-          savedLabels={['Checklistor, rutiner och objektplatser sparas lokalt om du redigerar dem.']}
+          language={natureMode ? 'en' : 'sv'}
+          savedLabels={natureMode ? ['Photos are not saved.'] : ['Checklistor, rutiner och objektplatser sparas lokalt om du redigerar dem.']}
           voiceToAi={isMicrophoneActive || mode?.id === 'ask-ai'}
         />}
       </div>

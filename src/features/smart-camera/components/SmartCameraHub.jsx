@@ -4,6 +4,7 @@ import { isCustomerVisibleSmartCameraMode } from '../../../services/customerSurf
 export default function SmartCameraHub({ flags, isAdmin = false, onSelectMode }) {
   const { primary, secondary } = getSmartCameraHubModes(flags)
   const featuredCards = [
+    { id: 'nature', icon: '🌿', title: 'Nature scan', description: 'Photograph a plant, animal or flag.', glow: '#2bb36a' },
     { id: 'forgotten', icon: '🧠', title: 'Har jag glömt något?', description: 'Test med kamera för betalande kunder.', glow: '#e831b3' },
     { id: 'check-me', icon: '👤', title: 'Kolla mig', description: 'Gå igenom en enkel spegelcheck.', glow: '#7835e9' },
     { id: 'outfit', icon: '👕', title: 'Kläder & stil', description: 'Få tips och förslag utifrån din garderob.', glow: '#05b86d' },

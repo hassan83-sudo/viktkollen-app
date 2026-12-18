@@ -56,6 +56,7 @@ export const analysisConsentPurposes = Object.freeze({
   audioHummingRecognition: 'audio-humming-recognition',
   bodyAnalysis: 'body-analysis',
   forgottenItemsAnalysis: 'forgotten-items-analysis',
+  natureScanAnalysis: 'nature-scan-analysis',
   objectBankScan: 'object-bank-scan',
   nutritionPhotoAnalysis: 'nutrition-photo-analysis',
   aiNatureIdentification: 'ai-nature-identification',

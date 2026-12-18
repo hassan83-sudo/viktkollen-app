@@ -1,4 +1,5 @@
 import aiNatureHandler from '../_shared/aiNatureHttpHandler.js'
+import natureScanHandler from '../_shared/natureScanHttpHandler.js'
 import { createWardrobePixlabHandler } from '../_shared/wardrobePixlab.js'
 import { buildAiCoachContext } from '../../src/services/aiCoachContext.js'
 import { createDeterministicAiCoachReply } from '../../src/services/aiCoachDeterministicReplies.js'
@@ -640,6 +641,7 @@ export default async function handler(request, response) {
   const route = readVkRoute(request)
   if (route === 'wardrobe-background') return wardrobePixlabHandler(request, response)
   if (route === 'ai-nature-identification') return aiNatureHandler(request, response)
+  if (route === 'nature-scan-analysis') return natureScanHandler(request, response)
   if (route === 'ai-help') return handleAiHelpRequest(request, response)
   if (route === 'support') return supportHandler(request, response)
   if (route === 'support-alerts') return supportAlertsHandler(request, response)

@@ -25,6 +25,7 @@ export const CUSTOMER_MORE_FOLDER_IDS = Object.freeze([
 
 /** Smart-kamerafunktioner som har en genväg på den godkända Hem-skärmen. */
 export const CUSTOMER_SMART_CAMERA_MODE_IDS = Object.freeze([
+  'nature',
   'outfit',
   'pack',
   'checklists-bank',

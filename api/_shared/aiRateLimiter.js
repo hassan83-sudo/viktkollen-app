@@ -12,6 +12,7 @@ const DEFAULT_LIMITS = {
   forgottenItems: 10,
   legacyAi: 20,
   mealAnalysis: 10,
+  natureScan: 12,
   nutritionPhoto: 12,
   unauthenticated: 24,
 }
@@ -80,6 +81,7 @@ export function checkAiRouteRateLimit({
     'forgottenItems',
     'legacyAi',
     'mealAnalysis',
+    'natureScan',
     'nutritionPhoto',
     'unauthenticated',
   ].includes(route) ? route : 'adaptiveCoach'

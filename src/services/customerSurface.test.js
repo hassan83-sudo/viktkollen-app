@@ -38,6 +38,7 @@ describe('customer surface', () => {
   })
 
   it('keeps wardrobe, packing and checklists for customers', () => {
+    expect(isCustomerVisibleSmartCameraMode('nature')).toBe(true)
     expect(isCustomerVisibleSmartCameraMode('outfit')).toBe(true)
     expect(isCustomerVisibleSmartCameraMode('pack')).toBe(true)
     expect(isCustomerVisibleSmartCameraMode('checklists-bank')).toBe(true)

@@ -4,6 +4,7 @@ import { smartCameraPrivacyRules } from '../shared/privacy/privacyLayers.js'
 export const smartCameraPrivacy = smartCameraPrivacyRules
 
 export const primarySmartCameraModes = Object.freeze([
+  { icon: '🌿', id: 'nature', label: 'Nature scan', needs: [], usesCamera: true },
   { icon: '🧠', id: 'forgotten', label: 'Har jag glömt något?', needs: ['memory'], usesCamera: true },
   { icon: '👤', id: 'check-me', label: 'Kolla mig', needs: [], usesCamera: true },
   { icon: '👕', id: 'outfit', label: 'Kläder & outfit', needs: [], usesCamera: true },

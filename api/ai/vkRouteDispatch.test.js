@@ -294,6 +294,10 @@ describe('AI route dispatch on /api/ai', () => {
       destination: '/api/ai?__vk_route=ai-coach',
     })
     expect(rewrites).toContainEqual({
+      source: '/api/nature-scan-analysis',
+      destination: '/api/ai?__vk_route=nature-scan-analysis',
+    })
+    expect(rewrites).toContainEqual({
       source: '/api/bug-monitor',
       destination: '/api/ai?__vk_route=bug-monitor',
     })
@@ -314,5 +318,6 @@ describe('AI route dispatch on /api/ai', () => {
     expect(names.some((file) => file.includes('/api/ai-coach/'))).toBe(false)
     expect(names.some((file) => file.includes('/api/bug-monitor/'))).toBe(false)
     expect(names.some((file) => file.includes('/api/support/'))).toBe(false)
+    expect(names.some((file) => file.includes('/api/nature-scan-analysis/') && !file.endsWith('.test.js'))).toBe(false)
   })
 })

@@ -14,6 +14,7 @@ const requiredRoutes = [
   'api/billing/user/index.js',
   'api/meal-analysis/index.js',
   'api/nutrition-photo-analysis/index.js',
+  'api/_shared/natureScanHttpHandler.js',
 ]
 const requiredSecurityFiles = [
   'api/_shared/entitlementMapper.js',

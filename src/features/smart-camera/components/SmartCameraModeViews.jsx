@@ -15,6 +15,7 @@ import {
 import { compareRecallAnswer, startRecallRound } from '../../memory/memoryRecall.js'
 import { loadMemoryState, saveMemoryState } from '../../memory/memoryStore.js'
 import { mouthFeature } from '../../mouth/mouthFeature.js'
+import NatureScan from './NatureScan.jsx'
 import {
   checkMeCountdownStart,
   checkMeCountdownStepMs,
@@ -552,6 +553,7 @@ export default function SmartCameraModeViews({
     <div className="smart-camera-mode">
       {/* Min garderob (#227) hides Hubb and the Kläder & outfit heading; Escape still returns to the hub. */}
       {selected.id !== 'outfit' && <ModeHeader mode={selected} onBack={onBack} />}
+      {selected.id === 'nature' && <NatureScan onCameraActive={onCameraActive} />}
       {selected.id === 'check-me' && <CheckMeMode />}
       {selected.id === 'grooming' && (
         <ul>

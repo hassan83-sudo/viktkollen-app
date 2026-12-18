@@ -23,13 +23,9 @@ export const CUSTOMER_MORE_FOLDER_IDS = Object.freeze([
   'accessibility',
 ])
 
-/** Smart-kamerafunktioner som har en genväg på den godkända Hem-skärmen. */
+/** Customer Smart Camera shows Nature scan only. Other modes remain in code for admin. */
 export const CUSTOMER_SMART_CAMERA_MODE_IDS = Object.freeze([
   'nature',
-  'outfit',
-  'pack',
-  'checklists-bank',
-  'food',
 ])
 
 export function isCustomerVisibleAppSection(sectionId, isAdmin = false) {

@@ -36,21 +36,20 @@ function renderHome(isAdmin) {
 }
 
 describe('approved customer home surface', () => {
-  it('keeps food scan, nature, wardrobe, checklists and meal calendar for customers', () => {
+  it('keeps food scan and nature for customers without the old Swedish nature panel', () => {
     const markup = renderHome(false)
-    expect(markup).toContain('AI Natur')
-    expect(markup).toContain('Min garderob')
-    expect(markup).toContain('Matkalender')
+    expect(markup).not.toContain('AI Natur mm')
+    expect(markup).toContain('Explore nature')
+    expect(markup).toContain('Discover animals, plants and nature')
     expect(markup).not.toContain('Vardagshjälp')
     expect(markup).not.toContain('AI Örat')
-    expect(markup).not.toContain('Dagens läge')
     expect(markup).not.toContain('Viktkollen Live')
   })
 
   it('still shows the extra home tools for a verified administrator', () => {
     const markup = renderHome(true)
     expect(markup).toContain('Vardagshjälp')
-    expect(markup).toContain('Dagens läge')
+    expect(markup).toContain('AI Örat')
     expect(markup).toContain('Viktkollen Live')
   })
 })

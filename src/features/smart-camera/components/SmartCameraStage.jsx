@@ -28,7 +28,9 @@ export default function SmartCameraStage({
 }) {
   const flags = featureFlags || getFeatureFlags()
   const [modeId, setModeId] = useState(
-    isCustomerVisibleSmartCameraMode(initialMode, isAdmin) ? initialMode : '',
+    isCustomerVisibleSmartCameraMode(initialMode, isAdmin)
+      ? initialMode
+      : (isAdmin ? '' : 'nature'),
   )
   const [cameraActive, setCameraActive] = useState(false)
   const mode = ['eyes', 'object-scan'].includes(modeId) ? null : getSmartCameraMode(modeId, flags)
@@ -92,7 +94,7 @@ export default function SmartCameraStage({
           audioToServer={mode?.id === 'ai-ear'}
           cameraActive={cameraActive}
           language={natureMode ? 'en' : 'sv'}
-          savedLabels={natureMode ? ['Photos are not saved.'] : ['Checklistor, rutiner och objektplatser sparas lokalt om du redigerar dem.']}
+          savedLabels={natureMode ? ['The image is sent to OpenAI for analysis and may be subject to external storage.'] : ['Checklistor, rutiner och objektplatser sparas lokalt om du redigerar dem.']}
           voiceToAi={isMicrophoneActive || mode?.id === 'ask-ai'}
         />}
       </div>

@@ -1,7 +1,6 @@
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import SubscriptionGate from '../billing/SubscriptionGate.jsx'
 import { useTranslation } from 'react-i18next'
-import AiNaturePanel from '../../features/ai-nature/components/AiNaturePanel.jsx'
 import AchievementPreviewCard from './AchievementPreviewCard.jsx'
 import GlobalSearch from './GlobalSearch.jsx'
 import DailyCoachCard from './DailyCoachCard.jsx'
@@ -757,6 +756,7 @@ function OverviewPrimaryActions({
   onOpenWardrobe,
   onOpenEyes,
   onOpenFoodScan,
+  onOpenNature,
   onOpenSmartCamera,
   onScanFood,
   userId = 'local-user',
@@ -765,7 +765,6 @@ function OverviewPrimaryActions({
   const prefersReducedMotion = usePrefersReducedMotion()
   const [foodCameraInput, setFoodCameraInput] = useState(null)
   const [foodLibraryInput, setFoodLibraryInput] = useState(null)
-  const [natureOpen, setNatureOpen] = useState(false)
   const [showTapPulse, setShowTapPulse] = useState(() => {
     if (typeof window === 'undefined') return false
     try {
@@ -914,9 +913,9 @@ function OverviewPrimaryActions({
       imageHeight: 623,
       imageWidth: 480,
       icon: 'eye',
-      imageOnClick: () => setNatureOpen(true),
+      imageOnClick: onOpenNature,
       label: t('home:labels.nature'),
-      onClick: () => setNatureOpen(true),
+      onClick: onOpenNature,
     },
     ...(smartCameraOn ? [{
       accent: 'body',
@@ -975,11 +974,6 @@ function OverviewPrimaryActions({
         type="file"
         onChange={handleFoodCameraFile}
       />
-      {natureOpen && (
-        <div role="dialog" aria-modal="true" aria-label="AI Natur mm" style={{ position: 'fixed', inset: 0, zIndex: 9999, overflowY: 'auto', padding: 20, background: 'linear-gradient(160deg,#071b15,#123d29)', color: '#fff' }}>
-          <AiNaturePanel onClose={() => setNatureOpen(false)} analysisEnabled />
-        </div>
-      )}
       <section className="overview-primary-actions" data-glow-level={glowLevel} aria-label={t('home:labels.home')}>
       {actions.filter((action) => (action.accent !== 'eyes' || isAdmin) && (action.accent !== 'body' || isAdmin)).map((action) => (
         <div className={`overview-primary-action is-${action.accent}`} key={action.label}>
@@ -1596,9 +1590,14 @@ function OverviewDashboard({
             setSmartCameraInitialMode('')
             setSmartCameraOpen(true)
           }}
+          onOpenNature={() => {
+            setBodyScanOpen(false)
+            setSmartCameraInitialMode('nature')
+            setSmartCameraOpen(true)
+          }}
           onOpenSmartCamera={() => {
             setBodyScanOpen(false)
-            setSmartCameraInitialMode('')
+            setSmartCameraInitialMode('nature')
             setSmartCameraOpen(true)
           }}
           onScanFood={onScanFood}

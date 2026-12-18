@@ -37,13 +37,15 @@ describe('customer surface', () => {
     expect(isCustomerVisibleMoreFolder('ekonomi', true)).toBe(true)
   })
 
-  it('keeps wardrobe, packing and checklists for customers', () => {
+  it('shows only nature scan to customers and keeps other modes for admins', () => {
     expect(isCustomerVisibleSmartCameraMode('nature')).toBe(true)
-    expect(isCustomerVisibleSmartCameraMode('outfit')).toBe(true)
-    expect(isCustomerVisibleSmartCameraMode('pack')).toBe(true)
-    expect(isCustomerVisibleSmartCameraMode('checklists-bank')).toBe(true)
+    expect(isCustomerVisibleSmartCameraMode('outfit')).toBe(false)
+    expect(isCustomerVisibleSmartCameraMode('pack')).toBe(false)
+    expect(isCustomerVisibleSmartCameraMode('checklists-bank')).toBe(false)
+    expect(isCustomerVisibleSmartCameraMode('food')).toBe(false)
     expect(isCustomerVisibleSmartCameraMode('ai-ear')).toBe(false)
     expect(isCustomerVisibleSmartCameraMode('forgotten')).toBe(false)
+    expect(isCustomerVisibleSmartCameraMode('outfit', true)).toBe(true)
     expect(isCustomerVisibleSmartCameraMode('ai-ear', true)).toBe(true)
   })
 

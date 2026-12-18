@@ -2,23 +2,29 @@ import { useEffect, useRef, useState } from 'react'
 
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
 import { analyzeNatureScanPhoto } from '../../../services/natureScanAnalysis.js'
+import { lookupNatureReference } from '../../../services/natureScanReference.js'
 
 const MAX_PHOTO_EDGE = 1600
 
 const copy = {
-  analyze: 'Send photo for analysis',
+  agree: 'Agree and open camera',
   cancel: 'Cancel',
   capture: 'Photograph',
   capturing: 'Preparing photo…',
   close: 'Close',
-  consent: 'The photo above will be sent for identification. The image is sent to OpenAI for analysis and may be subject to external storage.',
+  consent: 'Photos you take in Nature scan are sent to OpenAI for identification and may be subject to external storage. Each photo is analysed as soon as you confirm it in the camera. When a species is identified, only its scientific name (never your photo) is looked up in GBIF (gbif.org) to show a reference photo and facts. You agree once each time you open Nature scan.',
   empty: 'No species name is shown when the subject cannot be named with certainty.',
+  facts: 'Facts',
+  factsSource: 'Facts and reference photo via GBIF.',
   failed: 'The photo could not be identified. Nothing was saved.',
   identifying: 'Identifying…',
   photoUnavailable: 'The photo could not be read. Please try again.',
-  preview: 'Photo to send',
+  preview: 'Your photo',
+  referenceAlt: (name) => `Reference photo of ${name}`,
+  referenceCredit: 'Reference photo',
+  referenceLoading: 'Loading reference photo and facts…',
   again: 'New photo',
-  note: 'Photograph opens your phone camera. Take the photo, then confirm before anything is sent. People, fungi and processed foods are not identified.',
+  note: 'Photograph opens your phone camera. After you agree once, each photo is identified as soon as you confirm it. People, fungi and processed foods are not identified.',
 }
 
 function loadPhotoToCanvas(file) {
@@ -68,60 +74,124 @@ function FlagFacts({ decision }) {
   )
 }
 
+function NatureReference({ name, reference }) {
+  if (!reference) return null
+  if (reference.status === 'loading') {
+    return <p className="smart-camera-note" role="status">{copy.referenceLoading}</p>
+  }
+  if (reference.status !== 'ready') return null
+  const { facts, image } = reference
+  if (!image && !facts.length) return null
+  return (
+    <div className="smart-camera-nature-reference">
+      {image ? (
+        <figure style={{ margin: '12px 0' }}>
+          <img
+            alt={copy.referenceAlt(name)}
+            decoding="async"
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            src={image.url}
+            onError={(event) => {
+              const element = event.currentTarget
+              if (image.fallbackUrl && element.src !== image.fallbackUrl) {
+                element.src = image.fallbackUrl
+                return
+              }
+              element.closest('figure')?.setAttribute('hidden', '')
+            }}
+            style={{ borderRadius: 12, display: 'block', maxHeight: '40vh', maxWidth: '100%', objectFit: 'contain' }}
+          />
+          <figcaption className="smart-camera-note">
+            {`${copy.referenceCredit}: ${image.creator}, `}
+            <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
+            {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
+          </figcaption>
+        </figure>
+      ) : null}
+      {facts.length ? (
+        <>
+          <h4>{copy.facts}</h4>
+          <dl className="smart-camera-flag-facts">
+            {facts.map((fact) => (
+              <div key={fact.label} style={{ display: 'contents' }}>
+                <dt>{fact.label}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : null}
+      <p className="smart-camera-note">{copy.factsSource}</p>
+    </div>
+  )
+}
+
 export default function NatureScan() {
   const fileInputRef = useRef(null)
-  const [pendingCanvas, setPendingCanvas] = useState(null)
+  const referenceRunRef = useRef(null)
+  // Consent lives only in component state: it is asked once per opening of Nature scan
+  // and is forgotten when the user leaves. Each photo still gets its own image-bound
+  // consent token from the server before upload.
+  const [consentGiven, setConsentGiven] = useState(false)
+  const [askingConsent, setAskingConsent] = useState(false)
   const [previewUrl, setPreviewUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [decision, setDecision] = useState(null)
+  const [reference, setReference] = useState(null)
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
   }, [previewUrl])
 
-  function clearPending() {
-    setPendingCanvas(null)
-    setPreviewUrl('')
+  useEffect(() => () => referenceRunRef.current?.abort(), [])
+
+  function stopReference() {
+    referenceRunRef.current?.abort()
+    referenceRunRef.current = null
+    setReference(null)
+  }
+
+  function loadReference(result) {
+    stopReference()
+    if (result?.state !== 'identified' || result.kind === 'flag' || !result.latin) return
+    const controller = typeof AbortController === 'undefined' ? null : new AbortController()
+    referenceRunRef.current = controller
+    setReference({ status: 'loading' })
+    lookupNatureReference(result.latin, { signal: controller?.signal }).then((outcome) => {
+      if (referenceRunRef.current !== controller) return
+      referenceRunRef.current = null
+      setReference(outcome.ok ? { facts: outcome.facts || [], image: outcome.image, status: 'ready' } : null)
+    })
   }
 
   function openSystemCamera() {
     fileInputRef.current?.click()
   }
 
-  async function handlePhotoSelected(event) {
-    const input = event.target
-    const file = input.files?.[0]
-    input.value = ''
-    if (!file) return
-    setDecision(null)
-    setNotice(copy.capturing)
-    setBusy(true)
-    try {
-      const { canvas, url } = await loadPhotoToCanvas(file)
-      setPreviewUrl(url)
-      setPendingCanvas(canvas)
-      setNotice('')
-    } catch {
-      clearPending()
-      setNotice(copy.photoUnavailable)
-    } finally {
-      setBusy(false)
+  function startPhotograph() {
+    if (consentGiven) {
+      openSystemCamera()
+      return
     }
+    setAskingConsent(true)
   }
 
-  async function confirmSend() {
-    const canvas = pendingCanvas
-    if (!canvas) return
+  function agreeAndOpenCamera() {
+    setConsentGiven(true)
+    setAskingConsent(false)
+    openSystemCamera()
+  }
+
+  async function analyse(canvas) {
     const key = createAnalysisApprovalKey([{ label: 'nature-scan', source: canvas }])
     const approval = createOneShotAnalysisApproval()
     approval.approve(key)
     const consentApproved = approval.consume(key)
-    setBusy(true)
     setNotice(copy.identifying)
     const outcome = await analyzeNatureScanPhoto({ canvas, consentApproved })
-    setBusy(false)
-    clearPending()
+    setPreviewUrl('')
     if (!outcome.ok) {
       setDecision(null)
       setNotice(copy.failed)
@@ -129,10 +199,37 @@ export default function NatureScan() {
     }
     setDecision(outcome.result)
     setNotice('')
+    loadReference(outcome.result)
+  }
+
+  async function handlePhotoSelected(event) {
+    const input = event.target
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file || !consentGiven) return
+    stopReference()
+    setDecision(null)
+    setNotice(copy.capturing)
+    setBusy(true)
+    try {
+      let loaded
+      try {
+        loaded = await loadPhotoToCanvas(file)
+      } catch {
+        setPreviewUrl('')
+        setNotice(copy.photoUnavailable)
+        return
+      }
+      setPreviewUrl(loaded.url)
+      await analyse(loaded.canvas)
+    } finally {
+      setBusy(false)
+    }
   }
 
   function resetPhoto() {
-    clearPending()
+    stopReference()
+    setPreviewUrl('')
     setDecision(null)
     setNotice('')
   }
@@ -150,32 +247,34 @@ export default function NatureScan() {
         type="file"
         onChange={handlePhotoSelected}
       />
+      {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} style={{ display: 'block', maxHeight: '45vh', maxWidth: '100%', objectFit: 'contain' }} /> : null}
       {decision && (
         <section className="smart-camera-nature-card" aria-live="polite">
           <h3>{title}</h3>
-          {decision.state === 'identified' && decision.latin ? <p className="smart-camera-note">{decision.latin}</p> : null}
+          {decision.state === 'identified' && decision.latin ? <p className="smart-camera-note"><i>{decision.latin}</i></p> : null}
           {decision.kind === 'flag'
             ? <FlagFacts decision={decision} />
             : <p>{decision.state === 'identified' ? decision.detail : copy.empty}</p>}
+          {decision.state === 'identified' && decision.kind !== 'flag'
+            ? <NatureReference name={decision.name} reference={reference} />
+            : null}
         </section>
       )}
-      {notice && <p className="smart-camera-note">{notice}</p>}
-      {pendingCanvas && (
+      {notice && <p className="smart-camera-note" role="status">{notice}</p>}
+      {askingConsent ? (
         <div className="smart-camera-forgotten-ai-consent">
-          {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} style={{ display: 'block', maxHeight: '45vh', maxWidth: '100%', objectFit: 'contain' }} /> : null}
           <p className="smart-camera-note">{copy.consent}</p>
           <div className="smart-camera-row">
-            <button className="primary-button" disabled={busy} type="button" onClick={confirmSend}>{copy.analyze}</button>
-            <button className="secondary-button" disabled={busy} type="button" onClick={clearPending}>{copy.cancel}</button>
+            <button className="primary-button" type="button" onClick={agreeAndOpenCamera}>{copy.agree}</button>
+            <button className="secondary-button" type="button" onClick={() => setAskingConsent(false)}>{copy.cancel}</button>
           </div>
         </div>
-      )}
-      {!pendingCanvas && (
+      ) : (
         <div className="smart-camera-row">
-          <button className="primary-button" disabled={busy} type="button" onClick={openSystemCamera}>
+          <button className="primary-button" disabled={busy} type="button" onClick={startPhotograph}>
             {copy.capture}
           </button>
-          {decision && (
+          {decision && !busy && (
             <button className="secondary-button" type="button" onClick={resetPhoto}>{copy.again}</button>
           )}
         </div>

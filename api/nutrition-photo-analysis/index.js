@@ -2,11 +2,29 @@ import {
   callOpenAiJson,
   getAiGatewayConfig,
 } from '../_shared/openaiGateway.js'
+import { extractStreamingIngredientNames } from '../../src/services/nutritionPhotoStreamingIngredients.js'
 import { aiRouteErrorCodes, mapGatewayErrorCode, sendSafeAiError, setNoStoreHeaders } from '../_shared/aiRouteErrors.js'
+import { personBlockedHttpError, personBlockedProviderResult, providerFoundPerson } from '../_shared/personInImageCheck.js'
+import { personPolicyInstruction } from '../../src/services/imageSafety/personPolicy.js'
 import { checkAiRouteRateLimit } from '../_shared/aiRateLimiter.js'
 import { createImageFingerprint, runDedupedAiRequest } from '../_shared/aiRequestDeduper.js'
-import { verifySupabaseUser } from '../_shared/verifySupabaseUser.js'
+import { verifySupabaseUser, verifySupabaseUserInternals } from '../_shared/verifySupabaseUser.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from '../_shared/analysisConsent.js'
+import { matchComponentsToFoodBank } from '../_shared/nutritionFoodBankLookup.js'
+import {
+  checkMealPlausibility,
+  checkPer100Consistency,
+  checkPortionPlausibility,
+  plausibilityFlagReasons,
+} from '../../src/services/nutritionPhotoPlausibility.js'
+import { DISPATCH_CAS_RESULT } from '../../src/services/billing/durableOperationStore.js'
+import { resolveFoodScanOwnerExemption, withOwnerUnlimitedQuota } from '../_shared/billing/foodScanOwnerExemption.js'
+import {
+  createFoodScanOperationId,
+  executeFoodScanMeteredOperation,
+  mapFoodScanBillingHttp,
+  resolveFoodScanBillingRuntime,
+} from '../_shared/billing/foodScanLiveBilling.js'
 import {
   calculateTotalsFromComponents,
   compareNutritionRanges,
@@ -24,9 +42,14 @@ import {
 
 const DEFAULT_MODEL = 'gpt-4.1-mini'
 export const NUTRITION_PHOTO_ANALYSIS_TIMEOUT_MS = 45000
+export const NUTRITION_PHOTO_MAX_COMPONENTS = 12
+// Kompakt svar: identitet, tillagning, gram och reservvärde per 100 g (ca 60-80
+// tokens per komponent). Näring räknas på servern från Livsmedelsverkets matbank.
+export const NUTRITION_PHOTO_MAX_OUTPUT_TOKENS = 1400
 const MAX_IMAGE_SIZE_BYTES = Number(process.env.NUTRITION_PHOTO_MAX_FILE_BYTES || 8 * 1024 * 1024)
 const REQUEST_TIMEOUT_MS = Number(process.env.NUTRITION_PHOTO_TIMEOUT_MS || NUTRITION_PHOTO_ANALYSIS_TIMEOUT_MS)
 const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp']
+const TRUSTED_PRODUCTION_HOSTS = new Set(['viktkollen-app.vercel.app'])
 
 export const config = {
   api: {
@@ -39,11 +62,32 @@ function getHeader(request, name) {
   return headers[name] || headers[name.toLowerCase()] || ''
 }
 
-function isAllowedOrigin(origin, vercelUrl) {
-  if (!origin || !vercelUrl) return true
+function normalizeAllowedHost(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return ''
 
   try {
-    return new URL(origin).hostname === vercelUrl
+    return new URL(raw.includes('://') ? raw : `https://${raw}`).host.toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
+function getTrustedProductionHost(requestHost) {
+  const normalized = normalizeAllowedHost(requestHost)
+  return TRUSTED_PRODUCTION_HOSTS.has(normalized) ? normalized : ''
+}
+
+function isAllowedOrigin(origin, ...allowedHosts) {
+  if (!origin) return true
+
+  try {
+    const parsedOrigin = new URL(origin)
+    if (parsedOrigin.protocol !== 'https:' && parsedOrigin.protocol !== 'http:') return false
+
+    const originHost = parsedOrigin.host.toLowerCase()
+    const normalizedAllowedHosts = allowedHosts.map(normalizeAllowedHost).filter(Boolean)
+    return normalizedAllowedHosts.includes(originHost)
   } catch {
     return false
   }
@@ -166,35 +210,168 @@ function validateImage(image) {
   return null
 }
 
+// Kort prompt (MATSCAN-OPT-1): modellen identifierar livsmedel, tillagning och
+// gram per komponent. Kalorier och makron räknas på servern från Livsmedelsverkets
+// matbank; modellens per100-värden används bara som märkt reserv.
 function createPrompt(mealType) {
   return [
-    'Du analyserar en matbild för Viktkollen.',
-    'Arbeta component-first: inventera synliga separata måltidskomponenter före total näring.',
-    'Pass 1 visuell inventering: lista varje visuellt distinkt del för sig (protein/kött/fisk, ris, potatis, pommes, grönsaker, bröd, synlig sås/dipp/dressing, garnish/citron, räkningsbara bitar). Slå inte ihop visuellt separata livsmedel bara för att de är relaterade. Inferera inte dolda ingredienser som synliga fakta.',
-    'Returnera endast strikt JSON: components, mealTotals, portionEstimate, ingredients, uncertainIngredients, imageQuality, analysisQuality, confidence, limitations, warnings, safeSummary.',
-    'components är en array med objekt: id, name, category, confidence, identityConfidence, visualEvidence, portionEstimate, nutritionEstimate, uncertainty, alternatives, cookingMethods.',
-    'Inventera protein, kolhydrat/stärkelse, grönsaker, sås/dressing/dipp, synligt fett/olja, bröd/panering, dryck, garnish/tillbehör och unknown. category ska vara protein, carbohydrate, vegetables, sauce, fat eller unknown.',
-    'identityConfidence är säkerhet i vad maten är. portionEstimate.confidence är säkerhet i mängden. De får skilja sig: high identityConfidence och medium/low portionConfidence är normalt när typen syns men skalan är osäker. confidence ska spegla identityConfidence.',
-    'visualEvidence ska vara kort och maskinläsbar, inte intern chain-of-thought.',
-    'portionEstimate per komponent: description, gramsMin, gramsMax, confidence, pieceCount, pieceCountConfidence, relativePlateShare, evidence. pieceCount är heltal eller null. relativePlateShare är ungefärlig andel av synlig tallriksyta 0-100 eller null. evidence är en kort visuell anledning till gramintervallet (yta, volym, höjd, antal, jämförelse mot grannar).',
-    'Uppskatta gram med relativ tallriksyta, footprint, synlig höjd/volym, om maten ligger platt eller i hög, livsmedelsdensitet, styckantal när det är räkningsbart och jämförelse mot grannkomponenter. Hitta inte på exakt tallriksdiameter om skala saknas. Vid svag skala: bredda gramsMin/gramsMax i stället för att låtsas precision. använd null för gram om portionen inte kan bedömas.',
-    'När maten är räkningsbar (nuggets, köttbullar, ägg, brödskivor, sushibitar, kycklingbitar, dumplings) ange pieceCount bara för synliga bitar och pieceCountConfidence. Gissa inte dolda bitar. Använd antal plus typisk bitstorlek för gramintervallet. Bilden skickas med hög visuell detail; använd den för portion, såsglans och panering.',
-    'nutritionEstimate per komponent: calories, proteinG, carbsG, fatG, fiberG som {min,max,midpoint,confidence}, eller null om underlaget inte räcker. nutritionEstimate är endast reserv; gram och identitet är primära.',
-    'Gör en intern second visual pass innan JSON slutförs: kontrollera missad sås/dipp/dressing, glans eller olja/fett, panering/fritering, topping/garnish, delvis dold komponent, dubbelräkning och om gram är rimliga relativt varandra.',
-    'mealTotals ska härledas från komponentintervallen; gissa inte måltidstotal först och låt inte mealTotals avvika kraftigt från komponenterna.',
-    'Synlig separat sås/dressing/dipp ska alltid vara egen komponent. Vid osäker typ: använd neutral etikett som Krämig sås och lägg möjliga typer i alternatives.',
-    'Hög confidence på att sås finns kan kombineras med medium/low confidence eller uncertainty för exakt typ/mängd. Låt nutritionintervallet spegla möjliga såstyper.',
-    'För fried, breaded, battered eller oil-coated komponenter ska nutritionintervallet ta hänsyn till tillagningsfett/panering när bilden stöder det.',
-    'Undvik dubbelräkning: ingen separat oljekomponent om fettet redan ingår i friterad/panerad komponent, om inte separat synligt fett/olja finns eller anges som osäker möjlig bidragare.',
-    'Ange cookingMethods bara när bilden ger stöd, t.ex. fried, breaded, grilled, boiled, baked eller raw. Håll pommes skild från kokt/ugnsbakad potatis och friterad kyckling skild från grillad/kokt kyckling.',
-    'Om synlig mat inte kan identifieras säkert, behåll den som Okänd komponent med low confidence och högst tre relevanta alternatives.',
-    'Hallucinera inte dolda ingredienser som fakta. Om något kan bidra men inte syns säkert ska det markeras som uncertainty eller possible hidden contributor, inte som säker komponent.',
-    'imageQuality ska vara good, usable eller poor baserat på ljus, blur, occlusion, vinkel, plate coverage och om bilden verkar vara fotograferad från skärm.',
-    'Behåll legacy-fält ingredients/detectedItems om möjligt för kompatibilitet, men components är primärt schema.',
-    'Var specifik där visuell evidens är stark. Var försiktig där bilden inte ger stöd. Returnera null när något inte kan avgöras.',
-    'Ge ingen medicinsk rådgivning, ingen diagnos, ingen bedömning av kropp, vikt eller om maten är bra/dålig.',
-    `Måltidstyp om användaren valt den: ${safeText(mealType, 'okänd', 40)}.`,
-  ].join(' ')
+    'Viktkollen food photo analysis. Reply with compact JSON only, no markdown:',
+    'Determine dishShape from the PHOTO before estimating portions, but emit dishShape AFTER items in JSON so ingredient names stream first. For one triangular wedge of pizza on a plate (pointed tip and wide crust end), dishShape MUST be pizza_slice. For a complete circular pizza, dishShape MUST be whole_pizza. Do not call a single wedge whole_pizza. For pizza with unclear shape use unknown. For all other foods use unknown. This is a visual portion classification, independent of the ingredient names.',
+    personPolicyInstruction,
+    'If containsPerson is true, reply with only {"containsPerson":true} and nothing else.',
+    'Otherwise start the JSON with "containsPerson":false and then emit the items array as the next property. For each item, fill the name field first with the short Swedish food name before other fields so names appear early in the stream. Never invent hidden foods.',
+    `{"containsPerson":false,"items":[{"name":"","bank":"","cat":"","cook":"","g":[0,0],"conf":"","gconf":"","alt":[],"per100":[0,0,0,0]}],"dishShape":"unknown","quality":"","conf":"","wholeG":[0,0],"note":""}`,
+    `1. One item per visually distinct food, max ${NUTRITION_PHOTO_MAX_COMPONENTS}. Keep every visible sauce, dressing, dip, oil/butter, bread, breading and topping as its own item; split dishes into their visible parts (burger: bun, patty, cheese, vegetables, sauce). Recognize the complete dish first: pizza (including pizza with meat and vegetables), lasagne, soup or stew must be named as that dish, never as its first topping or ingredient. For pizza, the first item must be named 'Pizzabotten med tomatsås' and represent ONLY the baked dough and thin tomato sauce layer in its grams. Set its bank field to 'Pizzadeg tillagad hemlagad' so the server can match baked pizza dough rather than a complete pizza including toppings. This is an approximation for the dough-dominant base; if tomato sauce is substantial, return it as a separate ingredient and exclude it from the base grams. Never use a whole-pizza food-bank entry for the base. Never name this ingredient after the complete pizza, since a whole-pizza database match would include toppings twice. Return visible toppings (meat, cheese, vegetables, sauces) as SEPARATE subsequent items with their own grams and nutrition. Never include toppings in the first item's weight or nutrition, and never count any food twice. This keeps the meal title correct while retaining ingredient details. Do not merge separate foods; do not count the same food twice.`,
+    '2. name: short Swedish name for the user. bank: Swedish name in Livsmedelsverket style, main food first, then cut/type, then cooking, e.g. "Kyckling bröstfilé stekt", "Ris vitt kokt", "Broccoli kokt", "Pommes frites ugnsstekta", "Lax ugnsstekt", "Nötfärs stekt", "Potatis kokt", "Bearnaisesås".',
+    '3. cat: protein|carbohydrate|vegetables|sauce|fat|drink|unknown. cook: fried|breaded|grilled|boiled|baked|steamed|raw or "" - only with visible cues (browning, crust, grill marks, breading, oil sheen).',
+    '4. Identity: judge colour, texture, shape, surface and cooking cues; check texture before naming meat or fish. Chicken: matte white-beige meat with long parallel fibres, often grill marks or a seasoned crust. Fish: flakes in layers, white or pink segments, often skin or sheen. Also check pork vs chicken, beef vs lamb, rice vs bulgur/couscous, potato vs sweet potato, cream sauce vs yoghurt sauce. conf high only when unmistakable; otherwise medium or low with up to 2 likely alternatives in alt. Never present a guess as certain. An unidentifiable food is "Okänd komponent" with conf low.',
+    '5. g: grams for each item separately as [min,max]. Use visible area x height/thickness, shape (flat layer, mound, pieces) and density. Do not assume a plate size; judge scale from several cues together (cutlery, glass, hand, packaging, rim, pieces of known size) and widen the range when cues are weak. Overlapping or partly hidden food: count only what is visible or clearly implied (e.g. rice under sauce), never twice, and lower gconf; count only visible pieces. Sanity-check against typical servings only for separate full servings (meat/fish 100-200, rice/pasta/potato 150-300, vegetables 50-150, sauce 20-80, butter/oil 5-15). These ranges MUST NOT be applied to ingredients within one pizza slice or other small composite portions. Estimate toppings and dough as fractions of the visible slice, not standalone servings; [null,null] when impossible. gconf: high|medium|low.',
+    '5b. Before finalizing, assess the WHOLE meal and its plausible total edible mass from the visible dish geometry. Compare this whole-meal estimate with the sum of all component gram ranges. If the components together are implausibly light or heavy, revise the component gram ranges proportionally while preserving visible relative amounts. For pizza, distinguish a whole pizza from a single slice. Estimate slice mass from its triangular footprint, crust thickness and visible toppings rather than whole-pizza weights. Do not automatically assign a thick restaurant-sized base to a thin slice. Consider diameter and crust thickness only when image cues support them, and include crust, cheese, meat, vegetables and sauces exactly once. Never force a typical calorie total or invent a precise diameter; use broad gram ranges and low gconf when scale is unknown.',
+    '5d. REQUIRED visual classification dishShape: For pizza, inspect the visible OUTER BOUNDARY of the food before deciding. If there is one separate wedge/triangular piece with a pointed tip and a crust edge at the wide end, output pizza_slice, even when the slice fills most of the plate or is rotated. If an entire round pizza with its continuous circular outer crust is visible, output whole_pizza. Otherwise output unknown. A pizza slice is NOT a whole pizza. For non-pizza foods output unknown. Never infer the portion from weight alone. This field is only for the meal display title; leave component names, grams and nutrition unchanged.',
+    '5e. For pizza_slice, use ONE EIGHTH (1/8) of a standard thin round pizza as a REFERENCE portion when the image lacks reliable scale, not a mandatory weight. A common reference for one thin slice is roughly 20-30 g baked crust, 5-10 g tomato sauce, 15-25 g cheese and 5-10 g pepperoni if visibly present, about 45-75 g total. These are illustrative ranges, not fixed limits: larger, thicker or more heavily topped slices can weigh substantially more. Estimate the visible slice size and thickness first, then allocate grams among the visible components; never count the same food twice. When visual evidence conflicts with the reference, follow the evidence and report uncertainty rather than forcing these ranges. Do not change nutrition values per 100 g.',
+    '5c. wholeG: independently estimate total edible meal mass as [min,max] grams BEFORE summing components. Do not derive wholeG from item grams. If the image has no reliable scale, use [null,null]. This is a consistency check, not a target to force.',
+    '6. per100: your estimate of kcal, protein g, carbs g, fat g per 100 g of the item as served, including cooking fat and breading. Used only as a labelled fallback when the food database has no safe match.',
+    '7. Never invent hidden ingredients. quality: good|usable|poor (light, blur, occlusion, photo of a screen). conf: overall high|medium|low. note: max 100 characters in Swedish, factual, no health or diet advice.',
+    `Meal type: ${safeText(mealType, 'unknown', 40)}.`,
+  ].join('\n')
+}
+
+const compactCategories = new Set(['protein', 'carbohydrate', 'vegetables', 'sauce', 'fat', 'unknown'])
+const compactCooking = new Set(['fried', 'breaded', 'grilled', 'boiled', 'baked', 'steamed', 'raw'])
+
+function compactConfidence(value, fallback = 'low') {
+  const text = safeText(value, '', 20).toLowerCase()
+  return ['high', 'medium', 'low'].includes(text) ? text : fallback
+}
+
+function compactGrams(value) {
+  if (!Array.isArray(value)) return { gramsMax: null, gramsMin: null }
+  const min = safeNumber(value[0], null, 5000)
+  const max = safeNumber(value[1] ?? value[0], null, 5000)
+  if (min === null || max === null || max <= 0) return { gramsMax: null, gramsMin: null }
+  return { gramsMax: Math.max(min, max), gramsMin: Math.min(min, max) }
+}
+
+function compactPer100(value) {
+  if (!Array.isArray(value) || value.length < 4) return null
+  const [calories, protein, carbs, fat] = [
+    safeNumber(value[0], null, 1000),
+    safeNumber(value[1], null, 100),
+    safeNumber(value[2], null, 100),
+    safeNumber(value[3], null, 100),
+  ]
+  if ([calories, protein, carbs, fat].some((entry) => entry === null)) return null
+  return { calories, carbs, fat, protein }
+}
+
+function rangeFromPer100(per100Value, gramsMin, gramsMax) {
+  return {
+    max: Number((per100Value * gramsMax / 100).toFixed(1)),
+    min: Number((per100Value * gramsMin / 100).toFixed(1)),
+  }
+}
+
+// Översätter modellens kompakta svar till appens befintliga komponentformat,
+// med automatisk rimlighetskontroll av gram och näringsvärden per 100 g.
+export function componentsFromCompactItems(items = []) {
+  return (Array.isArray(items) ? items : []).slice(0, NUTRITION_PHOTO_MAX_COMPONENTS).map((item, index) => {
+    const source = item && typeof item === 'object' ? item : {}
+    const confidence = compactConfidence(source.conf)
+    const category = safeText(source.cat, 'unknown', 20).toLowerCase()
+    const cook = safeText(source.cook, '', 20).toLowerCase()
+    const base = {
+      bankName: safeText(source.bank, '', 80),
+      category: compactCategories.has(category) ? category : 'unknown',
+      cookingMethods: compactCooking.has(cook) ? [cook] : [],
+      name: safeText(source.name, 'Okänd komponent', 50),
+    }
+    const portion = checkPortionPlausibility({ ...base, ...compactGrams(source.g) })
+    const energy = checkPer100Consistency(compactPer100(source.per100), base)
+    // Verified Livsmedelsverket reference: Pizzadeg tillagad hemlagad. Use as
+    // a clearly approximate fallback for the dough-dominant pizza base when
+    // the food-bank lookup cannot safely match; never use whole-pizza values.
+    const pizzaBase = /^pizzabotten med tomatsås$/i.test(base.name.trim())
+    const aiPer100 = pizzaBase ? { calories: 240, carbs: 41.3, protein: 5.4, fat: 5 } : energy.per100
+    const flags = [...portion.flags, ...energy.flags]
+    const grams = { gramsMax: portion.gramsMax, gramsMin: portion.gramsMin }
+    const portionAdjusted = portion.flags.length > 0
+    const reasons = [
+      confidence === 'high' ? '' : 'Osäker identifiering – kontrollera.',
+      ...flags.map((flag) => plausibilityFlagReasons[flag] || ''),
+    ].filter(Boolean)
+    return {
+      ...base,
+      aiPer100,
+      alternatives: Array.isArray(source.alt) ? source.alt.map((entry) => safeText(entry, '', 30)).filter(Boolean).slice(0, 2) : [],
+      confidence,
+      id: `photo-component-${index}`,
+      identityConfidence: confidence,
+      nutritionEstimate: aiPer100 && grams.gramsMin !== null ? {
+        calories: rangeFromPer100(aiPer100.calories, grams.gramsMin, grams.gramsMax),
+        carbsG: rangeFromPer100(aiPer100.carbs, grams.gramsMin, grams.gramsMax),
+        fatG: rangeFromPer100(aiPer100.fat, grams.gramsMin, grams.gramsMax),
+        proteinG: rangeFromPer100(aiPer100.protein, grams.gramsMin, grams.gramsMax),
+      } : {},
+      plausibilityFlags: flags,
+      portionEstimate: {
+        // Justerade intervall är redan breda och ska inte breddas igen; osäkerheten
+        // märks i stället på ingrediensen (plausibilityFlags/uncertain).
+        confidence: portionAdjusted ? 'medium' : grams.gramsMin === null ? 'low' : compactConfidence(source.gconf, 'medium'),
+        description: grams.gramsMin === null
+          ? 'Mängden kunde inte bedömas'
+          : `${portion.flags.includes('portion_typical') ? 'Typisk portion ' : ''}${Math.round(grams.gramsMin)}–${Math.round(grams.gramsMax)} g`,
+        evidence: portion.flags.map((flag) => plausibilityFlagReasons[flag]).join(' '),
+        gramsMax: grams.gramsMax,
+        gramsMin: grams.gramsMin,
+      },
+      uncertaintyReason: reasons.join(' ').slice(0, 140),
+      visualEvidence: '',
+    }
+  })
+}
+
+// Kompakt svar -> befintligt format, med näring från matbanken där en säker träff finns.
+export async function expandCompactPayload(payload = {}, foodBankOptions = {}) {
+  if (!payload || !Array.isArray(payload.items)) return { foodBank: null, payload }
+  const components = componentsFromCompactItems(payload.items)
+  // Keep the recognizable dish first, even when the model lists a topping first.
+  // Do not discard components here: the model may have estimated only the pizza base.
+  const pizzaIndex = components.findIndex((component) => /\bpizza\b|\bpizz[a-zåäö]*\b/i.test(component.name))
+  if (pizzaIndex > 0) components.unshift(components.splice(pizzaIndex, 1)[0])
+  const { lookup, matches } = await matchComponentsToFoodBank(components, foodBankOptions)
+  const withBank = components.map((component) => {
+    const match = matches.get(component.id)
+    return match?.status === 'matched' ? { ...component, foodBankMatch: match.food } : component
+  })
+  const statuses = [...matches.values()].reduce((summary, match) => {
+    summary[match.status] = (summary[match.status] || 0) + 1
+    return summary
+  }, {})
+  const note = safeText(payload.note, '', 120)
+  const wholeMass = compactGrams(payload.wholeG)
+  const knownMass = components.reduce((total, item) => {
+    const portion = item.portionEstimate
+    if (portion?.gramsMin === null || portion?.gramsMax === null) return total
+    total.min += portion.gramsMin
+    total.max += portion.gramsMax
+    return total
+  }, { min: 0, max: 0 })
+  const massConflict = wholeMass.gramsMin !== null && knownMass.max > 0 &&
+    (knownMass.max < wholeMass.gramsMin * 0.75 || knownMass.min > wholeMass.gramsMax * 1.25)
+  const massWarning = 'Osäker portionsstorlek: hel måltid och ingrediensmängder stämmer inte överens.'
+  return {
+    foodBank: { lookupOk: lookup.ok, reason: lookup.reason, statuses },
+    payload: {
+      components: withBank,
+      confidence: massConflict ? 'low' : compactConfidence(payload.conf, 'low'),
+      imageQuality: safeText(payload.quality, 'usable', 20),
+      dishShape: ['pizza_slice', 'whole_pizza'].includes(String(payload.dishShape || '').trim().toLowerCase()) ? String(payload.dishShape).trim().toLowerCase() : 'unknown',
+      limitations: massConflict ? [massWarning] : [],
+      safeSummary: note,
+      produceFacts: payload.produceFacts && typeof payload.produceFacts === 'object' && !Array.isArray(payload.produceFacts) && components.length === 1 && ['raw', ''].includes(payload.items?.[0]?.cook || '') && ['vegetables', 'carbohydrate', 'unknown'].includes(components[0]?.category) ? Object.fromEntries(['name', 'origin', 'vitamins', 'benefit', 'curiosity'].map(key => [key, safeText(payload.produceFacts[key], '', 180)])) : null,
+      warnings: massConflict ? [massWarning] : [],
+    },
+  }
 }
 
 function normalizeConfidence(value) {
@@ -209,8 +386,26 @@ function normalizeConfidence(value) {
   return 'insufficient'
 }
 
+function normalizePer100(value) {
+  if (!value || typeof value !== 'object') return null
+  const per100 = {
+    calories: safeNumber(value.calories, null, 1000),
+    carbs: safeNumber(value.carbs, null, 100),
+    fat: safeNumber(value.fat, null, 100),
+    protein: safeNumber(value.protein, null, 100),
+  }
+  return Object.values(per100).every((entry) => entry !== null) ? per100 : null
+}
+
 function normalizeItem(item = {}, index = 0) {
   return {
+    ...(normalizePer100(item.per100) ? { per100: normalizePer100(item.per100) } : {}),
+    ...(item.sourceFood?.id ? { sourceFood: { id: safeText(item.sourceFood.id, '', 80), name: safeText(item.sourceFood.name, '', 120), source: safeText(item.sourceFood.source, '', 40) } } : {}),
+    ...(item.uncertain === true ? { uncertain: true } : {}),
+    ...(Array.isArray(item.amountRange) && item.amountRange.length === 2 && item.amountRange.every((entry) => safeNumber(entry, null, 10000) !== null)
+      ? { amountRange: item.amountRange.map((entry) => Math.round(safeNumber(entry, 0, 10000))) }
+      : {}),
+    ...(Array.isArray(item.checks) && item.checks.length ? { checks: item.checks.map((entry) => safeText(entry, '', 40)).filter(Boolean).slice(0, 4) } : {}),
     alternatives: Array.isArray(item.alternatives) ? item.alternatives.map((entry) => safeText(entry, '', 60)).filter(Boolean).slice(0, 4) : [],
     calories: safeNumber(item.calories, null, 5000),
     carbohydrates: safeNumber(item.carbohydrates ?? item.carbs, null, 1000),
@@ -243,7 +438,16 @@ function validateProviderPayload(payload = {}) {
           : null,
         fat: nutrition.fat,
         name: component.name,
+        per100: component.matchedFood?.per100 || component.aiPer100 || null,
         protein: nutrition.protein,
+        sourceFood: component.matchedFood?.source === 'livsmedelsverket' || component.matchedFood?.category === 'nutrition_food_bank'
+          ? { id: component.matchedFood.id, name: component.matchedFood.name, source: component.matchedFood.source }
+          : null,
+        amountRange: component.portionEstimate?.gramsMin !== null && component.portionEstimate?.gramsMax !== null
+          ? [component.portionEstimate.gramsMin, component.portionEstimate.gramsMax]
+          : null,
+        checks: component.plausibilityFlags || [],
+        uncertain: component.confidence !== 'high' || Boolean(component.plausibilityFlags?.length),
         unit: 'g',
       }, index)
     })
@@ -253,6 +457,11 @@ function validateProviderPayload(payload = {}) {
     ? componentTotals
     : modelNutrition
   const nutritionMidpoints = nutritionMidpointsFromEstimate(estimatedNutrition)
+  // Måltidens total ska vara exakt summan av ingredienserna som visas.
+  const mealCheck = checkMealPlausibility(detectedItems)
+  const nutrition = components.length && !Array.isArray(payload.detectedItems)
+    ? mealCheck.totals
+    : { calories: nutritionMidpoints.calories, carbs: nutritionMidpoints.carbs, fat: nutritionMidpoints.fat, protein: nutritionMidpoints.protein }
   const ingredients = normalizeEstimatedIngredients(payload.ingredients?.length ? payload.ingredients : detectedItems)
   const portionEstimate = normalizePortionEstimate(payload.portionEstimate || componentPortion || payload.estimatedServing, {
     confidence: payload.confidence,
@@ -267,6 +476,7 @@ function validateProviderPayload(payload = {}) {
       ...(Array.isArray(payload.limitations) ? payload.limitations : []),
       ...(!totalsComparison.isConsistent && components.length ? ['Meal totals räknades om från validerade komponentintervall.'] : []),
       ...buildPlateConsistencyNotes(components),
+      ...mealCheck.notes,
     ],
     summary: payload.safeSummary,
   })
@@ -289,17 +499,14 @@ function validateProviderPayload(payload = {}) {
       estimatedServing: portionEstimate.description,
       imageQuality,
       ingredients,
+      dishShape: ['pizza_slice', 'whole_pizza'].includes(String(payload.dishShape || '').trim().toLowerCase()) ? String(payload.dishShape).trim().toLowerCase() : 'unknown',
       limitations: Array.isArray(payload.limitations) ? payload.limitations.map((item) => safeText(item, '', 160)).filter(Boolean).slice(0, 6) : [],
       modelVersion: 3,
       mealTotals: estimatedNutrition,
-      nutrition: {
-        calories: nutritionMidpoints.calories,
-        carbs: nutritionMidpoints.carbs,
-        fat: nutritionMidpoints.fat,
-        protein: nutritionMidpoints.protein,
-      },
+      nutrition,
       portionEstimate,
       providerType: 'remote',
+      produceFacts: payload.produceFacts || null,
       safeSummary: safeText(payload.safeSummary, 'Remote bildanalys gav ett granskningsbart uppskattningsförslag.', 220),
       totalsValidation: totalsComparison,
       uncertainIngredients,
@@ -310,7 +517,32 @@ function validateProviderPayload(payload = {}) {
   }
 }
 
-async function callOpenAi(image, mealType) {
+function wantsIngredientStream(request) {
+  const accept = String(getHeader(request, 'accept') || '').toLowerCase()
+  return accept.includes('text/event-stream')
+}
+
+function writeSseEvent(response, payload) {
+  response.write(`data: ${JSON.stringify(payload)}\n\n`)
+}
+
+function beginIngredientStream(response, requestId) {
+  response.statusCode = 200
+  response.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
+  response.setHeader('Cache-Control', 'no-store, no-transform')
+  response.setHeader('Connection', 'keep-alive')
+  response.setHeader('X-Accel-Buffering', 'no')
+  if (typeof response.flushHeaders === 'function') response.flushHeaders()
+  writeSseEvent(response, { ok: true, requestId, type: 'started' })
+}
+
+async function callOpenAi(image, mealType, {
+  accessToken = '',
+  onIngredient,
+  requestId,
+  usageRepository,
+  userId,
+} = {}) {
   if (!process.env.OPENAI_API_KEY) {
     const error = new Error('missing_configuration')
     error.code = 'serverConfiguration'
@@ -319,7 +551,9 @@ async function callOpenAi(image, mealType) {
 
   const imageUrl = `data:${image.contentType};base64,${image.data.toString('base64')}`
   const config = getAiGatewayConfig('photo')
+  let seenNames = []
   const result = await callOpenAiJson({
+    feature: 'food.scan',
     input: [{
           content: [
             { text: createPrompt(mealType), type: 'input_text' },
@@ -327,10 +561,25 @@ async function callOpenAi(image, mealType) {
           ],
           role: 'user',
     }],
-    maxOutputTokens: 3400,
+    maxOutputTokens: NUTRITION_PHOTO_MAX_OUTPUT_TOKENS,
     model: config.model || DEFAULT_MODEL,
+    ...(typeof onIngredient === 'function'
+      ? {
+          onTextDelta: async (partialText) => {
+            const next = extractStreamingIngredientNames(partialText, seenNames)
+            for (const name of next) {
+              if (seenNames.includes(name)) continue
+              seenNames = [...seenNames, name]
+              await onIngredient(name)
+            }
+          },
+        }
+      : {}),
+    requestId,
     timeoutMs: REQUEST_TIMEOUT_MS,
     type: 'photo',
+    usageRepository,
+    userId,
   })
 
   if (!result.ok) {
@@ -364,13 +613,23 @@ async function callOpenAi(image, mealType) {
     throw error
   }
 
-  return validateProviderPayload(result.value)
+  // Second line of defence: the analysis call itself reports a visible person.
+  if (providerFoundPerson(result.value)) return { ok: false, personDetected: true }
+
+  const expanded = await expandCompactPayload(result.value, { accessToken })
+  const validated = validateProviderPayload(expanded.payload)
+  if (expanded.foodBank) {
+    validated.analysis.foodBank = expanded.foodBank
+    console.info('[api/nutrition-photo-analysis] Food bank', { requestId, ...expanded.foodBank })
+  }
+  return validated
 }
 
 export default async function handler(request, response) {
   const requestId = `photo-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   setNoStoreHeaders(response)
   const clientAttemptId = safeText(getHeader(request, 'x-viktkollen-request-id'), '', 80)
+  let streamStarted = false
 
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST')
@@ -378,7 +637,8 @@ export default async function handler(request, response) {
   }
   const contentType = getHeader(request, 'content-type')
   const origin = getHeader(request, 'origin')
-  if (!isAllowedOrigin(origin, process.env.VERCEL_URL)) {
+  const trustedProductionHost = getTrustedProductionHost(getHeader(request, 'host'))
+  if (!isAllowedOrigin(origin, process.env.VERCEL_URL, trustedProductionHost)) {
     return safeError(response, 403, 'corsBlocked', 'Ursprunget är inte tillåtet.', false, requestId)
   }
 
@@ -399,7 +659,14 @@ export default async function handler(request, response) {
     route: 'nutritionPhoto',
     userId: auth.user.id,
   })
+  // Spärren 12 per 10 min gäller alla utom serververifierat ägarkonto, vars
+  // skydd är dygnstaket (100 per rullande 24 h, räknat i databasen). Ägaren
+  // prövas bara när spärren slår till, så vanliga användare påverkas inte.
+  let ownerExemption = null
   if (rateLimit.limited) {
+    ownerExemption = await resolveFoodScanOwnerExemption({ userId: auth.user.id })
+  }
+  if (rateLimit.limited && !ownerExemption?.exempt) {
     response.setHeader('Retry-After', String(rateLimit.retryAfterSeconds))
     return sendSafeAiError(response, {
       code: aiRouteErrorCodes.RATE_LIMITED,
@@ -435,33 +702,232 @@ export default async function handler(request, response) {
       console.warn('[api/nutrition-photo-analysis] Analysis consent rejected', { reason: consent.reason, requestId })
       return safeError(response, 403, 'consentRequired', undefined, false, requestId)
     }
-    const { promise: providerPromise } = runDedupedAiRequest({
-      fingerprint: createImageFingerprint(image),
-      route: 'nutritionPhoto',
-      userId: auth.user.id,
-    }, () => callOpenAi(image, parsedRequest.parsed.fields.mealType))
-    console.info('[api/nutrition-photo-analysis] Provider request started', {
-      clientAttemptId,
-      modelName: getAiGatewayConfig('photo').model || DEFAULT_MODEL,
-      requestId,
-      upstreamRequestStarted: true,
-    })
-    const providerResult = await providerPromise
-    if (!providerResult.ok) {
-      return safeError(response, 502, 'invalidProviderResponse', 'AI-svaret kunde inte valideras.', true, requestId)
+    if (!process.env.OPENAI_API_KEY) {
+      return sendSafeAiError(response, {
+        code: aiRouteErrorCodes.PROVIDER_NOT_CONFIGURED,
+        requestId,
+        retryable: false,
+        status: 503,
+      })
     }
-    console.info('[api/nutrition-photo-analysis] Analysis completed', {
+
+    const runtime = await resolveFoodScanBillingRuntime()
+    if (!runtime?.ok) {
+      console.warn('[api/nutrition-photo-analysis] Billing unavailable', {
+        code: runtime?.code || 'DURABLE_STORE_UNAVAILABLE',
+        requestId,
+      })
+      return sendSafeAiError(response, {
+        code: aiRouteErrorCodes.PROVIDER_UNAVAILABLE,
+        requestId,
+        retryable: true,
+        status: 503,
+      })
+    }
+
+    // Ägarens administratörskonto: obegränsad månadskvot när servern har verifierat
+    // billing_admin och flaggan är aktiverad i miljön. Dygnstak och övriga
+    // säkerhetsgränser gäller fortfarande. Inget från klienten påverkar detta.
+    ownerExemption = ownerExemption || await resolveFoodScanOwnerExemption({ userId: auth.user.id })
+    if (ownerExemption.reason !== 'disabled' && ownerExemption.reason !== 'not_admin') {
+      console.info('[api/nutrition-photo-analysis] Owner quota exemption', {
+        applied: ownerExemption.exempt,
+        dailyCap: ownerExemption.dailyCap ?? null,
+        reason: ownerExemption.reason,
+        requestId,
+        usedLast24h: ownerExemption.usedLast24h ?? null,
+      })
+    }
+    const billingRuntime = ownerExemption.exempt
+      ? { ...runtime, quota: withOwnerUnlimitedQuota(runtime.quota) }
+      : runtime
+
+    const operationId = createFoodScanOperationId({
       clientAttemptId,
-      itemCount: providerResult.analysis.detectedItems.length,
-      requestCompleted: true,
-      requestId,
-      source: 'remote',
+      userId: auth.user.id,
     })
-    return response.status(200).json({
-      analysis: providerResult.analysis,
-      ok: true,
+    let photoResult = null
+    const streamIngredients = wantsIngredientStream(request)
+    const { billing } = await executeFoodScanMeteredOperation({
+      clientClaim: {},
+      instanceKey: requestId,
+      log: (entry) => {
+        console.info('[api/nutrition-photo-analysis] Billing', {
+          decision: entry?.decision,
+          dispatch_state: entry?.dispatch_state,
+          event: entry?.event,
+          feature_id: 'food.scan',
+          operation_id: operationId,
+          requestId,
+        })
+      },
+      operationId,
+      runtime: billingRuntime,
+      userId: auth.user.id,
+      executeProvider: async ({ markDispatched }) => {
+        const claim = await markDispatched()
+        if (claim?.result === DISPATCH_CAS_RESULT.ALREADY_DISPATCHED || (claim && claim.claimed === false && claim.result !== DISPATCH_CAS_RESULT.FIRST_DISPATCH)) {
+          return { ok: false, providerRequestStarted: false, code: 'alreadyDispatched' }
+        }
+        if (streamIngredients && !streamStarted) {
+          beginIngredientStream(response, requestId)
+          streamStarted = true
+        }
+        const { promise: providerPromise } = runDedupedAiRequest({
+          fingerprint: createImageFingerprint(image),
+          route: 'nutritionPhoto',
+          userId: auth.user.id,
+        }, () => callOpenAi(image, parsedRequest.parsed.fields.mealType, {
+          accessToken: verifySupabaseUserInternals.getBearerToken(request).token || '',
+          ...(streamStarted
+            ? {
+                onIngredient: (name) => {
+                  writeSseEvent(response, {
+                    name: safeText(name, '', 80),
+                    type: 'ingredient',
+                  })
+                },
+              }
+            : {}),
+          requestId: operationId,
+          usageRepository: runtime.usageRepository,
+          userId: auth.user.id,
+        }))
+        console.info('[api/nutrition-photo-analysis] Provider request started', {
+          clientAttemptId,
+          modelName: getAiGatewayConfig('photo').model || DEFAULT_MODEL,
+          operationId,
+          requestId,
+          streamIngredients: streamStarted === true,
+          upstreamRequestStarted: true,
+        })
+        try {
+          const providerResult = await providerPromise
+          photoResult = providerResult
+          // A person in the photo is a confirmed, non-billable rejection.
+          if (providerResult.personDetected === true) return personBlockedProviderResult()
+          if (!providerResult.ok) {
+            return { ok: false, code: 'invalidProviderResponse', providerRequestStarted: true }
+          }
+          return { ok: true }
+        } catch (error) {
+          photoResult = { ok: false, error }
+          console.warn('[api/nutrition-photo-analysis] Safe failure', {
+            aborted: error?.aborted === true,
+            clientAttemptId,
+            code: mapGatewayErrorCode(
+              error?.code === 'timeout' || error?.name === 'AbortError'
+                ? 'timeout'
+                : error?.code === 'requestAborted'
+                  ? 'requestAborted'
+                  : error?.code === 'rateLimit'
+                    ? 'rateLimited'
+                    : 'providerUnavailable',
+            ),
+            modelName: getAiGatewayConfig('photo').model || DEFAULT_MODEL,
+            networkError: error?.networkError === true,
+            fetchErrorCauseCode: safeText(error?.fetchErrorCauseCode, '', 80),
+            fetchErrorCauseMessage: safeText(error?.fetchErrorCauseMessage, '', 180),
+            fetchErrorCauseName: safeText(error?.fetchErrorCauseName, '', 80),
+            fetchErrorCode: safeText(error?.fetchErrorCode, '', 80),
+            fetchErrorMessage: safeText(error?.fetchErrorMessage, '', 180),
+            fetchErrorName: safeText(error?.fetchErrorName, '', 80),
+            parseError: error?.parseError === true,
+            parseErrorCode: safeText(error?.parseErrorCode, '', 80),
+            parseErrorName: safeText(error?.parseErrorName, '', 80),
+            containsCodeFence: error?.containsCodeFence === true,
+            endsWithBrace: error?.endsWithBrace === true,
+            outputChunkCount: Number.isFinite(Number(error?.outputChunkCount)) ? Number(error.outputChunkCount) : '',
+            outputTextLength: Number.isFinite(Number(error?.outputTextLength)) ? Number(error.outputTextLength) : '',
+            outputTextPresent: error?.outputTextPresent === true,
+            providerIncompleteReason: safeText(error?.providerIncompleteReason, '', 80),
+            providerResponseStatus: safeText(error?.providerResponseStatus, '', 80),
+            startsWithBrace: error?.startsWithBrace === true,
+            startsWithCodeFence: error?.startsWithCodeFence === true,
+            truncatedLikely: error?.truncatedLikely === true,
+            operationId,
+            requestCompleted: false,
+            requestId,
+            source: 'remote',
+            timeout: error?.timeout === true || error?.name === 'AbortError',
+            upstreamErrorCode: safeText(error?.upstreamErrorCode, '', 80),
+            upstreamRequestStarted: true,
+            upstreamStatus: Number.isFinite(Number(error?.upstreamStatus)) ? Number(error.upstreamStatus) : '',
+            upstreamStatusText: safeText(error?.upstreamStatusText, '', 80),
+          })
+          throw error
+        }
+      },
+    })
+
+    if (photoResult?.personDetected === true) {
+      console.info('[api/nutrition-photo-analysis] Person in photo rejected', {
+        clientAttemptId,
+        dispatch_state: billing?.dispatch_state,
+        operationId,
+        requestId,
+      })
+      if (streamStarted) {
+        writeSseEvent(response, {
+          error: { code: personBlockedHttpError.code, retryable: false, safeMessage: personBlockedHttpError.safeMessage },
+          ok: false,
+          requestId,
+          type: 'error',
+        })
+        response.end()
+        return undefined
+      }
+      return sendSafeAiError(response, { ...personBlockedHttpError, requestId })
+    }
+
+    const mapped = mapFoodScanBillingHttp(billing, {
+      analysisOk: photoResult?.ok === true && Boolean(photoResult?.analysis),
+      providerAttempted: photoResult !== null,
+      timeout: photoResult?.error?.timeout === true || photoResult?.error?.name === 'AbortError',
+    })
+    if (mapped.kind === 'success') {
+      console.info('[api/nutrition-photo-analysis] Analysis completed', {
+        clientAttemptId,
+        itemCount: photoResult.analysis.detectedItems.length,
+        operationId,
+        requestCompleted: true,
+        requestId,
+        source: 'remote',
+        streamIngredients: streamStarted === true,
+      })
+      if (streamStarted) {
+        writeSseEvent(response, {
+          analysis: photoResult.analysis,
+          ok: true,
+          requestId,
+          source: 'remote',
+          type: 'complete',
+        })
+        response.end()
+        return undefined
+      }
+      return response.status(200).json({
+        analysis: photoResult.analysis,
+        ok: true,
+        requestId,
+        source: 'remote',
+      })
+    }
+    if (streamStarted) {
+      writeSseEvent(response, {
+        error: { code: mapped.code, retryable: mapped.retryable === true },
+        ok: false,
+        requestId,
+        type: 'error',
+      })
+      response.end()
+      return undefined
+    }
+    return sendSafeAiError(response, {
+      code: mapped.code,
       requestId,
-      source: 'remote',
+      retryable: mapped.retryable,
+      status: mapped.status,
     })
   } catch (error) {
     const rawCode = error?.code === 'serverConfiguration'
@@ -513,6 +979,16 @@ export default async function handler(request, response) {
       upstreamStatus: Number.isFinite(Number(error?.upstreamStatus)) ? Number(error.upstreamStatus) : '',
       upstreamStatusText: safeText(error?.upstreamStatusText, '', 80),
     })
+    if (streamStarted) {
+      writeSseEvent(response, {
+        error: { code, retryable: code !== aiRouteErrorCodes.PROVIDER_NOT_CONFIGURED },
+        ok: false,
+        requestId,
+        type: 'error',
+      })
+      response.end()
+      return undefined
+    }
     return sendSafeAiError(response, {
       code,
       requestId,
@@ -523,7 +999,9 @@ export default async function handler(request, response) {
 }
 
 export const nutritionPhotoRouteInternals = {
+  componentsFromCompactItems,
   createPrompt,
+  expandCompactPayload,
   isAllowedOrigin,
   parseMultipart,
   validateProviderPayload,

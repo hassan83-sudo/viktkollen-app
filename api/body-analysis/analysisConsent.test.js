@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import handler from './index.js'
+import handler, { setBodyScanOwnerLookupForTests } from './index.js'
 import { setAiRateLimitAdapterForTests } from '../_shared/aiRateLimiter.js'
 import { setSupabaseAuthVerifierForTests } from '../_shared/verifySupabaseUser.js'
 import { analysisConsentPurposes, computeCanonicalImageHash, issueAnalysisConsentToken } from '../_shared/analysisConsent.js'
@@ -25,7 +25,7 @@ function imagePart(boundary, fieldName, image = pngBytes, contentType = 'image/p
 
 function multipartBody({
   boundary = 'body-boundary',
-  fieldNames = ['frontImage', 'sideImage', 'backImage'],
+  fieldNames = ['frontImage', 'sideImage'],
   images = {},
 } = {}) {
   return Buffer.concat([
@@ -34,11 +34,10 @@ function multipartBody({
   ])
 }
 
-function bodyImageEntries(images = { backImage: pngBytes, frontImage: pngBytes, sideImage: pngBytes }) {
+function bodyImageEntries(images = { frontImage: pngBytes, sideImage: pngBytes }) {
   return [
     { bytes: images.frontImage, label: 'front' },
     { bytes: images.sideImage, label: 'side' },
-    { bytes: images.backImage, label: 'back' },
   ]
 }
 
@@ -95,6 +94,7 @@ describe('body analysis API - consent token gate', () => {
   const originalEnv = { ...process.env }
 
   beforeEach(() => {
+    setBodyScanOwnerLookupForTests(async () => true)
     vi.restoreAllMocks()
     // Explicitly injected test secret - the security logic itself is never
     // disabled or bypassed by NODE_ENV, only given a valid secret to work

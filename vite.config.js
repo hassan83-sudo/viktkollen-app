@@ -15,6 +15,13 @@ function manualChunks(id) {
     return 'supabase-vendor'
   }
 
+  // Keep person-check messages off the main chunk. A lazy person-detector
+  // chunk that imported main made iOS Safari fail with
+  // "Importing a module script failed."
+  if (normalized.includes('/src/services/imageSafety/personPolicy.js')) {
+    return 'person-policy'
+  }
+
   if (
     normalized.includes('/src/services/nutrition/mealCorrections.js') ||
     normalized.includes('/src/services/nutrition/nutritionGoals.js')
@@ -202,17 +209,37 @@ function nutritionPhotoApiDevMiddleware() {
   }
 }
 
+// Preview-only testsida för lokal kroppsscanning (BODY-SCAN-LOCAL-3).
+// Byggs bara i Vercel Preview eller lokalt utanför Vercel – aldrig i
+// Vercel Production. Sidan har dessutom en egen värdnamnsspärr i webbläsaren.
+export function shouldBuildBodyScanPreview(env = process.env) {
+  if (env.VERCEL_ENV === 'preview') return true
+  return !env.VERCEL && env.VERCEL_ENV === undefined
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   loadServerOnlyDevEnv(mode)
+  const bodyScanPreview = shouldBuildBodyScanPreview()
 
   return {
     build: {
       rollupOptions: {
+        ...(bodyScanPreview
+          ? {
+              input: {
+                bodyScanPreview: new URL('./body-scan-preview.html', import.meta.url).pathname,
+                main: new URL('./index.html', import.meta.url).pathname,
+              },
+            }
+          : {}),
         output: {
           manualChunks,
         },
       },
+    },
+    define: {
+      __VK_BODY_SCAN_PREVIEW__: JSON.stringify(bodyScanPreview),
     },
     plugins: [react(), basicSsl(), legacyAiApiDevMiddleware(), nutritionPhotoApiDevMiddleware(), natureScanApiDevMiddleware()],
     server: {
@@ -220,7 +247,7 @@ export default defineConfig(({ mode }) => {
       host: true,
     },
     test: {
-      exclude: ['dist/**', 'node_modules/**', 'tests/e2e/**'],
+      exclude: ['dist/**', 'node_modules/**', 'tests/e2e/**', 'tests/a11y/**', 'tests/ai-help/**'],
       setupFiles: ['./src/test/setup.js'],
     },
   }

@@ -1,0 +1,924 @@
+/* ==========================================================================
+   A11Y-8B: global accessibility preferences
+   --------------------------------------------------------------------------
+   useAccessibilityDocumentScope (src/services/accessibilityDocumentScope.js)
+   mirrors the user's effective accessibility preferences onto <html>:
+
+     data-a11y-text-size="normal|large|extra-large"   (always present)
+     data-a11y-high-contrast="true"                   (only while enabled)
+     data-a11y-large-controls="true"
+     data-a11y-line-spacing="true"
+     data-a11y-reduced-motion="true"
+
+   Everything here is keyed on :root, so it reaches the whole app, including
+   portals rendered into document.body (dialogs/stages) and the auth and
+   onboarding screens. Imported last from main.jsx so it can override the
+   base theme without editing App.css.
+
+   Moved here from App.css (A11Y-7B/7C block): text size, line spacing, high
+   contrast, large controls and reduced motion rules, now scoped to :root.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Text size
+   Scaling the root font-size (as a percentage, so the browser's own default
+   font size and page zoom keep working) enlarges everything sized in rem/em
+   and all inherited text. Components with fixed px text do not scale from
+   this alone; the central ones are scaled explicitly below via
+   --a11y-text-scale. Remaining px text is listed as technical debt in the
+   A11Y-8B report.
+   -------------------------------------------------------------------------- */
+:root {
+  --a11y-text-scale: 1;
+}
+
+:root[data-a11y-text-size='large'] {
+  --a11y-text-scale: 1.125;
+  font-size: 112.5%;
+}
+
+:root[data-a11y-text-size='extra-large'] {
+  --a11y-text-scale: 1.25;
+  font-size: 125%;
+}
+
+:root[data-a11y-text-size='large'] body,
+:root[data-a11y-text-size='extra-large'] body {
+  overflow-wrap: break-word;
+}
+
+/* Central navigation and labels that use fixed px sizes. Only for large and
+   extra-large, so the normal size keeps each component's own (responsive)
+   px values exactly as before. */
+:root:is([data-a11y-text-size='large'], [data-a11y-text-size='extra-large']) .bottom-nav strong {
+  font-size: calc(10px * var(--a11y-text-scale));
+}
+
+:root:is([data-a11y-text-size='large'], [data-a11y-text-size='extra-large']) .bottom-nav span {
+  font-size: calc(17px * var(--a11y-text-scale));
+}
+
+:root:is([data-a11y-text-size='large'], [data-a11y-text-size='extra-large']) .eyebrow {
+  font-size: calc(11px * var(--a11y-text-scale));
+}
+
+/* The bottom navigation labels sit in a fixed 14px row of six equal columns;
+   at extra-large they would be cut off ("Min r…"), so they stay at the large
+   step there (still 12.5% above default). Their accessible names are the
+   links' aria-labels either way. */
+:root[data-a11y-text-size='extra-large'] .bottom-nav strong {
+  font-size: calc(10px * 1.125);
+}
+
+/* AI Coach voice actions are a fixed four-column row; with larger text let
+   their labels wrap inside the button instead of overflowing into the
+   neighbouring button. */
+:root[data-a11y-text-size='large'] .ai-coach-overlay-actions .secondary-button,
+:root[data-a11y-text-size='extra-large'] .ai-coach-overlay-actions .secondary-button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+
+/* Home primary action cards are fixed-geometry posters with text placed over
+   an image. With a larger text size (A11Y-8B visual verification) their
+   rem-based text grows, so let the "Tryck på bilden" pill grow in height
+   instead of overflowing its fixed 22px pill, let long card titles wrap
+   instead of being clipped, and keep the copy legible where it now reaches
+   the decorative image. */
+:root[data-a11y-text-size='large'] #app-section-home.is-active .overview-primary-action .overview-tap-me,
+:root[data-a11y-text-size='extra-large'] #app-section-home.is-active .overview-primary-action .overview-tap-me {
+  height: auto;
+  max-height: none;
+  padding: 3px 7px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+:root[data-a11y-text-size='large'] #app-section-home.is-active .overview-primary-action .overview-primary-action-copy strong,
+:root[data-a11y-text-size='extra-large'] #app-section-home.is-active .overview-primary-action .overview-primary-action-copy strong {
+  overflow-wrap: anywhere;
+  word-break: normal;
+  hyphens: auto;
+}
+
+:root[data-a11y-text-size='large'] #app-section-home.is-active .overview-primary-action-copy,
+:root[data-a11y-text-size='extra-large'] #app-section-home.is-active .overview-primary-action-copy {
+  text-shadow: 0 1px 3px rgba(2, 6, 23, 0.95), 0 0 8px rgba(2, 6, 23, 0.85);
+}
+
+/* The accessibility hub used to scale its own text relative to rem. With the
+   root already scaled that would apply the same choice twice, so the hub's
+   local scale is neutralised while a global text size is active. */
+:root[data-a11y-text-size] .accessibility-scope.is-text-large,
+:root[data-a11y-text-size] .accessibility-scope.is-text-extra-large {
+  --accessibility-text-scale: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Line spacing (WCAG 1.4.12 text spacing)
+   -------------------------------------------------------------------------- */
+:root[data-a11y-line-spacing='true'] body {
+  line-height: 1.7;
+}
+
+:root[data-a11y-line-spacing='true'] :is(p, li, dd, dt, blockquote, figcaption) {
+  line-height: 1.85;
+}
+
+/* --------------------------------------------------------------------------
+   High contrast
+   Raises the shared theme tokens (dark theme is the app's active theme):
+   text, muted text, borders, form borders and navigation. Contrast measured
+   against the app's dark surfaces #07111f, #0f1729, #111827 and #1a2435:
+     --text    #e2e8f0  12.6-15.4:1
+     --text-h  #ffffff  15.6-18.9:1
+     --muted   #cbd5e1  10.5-12.8:1  (was #94a3b8, 6.1-7.4:1)
+     --border  #94a3b8   6.1-7.4:1   (was 17% alpha, ~1.3:1)
+     --field-border #cbd5e1 10.5-12.8:1 (was 24% alpha, ~1.5:1)
+   Focus uses a white outline plus a dark outer ring, visible on both dark
+   and light surfaces (>= 3:1 against either).
+   -------------------------------------------------------------------------- */
+:root[data-a11y-high-contrast='true'] {
+  --text: #e2e8f0;
+  --text-h: #ffffff;
+  --muted: #cbd5e1;
+  --border: #94a3b8;
+  --field-border: #cbd5e1;
+  --nav-border: #94a3b8;
+  --focus: rgba(255, 255, 255, 0.55);
+  --vk-text: #ffffff;
+  --vk-text-muted: #e2e8f0;
+  --vk-border: rgba(203, 213, 225, 0.7);
+}
+
+:root[data-a11y-high-contrast='true'] :is(input, textarea, select)::placeholder {
+  color: #cbd5e1;
+  opacity: 1;
+}
+
+:root[data-a11y-high-contrast='true'] button:not([disabled]),
+:root[data-a11y-high-contrast='true'] select,
+:root[data-a11y-high-contrast='true'] input:not([type='checkbox']):not([type='radio']),
+:root[data-a11y-high-contrast='true'] textarea {
+  border: 2px solid currentColor;
+}
+
+:root[data-a11y-high-contrast='true'] button[disabled],
+:root[data-a11y-high-contrast='true'] input[disabled] {
+  border: 2px dashed currentColor;
+  opacity: 0.7;
+}
+
+/* State is never shown by colour alone. */
+:root[data-a11y-high-contrast='true'] :is([aria-pressed='true'], [aria-current='page'], [aria-selected='true']) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+:root[data-a11y-high-contrast='true'] a:not([class]) {
+  text-decoration: underline;
+}
+
+:root[data-a11y-high-contrast='true'] :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px #020617;
+}
+
+/* A11Y-8N: Tab also reaches the browser's own picker button inside date and
+   time fields. The field itself is then focused but not :focus-visible, so it
+   showed no focus ring. :focus-within draws the field's usual ring. */
+:is(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']):focus-within:not(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--focus);
+}
+
+:root[data-a11y-high-contrast='true'] :is(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']):focus-within:not(:focus-visible) {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px #020617;
+}
+
+/* --------------------------------------------------------------------------
+   Larger controls
+   44 x 44 px minimum for interactive controls. !important because this is an
+   explicit user choice that must win over component-specific compact sizes.
+   Visually hidden (.sr-only) controls stay hidden: they are clipped.
+   -------------------------------------------------------------------------- */
+:root[data-a11y-large-controls='true'] :where(button, [role='button'], summary, select, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden'])) {
+  min-height: 44px !important;
+}
+
+:root[data-a11y-large-controls='true'] :where(button, [role='button']) {
+  min-width: 44px !important;
+}
+
+/* A11Y-8E: the 44px minimum above must never make a control smaller than
+   its own design. CSS cannot take the larger of two min-heights, so controls
+   that are normally taller than 44px keep their own height here (the rule
+   above uses :where() so these win). */
+:root[data-a11y-large-controls='true'] :is(.dashboard-actions button, .vk-details > summary, .social-room-player-controls button, .family-map-walkie button, .accessibility-scope.has-calm-mode button, .place-safety-alert-choices button) {
+  min-height: 48px !important;
+}
+
+:root[data-a11y-large-controls='true'] :is(.topbar-actions button) {
+  min-height: 46px !important;
+}
+
+:root[data-a11y-large-controls='true'] :is(.scanner-primary-actions .primary-button, .accessibility-phrase-button, .accessibility-detail.is-simple-preview .primary-button, .accessibility-detail.is-simple-preview .more-hub-back, .ready-companion-modal > button:last-child) {
+  min-height: 52px !important;
+}
+
+:root[data-a11y-large-controls='true'] :is(.scanner-ingredient-edit-item summary, .overview-avatar-button, .place-checkin-choices > button) {
+  min-height: 54px !important;
+}
+
+:root[data-a11y-large-controls='true'] :is(.wake-alarm-visual-actions button) {
+  min-height: 56px !important;
+}
+
+:root[data-a11y-large-controls='true'] :is(.wellbeing-section-toggle) {
+  min-height: 58px !important;
+}
+
+:root[data-a11y-large-controls='true'] :is(.smart-camera-mode-chip) {
+  min-height: 70px !important;
+}
+
+:root[data-a11y-large-controls='true'] :is(.ready-memory-grid button) {
+  min-height: 84px !important;
+}
+
+:root[data-a11y-large-controls='true'] :is(input[type='checkbox'], input[type='radio']) {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+:root[data-a11y-large-controls='true'] .bottom-nav a {
+  min-height: 56px;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion
+   Two sources, one policy: Viktkollen's own setting (attribute) and the
+   operating system (media query). Both use the same declarations:
+   - animations finish immediately and run exactly once, so infinite
+     decorative loops stop (a tiny duration alone would still loop);
+     keyframe end states are kept, so nothing that fades in stays hidden;
+   - transitions are effectively instant (1ms, so end events still fire);
+   - smooth scrolling is turned off (JS uses getAccessibilityScrollBehavior).
+   -------------------------------------------------------------------------- */
+:root[data-a11y-reduced-motion='true'],
+:root[data-a11y-reduced-motion='true'] *,
+:root[data-a11y-reduced-motion='true'] *::before,
+:root[data-a11y-reduced-motion='true'] *::after {
+  animation-delay: 0s !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-delay: 0s !important;
+  transition-duration: 1ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :root *,
+  :root *::before,
+  :root *::after {
+    animation-delay: 0s !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-delay: 0s !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ==========================================================================
+   A11Y-8E: navigation, hearing, motor and touch
+   ========================================================================== */
+
+/* Skip link: first focusable element, off-screen until it gets focus. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10000;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 2px solid #ffffff;
+  border-radius: 10px;
+  color: #ffffff;
+  background: #020617;
+  font-weight: 800;
+  text-decoration: underline;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: none;
+  outline: 3px solid #22d3ee;
+  outline-offset: 3px;
+}
+
+/* Visual alarm: a stable, full-attention panel with text, time and large
+   buttons. No blinking or animation (also under reduced motion). */
+.wake-alarm-visual {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 16px;
+  overflow-y: auto;
+  text-align: center;
+  color: #ffffff;
+  background: #0b1220;
+  border: 6px solid #fbbf24;
+}
+
+.wake-alarm-visual-icon {
+  margin: 0;
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.wake-alarm-visual h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 7vw, 2.6rem);
+  line-height: 1.15;
+}
+
+.wake-alarm-visual-time {
+  margin: 0;
+  font-size: clamp(1.3rem, 6vw, 2rem);
+  font-weight: 800;
+}
+
+.wake-alarm-visual p {
+  max-width: 32rem;
+}
+
+.wake-alarm-visual-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: min(100%, 28rem);
+}
+
+.wake-alarm-visual-actions button {
+  flex: 1 1 12rem;
+  min-height: 56px;
+  font-size: 1.1rem;
+}
+
+/* Walkie-talkie: the toggle and hold buttons are full-width, comfortable
+   targets; the status is plain text. */
+.family-map-walkie {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.family-map-walkie-status {
+  margin: 0;
+  font-weight: 700;
+}
+
+.family-map-walkie button {
+  min-height: 48px;
+}
+
+/* Touch targets in normal use (not only with "larger controls"): small icon
+   buttons keep their look but get an invisible 44 x 44 px hit area; text
+   buttons that were a little short get a 44 px minimum height. */
+#app-section-home.is-active .overview-notification-button::after,
+#app-section-home.is-active .smart-feed-active-card > button::after,
+#app-section-home.is-active .smart-feed-controls button::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+#app-section-home.is-active .smart-feed-controls button,
+#app-section-home.is-active .smart-feed-active-card > button {
+  position: relative;
+}
+
+:root .more-hub-back,
+:root .prompt-chip,
+:root .segmented-control button,
+:root .app-shell:has(#app-section-home.is-active) .pwa-install-card button {
+  min-height: 44px;
+}
+
+/* A11Y-8F: findings from the automated axe suite (tests/a11y). */
+
+/* color-contrast (serious): the active bottom-nav label (white, 9px bold)
+   had 4.23:1 on the dark-theme accent #8b5cf6. #7c3aed gives 5.7:1. Section
+   specific gradients (Hem) still paint over this background colour. */
+.bottom-nav a.is-active {
+  background-color: #7c3aed;
+}
+
+/* A11Y-8G: the Viktkollen Live play/pause glyph is decorative (the button
+   is named "Pausa/Spela upp Viktkollen Live"), so it is drawn as CSS
+   content instead of DOM text that would not match the name. */
+.smart-feed-playback-glyph::before {
+  content: attr(data-glyph);
+}
+
+/* ==========================================================================
+   A11Y-8I: navigation contrast and focus not obscured
+   ========================================================================== */
+
+/* WCAG 1.4.3: in Redo! and Plats the active bottom-nav label used
+   var(--ready-cyan), but that token is only defined on the Redo!/Plats
+   section, not on the navigation (a sibling). The value was therefore
+   undefined and the label inherited #cbd5e1 (3.83:1 on #7c3aed). The intended
+   cyan would only reach ~4.3:1, so the label uses the same white as every other
+   section (5.7:1). The cyan glow around the icon is unchanged. */
+.app-shell:has(#app-section-redo.is-active) .bottom-nav a.is-active,
+.app-shell:has(#app-section-place.is-active) .bottom-nav a.is-active {
+  color: #ffffff;
+}
+
+/* WCAG 2.4.11 (Focus Not Obscured): the page scrolls on the root element and
+   the bottom navigation is fixed over the last ~64-80px of the viewport.
+   scroll-padding makes the browser keep an element that receives keyboard
+   focus above the navigation, instead of scrolling it just into the viewport
+   (underneath the navigation). It changes no layout, only where the
+   browser stops scrolling. */
+html {
+  scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ==========================================================================
+   A11Y-8K: Plats cards (native button, separate checkbox, target size)
+   ========================================================================== */
+
+/* The heading text is the card's native open button. It keeps the heading's
+   typography. The stronger selector beats the generic button styles,
+   including the high-contrast border, and !important beats the
+   large-controls minimum (the whole card is the target through ::after). */
+:root .place-feature-card.is-openable .place-feature-open {
+  all: unset;
+  cursor: pointer;
+  min-height: 0 !important;
+  min-width: 0 !important;
+}
+
+/* Stretched target: a tap anywhere on the card is a click on the button. */
+.place-feature-card.is-openable {
+  position: relative;
+}
+
+:root .place-feature-card.is-openable .place-feature-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+
+/* The focus ring is drawn around the whole card, as before. */
+:root .place-feature-card.is-openable .place-feature-open:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.place-feature-card.is-openable:has(.place-feature-open:focus-visible) {
+  outline: 2px solid var(--ready-cyan);
+  outline-offset: 2px;
+}
+
+:root[data-a11y-high-contrast='true'] .place-feature-card.is-openable:has(.place-feature-open:focus-visible) {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px #020617;
+}
+
+/* The Batterisnålt checkbox is a separate control above the overlay. The
+   flex label squeezed it to about 8x22px, so it keeps a real 24x24px box
+   (WCAG 2.5.8). Its 44px label is also clickable. */
+.place-feature-card .place-toggle {
+  position: relative;
+  z-index: 1;
+}
+
+.place-feature-card .place-toggle input {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   A11Y-8O (8M A-N2): AI Coach → Achievements and Socialt stöd.
+   The achievement sections and social cards kept a light-theme background
+   (white at 55 % / 72 %) under the dark theme's light text (2.0:1 and
+   1.3:1). They use the dark theme's own soft surface instead. The active
+   filter chip had white text on cyan (1.8:1); it uses the dark text of the
+   app's cyan buttons, also on hover, where the theme turns every button cyan.
+   -------------------------------------------------------------------------- */
+.achievement-center .achievement-section,
+.social-center .social-card {
+  background: var(--soft-bg);
+}
+
+.achievement-center .achievement-filter button.is-active,
+.achievement-center .achievement-filter button:hover:not(:disabled) {
+  color: #020617;
+}
+
+/* --------------------------------------------------------------------------
+   A11Y-8P (8M A-N1): Mat reflow (WCAG 1.4.10).
+   On narrow screens .nutrition-actions is a column (App.css, max-width
+   900px) but keeps the base flex-wrap: wrap, and at max-width 560px its
+   buttons get flex: 1 1 100%. In a wrapping column that 100 % basis is the
+   column's height, so every button starts a new column to the right: the
+   second button ("Dölj") sat outside the page (286 px sideways scroll at
+   390 px). A column never needs to wrap, so it stacks instead.
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .nutrition-actions {
+    flex-wrap: nowrap;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   A11Y-8Q (8M B6): Redo "Lägg till sak" error message. The status region is
+   always in the DOM (so it is announced when text arrives) and takes no
+   space while empty.
+   -------------------------------------------------------------------------- */
+.ready-add-error {
+  margin: 0;
+}
+
+.ready-add-error:not(:empty) {
+  margin-top: 8px;
+  color: #fecaca;
+  font-weight: 700;
+}
+
+:root[data-a11y-high-contrast='true'] .ready-add-error:not(:empty) {
+  color: #ffffff;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+/* A11Y-8Q: the Mat recommendations heading receives focus (tabindex -1, not
+   a Tab stop) when the last recommendation is hidden; show where focus is. */
+.nutrition-action-plan h3[tabindex='-1']:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   A11Y-8R: target size (WCAG 2.5.8) and large text (1.4.4 / 1.4.10).
+   -------------------------------------------------------------------------- */
+
+/* 8M B5: the Home text links "Visa fler råd" and "Visa alla" were 14 px
+   high (App.css sets min-height 0 and padding 0). They get a 24 px high hit
+   area. The extra padding is taken back from the margins, so the text stays
+   exactly where it was: "Visa fler råd" has a 12 px top margin (7 + 24 - 5 =
+   12 + 14), "Visa alla" is centred in a grid row with no margin (-5 + 24 - 5
+   = 14). With large controls both are already 44 px, so no compensation. */
+#app-section-home.is-active :is(.daily-coach-more, .smart-notifications-meta .secondary-button) {
+  min-height: 24px;
+  padding-block: 5px;
+}
+
+:root:not([data-a11y-large-controls='true']) #app-section-home.is-active .daily-coach-more {
+  margin-top: 7px;
+  margin-bottom: -5px;
+}
+
+:root:not([data-a11y-large-controls='true']) #app-section-home.is-active .smart-notifications-meta .secondary-button {
+  margin-block: -5px;
+}
+
+/* 8M B-N2: Må bra reason checkboxes. The label is the hit area; it was
+   22 px high. (The other checkboxes found in 8M already have labels of at
+   least 28 px, see docs/accessibility/A11Y_8R_TARGETS_LARGE_TEXT.md.) */
+.wellbeing-reasons label {
+  min-height: 24px;
+}
+
+/* 8M B-N3: "Varför detta råd?" / "Varför visas detta?" were 19 px high. */
+.coach-v2-recommendation summary,
+.insight-card details summary {
+  min-height: 24px;
+  padding-block: 3px;
+  box-sizing: border-box;
+}
+
+/* 8M B8: Redo tiles. "Inget planerat ännu" (and any next-event title) was
+   cut with an ellipsis (nowrap), even at normal text size; it wraps now and
+   the tile grows in height. With enlarged text a word such as
+   "Minnesträning" no longer fitted a third of the row and was clipped by
+   .ready-shell: the quick actions use two columns then (as they already do
+   below 375 px), so each word fits whole. */
+#app-section-redo .ready-info-tile-copy span {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root:is([data-a11y-text-size='large'], [data-a11y-text-size='extra-large']) #app-section-redo .ready-quick-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* --------------------------------------------------------------------------
+   A11Y-8S (8M B11): forced colors / Windows contrast themes.
+   In forced colors every background becomes Canvas, gradients and box
+   shadows are removed, and text, borders and outlines get system colours.
+   Focus rings are outlines and survive (verified in every view). What was
+   lost is anything shown by background alone:
+   - the selected item in a group (active navigation link, pressed toggle,
+     selected tab, active chip or segment);
+   - the fill of progress bars;
+   - the Live feed position dots.
+   Author system colours are kept by the browser, so forced-color-adjust is
+   not needed anywhere.
+   -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  /* Selected: an inset Highlight outline plus an underline. While focused
+     the focus ring replaces the outline and the underline stays. */
+  :is(.bottom-nav a[aria-current='page'], [aria-pressed='true'], [role='tab'][aria-selected='true'], [role='option'][aria-selected='true']):not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+
+  :is(.bottom-nav a[aria-current='page'], [aria-pressed='true'], [role='tab'][aria-selected='true'], [role='option'][aria-selected='true']) {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  /* Progress bars: a visible track and a Highlight fill. */
+  :is(.achievement-progress, .nutrition-coach-progress-bar, .report-progressbar, .achievement-preview-progress) {
+    border: 1px solid CanvasText;
+  }
+
+  :is(.achievement-progress, .nutrition-coach-progress-bar, .report-progressbar, .achievement-preview-progress) > span {
+    background: Highlight;
+  }
+
+  /* Live feed position dots (decorative, aria-hidden; the active dot is
+     wider, which shows once the dots are drawn). Same specificity as the
+     Home rules that colour them. */
+  #app-section-home.is-active .smart-feed-dots span,
+  #app-section-home.is-active .smart-feed-dots span.is-active {
+    background: CanvasText;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   A11Y-8U: fixes from the 8T gap audit.
+   -------------------------------------------------------------------------- */
+
+/* 8T B-8T-N1: an achievement card receives focus (tabindex -1, not a Tab
+   stop) after its "Markera sedd" button is removed. */
+.achievement-card:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* 8T B-8T-N2: Må bra accordion headers. The meta text ("Ingenting sparas
+   förrän du väljer …") was flex-shrink: 0 and pushed the +/- icon (and with
+   large text itself) outside the page at 320 px. It may now shrink and wrap. */
+.wellbeing-accordion-trigger-meta {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 8T B-8T-N3: Home clamps the coach advice and the smart notification text
+   to four lines. With enlarged text the advice was cut; the whole text is
+   shown then (normal text size is unchanged). */
+:root:is([data-a11y-text-size='large'], [data-a11y-text-size='extra-large']) #app-section-home.is-active :is(.daily-coach-advice, .smart-notifications-content > span) {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: none;
+}
+
+/* 8T B-8T-N4: form feedback message (65+ medicine form), same look as the
+   Redo message (8Q). Always in the DOM, no space while empty. */
+.form-feedback-error {
+  margin: 0;
+}
+
+.form-feedback-error:not(:empty) {
+  margin-top: 8px;
+  color: #fecaca;
+  font-weight: 700;
+}
+
+:root[data-a11y-high-contrast='true'] .form-feedback-error:not(:empty) {
+  color: #ffffff;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+/* 8T B-8T-N8: "Ring 112" is an inline link, 19 px high. It is an emergency
+   action, so its hit area is at least 24 px high without relying on the
+   spacing exception. */
+.education-urgent a[href^='tel:'] {
+  display: inline-block;
+  min-height: 24px;
+  padding-block: 3px;
+}
+
+/* 8T B-8T-N7: a Mer folder has one h1, the folder title from MoreHub. The
+   section's own title under it is an h2 now, and keeps the look it had as
+   an h1 (index.css and App.css size h1 and h2 differently). */
+:is(.progress-hub-heading, .progress-hub-view-heading, .nutrition-page-header, .wellbeing-hero, .economy-activation, .economy-hero, .education-hero) > h2 {
+  max-width: 760px;
+  font-size: 56px;
+  line-height: 1.03;
+}
+
+@media (max-width: 900px) {
+  :is(.progress-hub-heading, .progress-hub-view-heading, .nutrition-page-header, .wellbeing-hero, .economy-activation, .economy-hero, .education-hero) > h2 {
+    font-size: 42px;
+  }
+}
+
+@media (max-width: 560px) {
+  :is(.progress-hub-heading, .progress-hub-view-heading, .nutrition-page-header, .wellbeing-hero, .economy-activation, .economy-hero, .education-hero) > h2 {
+    font-size: 34px;
+  }
+}
+
+@media (max-width: 430px) {
+  :is(.progress-hub-heading, .progress-hub-view-heading, .nutrition-page-header, .wellbeing-hero, .economy-activation, .economy-hero, .education-hero) > h2 {
+    font-size: 30px;
+    line-height: 1.05;
+  }
+}
+
+:is(.progress-hub-heading, .progress-hub-view-heading) > h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 1.7rem;
+  font-weight: 920;
+}
+
+.nutrition-page-header > h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 2.1rem;
+  font-weight: 950;
+  line-height: 0.9;
+}
+
+.education-hero > h2 {
+  margin: 0 0 0.55rem;
+}
+
+@media (max-width: 430px) {
+  :is(.progress-hub-heading, .progress-hub-view-heading) > h2 {
+    font-size: 1.5rem;
+  }
+}
+
+/* 8M B13 (A11Y-8X1, 8X2): the dialogs that replace window.prompt (date and
+   time, import mode, photo note). Same sheet as the Ready and Place modals. */
+.date-time-dialog-backdrop,
+.form-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(2, 6, 18, 0.62);
+}
+
+.date-time-dialog,
+.form-dialog {
+  position: fixed;
+  inset: auto 12px max(88px, calc(env(safe-area-inset-bottom) + 72px)) 12px;
+  max-width: 520px;
+  margin-inline: auto;
+  max-height: min(80vh, 560px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid rgba(120, 150, 255, 0.28);
+  border-radius: 20px;
+  color: var(--text, #f8fafc);
+  background: rgba(8, 12, 28, 0.98);
+}
+
+.date-time-dialog h2,
+.form-dialog h2 {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+}
+
+.date-time-dialog .field,
+.form-dialog .field {
+  margin-bottom: 12px;
+}
+
+.date-time-dialog input {
+  min-height: 44px;
+}
+
+.date-time-dialog-actions,
+.form-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.date-time-dialog-actions button,
+.form-dialog-actions button {
+  min-height: 44px;
+}
+
+.form-dialog textarea {
+  width: 100%;
+  min-height: 96px;
+}
+
+.form-dialog-choices {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-dialog-choices legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.form-dialog-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.form-dialog-choice input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+/* 8Y C-8Y-N1 (A11Y-8Z3): in the app's high contrast mode the 8X dialogs get
+   a solid, clearly visible edge (the 28 % alpha border is ~1.5:1). Normal
+   mode is unchanged; forced colors already draws the border in CanvasText. */
+:root[data-a11y-high-contrast='true'] :is(.date-time-dialog, .form-dialog) {
+  border: 2px solid var(--border);
+}
+
+/* 8Y B-8Y-N1 (A11Y-8Z1): the Economy tab panels share one tabpanel
+   wrapper; as a grid item it must be allowed to shrink like the panels. */
+.economy-tabpanel {
+  min-width: 0;
+}
+
+/* A11Y-8Z3 (8Y C14): the Ekonomi status region stays in the DOM (and in the
+   accessibility tree) while empty, but takes no grid row, so the layout is
+   unchanged until a message is shown. */
+.economy-status:empty {
+  position: absolute;
+}
+
+/* Login only: iOS Safari autofill paints a yellow user-agent background.
+   Apply after all other styles and keep a visible blue keyboard focus ring. */
+.welcome-shell .onboarding-form .field input[type='password'],
+.welcome-shell .onboarding-form .field input[autocomplete='current-password'],
+.welcome-shell .onboarding-form .field input[autocomplete='new-password'] {
+  color-scheme: dark;
+}
+
+.welcome-shell .onboarding-form .field input:-webkit-autofill,
+.welcome-shell .onboarding-form .field input:-webkit-autofill:hover,
+.welcome-shell .onboarding-form .field input:-webkit-autofill:focus,
+.welcome-shell .onboarding-form .field input:autofill {
+  -webkit-text-fill-color: #f8fafc !important;
+  -webkit-box-shadow: 0 0 0 1000px #081322 inset !important;
+  box-shadow: 0 0 0 1000px #081322 inset !important;
+  caret-color: #67e8f9 !important;
+  background-color: #081322 !important;
+  background-clip: padding-box;
+  -webkit-background-clip: padding-box;
+  transition: background-color 99999s ease-out 0s;
+}

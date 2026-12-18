@@ -11,6 +11,8 @@ import {
   requestAnalysisConsentToken,
   withAnalysisConsentTokenHeader,
 } from './security/analysisConsentProof.js'
+import { extractStreamingIngredientNames } from './nutritionPhotoStreamingIngredients.js'
+import { PERSON_DETECTED_ERROR_CODE, PERSON_IN_IMAGE_MESSAGE } from './imageSafety/personPolicy.js'
 
 export const nutritionPhotoProviderTypes = ['mock', 'remote']
 export const nutritionPhotoAnalysisTimeoutMs = 60000
@@ -158,6 +160,7 @@ async function createRemoteFormData(input = {}) {
 }
 
 function safeRemoteWarning(status, errorCode) {
+  if (errorCode === PERSON_DETECTED_ERROR_CODE) return PERSON_IN_IMAGE_MESSAGE
   if ([aiAuthErrorCode.AUTH_REQUIRED, 'AUTH_REQUIRED', 'AUTH_INVALID', 'AUTH_EXPIRED'].includes(errorCode) || status === 401) {
     return 'Logga in igen för att använda remote bildanalys.'
   }
@@ -174,6 +177,61 @@ function safeRemoteWarning(status, errorCode) {
   if (status >= 500) return 'Remote bildanalys är tillfälligt otillgänglig.'
 
   return 'Remote bildanalys kunde inte slutföras.'
+}
+
+async function readNutritionPhotoSse(response, { onIngredient } = {}) {
+  if (!response.body || typeof response.body.getReader !== 'function') {
+    throw new Error('stream_unavailable')
+  }
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let completePayload = null
+  let seen = []
+
+  const emitName = (name) => {
+    const text = safeText(name, '', 80)
+    if (!text || seen.includes(text)) return
+    seen = [...seen, text]
+    if (typeof onIngredient === 'function') onIngredient(text)
+  }
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const chunks = buffer.split(/\n\n/)
+    buffer = chunks.pop() || ''
+    for (const chunk of chunks) {
+      const dataLines = chunk
+        .split('\n')
+        .filter((line) => line.startsWith('data:'))
+        .map((line) => line.slice(5).trim())
+        .filter(Boolean)
+      if (!dataLines.length) continue
+      let event
+      try {
+        event = JSON.parse(dataLines.join('\n'))
+      } catch {
+        continue
+      }
+      if (event?.type === 'ingredient' && event.name) emitName(event.name)
+      if (event?.type === 'complete') completePayload = event
+      if (event?.type === 'error') {
+        return {
+          error: event.error || { code: 'PROVIDER_UNAVAILABLE' },
+          ok: false,
+        }
+      }
+      // Defensive: if a partial text field ever appears, extract names without inventing.
+      if (typeof event?.partialText === 'string') {
+        for (const name of extractStreamingIngredientNames(event.partialText, seen)) emitName(name)
+      }
+    }
+  }
+
+  if (!completePayload) throw new Error('stream_incomplete')
+  return completePayload
 }
 
 export async function analyzeNutritionPhoto(input = {}, options = {}) {
@@ -281,6 +339,31 @@ export async function analyzeNutritionPhoto(input = {}, options = {}) {
       }
     }
 
+    // On-device person check before any consent token or upload. A photo
+    // with a person, or a photo that could not be checked, is never sent.
+    try {
+      const { assertNoPersonInImage } = await import('./imageSafety/localPersonDetection.js')
+      await assertNoPersonInImage(input.preprocessedImage, { signal: options.signal })
+    } catch (error) {
+      const personDetected = error?.code === 'person-detected'
+      logRemoteDiagnostic('person-check-blocked', {
+        fallbackReason: personDetected ? 'person_detected' : 'person_check_unavailable',
+        fallbackUsed: false,
+        requestedMode: providerType,
+      })
+      return {
+        analysis: null,
+        debug: {
+          ...debug,
+          fallbackReason: personDetected ? 'person_detected' : 'person_check_unavailable',
+        },
+        errorCode: personDetected ? PERSON_DETECTED_ERROR_CODE : 'PERSON_CHECK_UNAVAILABLE',
+        ok: false,
+        providerType,
+        warning: personDetected ? PERSON_IN_IMAGE_MESSAGE : (error?.message || 'Bilden kunde inte kontrolleras och skickades inte.'),
+      }
+    }
+
     const auth = await getCurrentAiAuthorization()
     debug = {
       ...debug,
@@ -353,6 +436,7 @@ export async function analyzeNutritionPhoto(input = {}, options = {}) {
     const response = await fetch('/api/nutrition-photo-analysis', {
       body: await createRemoteFormData(input),
       headers: withAnalysisConsentTokenHeader({
+        Accept: 'text/event-stream, application/json',
         Authorization: auth.authorizationHeader,
         'x-viktkollen-client-id': getTransientClientId(),
         'x-viktkollen-request-id': clientAttemptId,
@@ -411,7 +495,14 @@ export async function analyzeNutritionPhoto(input = {}, options = {}) {
 
     let payload
     try {
-      payload = await response.json()
+      const contentType = String(response.headers?.get?.('content-type') || '')
+      if (contentType.includes('text/event-stream')) {
+        payload = await readNutritionPhotoSse(response, {
+          onIngredient: typeof options.onIngredient === 'function' ? options.onIngredient : null,
+        })
+      } else {
+        payload = await response.json()
+      }
     } catch {
       logRemoteDiagnostic('remote-json-failed', {
         fallbackReason: 'invalid_json',
@@ -453,6 +544,7 @@ export async function analyzeNutritionPhoto(input = {}, options = {}) {
         debug,
         ok: false,
         providerType,
+        ...(errorCode === PERSON_DETECTED_ERROR_CODE ? { errorCode } : {}),
         retryable: payload?.error?.retryable === true || response.status >= 500 || response.status === 429,
         warning: safeRemoteWarning(response.status, errorCode),
       }
@@ -525,5 +617,6 @@ export async function analyzeNutritionPhoto(input = {}, options = {}) {
 export const nutritionPhotoProviderInternals = {
   createMockAnalysis,
   createRemoteFormData,
+  readNutritionPhotoSse,
   safeRemoteWarning,
 }

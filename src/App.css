@@ -3128,13 +3128,16 @@ button {
 
 .body-scan-section {
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(118, 245, 255, 0.18);
   border-radius: 16px;
-  background: var(--surface);
+  background: rgba(8, 16, 34, 0.72);
+  color: #fbfdff;
+  color-scheme: dark;
 }
 
 .body-scan-section > summary {
   min-height: 44px;
+  color: #fbfdff;
   cursor: pointer;
   font-weight: 850;
 }
@@ -3144,7 +3147,7 @@ button {
   gap: 8px;
   margin: 8px 0 0;
   padding-left: 1.1rem;
-  color: var(--muted);
+  color: rgba(225, 233, 255, 0.78);
   font-size: 13px;
 }
 
@@ -3185,6 +3188,11 @@ body.vk-body-scan-session .bottom-nav {
   border-radius: 20px;
   background: #050b18;
   border: 1px solid rgba(122, 247, 255, 0.16);
+  color: #eaf2ff;
+}
+
+.body-scan-guided h3 {
+  margin: 0;
   color: #eaf2ff;
 }
 
@@ -6872,6 +6880,7 @@ body.vk-body-scan-session .bottom-nav {
   background: var(--surface);
   box-shadow: var(--shadow);
   backdrop-filter: blur(14px);
+  will-change: backdrop-filter;
 }
 
 .welcome-card {
@@ -10752,6 +10761,7 @@ body:has(#app-section-home.is-active) {
 }
 
 .app-shell:has(#app-section-home.is-active) {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
   max-width: 430px;
@@ -10765,6 +10775,22 @@ body:has(#app-section-home.is-active) {
   padding: 0;
   scroll-padding-bottom: calc(var(--vk-nav-height) + 112px + env(safe-area-inset-bottom));
   background: var(--vk-bg);
+}
+
+/* Hem: synkstatusen ligger ovanpå Hems tomma ovankant i stället för i
+   flödet. Annars trycks hela Hem ned när "Synkar..." visas vid uppstart
+   (och varje gång appen öppnas igen) och upp igen när synken är klar. */
+.app-shell:has(#app-section-home.is-active) > .global-sync-status {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  max-width: calc(100% - 170px);
+  margin: 0;
+  padding-block: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-shell:has(#app-section-home.is-active) .pwa-experience {
@@ -11369,6 +11395,133 @@ body:has(#app-section-home.is-active) {
   object-position: 50% 46%;
 }
 
+/* Kroppsscanning row on Home: one card across the full width. */
+#app-section-home.is-active .overview-primary-actions.overview-body-scan-original-size {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Kroppsscanning card on Home: the whole body artwork, background and
+   panels included, fills its box down to the footer; the dark edge colour
+   fills any space beside it. Scoped to its own container, so the AI Örat
+   card (also .is-body) keeps its own rules. */
+#app-section-home.is-active .overview-body-scan-original-size > .overview-primary-action.is-body .overview-primary-visual {
+  bottom: 0;
+}
+
+#app-section-home.is-active .overview-body-scan-original-size > .overview-primary-action.is-body .overview-primary-art.is-body {
+  background: rgb(1, 6, 17);
+}
+
+#app-section-home.is-active .overview-body-scan-original-size > .overview-primary-action.is-body .overview-primary-art.is-body img {
+  object-fit: contain;
+  object-position: 50% 50%;
+}
+
+/* The picture has its own scan rings. */
+#app-section-home.is-active .overview-body-scan-original-size > .overview-primary-action.is-body .overview-body-scan-rings {
+  display: none;
+}
+
+/* Narrow screens: start the picture below the card text. */
+/* Approved neon text treatment for the three primary Home cards. */
+#app-section-home.is-active .overview-primary-action:not(.is-body) .overview-primary-action-copy {
+  left: 5px;
+  right: 5px;
+  top: -22px;
+  text-align: center;
+}
+
+#app-section-home.is-active .overview-primary-action:not(.is-body) .overview-primary-action-copy > small:first-child {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: none;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 5px;
+  border: 2px solid rgba(255,255,255,.72);
+  border-radius: 999px;
+  background: #05070d;
+  color: #fff;
+  font-size: .60rem;
+  font-weight: 800;
+  line-height: 1.12;
+  white-space: normal;
+  box-shadow: 0 0 10px rgba(118,72,255,.65);
+}
+
+#app-section-home.is-active .overview-primary-action.is-food .overview-primary-action-copy > small:first-child {
+  font-size: .56rem;
+  box-shadow: 0 0 10px rgba(255,61,137,.65);
+}
+
+#app-section-home.is-active .overview-primary-action.is-ai-ear .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 10px rgba(41,224,191,.65);
+}
+
+#app-section-home.is-active .overview-primary-action:not(.is-body) .overview-primary-action-hint {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-top: 5px;
+  color: #000;
+  font-size: .45rem;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  #app-section-home.is-active .overview-body-scan-original-size > .overview-primary-action.is-body .overview-primary-visual {
+    top: 82px;
+  }
+}
+
+/* AI Ögon card: the eye picture fills its box down to the footer. */
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-eyes .overview-primary-visual {
+  bottom: 0;
+}
+
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-eyes .overview-primary-art.is-eyes {
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-eyes .overview-primary-art.is-eyes img {
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+/* Matscanning card: the sharp photo fills its box down to the footer,
+   centred on the plate. */
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-food .overview-primary-visual {
+  bottom: 0;
+}
+
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-food .overview-primary-art.is-meal img {
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+/* AI Örat card: the ear picture fills its box down to the footer. The
+   Kroppsscanning card shares .is-body but is not inside
+   section.overview-primary-actions, and at 380px and below the picture
+   already reaches the bottom. */
+@media (min-width: 381px) {
+  #app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-body .overview-primary-visual {
+    bottom: 0;
+  }
+
+  #app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-body .overview-primary-art img {
+    object-fit: cover;
+    object-position: 50% 50%;
+  }
+}
+
 .overview-body-scan-rings {
   position: absolute;
   inset: 0;
@@ -11886,7 +12039,8 @@ body:has(#app-section-home.is-active) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-areas:
     "wellbeing coach"
-    "reminder today";
+    "reminder notices"
+    "today today";
   gap: 8px;
 }
 
@@ -11929,6 +12083,10 @@ body:has(#app-section-home.is-active) {
   background:
     radial-gradient(circle at 16% 18%, rgba(255, 180, 90, 0.14), transparent 34%),
     linear-gradient(150deg, #2a1c12, rgba(7, 11, 23, 0.98));
+}
+
+#app-section-home.is-active .overview-mood-card.is-notices {
+  grid-area: notices;
 }
 
 #app-section-home.is-active .overview-mood-card.is-today {
@@ -13066,7 +13224,7 @@ body:has(#app-section-home.is-active) {
   #app-section-home.is-active .overview-primary-action-copy {
     left: 10px;
     right: 7px;
-    top: 15px;
+    top: -22px;
     bottom: auto;
   }
 
@@ -13086,8 +13244,19 @@ body:has(#app-section-home.is-active) {
     line-height: 1.18;
   }
 
+  #app-section-home.is-active .overview-primary-action.is-food .overview-primary-action-copy {
+    right: 2px;
+  }
+
+  #app-section-home.is-active .overview-primary-action.is-food .overview-primary-action-copy small {
+    max-width: none;
+    white-space: nowrap;
+    font-size: 0.50rem;
+    letter-spacing: -0.02em;
+  }
+
   #app-section-home.is-active .overview-primary-action.is-body .overview-primary-visual {
-    inset: 82px -1px 18px;
+    inset: 58px -4px 0;
   }
 
   #app-section-home.is-active .overview-primary-action.is-food .overview-primary-visual {
@@ -13858,6 +14027,17 @@ html:has(#app-section-more.is-active),
   font-weight: 800;
 }
 
+.ai-nature-close {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  min-width: max-content;
+  white-space: nowrap;
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 .overview-body-scan-panel {
   display: grid;
   align-content: start;
@@ -13965,6 +14145,16 @@ html:has(#app-section-more.is-active),
   width: 100%;
   padding: 0 10px;
   font-size: 0.82rem;
+}
+
+/* iPhone: lyft kroppsscanningens knapprad ("Ny scanning"/"Tillbaka") så att den
+   syns helt ovanför nederkanten och safe area. Padding (inte margin) eftersom
+   panelens innehåll flyter ut ur panelen och bara padding räknas in i scrollytan.
+   Påverkar bara kroppsscanningen. */
+@media (max-width: 799px) {
+  .overview-body-scan-stage .overview-body-scan-actions {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .overview-body-scan-kicker {
@@ -14421,6 +14611,12 @@ html:has(#app-section-more.is-active),
   overflow-y: auto;
 }
 
+.home-body-scan-back {
+  justify-self: start;
+  min-height: 40px;
+  margin-right: 96px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-body-scan-intro,
   .home-body-scan-capture {
@@ -14836,6 +15032,668 @@ html:has(#app-section-more.is-active),
   font-size: 1.4rem;
 }
 
+.accessibility-hub,
+.accessibility-detail {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.accessibility-hub button,
+.accessibility-detail button {
+  min-height: 44px;
+}
+
+.accessibility-intro,
+.accessibility-detail > p {
+  margin: 0;
+  color: rgba(214, 226, 255, 0.82);
+  line-height: 1.55;
+}
+
+.accessibility-section-list {
+  display: grid;
+  gap: 8px;
+}
+
+.accessibility-section-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 68px;
+  padding: 12px 14px;
+  border: 1px solid rgba(103, 232, 249, 0.22);
+  border-radius: 16px;
+  color: #fff;
+  text-align: left;
+  background: linear-gradient(145deg, rgba(18, 36, 56, 0.96), rgba(8, 16, 30, 0.98));
+}
+
+.accessibility-section-card > span:first-child {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.accessibility-section-card small {
+  color: rgba(214, 226, 255, 0.76);
+  overflow-wrap: break-word;
+}
+
+.accessibility-section-card > span:last-child {
+  color: rgba(165, 243, 252, 0.9);
+  font-size: 1.4rem;
+}
+
+.accessibility-detail h2 {
+  margin: 0;
+  color: #fff;
+}
+
+.accessibility-status {
+  justify-self: start;
+  padding: 4px 9px;
+  border: 1px solid rgba(165, 243, 252, 0.24);
+  border-radius: 999px;
+  color: rgba(207, 250, 254, 0.94) !important;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.accessibility-option-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.accessibility-option-card,
+.accessibility-preview-card,
+.accessibility-planned-card,
+.accessibility-simple-preview,
+.accessibility-future-item {
+  min-width: 0;
+  border: 1px solid rgba(165, 243, 252, 0.2);
+  border-radius: 14px;
+  background: rgba(13, 29, 47, 0.72);
+}
+
+.accessibility-option-card {
+  min-height: 44px;
+  padding: 10px 12px;
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+  text-align: left;
+}
+
+.accessibility-option-card[aria-pressed='true'] {
+  border-color: rgba(103, 232, 249, 0.82);
+  background: rgba(14, 116, 144, 0.36);
+}
+
+.accessibility-preview-card,
+.accessibility-planned-card,
+.accessibility-simple-preview,
+.accessibility-future-item {
+  padding: 14px;
+}
+
+.accessibility-preview-card h3,
+.accessibility-planned-card h3,
+.accessibility-future-item h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+}
+
+.accessibility-preview-card p,
+.accessibility-planned-card p,
+.accessibility-simple-preview p,
+.accessibility-future-item p {
+  margin: 8px 0 0;
+  color: rgba(214, 226, 255, 0.82);
+  line-height: 1.55;
+}
+
+.accessibility-preview-card ol,
+.accessibility-simple-preview ul,
+.accessibility-planned-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-left: 1.3rem;
+  color: rgba(228, 239, 255, 0.9);
+}
+
+.accessibility-planned-list {
+  padding: 14px 14px 14px 2rem;
+  border: 1px solid rgba(165, 243, 252, 0.2);
+  border-radius: 14px;
+  background: rgba(13, 29, 47, 0.72);
+}
+
+.accessibility-simple-preview {
+  border-color: rgba(103, 232, 249, 0.72);
+}
+
+.accessibility-detail.is-reading-largerText .accessibility-preview-card,
+.accessibility-detail.is-reading-extraLargeText .accessibility-preview-card {
+  font-size: 1.15rem;
+}
+
+.accessibility-detail.is-reading-extraLargeText .accessibility-preview-card {
+  font-size: 1.3rem;
+}
+
+.accessibility-detail.is-reading-clearerText .accessibility-preview-card {
+  font-weight: 700;
+}
+
+.accessibility-detail.is-reading-lineSpacing .accessibility-preview-card {
+  line-height: 1.9;
+}
+
+.accessibility-detail.is-simple-preview .primary-button,
+.accessibility-detail.is-simple-preview .more-hub-back {
+  min-height: 52px;
+  font-size: 1.08rem;
+}
+
+.accessibility-scope {
+  --accessibility-text-scale: 1;
+  min-width: 0;
+  font-size: calc(1rem * var(--accessibility-text-scale));
+}
+
+.accessibility-scope.is-text-large {
+  --accessibility-text-scale: 1.12;
+}
+
+.accessibility-scope.is-text-extra-large {
+  --accessibility-text-scale: 1.24;
+}
+
+.accessibility-scope.has-line-spacing,
+.accessibility-scope.has-line-spacing p,
+.accessibility-scope.has-line-spacing li {
+  line-height: 1.85;
+}
+
+.accessibility-scope.has-high-contrast {
+  background: #07101f;
+  color: #fff;
+}
+
+.accessibility-scope.has-high-contrast .accessibility-option-card,
+.accessibility-scope.has-high-contrast .accessibility-preview-card,
+.accessibility-scope.has-high-contrast .accessibility-planned-card,
+.accessibility-scope.has-high-contrast .accessibility-simple-preview,
+.accessibility-scope.has-high-contrast .accessibility-future-item,
+.accessibility-scope.has-high-contrast .accessibility-feedback,
+.accessibility-scope.has-high-contrast .accessibility-section-card {
+  border-color: #a5f3fc;
+  background: #08192d;
+}
+
+.accessibility-scope.has-reduced-motion *,
+.accessibility-scope.has-reduced-motion *::before,
+.accessibility-scope.has-reduced-motion *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accessibility-scope *,
+  .accessibility-scope *::before,
+  .accessibility-scope *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+.accessibility-scope.has-large-controls button,
+.accessibility-scope.has-calm-mode button {
+  min-height: 48px;
+}
+
+.accessibility-scope.has-simple-reading p,
+.accessibility-scope.has-simple-reading small {
+  max-width: 52ch;
+}
+
+.accessibility-scope.has-calm-mode {
+  gap: 16px;
+}
+
+.accessibility-scope.has-visual-feedback button:focus-visible,
+.accessibility-scope.has-keyboard-friendly button:focus-visible,
+.accessibility-scope button:focus-visible {
+  outline: 3px solid #a5f3fc;
+  outline-offset: 3px;
+}
+
+/* A11Y-8B: the app-wide [data-a11y-*] rules (text size, line spacing, high
+   contrast, large controls, reduced motion) moved to
+   src/styles/accessibility.css and are now keyed on <html>, so portals and
+   dialogs outside .app-shell inherit them too. */
+
+.accessibility-setup-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid rgba(103, 232, 249, 0.28);
+  border-radius: 12px;
+  background: rgba(13, 54, 76, 0.4);
+}
+
+.accessibility-setup-actions {
+  margin-top: 12px;
+}
+
+.accessibility-setup {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.accessibility-setup-intro {
+  margin: 0;
+  color: rgba(214, 226, 255, 0.82);
+  line-height: 1.5;
+}
+
+.onboarding-accessibility-setup {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(165, 243, 252, 0.2);
+  border-radius: 14px;
+  background: rgba(13, 29, 47, 0.72);
+}
+
+.onboarding-accessibility-setup summary {
+  min-height: 44px;
+  cursor: pointer;
+  color: #fff;
+  font-weight: 800;
+}
+
+.onboarding-accessibility-setup summary:focus-visible {
+  outline: 3px solid #a5f3fc;
+  outline-offset: 3px;
+}
+
+.accessibility-preference-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid rgba(165, 243, 252, 0.2);
+  border-radius: 14px;
+}
+
+.accessibility-preference-group legend {
+  padding: 0 5px;
+  color: rgba(207, 250, 254, 0.94);
+  font-weight: 800;
+}
+
+.accessibility-preference-toggle {
+  flex: 1 1 190px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid rgba(103, 232, 249, 0.28);
+  border-radius: 12px;
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+  text-align: left;
+  background: rgba(13, 54, 76, 0.74);
+}
+
+.accessibility-preference-toggle[aria-pressed='true'] {
+  border-color: rgba(165, 243, 252, 0.9);
+  background: rgba(14, 116, 144, 0.52);
+}
+
+.accessibility-preference-note,
+.accessibility-settings-status {
+  margin: 0;
+  color: rgba(207, 250, 254, 0.94) !important;
+  line-height: 1.55;
+}
+
+.accessibility-reset-button {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.accessibility-communication,
+.accessibility-phrase-group,
+.accessibility-selected-phrase,
+.accessibility-custom-text {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.accessibility-communication-privacy,
+.accessibility-custom-text > span {
+  margin: 0;
+  color: rgba(214, 226, 255, 0.82);
+  line-height: 1.5;
+}
+
+.accessibility-communication-guidance {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(165, 243, 252, 0.2);
+  border-radius: 14px;
+  background: rgba(13, 29, 47, 0.72);
+}
+
+.accessibility-communication-guidance summary {
+  min-height: 44px;
+  cursor: pointer;
+  color: #fff;
+  font-weight: 800;
+}
+
+.accessibility-communication-guidance summary:focus-visible {
+  outline: 3px solid #a5f3fc;
+  outline-offset: 3px;
+}
+
+.accessibility-communication-guidance ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.3rem;
+  color: rgba(228, 239, 255, 0.9);
+  line-height: 1.5;
+}
+
+.accessibility-phrase-group h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+}
+
+.accessibility-phrase-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.accessibility-phrase-button {
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(103, 232, 249, 0.28);
+  border-radius: 14px;
+  color: #fff;
+  font: inherit;
+  font-size: 1.02rem;
+  font-weight: 800;
+  text-align: left;
+  background: rgba(13, 54, 76, 0.74);
+}
+
+.accessibility-phrase-button[aria-pressed='true'] {
+  border-color: rgba(165, 243, 252, 0.9);
+  background: rgba(14, 116, 144, 0.52);
+}
+
+/* A11Y-7D: the symbol only ever supplements the visible text (which stays
+   the button's accessible name, since the symbol is aria-hidden) - it is
+   never the sole indicator of what the phrase is or whether it's selected. */
+.accessibility-phrase-symbol {
+  flex: none;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.accessibility-phrase-text {
+  min-width: 0;
+}
+
+/* A11Y-7E: local custom AAC phrases. The delete control sits below (not
+   beside) the select tile, with its own gap, so an accidental tap near the
+   phrase tile cannot also land on delete. */
+.accessibility-my-phrase-form {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.accessibility-my-phrase-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid rgba(103, 232, 249, 0.28);
+  border-radius: 10px;
+  color: #fff;
+  font: inherit;
+  background: rgba(13, 54, 76, 0.74);
+}
+
+.accessibility-my-phrase-tile {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.accessibility-my-phrase-delete {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.accessibility-my-phrase-delete-confirm {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgba(165, 243, 252, 0.2);
+  border-radius: 10px;
+  background: rgba(13, 29, 47, 0.72);
+}
+
+/* A11Y-7F: local step-by-step routines. Run mode keeps a low information
+   density (one step, one heading, one set of controls) and the step-number
+   badge is decorative (aria-hidden) - the step text is the real content. */
+.accessibility-routine-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accessibility-routine-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(103, 232, 249, 0.28);
+  border-radius: 14px;
+  background: rgba(13, 54, 76, 0.74);
+}
+
+.accessibility-routine-card strong {
+  display: block;
+  color: #fff;
+}
+
+.accessibility-routine-step-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accessibility-routine-step-row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(165, 243, 252, 0.2);
+  border-radius: 10px;
+}
+
+.accessibility-routine-run {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.accessibility-routine-current-step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.accessibility-routine-step-number {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(14, 116, 144, 0.52);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.accessibility-custom-text textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+}
+
+.accessibility-selected-phrase {
+  padding: 14px;
+  border: 1px solid rgba(103, 232, 249, 0.42);
+  border-radius: 14px;
+  background: rgba(13, 54, 76, 0.42);
+}
+
+.accessibility-selected-phrase > strong {
+  color: #fff;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.accessibility-communication-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.accessibility-communication-actions button {
+  min-height: 44px;
+}
+
+.accessibility-restore-button {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.accessibility-feedback {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(165, 243, 252, 0.45);
+  border-radius: 10px;
+  color: rgba(207, 250, 254, 0.98) !important;
+  font-weight: 750;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  background: rgba(13, 54, 76, 0.74);
+}
+
+.accessibility-feedback.is-success {
+  border-color: rgba(134, 239, 172, 0.75);
+  background: rgba(20, 83, 45, 0.7);
+}
+
+.accessibility-feedback.is-warning {
+  border-color: rgba(253, 224, 71, 0.76);
+  color: rgba(255, 251, 235, 0.98) !important;
+  background: rgba(113, 63, 18, 0.7);
+}
+
+.accessibility-feedback.is-error {
+  border-color: rgba(252, 165, 165, 0.8);
+  color: rgba(255, 241, 242, 0.98) !important;
+  background: rgba(127, 29, 29, 0.72);
+}
+
+.accessibility-large-text {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border: 2px solid rgba(165, 243, 252, 0.82);
+  border-radius: 16px;
+  color: #fff;
+  background: #071423;
+}
+
+.accessibility-large-text button {
+  justify-self: start;
+}
+
+.accessibility-large-text p {
+  margin: 0;
+  font-size: clamp(2rem, 10vw, 4rem);
+  font-weight: 850;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 430px) {
+  .accessibility-scope.is-text-extra-large {
+    --accessibility-text-scale: 1.16;
+  }
+
+  .accessibility-option-grid,
+  .accessibility-phrase-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .accessibility-preference-toggle {
+    flex-basis: 100%;
+  }
+
+  .accessibility-routine-current-step {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
 .more-goals-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -15166,60 +16024,6 @@ html:has(#app-section-more.is-active),
   object-fit: cover;
 }
 
-.smart-camera-live.is-nature .smart-camera-live-frame {
-  min-height: min(58dvh, 520px);
-}
-
-.smart-camera-live.is-nature .smart-camera-live-frame video {
-  height: min(58dvh, 520px);
-}
-
-.smart-camera-reticle {
-  position: absolute;
-  left: 50%;
-  top: 42%;
-  width: min(68%, 68dvh, 280px);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  border-radius: 18px;
-  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.28);
-  pointer-events: none;
-  box-sizing: border-box;
-}
-
-.smart-camera-nature-card {
-  padding: 14px;
-  border-radius: 18px;
-  background: rgba(10, 12, 14, 0.92);
-}
-
-.smart-camera-nature-card h3 {
-  margin: 0 0 6px;
-}
-
-.smart-camera-flag-mark {
-  margin: 2px 0 8px;
-  font-size: 2.4rem;
-  line-height: 1;
-}
-
-.smart-camera-flag-facts {
-  display: grid;
-  grid-template-columns: 7.5rem 1fr;
-  gap: 5px 10px;
-  margin: 0;
-}
-
-.smart-camera-flag-facts dt {
-  color: rgba(214, 224, 255, 0.78);
-}
-
-.smart-camera-flag-facts dd {
-  margin: 0;
-  white-space: pre-line;
-}
-
 .smart-camera-live-dot,
 .smart-camera-note,
 .smart-camera-privacy small {
@@ -15337,6 +16141,62 @@ html:has(#app-section-more.is-active),
   border-color: rgba(107, 214, 255, 0.6);
   background: rgba(15, 46, 58, 0.9);
 }
+
+.smart-camera-live.is-nature .smart-camera-live-frame {
+  min-height: min(58dvh, 520px);
+}
+
+.smart-camera-live.is-nature .smart-camera-live-frame video {
+  height: min(58dvh, 520px);
+}
+
+.smart-camera-reticle {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(68%, 68dvh, 280px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 18px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.smart-camera-nature-card {
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(10, 12, 14, 0.92);
+}
+
+.smart-camera-nature-card h3 {
+  margin: 0 0 6px;
+}
+
+.smart-camera-flag-mark {
+  margin: 2px 0 8px;
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.smart-camera-flag-facts {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 5px 10px;
+  margin: 0;
+}
+
+.smart-camera-flag-facts dt {
+  color: rgba(214, 224, 255, 0.78);
+}
+
+.smart-camera-flag-facts dd {
+  margin: 0;
+  white-space: pre-line;
+}
+
+
 
 @media (max-width: 390px) {
   .smart-camera-stage {
@@ -15494,6 +16354,63 @@ html:has(#app-section-more.is-active),
   min-width: 0;
 }
 
+.wellbeing-accordion-heading {
+  margin: 0;
+}
+
+.wellbeing-accordion-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.wellbeing-accordion-trigger-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.wellbeing-accordion-trigger-title .eyebrow {
+  margin: 0;
+}
+
+.wellbeing-accordion-trigger-meta {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.82;
+}
+
+.wellbeing-accordion-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.wellbeing-accordion-content {
+  display: grid;
+  gap: 12px;
+}
+
 .wellbeing-choice-grid,
 .wellbeing-quick-grid {
   display: grid;
@@ -15535,7 +16452,7 @@ html:has(#app-section-more.is-active),
 }
 
 .wellbeing-panel textarea,
-.wellbeing-panel input {
+.wellbeing-panel input:not([type="checkbox"]) {
   width: 100%;
 }
 
@@ -15562,10 +16479,125 @@ html:has(#app-section-more.is-active),
   background: rgba(255, 178, 106, 0.12);
 }
 
+.wellbeing-compact-section {
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.wellbeing-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+}
+
+.wellbeing-section-toggle > span:first-child {
+  font-size: 1.05rem;
+  font-weight: 850;
+}
+
+.wellbeing-section-toggle-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wellbeing-section-toggle-end small {
+  max-width: 150px;
+  color: rgba(247, 248, 255, 0.66);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wellbeing-section-toggle-end > span:last-child {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(78, 213, 255, 0.35);
+  border-radius: 999px;
+  color: #7de5ff;
+  font-size: 1.15rem;
+}
+
+.wellbeing-section-content {
+  display: grid;
+  gap: 12px;
+  padding: 0 14px 14px;
+}
+
+.wellbeing-inline-action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wellbeing-reasons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.wellbeing-reasons label {
+  min-width: 0;
+  gap: 8px;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.wellbeing-reasons input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  margin: 0;
+}
+
+
 @media (max-width: 430px) {
+  .wellbeing-center {
+    gap: 10px;
+  }
+
+  .wellbeing-hero {
+    padding: 12px;
+  }
+
   .wellbeing-choice-grid,
   .wellbeing-quick-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wellbeing-choice-grid button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .wellbeing-choice-grid button,
+  .wellbeing-quick-grid button {
+    min-height: 42px;
+    padding: 8px 10px;
+  }
+
+  .wellbeing-actions {
+    align-items: stretch;
+  }
+
+  .wellbeing-actions button {
+    flex: 1 1 0;
+  }
+
+  .wellbeing-section-toggle-end small {
+    max-width: 92px;
   }
 }
 
@@ -17060,3 +18092,1144 @@ html:has(#app-section-more.is-active),
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Halloween control: full label, status and power symbol, aligned with the
+   Online pill at the top of Home. Only the switch; no theme styling. */
+#app-section-home.is-active .overview-app-header { position: relative; }
+#app-section-home.is-active .overview-halloween-toggle {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 34px;
+  margin: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: #151720;
+  color: #ffae63;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#app-section-home.is-active .overview-halloween-name { display: inline-flex; align-items: center; gap: 5px; }
+#app-section-home.is-active .overview-halloween-state {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 34px;
+  height: 28px;
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+}
+#app-section-home.is-active .overview-halloween-state.is-on { background: #063d2b; color: #69eaa7; }
+#app-section-home.is-active .overview-halloween-state.is-off { background: #373039; color: #c5b4b9; }
+#app-section-home.is-active .overview-halloween-power { flex: 0 0 21px; }
+#app-section-home.is-active .overview-halloween-toggle[aria-pressed="false"] { color: #a7a4aa; }
+#app-section-home.is-active .overview-halloween-toggle:focus-visible {
+  outline: 2px solid #ffb366;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .overview-halloween-toggle { transition: background-color .18s ease, color .18s ease; }
+}
+@media (max-width: 360px) {
+  #app-section-home.is-active .overview-halloween-toggle { gap: 6px; font-size: 11px; padding-inline: 3px; }
+  #app-section-home.is-active .overview-halloween-state { min-width: 29px; }
+}
+
+/* Align the switch with the uppermost Online pill, not the live-details row.
+   The status strip is one row (roughly 26px) above the dashboard header. */
+#app-section-home.is-active .overview-app-header .overview-halloween-toggle {
+  top: -31px;
+  right: 4px;
+  min-height: 24px;
+  height: 24px;
+  padding: 1px 5px;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1;
+  background: #10151d;
+}
+#app-section-home.is-active .overview-app-header .overview-halloween-state {
+  height: 21px;
+  min-width: 28px;
+  font-size: 10px;
+}
+#app-section-home.is-active .overview-app-header .overview-halloween-power {
+  width: 17px;
+  height: 17px;
+  flex-basis: 17px;
+}
+
+/* Winter background on Home, controlled by the existing seasonal switch. A fixed
+   layer behind the Home content (its only child, .home-overview-shell, is
+   positioned and paints above it), so the picture covers the screen on mobile
+   while the cards scroll over it. */
+html.viktkollen-halloween-on #app-section-home.is-active::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: url('/winter-home-background-2026.webp') center center / cover no-repeat;
+  background-image: image-set(
+    url('/winter-home-background-2026.avif') type('image/avif'),
+    url('/winter-home-background-2026.webp') type('image/webp')
+  );
+}
+
+/* Wider screens crop the portrait photo to a band: keep the sun, forest and
+   river in view. */
+@media (min-width: 768px) {
+  html.viktkollen-halloween-on #app-section-home.is-active::before {
+    background-position: center 45%;
+  }
+}
+
+/* Keep the top status strip (Online pill), which comes before Home in the
+   page, above the Halloween background layer. */
+html.viktkollen-halloween-on .app-shell:has(#app-section-home.is-active) .pwa-experience {
+  position: relative;
+  z-index: 1;
+}
+
+
+/* Home: hide only the duplicate upper PWA Online/Offline pill. */
+.app-shell:has(#app-section-home.is-active) .pwa-experience > .pwa-network-pill {
+  display: none;
+}
+
+
+/* Home AI Eyes: reference treatment for the title capsule only.
+   Intentionally scoped to the first/eyes card; images, hint, footer and other cards stay unchanged. */
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-eyes .overview-primary-action-copy > small:first-child {
+  position: relative;
+  min-height: 58px;
+  padding: 8px 8px;
+  border: 0;
+  border-radius: 999px;
+  background:
+    linear-gradient(#05070d, #05070d) padding-box,
+    linear-gradient(100deg, #39d9ff 0%, #5c78ff 38%, #b02cff 72%, #ff42df 100%) border-box;
+  border: 3px solid transparent;
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  box-shadow:
+    0 0 8px rgba(57, 217, 255, .82),
+    0 0 16px rgba(100, 82, 255, .72),
+    0 0 22px rgba(213, 46, 255, .55),
+    inset 0 0 12px rgba(83, 58, 255, .28);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
+}
+
+
+/* Home AI Eyes: move title capsule down to match approved reference. */
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-eyes .overview-primary-action-copy {
+  top: 3px;
+}
+
+
+/* Home AI Eyes: scale the approved title capsule down by 20%, keeping it centered. */
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-eyes .overview-primary-action-copy > small:first-child {
+  width: 80%;
+  min-height: 46.4px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 6.4px 6.4px;
+  border-width: 2.4px;
+  font-size: .576rem;
+}
+
+
+/* Home AI Eyes: make only the instruction below the title small and clearly readable. */
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-eyes .overview-primary-action-hint {
+  color: #fff;
+  font-size: 7px;
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
+  transform: translateY(10px);
+}
+
+
+/* Home Food: match the approved AI Eyes title/hint measurements exactly. */
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-food .overview-primary-action-copy {
+  top: 3px;
+}
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-food .overview-primary-action-copy > small:first-child {
+  position: relative;
+  width: 80%;
+  min-height: 46.4px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 6.4px 6.4px;
+  border-width: 2.4px;
+  font-size: .576rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-food .overview-primary-action-hint {
+  color: #fff;
+  font-size: 7px;
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
+  transform: translateY(10px);
+}
+
+
+/* Home AI Ear: match the approved AI Eyes title/hint measurements exactly. */
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-body .overview-primary-action-copy {
+  top: 3px;
+}
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-body .overview-primary-action-copy > small:first-child {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80%;
+  max-width: none;
+  min-height: 46.4px;
+  margin: 0 auto;
+  padding: 6.4px 6.4px;
+  border: 2.4px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(#05070d, #05070d) padding-box,
+    linear-gradient(100deg, #21e8d0 0%, #28e6c0 45%, #9dff5b 100%) border-box;
+  color: #fff;
+  font-size: .576rem;
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  box-shadow:
+    0 0 8px rgba(33, 232, 208, .78),
+    0 0 16px rgba(40, 230, 192, .62),
+    0 0 22px rgba(157, 255, 91, .42),
+    inset 0 0 12px rgba(33, 232, 208, .22);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
+}
+#app-section-home.is-active section.overview-primary-actions > .overview-primary-action.is-body .overview-primary-action-hint {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-top: 5px;
+  color: #fff;
+  font-size: 7px;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
+  transform: translateY(10px);
+}
+
+
+/* Home AI Ear image preview: large focused view before entering AI Ear. */
+.overview-ear-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.overview-ear-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: rgba(1, 6, 17, .88);
+}
+.overview-ear-preview-panel {
+  position: relative;
+  z-index: 1;
+  width: min(92vw, 430px);
+  overflow: hidden;
+  border: 1px solid rgba(45, 255, 231, .45);
+  border-radius: 24px;
+  background: #07111f;
+  box-shadow: 0 0 28px rgba(41, 224, 191, .28);
+}
+.overview-ear-preview-panel img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.overview-ear-preview-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255,255,255,.55);
+  border-radius: 999px;
+  background: rgba(5,7,13,.82);
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+}
+.overview-ear-preview-open {
+  display: block;
+  width: calc(100% - 24px);
+  min-height: 46px;
+  margin: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #0b6667;
+  color: #fff;
+  font-weight: 900;
+}
+
+
+/* Nutrition scanner: approved top section from the new scan design. */
+.nutrition-scanner-v2 .scanner-start-header {
+  order: -3;
+  display: grid;
+  gap: 12px;
+}
+.nutrition-scanner-v2 .scanner-start-header > h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 900;
+  text-align: center;
+}
+.nutrition-scanner-v2 .scanner-start-guide {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid rgba(111, 159, 209, .34);
+  border-radius: 14px;
+  background: rgba(7, 18, 34, .92);
+}
+.nutrition-scanner-v2 .scanner-start-guide-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #7734ff, #3b7cff);
+  box-shadow: 0 0 16px rgba(104, 62, 255, .38);
+}
+.nutrition-scanner-v2 .scanner-start-guide-icon svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+}
+.nutrition-scanner-v2 .scanner-start-guide-copy {
+  display: grid;
+  gap: 3px;
+}
+.nutrition-scanner-v2 .scanner-start-guide-copy strong {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+.nutrition-scanner-v2 .scanner-start-guide-copy small {
+  color: #b8c3d4;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+
+/* Nutrition scanner: large meal/camera area directly above Ta bild / Välj bild. */
+.nutrition-scanner-v2 .scanner-start-image {
+  order: -2;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.65 / 1;
+  overflow: hidden;
+  border: 1px solid rgba(111, 159, 209, .34);
+  border-radius: 14px;
+  background: #071222;
+}
+.nutrition-scanner-v2 .scanner-start-image > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nutrition-scanner-v2 .scanner-start-image-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-color: rgba(255,255,255,.94);
+  border-style: solid;
+  pointer-events: none;
+}
+.nutrition-scanner-v2 .scanner-start-image-corner.is-tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; border-radius: 9px 0 0 0; }
+.nutrition-scanner-v2 .scanner-start-image-corner.is-tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; border-radius: 0 9px 0 0; }
+.nutrition-scanner-v2 .scanner-start-image-corner.is-bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; border-radius: 0 0 0 9px; }
+.nutrition-scanner-v2 .scanner-start-image-corner.is-br { right: 10px; bottom: 10px; border-width: 0 2px 2px 0; border-radius: 0 0 9px 0; }
+
+.nutrition-scanner-v2 .scanner-live-camera {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #030812;
+}
+.nutrition-scanner-v2 .scanner-live-camera-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: linear-gradient(145deg, #071222, #101a30);
+  color: #fff;
+  text-align: center;
+}
+.nutrition-scanner-v2 .scanner-live-camera-fallback > span {
+  font-size: 28px;
+}
+
+
+/* Nutrition scanner: Ta bild / Välj bild buttons from approved reference. */
+.nutrition-scanner-v2 .scanner-file-picker-group {
+  gap: 10px;
+}
+.nutrition-scanner-v2 .scanner-file-picker-group .scanner-file-picker {
+  display: grid;
+  place-items: center;
+  min-height: 58px;
+  padding: 10px 12px;
+  border: 1px solid rgba(111, 159, 209, .42);
+  border-radius: 13px;
+  background: rgba(7, 18, 34, .94);
+}
+.nutrition-scanner-v2 .scanner-file-picker-group .scanner-camera-control {
+  border-color: transparent;
+  background: linear-gradient(110deg, #7024ff 0%, #435eff 58%, #379cff 100%);
+  box-shadow: 0 0 18px rgba(80, 74, 255, .24);
+}
+.nutrition-scanner-v2 .scanner-picker-label {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+.nutrition-scanner-v2 .scanner-picker-label svg {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+
+/* Nutrition scanner mobile: keep Ta bild and Välj bild side by side. */
+.nutrition-scanner-v2 .scanner-file-picker-group {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 10px !important;
+}
+.nutrition-scanner-v2 .scanner-file-picker-group > .scanner-file-picker {
+  width: 100%;
+  min-width: 0;
+}
+
+
+/* Nutrition scanner: compact consent row to match approved reference. */
+.nutrition-scanner-v2 .scanner-consent-row:not(.scanner-consent-status) {
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+  padding: 10px 12px;
+  border-color: rgba(111, 159, 209, .34);
+  border-radius: 13px;
+  background: rgba(7, 18, 34, .94);
+}
+.nutrition-scanner-v2 .scanner-consent-row:not(.scanner-consent-status) input {
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+}
+.nutrition-scanner-v2 .scanner-consent-row:not(.scanner-consent-status) span {
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+
+/* Nutrition scanner: consent information display preference. */
+.nutrition-scanner-v2 .scanner-consent-display {
+  display: grid;
+  gap: 7px;
+  margin: -2px 0 0;
+  padding: 10px 12px 11px;
+  border: 0;
+  color: #fff;
+}
+.nutrition-scanner-v2 .scanner-consent-display legend {
+  margin-bottom: 3px;
+  padding: 0;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+}
+.nutrition-scanner-v2 .scanner-consent-display label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #b8c3d4;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.nutrition-scanner-v2 .scanner-consent-display input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #7b32ff;
+}
+
+
+/* Nutrition scanner: keep consent display heading and both choices tightly grouped. */
+.nutrition-scanner-v2 .scanner-consent-display {
+  gap: 3px;
+  padding-top: 6px;
+  padding-bottom: 7px;
+}
+.nutrition-scanner-v2 .scanner-consent-display legend {
+  margin-bottom: 2px;
+}
+.nutrition-scanner-v2 .scanner-consent-display label {
+  min-height: 20px;
+  margin: 0;
+}
+
+
+/* Nutrition scanner: exact requested consent preference spacing. */
+.nutrition-scanner-v2 .scanner-consent-display {
+  gap: 0;
+}
+.nutrition-scanner-v2 .scanner-consent-display legend {
+  margin-bottom: 10px;
+}
+.nutrition-scanner-v2 .scanner-consent-display label + label {
+  margin-top: 15px;
+}
+
+
+/* Nutrition scanner: bring first consent display option closer to heading. */
+.nutrition-scanner-v2 .scanner-consent-display legend {
+  margin-bottom: 3px;
+}
+
+
+/* Nutrition scanner: move first consent option another 3px closer. */
+.nutrition-scanner-v2 .scanner-consent-display legend {
+  margin-bottom: 0;
+}
+
+
+/* Nutrition scanner: test first consent option 5px closer. */
+.nutrition-scanner-v2 .scanner-consent-display label:first-of-type {
+  transform: translateY(-5px);
+}
+
+
+/* Nutrition scanner: test first consent option 7px closer. */
+.nutrition-scanner-v2 .scanner-consent-display label:first-of-type {
+  transform: translateY(-7px);
+}
+
+
+/* Nutrition scanner: move first consent option another 7px upward. */
+.nutrition-scanner-v2 .scanner-consent-display label:first-of-type {
+  transform: translateY(-14px);
+}
+
+
+/* Nutrition scanner: move second consent option 30px upward. */
+.nutrition-scanner-v2 .scanner-consent-display label + label {
+  transform: translateY(-30px);
+}
+
+
+/* Nutrition scanner: move second consent option another 20px upward. */
+.nutrition-scanner-v2 .scanner-consent-display label + label {
+  transform: translateY(-50px);
+}
+
+
+/* Nutrition scanner: approved Analyze + AI help layout. */
+.nutrition-scanner-v2 .scanner-primary-actions {
+  margin-top: 0;
+}
+.nutrition-scanner-v2 .scanner-primary-actions .primary-button {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #7b24ff 0%, #5859ff 55%, #36a0ff 100%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  box-shadow: 0 0 18px rgba(80, 74, 255, .22);
+}
+.nutrition-scanner-v2 .scanner-primary-actions .primary-button:disabled {
+  color: rgba(255,255,255,.92);
+  opacity: .72;
+}
+.nutrition-scanner-v2 .scanner-secondary-analysis {
+  margin-top: 2px;
+  padding: 0;
+  border: 1px solid rgba(111, 159, 209, .34);
+  border-radius: 11px;
+  background: rgba(7, 18, 34, .94);
+}
+.nutrition-scanner-v2 .scanner-secondary-analysis > summary {
+  padding: 11px 14px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+
+/* Nutrition scanner: move Analyze + AI help group 40px upward. */
+.nutrition-scanner-v2 .scanner-primary-actions {
+  transform: translateY(-40px);
+}
+.nutrition-scanner-v2 .scanner-secondary-analysis {
+  transform: translateY(-40px);
+}
+
+
+/* Nutrition scanner: move Analyze + AI help another 18px upward. */
+.nutrition-scanner-v2 .scanner-primary-actions {
+  transform: translateY(-58px);
+}
+.nutrition-scanner-v2 .scanner-secondary-analysis {
+  transform: translateY(-58px);
+}
+
+
+/* Nutrition scanner: move Analyze + AI help another 5px upward. */
+.nutrition-scanner-v2 .scanner-primary-actions {
+  transform: translateY(-63px);
+}
+.nutrition-scanner-v2 .scanner-secondary-analysis {
+  transform: translateY(-63px);
+}
+
+
+/* Nutrition scanner: move Analyze + AI help another 5px upward. */
+.nutrition-scanner-v2 .scanner-primary-actions {
+  transform: translateY(-68px);
+}
+.nutrition-scanner-v2 .scanner-secondary-analysis {
+  transform: translateY(-68px);
+}
+
+
+/* Focused food scanner: remove inherited vertical space so opening Skanna mat matches the compact reference. */
+.scanner-tool-focused .nutrition-scanner-v2 {
+  min-height: 0 !important;
+  height: auto !important;
+  padding-bottom: 12px !important;
+}
+.scanner-tool-focused .nutrition-scanner-v2 .scanner-consent-display {
+  min-height: 0 !important;
+  height: auto !important;
+  padding-bottom: 0 !important;
+}
+.scanner-tool-focused .nutrition-scanner-v2 .scanner-primary-actions,
+.scanner-tool-focused .nutrition-scanner-v2 .scanner-secondary-analysis {
+  position: relative;
+  transform: none !important;
+}
+.scanner-tool-focused .nutrition-scanner-v2 .scanner-primary-actions {
+  margin-top: -52px !important;
+}
+.scanner-tool-focused .nutrition-scanner-v2 .scanner-secondary-analysis {
+  margin-top: 8px !important;
+}
+
+
+/* Mobile scanner: keep consent display heading and radio options in normal flow. */
+@media (max-width: 600px) {
+  .nutrition-scanner-v2 .scanner-consent-display {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 10px 12px 12px;
+  }
+
+  .nutrition-scanner-v2 .scanner-consent-display legend {
+    margin: 0;
+  }
+
+  .nutrition-scanner-v2 .scanner-consent-display label,
+  .nutrition-scanner-v2 .scanner-consent-display label:first-of-type,
+  .nutrition-scanner-v2 .scanner-consent-display label + label {
+    min-height: 16px;
+    margin: 0;
+    transform: none;
+  }
+
+  /* Keep the focused mobile scanner controls in normal document flow. */
+  .scanner-tool-focused .nutrition-scanner-v2 .scanner-consent-display {
+    padding-bottom: 12px !important;
+  }
+
+  .scanner-tool-focused .nutrition-scanner-v2 .scanner-primary-actions {
+    margin-top: 8px !important;
+    transform: none !important;
+  }
+
+  .scanner-tool-focused .nutrition-scanner-v2 .scanner-secondary-analysis {
+    margin-top: 8px !important;
+    transform: none !important;
+  }
+
+  .scanner-tool-focused .nutrition-scanner-v2 {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+
+/* Mobile/PWA: keep the bottom navigation anchored to the viewport while content scrolls. */
+@media (max-width: 600px) {
+  .bottom-nav {
+    position: fixed !important;
+    bottom: max(9px, calc(env(safe-area-inset-bottom) + 9px)) !important;
+    /* iOS Safari: avoid the transformed, backdrop-filtered fixed layer
+       shifting while the browser chrome expands/collapses on scroll. */
+    left: 0 !important;
+    right: 0 !important;
+    margin-inline: auto !important;
+    transform: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+
+/* Home title neon brightness: user-adjustable, with a calmer default. */
+#app-section-home.is-active .overview-title-glow-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0 0 6px;
+  color: rgba(255,255,255,.78);
+  font-size: 7px;
+  font-weight: 800;
+}
+#app-section-home.is-active .overview-title-glow-control button {
+  min-height: 24px;
+  padding: 3px 7px;
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 999px;
+  background: rgba(5,9,20,.76);
+  color: rgba(255,255,255,.76);
+  font: inherit;
+}
+#app-section-home.is-active .overview-title-glow-control button.is-active {
+  border-color: rgba(255,255,255,.72);
+  color: #fff;
+  background: rgba(255,255,255,.12);
+}
+
+/* Normal is intentionally softer than the previous fixed glow. */
+#app-section-home.is-active .overview-primary-actions[data-glow-level="normal"] > .overview-primary-action.is-eyes .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 6px rgba(57,217,255,.55), 0 0 11px rgba(100,82,255,.46), 0 0 16px rgba(213,46,255,.32), inset 0 0 8px rgba(83,58,255,.18);
+}
+#app-section-home.is-active .overview-primary-actions[data-glow-level="normal"] > .overview-primary-action.is-food .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 6px rgba(255,61,137,.48), 0 0 12px rgba(255,61,137,.28);
+}
+#app-section-home.is-active .overview-primary-actions[data-glow-level="normal"] > .overview-primary-action.is-body .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 6px rgba(33,232,208,.52), 0 0 11px rgba(40,230,192,.40), 0 0 16px rgba(157,255,91,.26), inset 0 0 8px rgba(33,232,208,.15);
+}
+
+#app-section-home.is-active .overview-primary-actions[data-glow-level="low"] > .overview-primary-action.is-eyes .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 4px rgba(57,217,255,.34), 0 0 8px rgba(100,82,255,.25);
+}
+#app-section-home.is-active .overview-primary-actions[data-glow-level="low"] > .overview-primary-action.is-food .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 4px rgba(255,61,137,.30), 0 0 8px rgba(255,61,137,.18);
+}
+#app-section-home.is-active .overview-primary-actions[data-glow-level="low"] > .overview-primary-action.is-body .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 4px rgba(33,232,208,.32), 0 0 8px rgba(40,230,192,.22);
+}
+
+#app-section-home.is-active .overview-primary-actions[data-glow-level="strong"] > .overview-primary-action.is-eyes .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 8px rgba(57,217,255,.82), 0 0 16px rgba(100,82,255,.72), 0 0 22px rgba(213,46,255,.55), inset 0 0 12px rgba(83,58,255,.28);
+}
+#app-section-home.is-active .overview-primary-actions[data-glow-level="strong"] > .overview-primary-action.is-food .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 8px rgba(255,61,137,.72), 0 0 16px rgba(255,61,137,.46);
+}
+#app-section-home.is-active .overview-primary-actions[data-glow-level="strong"] > .overview-primary-action.is-body .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 8px rgba(33,232,208,.78), 0 0 16px rgba(40,230,192,.62), 0 0 22px rgba(157,255,91,.42), inset 0 0 12px rgba(33,232,208,.22);
+}
+
+#app-section-home.is-active .overview-primary-actions[data-glow-level="max"] > .overview-primary-action.is-eyes .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 10px rgba(57,217,255,.98), 0 0 20px rgba(100,82,255,.90), 0 0 30px rgba(213,46,255,.74), inset 0 0 15px rgba(83,58,255,.34);
+}
+#app-section-home.is-active .overview-primary-actions[data-glow-level="max"] > .overview-primary-action.is-food .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 10px rgba(255,61,137,.92), 0 0 22px rgba(255,61,137,.68), 0 0 30px rgba(255,61,137,.42);
+}
+#app-section-home.is-active .overview-primary-actions[data-glow-level="max"] > .overview-primary-action.is-body .overview-primary-action-copy > small:first-child {
+  box-shadow: 0 0 10px rgba(33,232,208,.96), 0 0 20px rgba(40,230,192,.82), 0 0 30px rgba(157,255,91,.58), inset 0 0 15px rgba(33,232,208,.30);
+}
+
+.home-system-camera-input {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.body-scan-system-file {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.body-scan-system-file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.001;
+  cursor: pointer;
+}
+
+.body-scan-angle-picker {
+  display: grid;
+  gap: 8px;
+}
+
+.body-scan-angle-legend {
+  margin: 0;
+  color: #eaf2ff;
+  font-weight: 700;
+}
+
+.body-scan-angle-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.body-scan-angle-options label {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(8, 16, 34, 0.55);
+  border: 1px solid rgba(148, 180, 255, 0.28);
+  color: #eaf2ff;
+}
+
+.body-scan-angle-options label.is-selected {
+  border-color: rgba(122, 247, 255, 0.85);
+}
+
+.body-scan-angle-options input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: #7af7ff;
+}
+
+.body-scan-angle-options img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.body-scan-pose-instruction {
+  margin: 0;
+  color: #eaf2ff;
+  line-height: 1.45;
+}
+
+/* Estimated progress for AI food scanning; the server does not stream progress. */
+.scanner-analyzing-state .scanner-progress-value {
+  margin: 4px 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.scanner-analyzing-state .scanner-progress-track {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+}
+.scanner-analyzing-state .scanner-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 120ms linear;
+}
+
+/* Compact food analysis result matching the approved mobile layout. */
+.nutrition-scanner-review .scanner-review-hero {
+  gap: 12px;
+  padding: 14px;
+}
+.nutrition-scanner-review .scanner-review-hero-main {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.nutrition-scanner-review .scanner-review-hero-heading {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+.nutrition-scanner-review .scanner-result-photo {
+  width: 100%;
+  height: 100%;
+  min-height: 145px;
+  max-height: 205px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.nutrition-scanner-review .scanner-review-hero-heading h4 {
+  margin: 0;
+  font-size: clamp(1rem, 4.5vw, 1.4rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.nutrition-scanner-review .scanner-hero-calories {
+  margin: 0;
+  padding: 10px 6px;
+  border: 1px solid rgba(160,178,238,.2);
+  border-radius: 12px;
+  text-align: center;
+  font-size: clamp(1.25rem, 5.5vw, 2rem);
+}
+.nutrition-scanner-review .scanner-hero-macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 6px;
+  width: 100%;
+}
+.nutrition-scanner-review .scanner-hero-macros > div {
+  min-width: 0;
+  padding: 8px 3px;
+  text-align: center;
+}
+.nutrition-scanner-review .scanner-hero-macros dt {
+  font-size: clamp(.63rem, 2.7vw, .8rem);
+  overflow-wrap: anywhere;
+}
+.nutrition-scanner-review .scanner-hero-macros dd {
+  font-size: clamp(.75rem, 3.4vw, 1rem);
+  white-space: nowrap;
+}
+.nutrition-scanner-review .scanner-review-meta-details {
+  font-size: .85rem;
+}
+@media (max-width: 360px) {
+  .nutrition-scanner-review .scanner-review-hero-main { gap: 8px; }
+  .nutrition-scanner-review .scanner-result-photo { min-height: 125px; }
+}
+
+/* Compact ingredient rows: title and calories on first row, grams and macros beneath. */
+.nutrition-scanner-review .scanner-component-card summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  align-items: start;
+  padding: 11px 12px;
+}
+.nutrition-scanner-review .scanner-component-card summary > span:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+.nutrition-scanner-review .scanner-component-card summary strong {
+  font-size: .95rem;
+}
+.nutrition-scanner-review .scanner-component-card summary small {
+  margin-top: 2px;
+}
+.nutrition-scanner-review .scanner-component-card summary > .scanner-component-calories {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  color: var(--vk-text, #fff);
+  font-size: .9rem;
+  white-space: nowrap;
+}
+.nutrition-scanner-review .scanner-component-card summary > .scanner-component-macros {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  justify-self: stretch;
+  color: var(--vk-text-muted, #9ca3af);
+  font-size: .74rem;
+  font-weight: 500;
+  text-align: left;
+}
+.nutrition-scanner-review .scanner-hero-calories {
+  font-size: clamp(1.15rem, 4.8vw, 1.7rem);
+}
+
+/* Keep the final food-scan actions reachable above the fixed mobile navigation. */
+@media (max-width: 600px) {
+  .nutrition-scanner-v2 {
+    padding-bottom: calc(105px + env(safe-area-inset-bottom, 0px));
+    scroll-margin-bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+  }
+  .nutrition-scanner-v2 .nutrition-scanner-review .habit-actions {
+    padding-bottom: 20px;
+  }
+}
+
+/* Ingredient nutrition: consistent three-column mobile layout. */
+.nutrition-scanner-review .scanner-component-card summary > .scanner-component-macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+  width: 100%;
+}
+.nutrition-scanner-review .scanner-component-macros > span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 5px;
+  border-radius: 8px;
+  background: rgba(145, 160, 202, 0.09);
+  text-align: center;
+}
+.nutrition-scanner-review .scanner-component-macro-label {
+  font-size: clamp(.62rem, 2.6vw, .75rem);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.nutrition-scanner-review .scanner-component-macros strong {
+  font-size: clamp(.75rem, 3.1vw, .9rem);
+  color: var(--vk-text, #fff);
+  white-space: nowrap;
+}
+
+/* Compact food rows inspired by the approved ingredient reference. */
+.nutrition-scanner-review .scanner-component-card > summary {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 15px;
+  gap: 9px;
+  align-items: center;
+  padding: 8px;
+  list-style: none;
+}
+.nutrition-scanner-review .scanner-component-card > summary::-webkit-details-marker { display: none; }
+.nutrition-scanner-review .scanner-food-thumb {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #25364a, #111e30);
+  font-size: 29px;
+}
+.nutrition-scanner-review .scanner-food-content { min-width: 0; display: block; }
+.nutrition-scanner-review .scanner-food-topline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.nutrition-scanner-review .scanner-food-topline > strong { min-width: 0; font-size: .88rem; line-height: 1.25; }
+.nutrition-scanner-review .scanner-food-topline .scanner-component-calories { flex-shrink: 0; font-size: .79rem; white-space: nowrap; }
+.nutrition-scanner-review .scanner-food-content > small { display: block; margin-top: 2px; font-size: .75rem; }
+.nutrition-scanner-review .scanner-food-chevron { font-size: 1.1rem; opacity: .7; transition: transform .15s; }
+.nutrition-scanner-review .scanner-component-card[open] .scanner-food-chevron { transform: rotate(180deg); }
+.nutrition-scanner-review .scanner-food-content > .scanner-component-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 3px;
+
+  width: 100%;
+}
+.nutrition-scanner-review .scanner-food-content > .scanner-component-macros > span {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 3px;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  white-space: nowrap;
+}
+.nutrition-scanner-review .scanner-food-content .scanner-component-macro-label,
+.nutrition-scanner-review .scanner-food-content .scanner-component-macros strong {
+  font-size: .68rem;
+  font-weight: 400;
+}
+@media (max-width: 380px) {
+  .nutrition-scanner-review .scanner-component-card > summary { grid-template-columns: 46px minmax(0,1fr) 12px; gap: 6px; }
+  .nutrition-scanner-review .scanner-food-thumb { width: 46px; height: 46px; font-size: 25px; }
+  .nutrition-scanner-review .scanner-food-content > .scanner-component-macros { gap: 3px 7px; }
+}
+
+/* Halloween: keep the live weather, date and sunrise text readable over the photo. */
+html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .95), 0 2px 7px rgba(0, 0, 0, .85);
+}
+html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta > p {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: rgba(27, 23, 40, .55);
+}
+html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .overview-svg-icon,
+html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .overview-weather-day-link,
+html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .overview-weather-connect {
+  color: #fff;
+}
+

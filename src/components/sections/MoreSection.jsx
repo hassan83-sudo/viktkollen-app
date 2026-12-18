@@ -1,18 +1,29 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import AppErrorBoundary from '../AppErrorBoundary.jsx'
+import BugMonitorAdminEntry from '../billing/BugMonitorAdminEntry.jsx'
+import TestFeedbackPage from '../../features/testFeedback/TestFeedbackPage.jsx'
+import PlanComparison from '../billing/PlanComparison.jsx'
+import PlanUsagePanel from '../billing/PlanUsagePanel.jsx'
+import ContractWithdrawal from '../billing/ContractWithdrawal.jsx'
+import CancelSubscriptionSelfService from '../billing/CancelSubscriptionSelfService.jsx'
+import SumUpSandboxWidget from '../billing/SumUpSandboxWidget.jsx'
 import CloudBackupPanel from '../CloudBackupPanel.jsx'
 import CloudStatusPanel from '../CloudStatusPanel.jsx'
 import CloudSyncPanel from '../CloudSyncPanel.jsx'
 import MoreHub from '../more/MoreHub.jsx'
+import AccessibilityHub from '../more/AccessibilityHub.jsx'
 import AnimalWorldSection from '../../features/education/AnimalWorldSection.jsx'
 import PregnancyFirstYearSection from '../../features/education/PregnancyFirstYearSection.jsx'
 import SignLanguageSection from '../../features/education/SignLanguageSection.jsx'
 import LanguageSettingsPanel from '../LanguageSettingsPanel.jsx'
+import AiHelpPanel from '../../features/aiHelp/AiHelpPanel.jsx'
 import AppSection from '../app/AppSection.jsx'
 import GlobalSearch from '../app/GlobalSearch.jsx'
 import LazySectionFallback from '../app/LazySectionFallback.jsx'
 import { resolveMoreFolderFromTarget } from '../../services/more/moreFolders.js'
+import { isCustomerVisibleMoreFolder, visibleMoreHubFolders } from '../../services/customerSurface.js'
+import { sumUpSandboxRequested } from '../../services/billing/sumupWidgetMount.js'
 import {
   clearLocalViktkollenData,
   requestAccountDeletion as requestAccountDeletion,
@@ -21,20 +32,26 @@ import {
   readNutritionRemoteConsent,
   revokeNutritionRemoteConsent,
 } from '../../services/nutritionRemoteConsent.js'
+import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
 
 function MoreSection({
   activeSection,
   authLoading,
   email,
   healthSnapshot,
+  isAdmin = false,
   isAuthenticated,
   language,
   navigationIntent,
+  onReturnHome,
   onDataRestored,
   onNavigationIntentConsumed,
   onEditProfile,
   onLanguageChange,
   onOpenAiCoach,
+  onOpenEar,
+  onOpenEye,
+  onAccountDeleted,
   onSearchNavigate,
   onSignOut,
   profileCompleteness,
@@ -63,6 +80,7 @@ function MoreSection({
   const DataImportCenter = DataImportCenterComponent
   const SyncHealthDashboard = SyncHealthDashboardComponent
   const [activeFolder, setActiveFolder] = useState(null)
+  const [returnHomeFromMat, setReturnHomeFromMat] = useState(false)
   const [deleteConfirmation, setDeleteConfirmation] = useState('')
   const [deleteStatus, setDeleteStatus] = useState('')
   const [isDeletingAccount, setIsDeletingAccount] = useState(false)
@@ -75,31 +93,38 @@ function MoreSection({
     : readNutritionRemoteConsent(userId)
 
   useEffect(() => {
+    if (activeFolder && !isCustomerVisibleMoreFolder(activeFolder, isAdmin)) {
+      setActiveFolder(null)
+    }
+  }, [activeFolder, isAdmin])
+
+  useEffect(() => {
     if (activeSection !== 'more') return
 
     const targetId = navigationIntent?.targetId || String(window.location.hash || '').replace(/^#/, '')
     const folder = resolveMoreFolderFromTarget(targetId)
-    if (!folder) return
+    if (!folder || !isCustomerVisibleMoreFolder(folder, isAdmin)) return
 
     const timer = window.setTimeout(() => {
       setActiveFolder(folder)
+      setReturnHomeFromMat(folder === 'mat' && navigationIntent?.returnTo === 'home')
       // Consume the intent so a later plain tap on Mer does not reopen this
       // folder again - it should only fire once per explicit navigation.
       onNavigationIntentConsumed?.()
     }, 0)
 
     return () => window.clearTimeout(timer)
-  }, [activeSection, navigationIntent, onNavigationIntentConsumed])
+  }, [activeSection, isAdmin, navigationIntent, onNavigationIntentConsumed])
 
   useEffect(() => {
     function syncFolderFromHash() {
       const folder = resolveMoreFolderFromTarget(String(window.location.hash || '').replace(/^#/, ''))
-      if (folder) setActiveFolder(folder)
+      if (folder && isCustomerVisibleMoreFolder(folder, isAdmin)) setActiveFolder(folder)
     }
 
     window.addEventListener('hashchange', syncFolderFromHash)
     return () => window.removeEventListener('hashchange', syncFolderFromHash)
-  }, [])
+  }, [isAdmin])
 
   useEffect(() => {
     if (activeSection !== 'more' || !activeFolder) return
@@ -108,7 +133,7 @@ function MoreSection({
     if (!targetId || targetId === activeFolder) return
 
     const scrollToTarget = () => {
-      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      document.getElementById(targetId)?.scrollIntoView({ behavior: getAccessibilityScrollBehavior(), block: 'start' })
     }
 
     const timers = [80, 240, 480].map((delay) => window.setTimeout(scrollToTarget, delay))
@@ -147,19 +172,22 @@ function MoreSection({
     setDeleteStatus(localResult.ok
       ? t('deleteSuccess')
       : t('deletePartialLocal'))
-    await onSignOut?.()
+    await onAccountDeleted?.()
   }
 
   function handleBackToHub() {
+    const goHome = activeFolder === 'mat' && returnHomeFromMat
+    setReturnHomeFromMat(false)
     setActiveFolder(null)
     const hash = String(window.location.hash || '').replace(/^#/, '')
     if (resolveMoreFolderFromTarget(hash) && hash !== 'app-section-more') {
       window.history.replaceState(
         null,
         '',
-        `${window.location.pathname}${window.location.search}#app-section-more`,
+        `${window.location.pathname}${window.location.search}#app-section-${goHome ? 'home' : 'more'}`,
       )
     }
+    if (goHome) onReturnHome?.()
   }
 
   function handleRevokeNutritionRemoteConsent() {
@@ -177,16 +205,26 @@ function MoreSection({
     >
       <MoreHub
         activeFolder={activeFolder}
+        folders={visibleMoreHubFolders(isAdmin)}
+        isAdmin={isAdmin}
         isAuthenticated={isAuthenticated}
         syncStatus={syncStatus}
         onBack={handleBackToHub}
-        onOpen={setActiveFolder}
+        onOpen={(folderId) => {
+          setReturnHomeFromMat(false)
+          if (isCustomerVisibleMoreFolder(folderId, isAdmin)) setActiveFolder(folderId)
+        }}
+        onOpenEye={onOpenEye}
       >
+        {sumUpSandboxRequested(window.location.search) ? (
+          <SumUpSandboxWidget authLoading={authLoading} isAuthenticated={isAuthenticated} />
+        ) : null}
         {activeFolder === 'mat' && (
-          <AppErrorBoundary area="nutrition" resetKey={`${healthSnapshot?.date}-${weights.length}`} title={t('nutritionError', { defaultValue: 'Mat kunde inte visas' })}>
+          <AppErrorBoundary area="nutrition" resetKey={`${healthSnapshot?.date}-${weights.length}`} title={t('nutritionError')}>
             {NutritionSectionComponent && (
               <NutritionSectionComponent
                 {...nutritionSectionProps}
+                onCalendarBack={handleBackToHub}
                 activeSection="nutrition"
                 navigationIntent={nutritionNavigationIntent || navigationIntent}
               />
@@ -209,7 +247,7 @@ function MoreSection({
             </button>
           </article>
           {CoachSectionComponent && (
-            <AppErrorBoundary area="coach" resetKey={userId} title={t('coachError', { defaultValue: 'AI Coach kunde inte visas' })}>
+            <AppErrorBoundary area="coach" resetKey={userId} title={t('coachError')}>
               <CoachSectionComponent
                 {...coachSectionProps}
                 activeSection="coach"
@@ -220,7 +258,7 @@ function MoreSection({
         )}
 
         {activeFolder === 'ma-bra' && WellbeingSectionComponent && (
-          <AppErrorBoundary area="wellbeing" resetKey={userId} title={t('wellbeingError', { defaultValue: 'Må bra kunde inte visas' })}>
+          <AppErrorBoundary area="wellbeing" resetKey={userId} title={t('wellbeingError')}>
             <WellbeingSectionComponent
               {...wellbeingSectionProps}
               activeSection="wellbeing"
@@ -230,7 +268,7 @@ function MoreSection({
         )}
 
         {activeFolder === 'ekonomi' && EconomySectionComponent && (
-          <AppErrorBoundary area="economy" resetKey={userId} title={t('economyError', { defaultValue: 'Ekonomi kunde inte visas' })}>
+          <AppErrorBoundary area="economy" resetKey={userId} title={t('economyError')}>
             <EconomySectionComponent
               {...economySectionProps}
               activeSection="economy"
@@ -239,20 +277,28 @@ function MoreSection({
         )}
 
         {activeFolder === 'sign-language' && (
-          <AppErrorBoundary area="sign-language" resetKey={userId} title={t('signLanguageError', { defaultValue: 'Teckenspråk kunde inte visas' })}>
+          <AppErrorBoundary area="sign-language" resetKey={userId} title={t('signLanguageError')}>
             <SignLanguageSection onOpenAiCoach={onOpenAiCoach} />
           </AppErrorBoundary>
         )}
 
         {activeFolder === 'animal-world' && (
-          <AppErrorBoundary area="animal-world" resetKey={userId} title={t('animalWorldError', { defaultValue: 'Djurvärlden kunde inte visas' })}>
+          <AppErrorBoundary area="animal-world" resetKey={userId} title={t('animalWorldError')}>
             <AnimalWorldSection />
           </AppErrorBoundary>
         )}
 
         {activeFolder === 'pregnancy-first-year' && (
-          <AppErrorBoundary area="pregnancy-first-year" resetKey={userId} title={t('pregnancyFirstYearError', { defaultValue: 'Graviditet och första året kunde inte visas' })}>
+          <AppErrorBoundary area="pregnancy-first-year" resetKey={userId} title={t('pregnancyFirstYearError')}>
             <PregnancyFirstYearSection />
+          </AppErrorBoundary>
+        )}
+
+        {activeFolder === 'accessibility' && <AccessibilityHub onOpenEar={onOpenEar} onOpenEye={onOpenEye} />}
+
+        {activeFolder === 'testa-viktkollen' && (
+          <AppErrorBoundary area="test-feedback" resetKey={userId} title="Testa Viktkollen kunde inte visas">
+            <TestFeedbackPage key={userId || 'signed-out'} isAuthenticated={isAuthenticated} />
           </AppErrorBoundary>
         )}
 
@@ -321,6 +367,23 @@ function MoreSection({
           </AppErrorBoundary>
         )}
 
+        {activeFolder === 'abonnemang' && (
+          // #236: Abonnemang lives under Inställningar. The existing panels are
+          // moved here unchanged (plan, quota, trial, plan choice, cancellation).
+          <article className="panel account-settings-panel" id="abonnemang">
+            <div className="panel-heading">
+              <div>
+                <p className="eyebrow">{t('more.heading')}</p>
+                <h2>{t('billing.compareTitle')}</h2>
+              </div>
+            </div>
+            <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
+            <PlanComparison authLoading={authLoading} isAuthenticated={isAuthenticated} />
+            <ContractWithdrawal key={userId} isAuthenticated={isAuthenticated} />
+            <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
+          </article>
+        )}
+
         {activeFolder === 'installningar' && (
           <article className="panel account-settings-panel" id="installningar">
             <div className="panel-heading">
@@ -334,13 +397,19 @@ function MoreSection({
               {t('signedInAs')} <strong>{email || t('unknownEmail')}</strong>
             </p>
 
+            <p>
+              <button className="secondary-button" type="button" onClick={() => setActiveFolder('abonnemang')}>{t('subscriptionTitle')}</button>
+            </p>
+
             <div className="app-information">
               <h3>{t('profileBasis')}</h3>
               <p>
-                {profile?.displayName || profile?.name || t('unnamedProfile')} · {profile?.weightDirectionLabel || t('goalMissing')} · {profile?.activityLevelLabel || t('activityMissing')}
+                {profile?.displayName || profile?.name || t('unnamedProfile')} · {t(['gain', 'loss', 'maintain'].includes(profile?.weightDirection) ? `weightDirections.${profile.weightDirection}` : 'goalMissing')} · {t(['high', 'light', 'low', 'moderate'].includes(profile?.activityLevel) ? `activityLevels.${profile.activityLevel}` : 'activityMissing')}
               </p>
               <p>
-                {profileCompleteness?.nextBestAction || t('profileAnytime')}
+                {profileCompleteness?.missing?.[0]?.id
+                  ? t(`profileActions.${profileCompleteness.missing[0].id}`, { defaultValue: profileCompleteness.nextBestAction || t('profileAnytime') })
+                  : t('profileActions.complete', { defaultValue: profileCompleteness?.nextBestAction || t('profileAnytime') })}
               </p>
             </div>
 
@@ -361,11 +430,10 @@ function MoreSection({
               </button>
             </div>
 
+
+
             <div className="app-information">
-              <LanguageSettingsPanel
-                language={language}
-                onLanguageChange={onLanguageChange}
-              />
+              <AiHelpPanel key={userId || 'signed-out'} />
             </div>
 
             <div className="app-information">
@@ -388,6 +456,49 @@ function MoreSection({
               <GlobalSearch onNavigate={onSearchNavigate} />
             </div>
 
+            <section className="app-information" aria-labelledby="terms-privacy-heading">
+              <h3 id="terms-privacy-heading">{t('legal.title')}</h3>
+
+
+              <details>
+                <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('legal.terms')}</summary>
+                <div>
+                  <h4>{t('legal.subscription')}</h4>
+                  <p>{t('legal.paymentText')}</p>
+                  <h4>{t('legal.usage')}</h4>
+                  <p>{t('legal.usageText')}</p>
+                  <h4>{t('legal.consumerRights')}</h4>
+                  <p>{t('legal.consumerRightsText')}</p>
+                  <h4>{t('legal.contact')}</h4>
+                  <p>AppsOnTheGo</p>
+                </div>
+              </details>
+
+              <details>
+                <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('legal.privacy')}</summary>
+                <div>
+                  <h4>{t('legal.data')}</h4>
+                  <p>{t('legal.dataText')}</p>
+                  <h4>{t('legal.ai')}</h4>
+                  <p>{t('legal.aiText')}</p>
+                  <h4>{t('legal.choices')}</h4>
+                  <p>{t('legal.choicesText')}</p>
+                  <h4>{t('legal.contact')}</h4>
+                  <p>AppsOnTheGo</p>
+
+                </div>
+              </details>
+
+              <details aria-label={t('company.aria')}>
+                <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('company.title')}</summary>
+                <p>{t('company.intro')}</p>
+                <p><strong>{t('legal.provider')}:</strong> AppsOnTheGo</p>
+                <p><strong>{t('company.name')}:</strong> Hassan Kayed</p>
+                <p><strong>{t('company.address')}:</strong> Harlyckegatan 5 C, 256 58 Helsingborg</p>
+                <p><strong>{t('company.registrationNumber')}:</strong> 8308080756</p>
+              </details>
+            </section>
+
             <div className="account-settings-actions">
               <button
                 className="secondary-button"
@@ -406,6 +517,8 @@ function MoreSection({
                 {authLoading ? t('common:loggingOut') : t('common:actions.signOut')}
               </button>
             </div>
+
+            {isAuthenticated ? <BugMonitorAdminEntry key={userId || 'signed-out'} /> : null}
 
             <div className="app-information">
               <h3>{t('aboutTitle')}</h3>

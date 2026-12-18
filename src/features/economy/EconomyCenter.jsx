@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useRovingTabs } from '../../components/a11y/useRovingTabs.js'
 import { useTranslation } from 'react-i18next'
 import {
   billRepeats,
@@ -66,6 +67,9 @@ function EconomyCenter({ onCreateReminderDraft }) {
   const { t, i18n } = useTranslation('economy')
   const [state, setState] = useState(readEconomyState)
   const [activeTab, setActiveTab] = useState('overview')
+  // A11Y-8Z1 (8Y B-8Y-N1): ARIA tabs with roving tabindex; arrow keys, Home
+  // and End move between the tabs; the panels share one tabpanel.
+  const economyTabKeys = useRovingTabs({ activeTab, onSelect: setActiveTab, tabs })
   const [selectedMonth, setSelectedMonth] = useState(monthNow())
   const [selectedCategory, setSelectedCategory] = useState('food')
   const [deleteTarget, setDeleteTarget] = useState(null)
@@ -131,14 +135,16 @@ function EconomyCenter({ onCreateReminderDraft }) {
   function submitPurchase(event) {
     event.preventDefault()
     const amountMinor = requireAmount(forms.purchase.amount)
-    if (!amountMinor || !forms.purchase.description.trim()) return
+    if (!amountMinor) return
+    if (!forms.purchase.description.trim()) return setStatus(t('status.missingName'))
     addRow('purchases', normalizePurchase({ ...forms.purchase, amountMinor }), t('status.saved'))
   }
 
   function submitIncome(event) {
     event.preventDefault()
     const amountMinor = requireAmount(forms.income.amount)
-    if (!amountMinor || !forms.income.name.trim()) return
+    if (!amountMinor) return
+    if (!forms.income.name.trim()) return setStatus(t('status.missingName'))
     addRow('incomes', normalizeIncome({ ...forms.income, amountMinor }), t('status.saved'))
   }
 
@@ -153,42 +159,49 @@ function EconomyCenter({ onCreateReminderDraft }) {
     event.preventDefault()
     const originalAmountMinor = requireAmount(forms.debt.originalAmount)
     const remainingAmountMinor = parseMoneyToMinorUnits(forms.debt.remainingAmount || forms.debt.originalAmount)
-    if (!originalAmountMinor || remainingAmountMinor === null || !forms.debt.name.trim()) return
+    if (!originalAmountMinor) return
+    if (remainingAmountMinor === null) return setStatus(t('status.invalidAmount'))
+    if (!forms.debt.name.trim()) return setStatus(t('status.missingName'))
     addRow('debts', normalizeDebt({ ...forms.debt, originalAmountMinor, remainingAmountMinor }), t('status.saved'))
   }
 
   function submitDebtPayment(event) {
     event.preventDefault()
     const amountMinor = requireAmount(forms.debtPayment.amount)
-    if (!amountMinor || !forms.debtPayment.debtId) return
+    if (!amountMinor) return
+    if (!forms.debtPayment.debtId) return setStatus(t('status.missingSelection'))
     addRow('debtPayments', normalizeDebtPayment({ ...forms.debtPayment, amountMinor, confirmed: true }), t('status.paymentConfirmed'))
   }
 
   function submitBill(event) {
     event.preventDefault()
     const amountMinor = requireAmount(forms.bill.amount)
-    if (!amountMinor || !forms.bill.name.trim()) return
+    if (!amountMinor) return
+    if (!forms.bill.name.trim()) return setStatus(t('status.missingName'))
     addRow('bills', normalizeBill({ ...forms.bill, amountMinor }), t('status.saved'))
   }
 
   function submitSubscription(event) {
     event.preventDefault()
     const amountMinor = requireAmount(forms.subscription.amount)
-    if (!amountMinor || !forms.subscription.name.trim()) return
+    if (!amountMinor) return
+    if (!forms.subscription.name.trim()) return setStatus(t('status.missingName'))
     addRow('subscriptions', normalizeSubscription({ ...forms.subscription, amountMinor }), t('status.saved'))
   }
 
   function submitSaving(event) {
     event.preventDefault()
     const targetAmountMinor = requireAmount(forms.saving.targetAmount)
-    if (!targetAmountMinor || !forms.saving.name.trim()) return
+    if (!targetAmountMinor) return
+    if (!forms.saving.name.trim()) return setStatus(t('status.missingName'))
     addRow('savingGoals', normalizeSavingGoal({ ...forms.saving, targetAmountMinor }), t('status.saved'))
   }
 
   function submitSavingTransaction(event) {
     event.preventDefault()
     const amountMinor = requireAmount(forms.savingTransaction.amount)
-    if (!amountMinor || !forms.savingTransaction.goalId) return
+    if (!amountMinor) return
+    if (!forms.savingTransaction.goalId) return setStatus(t('status.missingSelection'))
     addRow('savingTransactions', normalizeSavingTransaction({ ...forms.savingTransaction, amountMinor, confirmed: true }), t('status.paymentConfirmed'))
   }
 
@@ -201,9 +214,9 @@ function EconomyCenter({ onCreateReminderDraft }) {
   if (!state.settings.activated) {
     return (
       <div className="economy-center" id="economy-center">
-        <section className="economy-activation" aria-labelledby="economy-activation-title">
+        <section className="economy-activation">
           <p className="eyebrow">{t('privacy.eyebrow')}</p>
-          <h1 id="economy-activation-title">{t('title')}</h1>
+          <h2>{t('title')}</h2>
           <p>{t('privacy.intro')}</p>
           <ul>
             <li>{t('privacy.local')}</li>
@@ -222,7 +235,7 @@ function EconomyCenter({ onCreateReminderDraft }) {
       <header className="economy-hero">
         <div>
           <p className="eyebrow">{t('eyebrow')}</p>
-          <h1>{t('title')}</h1>
+          <h2>{t('title')}</h2>
           <p>{t('subtitle')}</p>
         </div>
         <button className="secondary-button economy-hide-button" type="button" onClick={toggleHidden} aria-pressed={hidden}>
@@ -231,23 +244,32 @@ function EconomyCenter({ onCreateReminderDraft }) {
         </button>
       </header>
 
-      {status && <p className="form-success" role="status">{status}</p>}
+      {/* A11Y-8Z3 (8Y C14): one status region that is always in the DOM, so
+          saved, invalid and missing-field messages are announced. A form
+          that is not saved always says why (it never returns silently). */}
+      <div className="economy-status" role="status">{status ? <p className="form-success">{status}</p> : null}</div>
 
       <div className="economy-tabs" role="tablist" aria-label={t('tabs.aria')}>
         {tabs.map((tab) => (
           <button
+            aria-controls={activeTab === tab ? 'economy-tabpanel' : undefined}
             aria-selected={activeTab === tab}
             className={activeTab === tab ? 'is-active' : ''}
+            id={`economy-tab-${tab}`}
             key={tab}
+            ref={economyTabKeys.tabRef(tab)}
             role="tab"
+            tabIndex={activeTab === tab ? 0 : -1}
             type="button"
             onClick={() => setActiveTab(tab)}
+            onKeyDown={economyTabKeys.onKeyDown}
           >
             {t(`tabs.${tab}`)}
           </button>
         ))}
       </div>
 
+      <div aria-labelledby={`economy-tab-${activeTab}`} className="economy-tabpanel" id="economy-tabpanel" role="tabpanel">
       {activeTab === 'overview' && (
         <section className="economy-grid" aria-labelledby="economy-overview-title">
           <div className="economy-panel economy-overview-panel">
@@ -389,6 +411,7 @@ function EconomyCenter({ onCreateReminderDraft }) {
           </div>
         </CrudPanel>
       )}
+      </div>
 
       <section className="economy-panel economy-privacy" aria-labelledby="economy-privacy-title">
         <h2 id="economy-privacy-title">{t('privacy.storageTitle')}</h2>
@@ -470,10 +493,17 @@ function ExpenseWheel({ breakdown, currency, hidden, hiddenLabel, language, mont
           </div>
         </div>
       )}
-      <table className="sr-only">
-        <caption>{t('wheel.table')}</caption>
-        <tbody>{breakdown.map((entry) => <tr key={entry.category}><th>{t(`categories.${entry.category}`)}</th><td>{hidden ? hiddenLabel : money(entry.amountMinor, hidden, language, currency)}</td><td>{percent(entry.percent)}</td></tr>)}</tbody>
-      </table>
+      {/* A11Y-8Z3 (8Y C15, B-8Z1-N1): the text alternative is a real data
+          table with column and row headers. It is hidden by a wrapper: a
+          table ignores the sr-only width and overflow, so .sr-only on the
+          table itself laid it out full width and scrolled the page at 320 px. */}
+      <div className="sr-only">
+        <table>
+          <caption>{t('wheel.table')}</caption>
+          <thead><tr><th scope="col">{t('wheel.columns.category')}</th><th scope="col">{t('wheel.columns.amount')}</th><th scope="col">{t('wheel.columns.share')}</th></tr></thead>
+          <tbody>{breakdown.map((entry) => <tr key={entry.category}><th scope="row">{t(`categories.${entry.category}`)}</th><td>{hidden ? hiddenLabel : money(entry.amountMinor, hidden, language, currency)}</td><td>{percent(entry.percent)}</td></tr>)}</tbody>
+        </table>
+      </div>
     </section>
   )
 }

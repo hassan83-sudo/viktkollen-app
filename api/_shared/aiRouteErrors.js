@@ -1,10 +1,16 @@
+import { recordServerBug } from '../../src/services/bugMonitor/bugMonitor.js'
+import { securitySignalFromOutcome } from './security/securitySignal.js'
+import { queueSecurityEvent } from './security/securityEventStore.js'
+
 export const aiRouteErrorCodes = {
   AUTH_EXPIRED: 'AUTH_EXPIRED',
   AUTH_INVALID: 'AUTH_INVALID',
   AUTH_REQUIRED: 'AUTH_REQUIRED',
   AUTH_UNAVAILABLE: 'AUTH_UNAVAILABLE',
   CONSENT_REQUIRED: 'CONSENT_REQUIRED',
+  FEATURE_LOCKED: 'FEATURE_LOCKED',
   INVALID_REQUEST: 'INVALID_REQUEST',
+  PERSON_DETECTED: 'PERSON_DETECTED',
   PROVIDER_INVALID_RESPONSE: 'PROVIDER_INVALID_RESPONSE',
   PROVIDER_NOT_CONFIGURED: 'PROVIDER_NOT_CONFIGURED',
   PROVIDER_TIMEOUT: 'PROVIDER_TIMEOUT',
@@ -23,7 +29,9 @@ const safeMessages = {
   [aiRouteErrorCodes.AUTH_REQUIRED]: 'Logga in för att använda remote AI.',
   [aiRouteErrorCodes.AUTH_UNAVAILABLE]: 'Inloggningen kunde inte verifieras just nu. Försök igen senare.',
   [aiRouteErrorCodes.CONSENT_REQUIRED]: 'Aktivt samtycke krävs innan remote AI används.',
+  [aiRouteErrorCodes.FEATURE_LOCKED]: 'Funktionen är under utveckling.',
   [aiRouteErrorCodes.INVALID_REQUEST]: 'AI-underlaget kunde inte valideras säkert.',
+  [aiRouteErrorCodes.PERSON_DETECTED]: 'Bilden innehåller en människa. Välj en bild utan människor.',
   [aiRouteErrorCodes.PROVIDER_INVALID_RESPONSE]: 'AI-svaret kunde inte valideras.',
   [aiRouteErrorCodes.PROVIDER_NOT_CONFIGURED]: 'Remote AI är inte konfigurerad på servern.',
   [aiRouteErrorCodes.PROVIDER_TIMEOUT]: 'AI-anropet tog för lång tid.',
@@ -66,10 +74,24 @@ export function makeSafeAiRouteError({
 export function sendSafeAiError(response, options = {}) {
   setNoStoreHeaders(response)
   const error = makeSafeAiRouteError(options)
-  return response.status(error.status).json({
+  const sent = response.status(error.status).json({
     error: error.error,
     ok: false,
   })
+  // Persist trusted server rate-limit outcomes after the response, kept alive
+  // with waitUntil on Vercel. Never log request payloads.
+  const signal = securitySignalFromOutcome({ code: error.error.code, status: error.status, feature: 'api' })
+  if (signal) queueSecurityEvent(signal)
+  if (Number(error.status) < 500) return sent
+  const code = String(error.error.code || 'unknown').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || 'error'
+  const pending = recordServerBug({
+    errorType: 'server',
+    feature: 'app',
+    fingerprint: `server-${code}`,
+    severity: 'high',
+  })
+  if (pending && typeof pending.then === 'function') pending.catch(() => {})
+  return sent
 }
 
 export function mapGatewayErrorCode(code) {

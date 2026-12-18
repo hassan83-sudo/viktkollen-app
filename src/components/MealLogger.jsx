@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import FeatureEntryGate from './billing/FeatureEntryGate.jsx'
 import { useTranslation } from 'react-i18next'
 import {
   addDays,
@@ -24,6 +25,10 @@ import {
   historyRangeOptions,
   summarizeMeals,
 } from '../services/nutrition/mealHistoryRange.js'
+import ConfirmDialog from './a11y/ConfirmDialog.jsx'
+import DateTimeDialog from './a11y/DateTimeDialog.jsx'
+import ImportModeDialog from './a11y/ImportModeDialog.jsx'
+import { useFocusAfterConfirm } from './a11y/useFocusAfterConfirm.js'
 import DailyNutritionSummary from './nutrition/DailyNutritionSummary.jsx'
 import DietaryPreferencesPanel from './nutrition/DietaryPreferencesPanel.jsx'
 import FavoriteMeals from './nutrition/FavoriteMeals.jsx'
@@ -62,6 +67,8 @@ import {
   writeMealTemplates,
   writeRecipes,
 } from '../services/nutrition/nutritionEngine.js'
+import { getAccessibilityScrollBehavior } from '../services/accessibilityDocumentScope.js'
+import { MEAL_CALENDAR_ENTRY_ID, preloadMealCalendar } from '../services/featureEntry/mealCalendarEntry.js'
 
 const AIMealGenerator = lazy(() => import('./AIMealGenerator.jsx'))
 const MonthlyNutritionDashboard = lazy(() => import('./MonthlyNutritionDashboard.jsx'))
@@ -98,7 +105,7 @@ function scrollTargetInAppContainer(target) {
 
   if (!target || !scrollContainer) {
     target?.scrollIntoView({
-      behavior: 'smooth',
+      behavior: getAccessibilityScrollBehavior(),
       block: 'start',
     })
     return
@@ -109,8 +116,41 @@ function scrollTargetInAppContainer(target) {
 
   scrollContainer.scrollTo({
     top: Math.max(0, targetRect.top - containerRect.top + scrollContainer.scrollTop),
-    behavior: 'smooth',
+    behavior: getAccessibilityScrollBehavior(),
   })
+}
+
+// The scanner is lazy-loaded. On the first navigation after login its chunk is
+// not loaded yet, so the page is too short and the scroll is clamped above the
+// scanner. Scroll again once the scanner heading has actually rendered.
+function scrollToScannerWhenReady() {
+  const scrollToScanner = () => scrollTargetInAppContainer(document.getElementById('nutrition-scanner-v2'))
+  scrollToScanner()
+
+  if (document.getElementById('nutrition-scanner-v2-heading')) return () => {}
+
+  let frame = 0
+  const stop = () => {
+    observer.disconnect()
+    window.clearTimeout(timeout)
+    window.cancelAnimationFrame(frame)
+    window.removeEventListener('touchstart', stop)
+    window.removeEventListener('wheel', stop)
+    window.removeEventListener('keydown', stop)
+  }
+  const observer = new MutationObserver(() => {
+    if (!document.getElementById('nutrition-scanner-v2-heading')) return
+    stop()
+    frame = window.requestAnimationFrame(scrollToScanner)
+  })
+  const timeout = window.setTimeout(stop, 10000)
+
+  observer.observe(document.body, { childList: true, subtree: true })
+  window.addEventListener('touchstart', stop, { passive: true })
+  window.addEventListener('wheel', stop, { passive: true })
+  window.addEventListener('keydown', stop)
+
+  return stop
 }
 
 function MealLogger({
@@ -121,6 +161,8 @@ function MealLogger({
   healthSnapshot,
   importSummary,
   initialPanel = 'overview',
+  isAdmin = false,
+  onCalendarBack,
   navigationIntent,
   meals,
   nutritionGoals,
@@ -145,8 +187,19 @@ function MealLogger({
 }) {
   const { t } = useTranslation(['nutrition', 'common'])
   const fileInputRef = useRef(null)
+  const importButtonRef = useRef(null)
   const [draft, setDraft] = useState(() => getEmptyMeal(selectedMealDate))
   const [editingFavoriteId, setEditingFavoriteId] = useState('')
+  // A11Y-8X1: date and time for "Kopiera" and a favourite ({ kind, item }).
+  const [dateTimeRequest, setDateTimeRequest] = useState(null)
+  // A11Y-8X2: a parsed import waiting for the import mode (ImportModeDialog).
+  const [pendingImport, setPendingImport] = useState(null)
+  // A11Y-8X4: the pending confirmation ({ kind, ... }) for ConfirmDialog, and
+  // the headings that take focus when the row that asked is gone.
+  const [confirmRequest, setConfirmRequest] = useState(null)
+  const mealHistoryHeadingRef = useRef(null)
+  const favoritesHeadingRef = useRef(null)
+  const focusAfterConfirm = useFocusAfterConfirm()
   const [editingMealId, setEditingMealId] = useState('')
   const [errors, setErrors] = useState({})
   const [favoriteSearch, setFavoriteSearch] = useState('')
@@ -159,33 +212,53 @@ function MealLogger({
   const [dietaryPreferences, setDietaryPreferences] = useState(() => readDietaryPreferences())
   const [mealTemplateStatus, setMealTemplateStatus] = useState('')
   const [mealTemplates, setMealTemplates] = useState(() => readMealTemplates())
-  const [nutritionViewMode, setNutritionViewMode] = useState('day')
+  const [nutritionViewMode, setNutritionViewMode] = useState(() => (
+    initialPanel === 'plan' ? 'planner' : initialPanel === 'recipes' ? 'recipes' : 'day'
+  ))
   const [recipes, setRecipes] = useState(() => readRecipes())
   const [weekStart, setWeekStart] = useState(() => getWeekStart(selectedMealDate))
 
   useEffect(() => {
-    window.requestAnimationFrame(() => {
-      if (initialPanel === 'recipes') {
-        setNutritionViewMode('recipes')
-      }
+    let secondFrame = 0
+    let stopScannerScroll = () => {}
 
-      if (initialPanel === 'plan') {
-        setNutritionViewMode('planner')
-      }
-
+    const firstFrame = window.requestAnimationFrame(() => {
       if (initialPanel === 'scanner') {
-        scrollTargetInAppContainer(document.getElementById('nutrition-scanner-v2'))
+        setNutritionViewMode('day')
+        secondFrame = window.requestAnimationFrame(() => {
+          stopScannerScroll = scrollToScannerWhenReady()
+        })
       }
     })
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame)
+      if (secondFrame) window.cancelAnimationFrame(secondFrame)
+      stopScannerScroll()
+    }
   }, [initialPanel])
+
+  useEffect(() => {
+    if (navigationIntent?.panel === 'plan') setNutritionViewMode('planner')
+  }, [navigationIntent])
+
+  useEffect(() => {
+    if (nutritionViewMode === 'planner') void preloadMealCalendar()
+  }, [nutritionViewMode])
 
   useEffect(() => {
     if (navigationIntent?.panel !== 'scanner') return
 
-    window.requestAnimationFrame(() => {
+    let stopScannerScroll = () => {}
+    const frame = window.requestAnimationFrame(() => {
       setNutritionViewMode('day')
-      scrollTargetInAppContainer(document.getElementById('nutrition-scanner-v2'))
+      stopScannerScroll = scrollToScannerWhenReady()
     })
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      stopScannerScroll()
+    }
   }, [navigationIntent])
 
   const normalizedMeals = useMemo(() => normalizeMeals(meals), [meals])
@@ -415,13 +488,10 @@ function MealLogger({
   }
 
   function copyMeal(meal) {
-    const date = window.prompt(t('logger.prompts.copyDate'), selectedMealDate)
+    setDateTimeRequest({ item: meal, kind: 'copy' })
+  }
 
-    if (!date) {
-      return
-    }
-
-    const time = window.prompt(t('logger.prompts.copyTime'), getCurrentTimeString()) || getCurrentTimeString()
+  function copyMealTo(meal, date, time) {
     const copiedMeal = {
       ...meal,
       createdAt: new Date().toISOString(),
@@ -436,14 +506,7 @@ function MealLogger({
   }
 
   function deleteMeal(mealId) {
-    const shouldDelete = window.confirm(t('logger.confirms.deleteMeal'))
-
-    if (shouldDelete) {
-      onMealsChange(normalizedMeals.filter((meal) => meal.id !== mealId))
-      if (editingMealId === mealId) {
-        resetDraft()
-      }
-    }
+    setConfirmRequest({ id: mealId, kind: 'deleteMeal' })
   }
 
   function saveFavorite(meal) {
@@ -457,15 +520,17 @@ function MealLogger({
   }
 
   function addFavoriteAsMeal(favorite) {
-    const date = window.prompt(t('logger.prompts.favoriteDate'), selectedMealDate)
+    setDateTimeRequest({ item: favorite, kind: 'favorite' })
+  }
 
-    if (!date) {
+  function saveDateTimeRequest(date, time) {
+    const { item, kind } = dateTimeRequest
+    setDateTimeRequest(null)
+    if (kind === 'copy') {
+      copyMealTo(item, date, time)
       return
     }
-
-    const time = window.prompt(t('logger.prompts.favoriteTime'), getCurrentTimeString()) || getCurrentTimeString()
-
-    onMealsChange([favoriteToMeal(favorite, date, time), ...normalizedMeals])
+    onMealsChange([favoriteToMeal(item, date, time), ...normalizedMeals])
   }
 
   function addTemplateFromRecommendation(template) {
@@ -491,11 +556,7 @@ function MealLogger({
   }
 
   function deleteFavorite(favoriteId) {
-    const shouldDelete = window.confirm(t('logger.confirms.deleteFavorite'))
-
-    if (shouldDelete) {
-      onFavoriteMealsChange(favoriteMeals.filter((favorite) => favorite.id !== favoriteId))
-    }
+    setConfirmRequest({ id: favoriteId, kind: 'deleteFavorite' })
   }
 
   function saveGoals() {
@@ -527,12 +588,36 @@ function MealLogger({
   }
 
   function clearGoals() {
-    const shouldClear = window.confirm(t('logger.confirms.clearGoals'))
+    setConfirmRequest({ kind: 'clearGoals' })
+  }
 
-    if (shouldClear) {
+  // Runs the confirmed action; each case is the code that used to follow
+  // window.confirm.
+  function runConfirmed() {
+    const request = confirmRequest
+    setConfirmRequest(null)
+    if (!request) return
+    focusAfterConfirm(request.kind === 'deleteMeal' ? mealHistoryHeadingRef : request.kind === 'deleteFavorite' ? favoritesHeadingRef : request.kind === 'replaceImport' ? importButtonRef : null)
+
+    if (request.kind === 'deleteMeal') {
+      onMealsChange(normalizedMeals.filter((meal) => meal.id !== request.id))
+      if (editingMealId === request.id) {
+        resetDraft()
+      }
+    } else if (request.kind === 'deleteFavorite') {
+      onFavoriteMealsChange(favoriteMeals.filter((favorite) => favorite.id !== request.id))
+    } else if (request.kind === 'clearGoals') {
       setGoalDraft({})
       onNutritionGoalsChange({})
+    } else if (request.kind === 'replaceImport') {
+      replaceImport(request.parsed)
     }
+  }
+
+  function cancelConfirm() {
+    const request = confirmRequest
+    setConfirmRequest(null)
+    if (request?.kind === 'replaceImport') setImportStatus(t('logger.importStatus.cancelled'))
   }
 
   function exportNutrition() {
@@ -576,68 +661,74 @@ function MealLogger({
           return
         }
 
-        const mode = window.prompt(
-          t('logger.prompts.importMode', {
-            mealCount: parsed.summary.mealCount,
-            favoriteCount: parsed.summary.favoriteCount,
-            mealTemplateCount: parsed.summary.mealTemplateCount,
-            recipeCount: parsed.summary.recipeCount,
-            goalsLabel: parsed.summary.hasGoals
-              ? t('logger.prompts.hasGoals')
-              : t('logger.prompts.noGoals'),
-          }),
-          t('logger.prompts.importModeDefault'),
-        )
-
-        if (!mode) {
-          setImportStatus(t('logger.importStatus.cancelled'))
-          return
-        }
-
-        if (mode.toLocaleLowerCase('sv-SE').includes('ers')) {
-          const shouldReplace = window.confirm(t('logger.confirms.replaceImport'))
-
-          if (!shouldReplace) {
-            setImportStatus(t('logger.importStatus.cancelled'))
-            return
-          }
-
-          onMealsChange(parsed.meals)
-          onFavoriteMealsChange(parsed.favoriteMeals)
-          changeMealTemplates(parsed.mealTemplates)
-          changeRecipes(parsed.recipes)
-          saveDietaryPreferences(parsed.dietaryPreferences)
-        } else {
-          const currentIds = new Set(normalizedMeals.map((meal) => meal.id))
-          const importedMeals = parsed.meals.map((meal) =>
-            currentIds.has(meal.id)
-              ? { ...meal, id: `meal-import-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }
-              : meal,
-          )
-
-          onMealsChange([...importedMeals, ...normalizedMeals])
-          onFavoriteMealsChange(mergeById(parsed.favoriteMeals, favoriteMeals))
-          changeMealTemplates(mergeById(parsed.mealTemplates, mealTemplates))
-          changeRecipes(mergeById(parsed.recipes, recipes))
-          saveDietaryPreferences({
-            ...dietaryPreferences,
-            ...parsed.dietaryPreferences,
-          })
-        }
-
-        if (parsed.hasGoals) {
-          setGoalDraft(parsed.goals)
-          onNutritionGoalsChange(parsed.goals)
-        }
-
-        setImportStatus(t('logger.importStatus.success'))
+        setPendingImport(parsed)
       } catch {
         setImportStatus(t('logger.importStatus.failed'))
       } finally {
         event.target.value = ''
       }
     })
+
     reader.readAsText(file)
+  }
+
+  function cancelImport() {
+    setPendingImport(null)
+    setImportStatus(t('logger.importStatus.cancelled'))
+  }
+
+  function applyImport(mode) {
+    const parsed = pendingImport
+    setPendingImport(null)
+
+    // A11Y-8X4: replace asks in ConfirmDialog, then replaceImport runs.
+    if (mode === 'replace') {
+      setConfirmRequest({ kind: 'replaceImport', parsed })
+      return
+    }
+
+    try {
+      const currentIds = new Set(normalizedMeals.map((meal) => meal.id))
+      const importedMeals = parsed.meals.map((meal) =>
+        currentIds.has(meal.id)
+          ? { ...meal, id: `meal-import-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }
+          : meal,
+      )
+
+      onMealsChange([...importedMeals, ...normalizedMeals])
+      onFavoriteMealsChange(mergeById(parsed.favoriteMeals, favoriteMeals))
+      changeMealTemplates(mergeById(parsed.mealTemplates, mealTemplates))
+      changeRecipes(mergeById(parsed.recipes, recipes))
+      saveDietaryPreferences({
+        ...dietaryPreferences,
+        ...parsed.dietaryPreferences,
+      })
+      finishImport(parsed)
+    } catch {
+      setImportStatus(t('logger.importStatus.failed'))
+    }
+  }
+
+  function replaceImport(parsed) {
+    try {
+      onMealsChange(parsed.meals)
+      onFavoriteMealsChange(parsed.favoriteMeals)
+      changeMealTemplates(parsed.mealTemplates)
+      changeRecipes(parsed.recipes)
+      saveDietaryPreferences(parsed.dietaryPreferences)
+      finishImport(parsed)
+    } catch {
+      setImportStatus(t('logger.importStatus.failed'))
+    }
+  }
+
+  function finishImport(parsed) {
+    if (parsed.hasGoals) {
+      setGoalDraft(parsed.goals)
+      onNutritionGoalsChange(parsed.goals)
+    }
+
+    setImportStatus(t('logger.importStatus.success'))
   }
 
   return (
@@ -710,7 +801,11 @@ function MealLogger({
               onDateChange={changeSelectedDate}
             />
           ) : nutritionViewMode === 'planner' ? (
+            <FeatureEntryGate entryId={MEAL_CALENDAR_ENTRY_ID} feature="mealCalendar">
             <WeeklyMealPlanner
+              isAdmin={isAdmin}
+              onCalendarBack={onCalendarBack}
+              calendarNavigationId={navigationIntent?.panel === 'plan' ? navigationIntent.id : null}
               dietaryPreferences={dietaryPreferences}
               meals={normalizedMeals}
               nutritionGoals={normalizedGoals}
@@ -718,6 +813,7 @@ function MealLogger({
               templates={mealTemplates}
               onMealsChange={onMealsChange}
             />
+            </FeatureEntryGate>
           ) : nutritionViewMode === 'generator' ? (
             <AIMealGenerator
               dietaryPreferences={dietaryPreferences}
@@ -849,6 +945,7 @@ function MealLogger({
       <div className="nutrition-panel-favorites">
         <FavoriteMeals
           favorites={visibleFavorites}
+          headingRef={favoritesHeadingRef}
           search={favoriteSearch}
           onAddFavorite={addFavoriteAsMeal}
           onDeleteFavorite={deleteFavorite}
@@ -860,6 +957,7 @@ function MealLogger({
       <div className="nutrition-panel-import-export">
         <NutritionImportExport
           fileInputRef={fileInputRef}
+          importButtonRef={importButtonRef}
           importStatus={importStatus}
           onExport={exportNutrition}
           onFileChange={importNutrition}
@@ -867,7 +965,7 @@ function MealLogger({
         />
       </div>
 
-      <div id="nutrition-scanner-v2" className="scanner-tool">
+      <div id="nutrition-scanner-v2" className={`scanner-tool${initialPanel === 'scanner' || navigationIntent?.panel === 'scanner' ? ' scanner-tool-focused' : ' scanner-tool-embedded'}`}>
         <Suspense fallback={<div className="photo-meal-tool" role="status">{t('logger.loadingScanner')}</div>}>
           <NutritionScannerV2
             analysisDate={selectedMealDate}
@@ -915,6 +1013,7 @@ function MealLogger({
       <div className="nutrition-panel-history">
         <MealHistory
           filters={filters}
+          headingRef={mealHistoryHeadingRef}
           historyRange={historyRange}
           historySummary={mealHistorySummary}
           historyRangeOptions={historyRangeOptions}
@@ -929,6 +1028,40 @@ function MealLogger({
           onSaveTemplate={saveMealTemplate}
         />
       </div>
+      {confirmRequest && (
+        <ConfirmDialog
+          confirmLabel={t(`logger.confirmDialog.${confirmRequest.kind}.confirm`)}
+          description={t(`logger.confirms.${confirmRequest.kind}`)}
+          fallbackFocusRef={confirmRequest.kind === 'deleteMeal' ? mealHistoryHeadingRef : confirmRequest.kind === 'deleteFavorite' ? favoritesHeadingRef : confirmRequest.kind === 'replaceImport' ? importButtonRef : undefined}
+          title={t(`logger.confirmDialog.${confirmRequest.kind}.title`)}
+          onCancel={cancelConfirm}
+          onConfirm={runConfirmed}
+        />
+      )}
+      {pendingImport && (
+        <ImportModeDialog
+          fallbackFocusRef={importButtonRef}
+          summary={t('logger.prompts.importSummary', {
+            mealCount: pendingImport.summary.mealCount,
+            favoriteCount: pendingImport.summary.favoriteCount,
+            mealTemplateCount: pendingImport.summary.mealTemplateCount,
+            recipeCount: pendingImport.summary.recipeCount,
+            goalsLabel: pendingImport.summary.hasGoals ? t('logger.prompts.hasGoals') : t('logger.prompts.noGoals'),
+          })}
+          onCancel={cancelImport}
+          onConfirm={applyImport}
+        />
+      )}
+      {dateTimeRequest && (
+        <DateTimeDialog
+          initialDate={selectedMealDate}
+          initialTime={getCurrentTimeString()}
+          saveLabel={t(dateTimeRequest.kind === 'copy' ? 'logger.dateTimeDialog.copy' : 'logger.dateTimeDialog.add')}
+          title={t(dateTimeRequest.kind === 'copy' ? 'logger.dateTimeDialog.copyTitle' : 'logger.dateTimeDialog.favoriteTitle', { name: dateTimeRequest.item.name })}
+          onCancel={() => setDateTimeRequest(null)}
+          onSave={saveDateTimeRequest}
+        />
+      )}
     </article>
   )
 }

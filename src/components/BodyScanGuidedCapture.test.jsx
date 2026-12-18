@@ -95,8 +95,12 @@ describe('BodyScanGuidedCapture', () => {
   it('never requests the camera before Starta kameran is tapped', () => {
     const { container, unmount } = renderCapture()
     expect(getUserMedia).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('1 av 5 · Förbered')
+    expect(container.textContent).toContain('1 av 4 · Förbered')
     expect(container.textContent).toContain('Placera mobilen stadigt')
+    expect(container.textContent).toContain('Röstguide på')
+    expect(container.textContent).toContain('3 sek')
+    expect(findButton(container, 'Starta kameran')).toBeTruthy()
+    expect(findButton(container, 'Öppna kamera')).toBeFalsy()
     unmount()
   })
 
@@ -110,12 +114,12 @@ describe('BodyScanGuidedCapture', () => {
     })
 
     expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: false }))
-    expect(container.textContent).toContain('2 av 5 · Framifrån')
+    expect(container.textContent).toContain('2 av 4 · Framifrån')
     expect(findButton(container, 'Starta första bilden')).toBeTruthy()
     unmount()
   })
 
-  it('auto-advances through side and back with voice and timer, capturing all three photos', async () => {
+  it('auto-advances through the side photo and then reviews both photos', async () => {
     const onPhotoChange = vi.fn()
     const { container, unmount } = renderCapture({ onPhotoChange })
 
@@ -134,7 +138,7 @@ describe('BodyScanGuidedCapture', () => {
       await vi.advanceTimersByTimeAsync(3000)
     })
     expect(onPhotoChange).toHaveBeenCalledWith(expect.anything(), 'front', 'data:image/jpeg;base64,xx')
-    expect(container.textContent).toContain('3 av 5 · Höger sida')
+    expect(container.textContent).toContain('3 av 4 · Från sidan')
     expect(window.speechSynthesis.speak).toHaveBeenCalled()
 
     // Side auto-starts its own countdown - no extra start button needed.
@@ -142,14 +146,9 @@ describe('BodyScanGuidedCapture', () => {
       await vi.advanceTimersByTimeAsync(3000)
     })
     expect(onPhotoChange).toHaveBeenCalledWith(expect.anything(), 'side', 'data:image/jpeg;base64,xx')
-    expect(container.textContent).toContain('4 av 5 · Bakifrån')
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(3000)
-    })
-    expect(onPhotoChange).toHaveBeenCalledWith(expect.anything(), 'back', 'data:image/jpeg;base64,xx')
-    expect(container.textContent).toContain('5 av 5 · Granska')
-    expect(onPhotoChange).toHaveBeenCalledTimes(3)
+    expect(container.textContent).toContain('4 av 4 · Granska')
+    expect(container.textContent).not.toContain('Bakifrån')
+    expect(onPhotoChange).toHaveBeenCalledTimes(2)
 
     vi.useRealTimers()
     unmount()
@@ -214,7 +213,7 @@ describe('BodyScanGuidedCapture', () => {
       await vi.advanceTimersByTimeAsync(5000)
     })
     expect(onPhotoChange).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('2 av 5 · Framifrån')
+    expect(container.textContent).toContain('2 av 4 · Framifrån')
 
     act(() => {
       findButton(container, 'Fortsätt').click()
@@ -273,7 +272,7 @@ describe('BodyScanGuidedCapture', () => {
     unmount()
   })
 
-  it('shows all three photos in review and only calls analyze on explicit press', async () => {
+  it('shows both photos in review and only calls analyze on explicit press', async () => {
     const onAnalyze = vi.fn()
     // The component reports captures via onPhotoChange - mirror BodyAnalysisCard's
     // real wiring by feeding each capture straight back into the photos prop.
@@ -316,11 +315,9 @@ describe('BodyScanGuidedCapture', () => {
     renderNow()
     await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
     renderNow()
-    await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
-    renderNow()
 
-    expect(container.textContent).toContain('5 av 5 · Granska')
-    expect(container.querySelectorAll('.body-scan-guided-thumbnails img').length).toBe(3)
+    expect(container.textContent).toContain('4 av 4 · Granska')
+    expect(container.querySelectorAll('.body-scan-guided-thumbnails img').length).toBe(2)
     expect(onAnalyze).not.toHaveBeenCalled()
 
     act(() => {
@@ -352,6 +349,81 @@ describe('BodyScanGuidedCapture', () => {
     expect(window.speechSynthesis.cancel).toHaveBeenCalled()
     expect(document.body.classList.contains('vk-body-scan-session')).toBe(false)
     vi.useRealTimers()
+  })
+
+  it('opens the selfie camera and stops it when switching to the back camera', async () => {
+    const frontStream = createStream()
+    const backStream = createStream()
+    getUserMedia.mockReset()
+    getUserMedia.mockResolvedValueOnce(frontStream).mockResolvedValueOnce(backStream)
+    const { container, unmount } = renderCapture()
+
+    await act(async () => {
+      findButton(container, 'Starta kameran').click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({
+      audio: false,
+      video: { facingMode: { ideal: 'user' } },
+    }))
+    expect(container.textContent).toContain('Byt till bakkamera')
+
+    await act(async () => {
+      findButton(container, 'Byt till bakkamera').click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(frontStream.getVideoTracks()[0].stop).toHaveBeenCalled()
+    expect(getUserMedia).toHaveBeenLastCalledWith(expect.objectContaining({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' } },
+    }))
+    expect(container.textContent).toContain('Byt till selfiekamera')
+    unmount()
+    expect(backStream.getVideoTracks()[0].stop).toHaveBeenCalled()
+  })
+
+  it('restarts the countdown after a camera switch and reopens the previous camera if the switch fails', async () => {
+    const frontStream = createStream()
+    const failed = new Error('camera-busy')
+    getUserMedia.mockReset()
+    getUserMedia.mockResolvedValueOnce(frontStream).mockRejectedValueOnce(failed).mockResolvedValueOnce(frontStream)
+    const { container, unmount } = renderCapture()
+
+    await act(async () => {
+      findButton(container, 'Starta kameran').click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    stubCanvasCapture(container)
+    vi.useFakeTimers()
+    act(() => {
+      findButton(container, 'Starta första bilden').click()
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(container.querySelector('.body-scan-guided-countdown').textContent).toBe('2')
+
+    await act(async () => {
+      findButton(container, 'Byt till bakkamera').click()
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(frontStream.getVideoTracks()[0].stop).toHaveBeenCalled()
+    expect(getUserMedia).toHaveBeenLastCalledWith(expect.objectContaining({
+      video: { facingMode: { ideal: 'user' } },
+    }))
+    expect(container.textContent).toContain('Byt till bakkamera')
+    expect(container.querySelector('.body-scan-guided-countdown').textContent).toBe('3')
+    vi.useRealTimers()
+    unmount()
   })
 
   it('never asks for a microphone', async () => {

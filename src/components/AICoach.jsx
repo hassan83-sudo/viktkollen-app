@@ -1,3 +1,7 @@
+import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import ConfirmDialog from './a11y/ConfirmDialog.jsx'
+import { useFocusAfterConfirm } from './a11y/useFocusAfterConfirm.js'
 import CoachSuggestions from './CoachSuggestions.jsx'
 
 function formatReportDate(value) {
@@ -52,7 +56,7 @@ function RecommendationCard({ onFeedback, recommendation }) {
           ))}
         </ul>
       </details>
-      <div className="coach-v2-feedback" aria-label={`Feedback för ${recommendation.title}`}>
+      <div className="coach-v2-feedback" role="group" aria-label={`Feedback för ${recommendation.title}`}>
         <span>{confidenceLabels[recommendation.confidence] || 'Medel confidence'}</span>
         {recommendation.feedback ? (
           <small>{recommendation.feedback.value === 'helpful' ? 'Markerat som hjälpsamt' : 'Markerat som inte relevant'}</small>
@@ -122,15 +126,27 @@ function AICoach({
   onDeleteCoachReport,
   onRecommendationFeedback,
 }) {
+  const { t: tConfirm } = useTranslation('confirm')
   const resolvedCoachStatus =
     coachStatus || 'AI-coachen använder dagens profil, vanor och loggar.'
+  // A11Y-8X6: "Rensa historik" asks in ConfirmDialog. The button goes away
+  // with the history, so the panel heading takes focus.
+  const [confirmClearReports, setConfirmClearReports] = useState(false)
+  const headingRef = useRef(null)
+  const focusAfterConfirm = useFocusAfterConfirm()
+
+  function clearReportsConfirmed() {
+    setConfirmClearReports(false)
+    focusAfterConfirm(headingRef)
+    onClearCoachReports?.()
+  }
 
   return (
     <article className="panel coach-panel coach-v2-panel" id="coach">
       <div className="panel-heading">
         <div>
           <p className="eyebrow">AI Coach</p>
-          <h2>Personlig coach</h2>
+          <h2 ref={headingRef} tabIndex={-1}>Personlig coach</h2>
         </div>
         <button
           className="secondary-button"
@@ -300,9 +316,19 @@ function AICoach({
 
       <ReportHistory
         reports={coachReports}
-        onClearReports={onClearCoachReports}
+        onClearReports={() => setConfirmClearReports(true)}
         onDeleteReport={onDeleteCoachReport}
       />
+      {confirmClearReports && (
+        <ConfirmDialog
+          confirmLabel={tConfirm('coachHistory.confirm')}
+          description={tConfirm('coachHistory.description')}
+          fallbackFocusRef={headingRef}
+          title={tConfirm('coachHistory.title')}
+          onCancel={() => setConfirmClearReports(false)}
+          onConfirm={clearReportsConfirmed}
+        />
+      )}
     </article>
   )
 }

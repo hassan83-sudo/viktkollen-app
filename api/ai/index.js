@@ -1,3 +1,5 @@
+import aiNatureHandler from '../_shared/aiNatureHttpHandler.js'
+import { createWardrobePixlabHandler } from '../_shared/wardrobePixlab.js'
 import { buildAiCoachContext } from '../../src/services/aiCoachContext.js'
 import { createDeterministicAiCoachReply } from '../../src/services/aiCoachDeterministicReplies.js'
 import { classifyAiCoachIntent } from '../../src/services/aiCoachIntentService.js'
@@ -6,12 +8,30 @@ import {
   createLocalAiCoachReply,
   createVoiceCoachInstructions,
 } from '../../src/services/aiCoachPrompt.js'
+import { resolveDurableUsageRepository } from '../_shared/billing/durableUsageRepository.js'
+import { evaluateFeatureCostGate } from '../_shared/billing/featureCostGate.js'
+import {
+  createAiTextOperationId,
+  executeAiTextMeteredOperation,
+  mapAiTextBillingHttp,
+  resolveAiTextBillingRuntime,
+} from '../_shared/billing/aiTextLiveBilling.js'
+import { DISPATCH_CAS_RESULT } from '../../src/services/billing/durableOperationStore.js'
+import { recordProviderUsageTelemetry } from '../../src/services/billing/providerTelemetry.js'
 import { createRealtimeVoiceSession } from '../_shared/openaiGateway.js'
 import { checkAiRouteRateLimit } from '../_shared/aiRateLimiter.js'
+import { handleAiCoachRequest } from '../_shared/aiCoach/httpHandler.js'
+import { handleAiHelpRequest } from '../_shared/aiHelp/httpHandler.js'
+import supportHandler from '../_shared/aiHelp/supportHandler.js'
+import supportAlertsHandler from '../_shared/aiHelp/supportAlertsHandler.js'
+import handleBugMonitorRequest from '../_shared/bugMonitor/httpHandler.js'
+import handleSecurityCenterRequest from '../_shared/security/securityCenterHandler.js'
+import testFeedbackHandler from '../_shared/testFeedback/testFeedbackHandler.js'
 import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../_shared/aiRouteErrors.js'
 import { verifySupabaseUser } from '../_shared/verifySupabaseUser.js'
 
 const OPENAI_API_URL = 'https://api.openai.com/v1/responses'
+const wardrobePixlabHandler = createWardrobePixlabHandler()
 const DEFAULT_MODEL = 'gpt-5.6-luna'
 const validRecommendationCategories = new Set(['nutrition', 'protein', 'weight', 'activity', 'recovery', 'consistency', 'logging', 'goal', 'general'])
 const validRecommendationPriorities = new Set(['low', 'medium', 'high'])
@@ -230,7 +250,24 @@ function makeStudyBuddyFallback(data = {}) {
   return `Titta på nyckelorden i ${subject} och uteslut svar som inte passar. Försök hitta metoden innan du väljer alternativ.`
 }
 
-async function callOpenAI({ maxOutputTokens, prompt, userData }) {
+// BILL-AI-TEXT-QUOTA-1: a billing denial (quota, entitlement, billing
+// store) is a real error for the client. The actions' OpenAI fallbacks must
+// not hide it behind a mock answer.
+class AiTextBillingDenied extends Error {
+  constructor(mapped) {
+    super('ai_text_billing_denied')
+    this.aiTextBilling = true
+    this.code = mapped.code
+    this.retryable = mapped.retryable === true
+    this.status = mapped.status
+  }
+}
+
+function rethrowBillingDenial(error) {
+  if (error?.aiTextBilling === true) throw error
+}
+
+async function requestOpenAI({ maxOutputTokens, prompt, userData }) {
   const openaiResponse = await fetch(OPENAI_API_URL, {
     body: JSON.stringify({
       input: [
@@ -262,10 +299,78 @@ async function callOpenAI({ maxOutputTokens, prompt, userData }) {
     throw new Error(`OpenAI request failed: ${openaiResponse.status}`)
   }
 
-  return parseJson(extractText(await openaiResponse.json()))
+  return openaiResponse.json()
 }
 
-async function handleDailyCoach(data, response) {
+// BILL-AI-TEXT-QUOTA-1: every OpenAI call from /api/ai is one ai.text.request
+// unit: server plan -> entitlement -> quota reserved -> OpenAI -> commit, or
+// rollback if OpenAI was never started. Denied or exhausted: 0 OpenAI calls.
+async function callOpenAI({ maxOutputTokens, meter = {}, prompt, userData }) {
+  const runtime = await resolveAiTextBillingRuntime()
+  if (!runtime?.ok) {
+    throw new AiTextBillingDenied({ code: aiRouteErrorCodes.PROVIDER_UNAVAILABLE, retryable: true, status: 503 })
+  }
+  const operationId = createAiTextOperationId({
+    clientAttemptId: meter.clientAttemptId,
+    route: `api/ai/index.js#${meter.action || 'unknown'}`,
+    userId: meter.userId,
+  })
+  let payload = null
+  let providerError = null
+  let providerInvoked = false
+  const { billing } = await executeAiTextMeteredOperation({
+    executeProvider: async ({ markDispatched }) => {
+      const claim = await markDispatched()
+      if (
+        claim?.result === DISPATCH_CAS_RESULT.ALREADY_DISPATCHED
+        || (claim && claim.claimed === false && claim.result !== DISPATCH_CAS_RESULT.FIRST_DISPATCH)
+      ) {
+        return { code: 'alreadyDispatched', ok: false, providerRequestStarted: false }
+      }
+      providerInvoked = true
+      try {
+        payload = await requestOpenAI({ maxOutputTokens, prompt, userData })
+        return { ok: true }
+      } catch (error) {
+        providerError = error
+        if (error && typeof error === 'object') error.providerRequestStarted = true
+        throw error
+      }
+    },
+    instanceKey: meter.requestId,
+    log: () => {},
+    operationId,
+    runtime,
+    userId: meter.userId,
+  })
+
+  if (payload && !providerError) {
+    const mapped = mapAiTextBillingHttp(billing, { analysisOk: true, providerAttempted: providerInvoked })
+    if (mapped.kind === 'success') {
+      if (meter.requestId) {
+        try {
+          await recordProviderUsageTelemetry({
+            feature: 'ai.text.request',
+            model: getModel(),
+            operationId: meter.requestId,
+            providerData: payload,
+            repository: resolveDurableUsageRepository(),
+            userId: meter.userId,
+          })
+        } catch {
+          // Metering is fail-open and must not change the AI result.
+        }
+      }
+      return parseJson(extractText(payload))
+    }
+  }
+  // OpenAI failed after dispatch: quota already settled by the lifecycle;
+  // the action keeps its existing fallback answer.
+  if (providerError) throw providerError
+  throw new AiTextBillingDenied(mapAiTextBillingHttp(billing, { analysisOk: false, providerAttempted: providerInvoked }))
+}
+
+async function handleDailyCoach(data, response, meter) {
   if (!process.env.OPENAI_API_KEY) {
     return response.status(200).json({
       source: 'mock',
@@ -276,6 +381,7 @@ async function handleDailyCoach(data, response) {
   try {
     const result = await callOpenAI({
       maxOutputTokens: 500,
+      meter,
       prompt:
         'Du är Viktkollens dagliga coach. Svara endast med JSON: {"summary":"..."} på svenska. Ge kort, trygg allmän wellness-coaching, inte medicinsk rådgivning.',
       userData: data,
@@ -286,6 +392,7 @@ async function handleDailyCoach(data, response) {
       summary: result.summary || makeDailyCoachFallback(data),
     })
   } catch (error) {
+    rethrowBillingDenial(error)
     console.warn('[api/ai] daily-coach OpenAI failed, using mock', {
       error: error instanceof Error ? error.message : String(error),
     })
@@ -297,7 +404,7 @@ async function handleDailyCoach(data, response) {
   }
 }
 
-async function handleChat(data, response) {
+async function handleChat(data, response, meter) {
   const chatEngine = getChatEngineData(data)
   const unsafeMessage = unsafeCoachPattern.test(String(data.message || ''))
 
@@ -305,14 +412,13 @@ async function handleChat(data, response) {
     try {
       const result = await callOpenAI({
         maxOutputTokens: 800,
+        meter,
         prompt: createAiCoachPrompt({
           context: chatEngine.context,
           intent: chatEngine.intent,
         }),
         userData: {
-          context: chatEngine.context,
           message: data.message,
-          recentConversation: chatEngine.context.conversation?.recentMessages || [],
         },
       })
 
@@ -325,6 +431,7 @@ async function handleChat(data, response) {
         })
       }
     } catch (error) {
+      rethrowBillingDenial(error)
       console.warn('[api/ai] chat OpenAI failed, using mock', {
         error: error instanceof Error ? error.message : String(error),
       })
@@ -350,6 +457,15 @@ async function handleChat(data, response) {
   })
 }
 
+function sendRealtimeUnavailable(response) {
+  return response.status(200).json({
+    available: false,
+    message: 'Röstsamtal är inte tillgängligt just nu.',
+    ok: true,
+    source: 'unavailable',
+  })
+}
+
 async function handleRealtimeSession(data, response) {
   const chatEngine = getChatEngineData({
     ...data,
@@ -362,14 +478,7 @@ async function handleRealtimeSession(data, response) {
     }),
   })
 
-  if (!session.ok || !session.available) {
-    return response.status(200).json({
-      available: false,
-      message: 'Röstsamtal är inte tillgängligt just nu.',
-      ok: true,
-      source: 'unavailable',
-    })
-  }
+  if (!session.ok || !session.available) return sendRealtimeUnavailable(response)
 
   return response.status(200).json({
     available: true,
@@ -383,7 +492,7 @@ async function handleRealtimeSession(data, response) {
   })
 }
 
-async function handleStudyBuddy(data, response) {
+async function handleStudyBuddy(data, response, meter) {
   if (!process.env.OPENAI_API_KEY) {
     return response.status(200).json({
       hint: makeStudyBuddyFallback(data),
@@ -394,6 +503,7 @@ async function handleStudyBuddy(data, response) {
   try {
     const result = await callOpenAI({
       maxOutputTokens: 400,
+      meter,
       prompt:
         'Du är en pedagogisk Study Buddy. Svara endast med JSON: {"hint":"..."} på svenska. Ge en kort hint utan att avslöja svaret direkt.',
       userData: data,
@@ -404,6 +514,7 @@ async function handleStudyBuddy(data, response) {
       source: 'openai',
     })
   } catch (error) {
+    rethrowBillingDenial(error)
     console.warn('[api/ai] study-buddy OpenAI failed, using mock', {
       error: error instanceof Error ? error.message : String(error),
     })
@@ -415,7 +526,7 @@ async function handleStudyBuddy(data, response) {
   }
 }
 
-async function handleProactiveCoach(data, response) {
+async function handleProactiveCoach(data, response, meter) {
   if (!process.env.OPENAI_API_KEY) {
     return response.status(200).json({
       insights: makeFallbackInsights(data),
@@ -426,6 +537,7 @@ async function handleProactiveCoach(data, response) {
   try {
     const result = await callOpenAI({
       maxOutputTokens: 500,
+      meter,
       prompt:
         'Du är en proaktiv svensk wellness-coach. Svara endast med JSON med fälten dailyStrength, dailyRisk, nextBestAction, budgetMealIdea och recoveryAdvice. Var kort, konkret, trygg och använd bara allmän hälsocoaching, inte medicinska råd.',
       userData: {
@@ -449,6 +561,7 @@ async function handleProactiveCoach(data, response) {
       source: 'openai',
     })
   } catch (error) {
+    rethrowBillingDenial(error)
     console.warn('[api/ai] proactive-coach OpenAI failed, using mock', {
       error: error instanceof Error ? error.message : String(error),
     })
@@ -460,7 +573,7 @@ async function handleProactiveCoach(data, response) {
   }
 }
 
-async function handleWeeklyReport(data, response) {
+async function handleWeeklyReport(data, response, meter) {
   if (!process.env.OPENAI_API_KEY) {
     return response.status(200).json({
       report: makeFallbackReport(data),
@@ -471,6 +584,7 @@ async function handleWeeklyReport(data, response) {
   try {
     const report = await callOpenAI({
       maxOutputTokens: 800,
+      meter,
       prompt:
         'Du skriver en svensk AI-veckorapport för Viktkollen. Svara endast med JSON med fälten summary, weightTrend, mealPattern, nutritionStatus, movement, recovery, biggestProgress, biggestRisk, focusNextWeek och nextSteps (array med exakt 3 korta steg). Ge bara allmän wellness-coaching, inte medicinsk rådgivning.',
       userData: {
@@ -499,6 +613,7 @@ async function handleWeeklyReport(data, response) {
       source: 'openai',
     })
   } catch (error) {
+    rethrowBillingDenial(error)
     console.warn('[api/ai] weekly-report OpenAI failed, using mock', {
       error: error instanceof Error ? error.message : String(error),
     })
@@ -510,7 +625,39 @@ async function handleWeeklyReport(data, response) {
   }
 }
 
+function readVkRoute(request) {
+  const queryValue = request?.query?.__vk_route
+  const fromQuery = Array.isArray(queryValue) ? queryValue[0] : queryValue
+  if (typeof fromQuery === 'string' && fromQuery.trim()) return fromQuery.trim()
+  const rawUrl = String(request?.url || '')
+  const queryIndex = rawUrl.indexOf('?')
+  if (queryIndex === -1) return ''
+  const fromUrl = new URLSearchParams(rawUrl.slice(queryIndex + 1)).get('__vk_route')
+  return typeof fromUrl === 'string' ? fromUrl.trim() : ''
+}
+
 export default async function handler(request, response) {
+  const route = readVkRoute(request)
+  if (route === 'wardrobe-background') return wardrobePixlabHandler(request, response)
+  if (route === 'ai-nature-identification') return aiNatureHandler(request, response)
+  if (route === 'ai-help') return handleAiHelpRequest(request, response)
+  if (route === 'support') return supportHandler(request, response)
+  if (route === 'support-alerts') return supportAlertsHandler(request, response)
+  if (route === 'ai-coach') return handleAiCoachRequest(request, response)
+  if (route === 'bug-monitor') return handleBugMonitorRequest(request, response)
+  if (route === 'security-center') return handleSecurityCenterRequest(request, response)
+  if (route === 'test-feedback') return testFeedbackHandler(request, response)
+  if (route) {
+    return sendSafeAiError(response, {
+      code: aiRouteErrorCodes.INVALID_REQUEST,
+      requestId: `ai-route-${Date.now().toString(36)}`,
+      status: 400,
+    })
+  }
+  return legacyAiHandler(request, response)
+}
+
+async function legacyAiHandler(request, response) {
   const requestId = `ai-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   setNoStoreHeaders(response)
 
@@ -560,28 +707,53 @@ export default async function handler(request, response) {
     })
   }
 
+  const clientAttemptId = String(request.headers?.['x-viktkollen-request-id'] || '').trim().slice(0, 80)
+  const meter = { action: body.action, clientAttemptId, requestId, userId: auth.user.id }
+
+  try {
+    return await dispatchAction(body, response, meter, auth)
+  } catch (error) {
+    if (error?.aiTextBilling !== true) throw error
+    return sendSafeAiError(response, {
+      code: error.code,
+      requestId,
+      retryable: error.retryable,
+      status: error.status,
+    })
+  }
+}
+
+async function dispatchAction(body, response, meter, auth) {
+  const { requestId } = meter
+
   if (body.action === 'proactive-coach') {
-    return handleProactiveCoach(body, response)
+    return handleProactiveCoach(body, response, meter)
   }
 
   if (body.action === 'weekly-report') {
-    return handleWeeklyReport(body, response)
+    return handleWeeklyReport(body, response, meter)
   }
 
   if (body.action === 'daily-coach') {
-    return handleDailyCoach(body, response)
+    return handleDailyCoach(body, response, meter)
   }
 
   if (body.action === 'chat') {
-    return handleChat(body, response)
+    return handleChat(body, response, meter)
   }
 
   if (body.action === 'realtime-session') {
+    // BILL-AI-COST-GATE-1: OpenAI Realtime is off in the client but was
+    // reachable here for any signed-in user. It is BLOCK_UNTIL_VERIFIED
+    // until priced and gated, so no session is minted (0 provider calls).
+    // Same "not available" answer the client already handles.
+    const gate = await evaluateFeatureCostGate({ clientClaim: body, featureId: 'ai.voice.session', userId: auth.user.id })
+    if (!gate.allowed) return sendRealtimeUnavailable(response)
     return handleRealtimeSession(body, response)
   }
 
   if (body.action === 'study-buddy') {
-    return handleStudyBuddy(body, response)
+    return handleStudyBuddy(body, response, meter)
   }
 
   return sendSafeAiError(response, {

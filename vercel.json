@@ -21,5 +21,214 @@
         }
       ]
     }
+  ],
+  "functions": {
+    "api/ai-ear/interpret/index.js": {
+      "maxDuration": 30
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/billing/sumup-renewal",
+      "schedule": "15 3 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/wardrobe-background",
+      "destination": "/api/ai?__vk_route=wardrobe-background"
+    },
+    {
+      "source": "/api/wardrobe-background/",
+      "destination": "/api/ai?__vk_route=wardrobe-background"
+    },
+    {
+      "source": "/api/billing/trial",
+      "destination": "/api/billing/user?__vk_route=start_trial"
+    },
+    {
+      "source": "/api/billing/trial/",
+      "destination": "/api/billing/user?__vk_route=start_trial"
+    },
+    {
+      "source": "/api/billing/quota",
+      "destination": "/api/billing/user?__vk_route=quota"
+    },
+    {
+      "source": "/api/billing/quota/",
+      "destination": "/api/billing/user?__vk_route=quota"
+    },
+    {
+      "source": "/api/billing/subscription",
+      "destination": "/api/billing/user?__vk_route=subscription"
+    },
+    {
+      "source": "/api/billing/subscription/",
+      "destination": "/api/billing/user?__vk_route=subscription"
+    },
+    {
+      "source": "/api/entitlements",
+      "destination": "/api/billing/user?__vk_route=entitlements"
+    },
+    {
+      "source": "/api/entitlements/",
+      "destination": "/api/billing/user?__vk_route=entitlements"
+    },
+    {
+      "source": "/api/billing/plans",
+      "destination": "/api/billing/user?__vk_route=plans"
+    },
+    {
+      "source": "/api/billing/plans/",
+      "destination": "/api/billing/user?__vk_route=plans"
+    },
+    {
+      "source": "/api/billing/capability",
+      "destination": "/api/billing/user?__vk_route=capability"
+    },
+    {
+      "source": "/api/billing/capability/",
+      "destination": "/api/billing/user?__vk_route=capability"
+    },
+    {
+      "source": "/api/billing/usage",
+      "destination": "/api/billing/user?__vk_route=usage"
+    },
+    {
+      "source": "/api/billing/usage/",
+      "destination": "/api/billing/user?__vk_route=usage"
+    },
+    {
+      "source": "/api/billing/plan-change",
+      "destination": "/api/billing/user?__vk_route=plan_change"
+    },
+    {
+      "source": "/api/billing/plan-change/",
+      "destination": "/api/billing/user?__vk_route=plan_change"
+    },
+    {
+      "source": "/api/billing/checkout/status",
+      "destination": "/api/billing/user?__vk_route=checkout_status"
+    },
+    {
+      "source": "/api/billing/checkout",
+      "destination": "/api/billing/user?__vk_route=checkout"
+    },
+    {
+      "source": "/api/billing/checkout/",
+      "destination": "/api/billing/user?__vk_route=checkout"
+    },
+    {
+      "source": "/api/billing/sumup-sandbox",
+      "destination": "/api/billing/user?__vk_route=sumup_sandbox"
+    },
+    {
+      "source": "/api/billing/sumup-sandbox/",
+      "destination": "/api/billing/user?__vk_route=sumup_sandbox"
+    },
+    {
+      "source": "/api/billing/sumup-renewal",
+      "destination": "/api/billing/admin?__vk_route=sumup_renewal"
+    },
+    {
+      "source": "/api/billing/sumup-renewal/",
+      "destination": "/api/billing/admin?__vk_route=sumup_renewal"
+    },
+    {
+      "source": "/api/billing/sales-summary",
+      "destination": "/api/billing/admin?__vk_route=sales_summary"
+    },
+    {
+      "source": "/api/billing/sales-summary/",
+      "destination": "/api/billing/admin?__vk_route=sales_summary"
+    },
+    {
+      "source": "/api/billing/sumup-checkout-inspect",
+      "destination": "/api/billing/admin?__vk_route=sumup_checkout_inspect"
+    },
+    {
+      "source": "/api/billing/sumup-checkout-inspect/",
+      "destination": "/api/billing/admin?__vk_route=sumup_checkout_inspect"
+    },
+    {
+      "source": "/api/billing/sumup-setup-attach-existing",
+      "destination": "/api/billing/admin?__vk_route=sumup_setup_attach_existing"
+    },
+    {
+      "source": "/api/billing/sumup-setup-attach-existing/",
+      "destination": "/api/billing/admin?__vk_route=sumup_setup_attach_existing"
+    },
+    {
+      "source": "/api/billing/webhook",
+      "destination": "/api/billing/user?__vk_route=webhook"
+    },
+    {
+      "source": "/api/billing/webhook/",
+      "destination": "/api/billing/user?__vk_route=webhook"
+    },
+    {
+      "source": "/api/billing/withdrawal",
+      "destination": "/api/billing/user?__vk_route=withdrawal"
+    },
+    {
+      "source": "/api/billing/withdrawal/",
+      "destination": "/api/billing/user?__vk_route=withdrawal"
+    },
+    {
+      "source": "/api/billing/cancel",
+      "destination": "/api/billing/user?__vk_route=schedule_cancel"
+    },
+    {
+      "source": "/api/billing/cancel/",
+      "destination": "/api/billing/user?__vk_route=schedule_cancel"
+    },
+    {
+      "source": "/api/billing/cancel-undo",
+      "destination": "/api/billing/user?__vk_route=undo_cancel"
+    },
+    {
+      "source": "/api/billing/cancel-undo/",
+      "destination": "/api/billing/user?__vk_route=undo_cancel"
+    },
+    {
+      "source": "/api/ai-help",
+      "destination": "/api/ai?__vk_route=ai-help"
+    },
+    {
+      "source": "/api/support",
+      "destination": "/api/ai?__vk_route=support"
+    },
+    {
+      "source": "/api/test-feedback",
+      "destination": "/api/ai?__vk_route=test-feedback"
+    },
+    {
+      "source": "/api/support-alerts",
+      "destination": "/api/ai?__vk_route=support-alerts"
+    },
+    {
+      "source": "/api/ai-coach",
+      "destination": "/api/ai?__vk_route=ai-coach"
+    },
+    {
+      "source": "/api/bug-monitor",
+      "destination": "/api/ai?__vk_route=bug-monitor"
+    },
+    {
+      "source": "/api/security-center",
+      "destination": "/api/ai?__vk_route=security-center"
+    },
+    {
+      "source": "/api/ai-ear-humming-recognition",
+      "destination": "/api/ai-ear/interpret?__vk_route=humming"
+    },
+    {
+      "source": "/api/ai-nature-identification",
+      "destination": "/api/ai?__vk_route=ai-nature-identification"
+    },
+    {
+      "source": "/api/ai-nature-identification/",
+      "destination": "/api/ai?__vk_route=ai-nature-identification"
+    }
   ]
 }

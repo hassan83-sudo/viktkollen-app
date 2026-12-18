@@ -2,6 +2,7 @@ export const FEATURE_FLAGS_STORAGE_KEY = 'viktkollen.features.v1'
 
 export const defaultFeatureFlags = Object.freeze({
   smartCamera: true,
+  aiEar: true,
   eyes: true,
   mouth: true,
   memory: true,
@@ -13,6 +14,8 @@ export const defaultFeatureFlags = Object.freeze({
   socialUi: true,
   socialLive: true,
   reminderHubUi: true,
+  // Lokal kroppsscanning på enheten (BODY-SCAN-LOCAL-1). Av som standard.
+  localBodyScan: false,
 })
 
 const knownFeatureIds = Object.freeze(Object.keys(defaultFeatureFlags))

@@ -3,10 +3,8 @@ import { smartCameraPrivacyRules } from '../shared/privacy/privacyLayers.js'
 
 export const smartCameraPrivacy = smartCameraPrivacyRules
 
-export const customerVisibleSmartCameraModeId = 'nature'
-
 export const primarySmartCameraModes = Object.freeze([
-  { customerVisible: true, icon: '🌿', id: 'nature', label: 'Nature scan', needs: [], usesCamera: true },
+  { icon: '🌿', id: 'nature', label: 'Nature scan', needs: [], usesCamera: true },
   { icon: '🧠', id: 'forgotten', label: 'Har jag glömt något?', needs: ['memory'], usesCamera: true },
   { icon: '👤', id: 'check-me', label: 'Kolla mig', needs: [], usesCamera: true },
   { icon: '👕', id: 'outfit', label: 'Kläder & outfit', needs: [], usesCamera: true },
@@ -16,6 +14,8 @@ export const primarySmartCameraModes = Object.freeze([
   { existing: 'food', icon: '🍽', id: 'food', label: 'Mat', needs: [], usesCamera: false },
   { existing: 'body', icon: '🧍', id: 'body', label: 'Kroppsscanning', needs: [], usesCamera: false },
   { icon: '🎙', id: 'ask-ai', label: 'Fråga AI', needs: [], usesCamera: false },
+  // AI-örat: ljudigenkänning via server-hop. Dold tills featureflaggan `aiEar` slås på (default av).
+  { icon: '👂', id: 'ai-ear', label: 'AI Örat', needs: ['aiEar'], usesCamera: false },
 ])
 
 export const carryListsSmartCameraMode = Object.freeze({
@@ -39,14 +39,21 @@ export const secondarySmartCameraModes = Object.freeze([
 
 export function getSmartCameraHubModes(flags) {
   const visible = (mode) => mode.needs.every((need) => isFeatureEnabled(need, flags))
-  const primary = primarySmartCameraModes.filter(visible).filter((mode) => mode.customerVisible)
-  const secondary = []
+  const primary = primarySmartCameraModes.filter(visible)
+  const secondary = secondarySmartCameraModes.filter(visible)
+
+  // Mina ta-med-listor ska alltid finnas i hubben. Den kräver varken kamera
+  // eller feature-flagga, så återlägg den defensivt om listan ändras senare.
+  if (!secondary.some((mode) => mode.id === carryListsSmartCameraMode.id)) {
+    secondary.unshift(carryListsSmartCameraMode)
+  }
+
   return { primary, secondary }
 }
 
 export function getSmartCameraMode(id, flags) {
-  const visible = (mode) => mode.needs.every((need) => isFeatureEnabled(need, flags))
-  return [...primarySmartCameraModes, ...secondarySmartCameraModes].filter(visible).find((mode) => mode.id === id) || null
+  const { primary, secondary } = getSmartCameraHubModes(flags)
+  return [...primary, ...secondary].find((mode) => mode.id === id) || null
 }
 
 export function getExistingCameraEntryPoints() {

@@ -81,17 +81,17 @@ describe('OverviewDashboard', () => {
     expect(markup).not.toContain('class="overview-avatar-photo"')
   })
 
-  it('keeps three equal neon primary cards with Tryck på bilden', () => {
-    const markup = renderOverview()
-    const eyesIndex = markup.indexOf('AI Ögon')
+  it('keeps the admin eye card and the customer food and wardrobe cards', () => {
+    const markup = renderOverview({ isAdmin: true })
+    const eyesIndex = markup.indexOf('Smart kamera och AI-ögon')
+    const foodIndex = markup.indexOf('AI-matscanning av måltid')
     const bodyIndex = markup.indexOf('Kroppsscanning')
-    const foodIndex = markup.indexOf('Matscanning')
     const moreIndex = markup.indexOf('Mer för idag')
 
     expect(eyesIndex).toBeGreaterThan(-1)
-    expect(bodyIndex).toBeGreaterThan(eyesIndex)
-    expect(foodIndex).toBeGreaterThan(bodyIndex)
-    expect(moreIndex).toBeGreaterThan(foodIndex)
+    expect(foodIndex).toBeGreaterThan(eyesIndex)
+    expect(bodyIndex).toBeGreaterThan(foodIndex)
+    expect(moreIndex).toBeGreaterThan(bodyIndex)
     expect(markup).toContain('class="overview-primary-visual"')
     expect(markup).toContain('overview-primary-art is-eyes')
     expect(markup).toContain('overview-primary-art is-body')
@@ -99,23 +99,23 @@ describe('OverviewDashboard', () => {
     expect(markup).toContain('is-eyes')
     expect(markup).toContain('is-bodyScan')
     expect(markup).toContain('is-foodCamera')
-    expect(markup).toContain('Minne, kläder och sista kollen')
+    expect(markup).toContain('Se vad som saknas')
     expect(markup).not.toContain('Följ kroppens förändringar över tid')
-    expect(markup).toContain('Skanna maten och uppskatta näringen')
-    expect(markup).toContain('/viktkollen-body-scan.png')
+    expect(markup).toContain('Uppskatta')
+    expect(markup).toContain('/viktkollen-body-scan-home.webp')
     expect(markup).toContain('Öppna kroppsscanning i helskärm')
-    expect(markup).toContain('Tryck på bilden')
-    expect(markup).toContain('Tryck på personen för att förstora')
+    expect(markup).toContain('Tryck på ikonen nedan')
+    expect(markup).toContain('Öppnar scanningen med röstguide')
     expect(markup).not.toContain('tap me')
     expect(markup).toContain('Öppna kameran')
     expect(markup).toContain('Starta scanning')
     expect(markup).toContain('Skanna maten')
     expect(markup).toContain('overview-primary-action-footer')
-    expect(markup).toContain('/viktkollen-meal-scan.png')
+    expect(markup).toContain('/viktkollen-meal-scan-chicken-rice.webp')
     expect(markup).toContain('overview-body-scan-rings')
   })
 
-  it('always shows AI Ögon even when Smart Camera is off', () => {
+  it('hides AI Ögon from customers even when Smart Camera is off', () => {
     const markup = renderOverview({
       featureFlags: {
         eyes: false,
@@ -126,11 +126,17 @@ describe('OverviewDashboard', () => {
       },
     })
 
-    expect(markup).toContain('AI Ögon')
-    expect(markup).toContain('is-eyes')
-    expect(markup).toContain('Öppna kameran')
+    expect(markup).not.toContain('Smart kamera och AI-ögon')
+    expect(markup).not.toContain('is-eyes')
+    expect(markup).not.toContain('Se vad som saknas')
     expect(markup).toContain('Kroppsscanning')
-    expect(markup).toContain('Matscanning')
+    expect(markup).toContain('AI-matscanning av måltid')
+  })
+
+  it('keeps AI Ögon available to administrators', () => {
+    const markup = renderOverview({ isAdmin: true, featureFlags: { smartCamera: false } })
+    expect(markup).toContain('Smart kamera och AI-ögon')
+    expect(markup).toContain('Se vad som saknas')
   })
 
   it('renders Dagens läge with Må bra instead of sensitive mood data', () => {

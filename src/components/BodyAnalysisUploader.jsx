@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { useCallback } from 'react'
 
+import { currentCameraEpoch, releaseVideoElement, retainCameraStream } from '../features/shared/camera/cameraLifecycle.js'
 import {
   bodyAnalysisViews,
   canCompleteBodyAnalysisScan,
@@ -61,11 +62,32 @@ function BodyAnalysisUploader({
   const isCountingDown = countdown !== null
   const cameraRequestRef = useRef(0)
 
-  useEffect(() => () => {
-    cameraRequestRef.current += 1
-    window.clearTimeout(countdownTimerRef.current)
-    stopMediaStream(streamRef.current)
-    setBodyScanSessionActive(false)
+  useEffect(() => {
+    function releaseMedia() {
+      cameraRequestRef.current += 1
+      window.clearTimeout(countdownTimerRef.current)
+      countdownTimerRef.current = null
+      stopMediaStream(streamRef.current)
+      streamRef.current = null
+      releaseVideoElement(videoRef.current)
+      setBodyScanSessionActive(false)
+      setCameraActive(false)
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') releaseMedia()
+    }
+
+    window.addEventListener('pagehide', releaseMedia)
+    window.addEventListener('freeze', releaseMedia)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.removeEventListener('pagehide', releaseMedia)
+      window.removeEventListener('freeze', releaseMedia)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      releaseMedia()
+    }
   }, [])
 
   // Camera and mic access must only ever start from an explicit tap -
@@ -86,12 +108,13 @@ function BodyAnalysisUploader({
   }, [activeViewKey, cameraActive])
 
   function stopCamera(message = t('uploader.cameraStopped')) {
+    cameraRequestRef.current += 1
     window.clearTimeout(countdownTimerRef.current)
     countdownTimerRef.current = null
     setCountdown(null)
     stopMediaStream(streamRef.current)
     streamRef.current = null
-    if (videoRef.current) videoRef.current.srcObject = null
+    releaseVideoElement(videoRef.current)
     setCameraActive(false)
     setCameraStatus(message)
   }
@@ -148,17 +171,20 @@ function BodyAnalysisUploader({
     try {
       const requestId = cameraRequestRef.current + 1
       cameraRequestRef.current = requestId
+      const epoch = currentCameraEpoch()
       stopMediaStream(streamRef.current)
       streamRef.current = null
-      if (videoRef.current) videoRef.current.srcObject = null
+      releaseVideoElement(videoRef.current)
 
-      const stream = await navigator.mediaDevices.getUserMedia(
+      const opened = await navigator.mediaDevices.getUserMedia(
         getBodyScanVideoConstraints(nextFacingMode),
       )
       if (requestId !== cameraRequestRef.current) {
-        stopMediaStream(stream)
+        stopMediaStream(opened)
         return false
       }
+      const stream = retainCameraStream(opened, epoch)
+      if (!stream) return false
       streamRef.current = stream
       setFacingMode(nextFacingMode)
       setCameraActive(true)
@@ -361,7 +387,7 @@ function BodyAnalysisUploader({
               {t('standInFrame')}
             </button>
             <label className="secondary-button body-scan-file-picker" htmlFor={'body-scan-file-' + activeViewKey}>
-              {t('chooseImage')}
+              <span aria-hidden="true">📷</span> {t('guided.openCamera')}
               <input
                 id={'body-scan-file-' + activeViewKey}
                 ref={fileInputRef}

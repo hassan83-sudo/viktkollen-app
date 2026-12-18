@@ -1,15 +1,81 @@
 import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import handler, { NUTRITION_PHOTO_ANALYSIS_TIMEOUT_MS, nutritionPhotoRouteInternals } from './index.js'
+import handler, {
+  NUTRITION_PHOTO_ANALYSIS_TIMEOUT_MS,
+  NUTRITION_PHOTO_MAX_COMPONENTS,
+  NUTRITION_PHOTO_MAX_OUTPUT_TOKENS,
+  nutritionPhotoRouteInternals,
+} from './index.js'
 import { setAiRateLimitAdapterForTests } from '../_shared/aiRateLimiter.js'
 import { resetAiRequestDeduperForTests } from '../_shared/aiRequestDeduper.js'
 import { setSupabaseAuthVerifierForTests } from '../_shared/verifySupabaseUser.js'
+import {
+  installFoodScanBillingTestRuntime,
+  setFoodScanBillingRuntimeForTests,
+} from '../_shared/billing/foodScanLiveBilling.js'
 import { analysisConsentPurposes, computeCanonicalImageHash, issueAnalysisConsentToken } from '../_shared/analysisConsent.js'
+import { setFoodScanOwnerExemptionDepsForTests } from '../_shared/billing/foodScanOwnerExemption.js'
+
+describe('whole-meal portion cross-check', () => {
+  const pizzaItems = [
+    { name: 'Pizzabotten med tomatsås', bank: '', cat: 'carbohydrate', g: [200, 230], conf: 'medium', gconf: 'medium', per100: [250, 8, 45, 5] },
+    { name: 'Ost riven', bank: '', cat: 'protein', g: [40, 50], conf: 'medium', gconf: 'medium', per100: [300, 25, 2, 20] },
+  ]
+
+  it('flags a large disagreement without silently inflating component weights', async () => {
+    const { payload } = await nutritionPhotoRouteInternals.expandCompactPayload({
+      items: pizzaItems, wholeG: [700, 850], conf: 'high', quality: 'good',
+    })
+    expect(payload.confidence).toBe('low')
+    expect(payload.warnings).toEqual([expect.stringContaining('portionsstorlek')])
+    expect(payload.components[0].portionEstimate.gramsMax).toBe(230)
+  })
+
+  it('does not flag overlapping whole-meal and ingredient mass estimates', async () => {
+    const { payload } = await nutritionPhotoRouteInternals.expandCompactPayload({
+      items: pizzaItems, wholeG: [230, 320], conf: 'medium',
+    })
+    expect(payload.warnings).toEqual([])
+    expect(payload.confidence).toBe('medium')
+  })
+
+  it('does not invent a mass warning when scale is unknown', async () => {
+    const { payload } = await nutritionPhotoRouteInternals.expandCompactPayload({
+      items: pizzaItems, wholeG: [null, null], conf: 'low',
+    })
+    expect(payload.warnings).toEqual([])
+  })
+})
 
 const TEST_SECRET = 'test-analysis-consent-secret-32-plus'
-const USER_ID = 'photo-user-a'
+const USER_ID = 'a1111111-1111-4111-8111-111111111111'
 const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
+
+function boundedText(length, seed = 'x') {
+  return seed.repeat(Math.ceil(length / seed.length)).slice(0, length)
+}
+
+// Största tillåtna kompakta svar: 12 komponenter med längsta tillåtna text.
+function maximumCompactShape() {
+  return {
+    conf: 'medium',
+    items: Array.from({ length: NUTRITION_PHOTO_MAX_COMPONENTS }, (_, index) => ({
+      alt: [boundedText(30, `alt${index}a`), boundedText(30, `alt${index}b`)],
+      bank: boundedText(80, `Bank${index} `),
+      cat: ['protein', 'carbohydrate', 'vegetables', 'sauce', 'fat', 'unknown'][index % 6],
+      // high: osäkra såser döps annars medvetet om till "Krämig sås" och slås ihop.
+      conf: 'high',
+      cook: 'fried',
+      g: [10, 200],
+      gconf: 'medium',
+      name: `Item-${String.fromCharCode(65 + index)}-${boundedText(43, 'x')}`,
+      per100: [250, 20, 30, 12],
+    })),
+    note: boundedText(100, 'note'),
+    quality: 'usable',
+  }
+}
 
 function consentHeadersForPhoto(image = pngBytes) {
   process.env.ANALYSIS_CONSENT_SECRET = TEST_SECRET
@@ -87,6 +153,7 @@ describe('nutrition photo analysis API route', () => {
         ? { user: { id: USER_ID } }
         : { error: { message: token === 'expired-token' ? 'JWT expired' : 'invalid' } }
     ))
+    installFoodScanBillingTestRuntime()
   })
 
   afterEach(() => {
@@ -96,6 +163,8 @@ describe('nutrition photo analysis API route', () => {
     setSupabaseAuthVerifierForTests(null)
     setAiRateLimitAdapterForTests()
     resetAiRequestDeduperForTests()
+    setFoodScanBillingRuntimeForTests(null)
+    setFoodScanOwnerExemptionDepsForTests(null)
   })
 
   it('accepts POST only', async () => {
@@ -115,7 +184,7 @@ describe('nutrition photo analysis API route', () => {
     expect(response.statusCode).toBe(401)
     expect(response.body.error.code).toBe('AUTH_REQUIRED')
     expect(fetchImpl).not.toHaveBeenCalled()
-    expect(JSON.stringify(response.body)).not.toMatch(/test-key|Bearer|photo-user-a|base64/)
+    expect(JSON.stringify(response.body)).not.toMatch(/test-key|Bearer|a1111111-1111-4111-8111-111111111111|base64/)
   })
 
   it('rejects invalid and expired auth without provider calls', async () => {
@@ -159,51 +228,132 @@ describe('nutrition photo analysis API route', () => {
   })
 
   describe('origin gate - exact hostname check', () => {
-    it('allows the exact Vercel origin through to the consent gate', async () => {
-      process.env.VERCEL_URL = 'viktkollen.vercel.app'
+    const canonicalHost = 'viktkollen-app.vercel.app'
+    const deploymentHost = 'viktkollen-mwjacq506-appsonthego-s-projects.vercel.app'
+
+    it('allows the trusted canonical Production alias through to the consent gate', async () => {
+      process.env.VERCEL_URL = deploymentHost
       const response = await callRoute(createRequest({
         body: multipartBody(),
-        headers: { origin: 'https://viktkollen.vercel.app' },
+        headers: {
+          host: canonicalHost,
+          origin: `https://${canonicalHost}`,
+        },
+      }))
+      expect(response.statusCode).toBe(403)
+      expect(response.body.error.code).toBe('CONSENT_REQUIRED')
+    })
+
+    it('allows the exact deployment-specific Vercel origin through to the consent gate', async () => {
+      process.env.VERCEL_URL = deploymentHost
+      const response = await callRoute(createRequest({
+        body: multipartBody(),
+        headers: { origin: `https://${deploymentHost}` },
       }))
       expect(response.statusCode).toBe(403)
       expect(response.body.error.code).toBe('CONSENT_REQUIRED')
     })
 
     it('blocks a subdomain-suffix origin attack that the old includes() check would have allowed', async () => {
-      process.env.VERCEL_URL = 'viktkollen.vercel.app'
+      process.env.VERCEL_URL = deploymentHost
       const response = await callRoute(createRequest({
         body: multipartBody(),
-        headers: { origin: 'https://viktkollen.vercel.app.attacker.example' },
+        headers: {
+          host: canonicalHost,
+          origin: `https://${canonicalHost}.attacker.com`,
+        },
+      }))
+      expect(response.statusCode).toBe(403)
+      expect(response.body.error.code).toBe('INVALID_REQUEST')
+    })
+
+    it.each([
+      'attacker-viktkollen-app.vercel.app',
+      'viktkollen-app-vercel.app',
+      'evil.vercel.app',
+    ])('blocks prefix, lookalike, and arbitrary Vercel host %s', async (host) => {
+      process.env.VERCEL_URL = deploymentHost
+      const response = await callRoute(createRequest({
+        body: multipartBody(),
+        headers: {
+          host,
+          origin: `https://${host}`,
+        },
+      }))
+      expect(response.statusCode).toBe(403)
+      expect(response.body.error.code).toBe('INVALID_REQUEST')
+    })
+
+    it('blocks an arbitrary matching Host and Origin pair', async () => {
+      process.env.VERCEL_URL = deploymentHost
+      const response = await callRoute(createRequest({
+        body: multipartBody(),
+        headers: {
+          host: 'attacker.example',
+          origin: 'https://attacker.example',
+        },
+      }))
+      expect(response.statusCode).toBe(403)
+      expect(response.body.error.code).toBe('INVALID_REQUEST')
+    })
+
+    it('blocks a trusted Host paired with a mismatched Origin', async () => {
+      process.env.VERCEL_URL = deploymentHost
+      const response = await callRoute(createRequest({
+        body: multipartBody(),
+        headers: {
+          host: canonicalHost,
+          origin: 'https://attacker.example',
+        },
       }))
       expect(response.statusCode).toBe(403)
       expect(response.body.error.code).toBe('INVALID_REQUEST')
     })
 
     it('blocks a malformed origin', async () => {
-      process.env.VERCEL_URL = 'viktkollen.vercel.app'
+      process.env.VERCEL_URL = deploymentHost
       const response = await callRoute(createRequest({
         body: multipartBody(),
-        headers: { origin: 'not-a-url' },
+        headers: {
+          host: canonicalHost,
+          origin: 'not-a-url',
+        },
+      }))
+      expect(response.statusCode).toBe(403)
+      expect(response.body.error.code).toBe('INVALID_REQUEST')
+    })
+
+    it('blocks a non-http origin even when its hostname is trusted', async () => {
+      process.env.VERCEL_URL = deploymentHost
+      const response = await callRoute(createRequest({
+        body: multipartBody(),
+        headers: {
+          host: canonicalHost,
+          origin: `ftp://${canonicalHost}`,
+        },
       }))
       expect(response.statusCode).toBe(403)
       expect(response.body.error.code).toBe('INVALID_REQUEST')
     })
 
     it('keeps the current behavior: a missing Origin passes the origin gate', async () => {
-      process.env.VERCEL_URL = 'viktkollen.vercel.app'
+      process.env.VERCEL_URL = deploymentHost
       const response = await callRoute(createRequest({ body: multipartBody() }))
       expect(response.statusCode).toBe(403)
       expect(response.body.error.code).toBe('CONSENT_REQUIRED')
     })
 
-    it('keeps the current behavior: no VERCEL_URL means no origin enforcement', async () => {
+    it('fails closed for a supplied Origin when no trusted host is available', async () => {
       delete process.env.VERCEL_URL
       const response = await callRoute(createRequest({
         body: multipartBody(),
-        headers: { origin: 'https://evil.example' },
+        headers: {
+          host: 'evil.example',
+          origin: 'https://evil.example',
+        },
       }))
       expect(response.statusCode).toBe(403)
-      expect(response.body.error.code).toBe('CONSENT_REQUIRED')
+      expect(response.body.error.code).toBe('INVALID_REQUEST')
     })
   })
 
@@ -235,48 +385,219 @@ describe('nutrition photo analysis API route', () => {
     expect(NUTRITION_PHOTO_ANALYSIS_TIMEOUT_MS).toBe(45000)
   })
 
-  it('prompts the model to use component-first analysis with a second visual pass', () => {
+  it('prompts a short compact contract: identity, cooking and grams per item, no nutrition maths', () => {
     const prompt = nutritionPhotoRouteInternals.createPrompt('Lunch')
 
-    expect(prompt).toContain('component-first')
-    expect(prompt).toContain('second visual pass')
-    expect(prompt).toContain('missad sås/dipp/dressing')
-    expect(prompt).toContain('glans eller olja/fett')
-    expect(prompt).toContain('panering/fritering')
-    expect(prompt).toContain('dubbelräkning')
-    expect(prompt).toContain('portion')
+    expect(NUTRITION_PHOTO_MAX_COMPONENTS).toBe(12)
+    expect(prompt).toContain('compact JSON only')
+    expect(prompt).toContain(`max ${NUTRITION_PHOTO_MAX_COMPONENTS}`)
+    expect(prompt).toContain('grams for each item separately')
+    expect(prompt).toContain('Livsmedelsverket style')
+    expect(prompt).toContain('Kyckling bröstfilé stekt')
+    expect(prompt).toContain('per100')
+    expect(prompt).toContain('labelled fallback')
+    expect(prompt).toContain('Meal type: Lunch')
+    // Kortare än den tidigare promptens ca 5 800 tecken.
+    expect(prompt.length).toBeLessThan(3000)
   })
 
-  it('prompts visible sauces to remain separate components with alternatives when identity is uncertain', () => {
+  it('prompts chicken versus fish checks and never presenting guesses as certain', () => {
     const prompt = nutritionPhotoRouteInternals.createPrompt('Lunch')
 
-    expect(prompt).toContain('Synlig separat sås/dressing/dipp ska alltid vara egen komponent')
-    expect(prompt).toContain('Krämig sås')
-    expect(prompt).toContain('alternatives')
-    expect(prompt).toContain('Hög confidence på att sås finns')
-    expect(prompt).toContain('medium/low confidence')
+    expect(prompt).toContain('check texture before naming meat or fish')
+    expect(prompt).toContain('Chicken:')
+    expect(prompt).toContain('Fish:')
+    expect(prompt).toContain('Never present a guess as certain')
+    expect(prompt).toContain('alternatives in alt')
+    expect(prompt).toContain('Okänd komponent')
   })
 
-  it('prompts fried and breaded foods to account for fat without double-counting oil', () => {
+  it('prompts sauces, fats and breading as own items, cooking only from visible cues, and no hidden food', () => {
     const prompt = nutritionPhotoRouteInternals.createPrompt('Lunch')
 
-    expect(prompt).toContain('fried, breaded, battered eller oil-coated')
-    expect(prompt).toContain('tillagningsfett/panering')
-    expect(prompt).toContain('Undvik dubbelräkning')
-    expect(prompt).toContain('separat synligt fett/olja')
+    expect(prompt).toContain('sauce, dressing, dip, oil/butter, bread, breading and topping as its own item')
+    expect(prompt).toContain('do not count the same food twice')
+    expect(prompt).toContain('only with visible cues')
+    expect(prompt).toContain('count only visible pieces')
+    expect(prompt).toContain('Never invent hidden ingredients')
+    expect(prompt).toContain('no health or diet advice')
   })
 
-  it('prompts countable foods, plate-relative portions and visual inventory without merging separate foods', () => {
-    const prompt = nutritionPhotoRouteInternals.createPrompt('Lunch')
+  it('converts compact items to components with grams, cooking and a labelled AI fallback', () => {
+    const [chicken, unknown] = nutritionPhotoRouteInternals.componentsFromCompactItems([
+      { alt: ['Fisk'], bank: 'Kyckling bröstfilé stekt', cat: 'protein', conf: 'medium', cook: 'fried', g: [160, 120], gconf: 'medium', name: 'Kycklingfilé', per100: [165, 31, 0, 4] },
+      { cat: 'drink', conf: 'nonsense', g: null, name: '' },
+    ])
 
-    expect(prompt).toContain('identityConfidence')
-    expect(prompt).toContain('pieceCountConfidence')
-    expect(prompt).toContain('Pass 1 visuell inventering')
-    expect(prompt).toContain('pieceCount')
-    expect(prompt).toContain('relativePlateShare')
-    expect(prompt).toContain('Slå inte ihop visuellt separata livsmedel')
-    expect(prompt).toContain('Hitta inte på exakt tallriksdiameter')
-    expect(prompt).toContain('detail')
+    expect(chicken).toMatchObject({
+      alternatives: ['Fisk'],
+      bankName: 'Kyckling bröstfilé stekt',
+      category: 'protein',
+      confidence: 'medium',
+      cookingMethods: ['fried'],
+      portionEstimate: { gramsMax: 160, gramsMin: 120 },
+      uncertaintyReason: 'Osäker identifiering – kontrollera.',
+    })
+    expect(chicken.nutritionEstimate.calories).toEqual({ max: 264, min: 198 })
+    expect(unknown).toMatchObject({ category: 'unknown', confidence: 'low', name: 'Okänd komponent', portionEstimate: { gramsMax: null, gramsMin: null } })
+  })
+
+  it('fits and accepts the bounded twelve-component maximum shape in one provider call', async () => {
+    process.env.OPENAI_API_KEY = 'test-key'
+    const providerPayload = maximumCompactShape()
+    const compactJson = JSON.stringify(providerPayload)
+    const conservativeEstimatedTokens = Math.ceil(compactJson.length / 3)
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      output_text: compactJson,
+    }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const validated = nutritionPhotoRouteInternals.validateProviderPayload(
+      (await nutritionPhotoRouteInternals.expandCompactPayload(providerPayload)).payload,
+    )
+    const response = await callRoute(createRequest({
+      body: multipartBody(),
+      headers: consentHeadersForPhoto(),
+    }))
+    const providerBody = JSON.parse(fetchMock.mock.calls[0][1].body)
+
+    expect(compactJson.length).toBeLessThanOrEqual(NUTRITION_PHOTO_MAX_OUTPUT_TOKENS * 3)
+    expect(conservativeEstimatedTokens).toBeLessThanOrEqual(NUTRITION_PHOTO_MAX_OUTPUT_TOKENS)
+    expect(validated.ok).toBe(true)
+    expect(validated.analysis.components).toHaveLength(NUTRITION_PHOTO_MAX_COMPONENTS)
+    expect(response.statusCode).toBe(200)
+    expect(response.body.ok).toBe(true)
+    expect(response.body.analysis.components).toHaveLength(NUTRITION_PHOTO_MAX_COMPONENTS)
+    expect(response.body.analysis.detectedItems).toHaveLength(NUTRITION_PHOTO_MAX_COMPONENTS)
+    expect(providerBody.max_output_tokens).toBe(NUTRITION_PHOTO_MAX_OUTPUT_TOKENS)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses Livsmedelsverket values for safe matches and keeps a labelled AI fallback otherwise', async () => {
+    process.env.OPENAI_API_KEY = 'test-key'
+    process.env.SUPABASE_URL = 'https://example.supabase.co'
+    process.env.SUPABASE_ANON_KEY = 'anon-test-key'
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    const bankRows = [
+      { calories_per_100g: 151, carbs_per_100g: 0, fat_per_100g: 3.1, name: 'Kyckling bröstfilé stekt', normalized_name: 'kyckling brostfile stekt', protein_per_100g: 30.5, source: 'livsmedelsverket', source_food_id: '1', source_version: '2026' },
+      { calories_per_100g: 106, carbs_per_100g: 0, fat_per_100g: 1.2, name: 'Kyckling bröstfilé rå', normalized_name: 'kyckling brostfile ra', protein_per_100g: 23.1, source: 'livsmedelsverket', source_food_id: '2', source_version: '2026' },
+      { calories_per_100g: 132, carbs_per_100g: 28.6, fat_per_100g: 0.4, name: 'Ris vitt långkornigt kokt', normalized_name: 'ris vitt langkornigt kokt', protein_per_100g: 2.6, source: 'livsmedelsverket', source_food_id: '3', source_version: '2026' },
+    ]
+    const fetchMock = vi.fn(async (url) => {
+      if (String(url).startsWith('https://example.supabase.co/rest/v1/nutrition_food_bank')) {
+        return new Response(JSON.stringify(bankRows), { status: 200 })
+      }
+      return new Response(JSON.stringify({
+        output_text: JSON.stringify({
+          conf: 'medium',
+          items: [
+            { bank: 'Kyckling bröstfilé stekt', cat: 'protein', conf: 'high', cook: 'fried', g: [120, 160], gconf: 'medium', name: 'Kycklingfilé', per100: [170, 30, 0, 5] },
+            { bank: 'Ris vitt kokt', cat: 'carbohydrate', conf: 'high', cook: 'boiled', g: [150, 200], gconf: 'medium', name: 'Kokt ris', per100: [130, 3, 28, 0] },
+            { alt: ['Yoghurtsås'], bank: 'Gräddsås', cat: 'sauce', conf: 'low', cook: '', g: [30, 60], gconf: 'low', name: 'Krämig sås', per100: [150, 2, 6, 13] },
+          ],
+          note: 'Kyckling med ris och sås.',
+          quality: 'good',
+        }),
+      }), { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const response = await callRoute(createRequest({
+      body: multipartBody(),
+      headers: consentHeadersForPhoto(),
+    }))
+
+    expect(response.statusCode).toBe(200)
+    // Exakt ett AI-anrop och ett databasanrop per scanning.
+    const calls = fetchMock.mock.calls.map(([url]) => String(url))
+    expect(calls.filter((url) => url.includes('openai'))).toHaveLength(1)
+    const bankCall = fetchMock.mock.calls.find(([url]) => String(url).includes('/rest/v1/nutrition_food_bank'))
+    expect(bankCall[1].headers.Authorization).toBe('Bearer valid-token')
+    expect(bankCall[1].headers.apikey).toBe('anon-test-key')
+
+    const items = response.body.analysis.detectedItems
+    const chicken = items.find((item) => item.name === 'Kycklingfilé')
+    const rice = items.find((item) => item.name === 'Kokt ris')
+    const sauce = items.find((item) => item.name === 'Krämig sås')
+    // Kyckling: stekt filé från databasen (inte rå), 140 g * 151 kcal/100 g.
+    expect(chicken).toMatchObject({ dataSource: 'databaseDerived', estimatedAmount: 140, per100: { calories: 151 } })
+    expect(chicken.sourceFood).toMatchObject({ id: 'livsmedelsverket:1', name: 'Kyckling bröstfilé stekt' })
+    expect(chicken.calories).toBe(212)
+    expect(rice).toMatchObject({ dataSource: 'databaseDerived', per100: { calories: 132 } })
+    // Osäker sås: ingen databasträff, AI-reserv tydligt märkt och flaggad som osäker.
+    expect(sauce).toMatchObject({ dataSource: 'aiEstimate', uncertain: true, per100: { calories: 150 } })
+    expect(response.body.analysis.foodBank).toMatchObject({ lookupOk: true })
+    expect(JSON.stringify(response.body)).not.toMatch(/anon-test-key|valid-token|test-key/)
+  })
+
+  it('falls back to labelled AI values when the food bank is unavailable', async () => {
+    process.env.OPENAI_API_KEY = 'test-key'
+    process.env.SUPABASE_URL = 'https://example.supabase.co'
+    process.env.SUPABASE_ANON_KEY = 'anon-test-key'
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (String(url).includes('/rest/v1/')) return new Response('{}', { status: 500 })
+      return new Response(JSON.stringify({
+        output_text: JSON.stringify({
+          conf: 'high',
+          items: [{ bank: 'Kyckling bröstfilé stekt', cat: 'protein', conf: 'high', cook: 'fried', g: [100, 140], gconf: 'medium', name: 'Kycklingfilé', per100: [170, 30, 0, 5] }],
+          quality: 'good',
+        }),
+      }), { status: 200 })
+    }))
+
+    const response = await callRoute(createRequest({ body: multipartBody(), headers: consentHeadersForPhoto() }))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.body.analysis.detectedItems[0]).toMatchObject({ dataSource: 'aiEstimate', estimatedAmount: 120 })
+    expect(response.body.analysis.detectedItems[0].calories).toBeCloseTo(204, 0)
+    expect(response.body.analysis.foodBank).toMatchObject({ lookupOk: false, reason: 'http_500' })
+  })
+
+  it('checks portions and nutrition automatically and keeps meal totals equal to the ingredient sum', async () => {
+    process.env.OPENAI_API_KEY = 'test-key'
+    process.env.SUPABASE_URL = 'https://example.supabase.co'
+    process.env.SUPABASE_ANON_KEY = 'anon-test-key'
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    const fetchMock = vi.fn(async (url) => {
+      if (String(url).includes('/rest/v1/')) return new Response('[]', { status: 200 })
+      return new Response(JSON.stringify({
+        output_text: JSON.stringify({
+          conf: 'medium',
+          items: [
+            // Orimligt stor sås: sänks till övre gränsen och märks.
+            { bank: 'Gräddsås', cat: 'sauce', conf: 'high', cook: '', g: [400, 600], gconf: 'medium', name: 'Gräddsås', per100: [150, 2, 6, 13] },
+            // Energin motsäger makrona: räknas om (4/4/9).
+            { bank: 'Bulgur kokt', cat: 'carbohydrate', conf: 'high', cook: 'boiled', g: [150, 200], gconf: 'high', name: 'Bulgur', per100: [450, 3, 19, 0.2] },
+            // Mängden syntes inte: typisk portion används och märks.
+            { bank: 'Potatis kokt', cat: 'carbohydrate', conf: 'high', cook: 'boiled', g: null, gconf: 'low', name: 'Kokt potatis', per100: [77, 2, 16, 0.1] },
+            // Rimlig komponent passerar oförändrad.
+            { bank: 'Lax ugnsstekt', cat: 'protein', conf: 'high', cook: 'baked', g: [120, 160], gconf: 'high', name: 'Lax', per100: [210, 23, 0, 13] },
+          ],
+          quality: 'good',
+        }),
+      }), { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const response = await callRoute(createRequest({ body: multipartBody(), headers: consentHeadersForPhoto() }))
+
+    expect(response.statusCode).toBe(200)
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('openai'))).toHaveLength(1)
+    const { detectedItems, nutrition } = response.body.analysis
+    const byName = Object.fromEntries(detectedItems.map((item) => [item.name, item]))
+
+    expect(byName['Gräddsås']).toMatchObject({ amountRange: [150, 250], checks: ['portion_capped'], estimatedAmount: 200, uncertain: true })
+    expect(byName['Gräddsås'].calories).toBe(300)
+    expect(byName.Bulgur).toMatchObject({ checks: ['energy_recomputed'], per100: { calories: 90 }, uncertain: true })
+    expect(byName['Kokt potatis']).toMatchObject({ amountRange: [100, 300], checks: ['portion_typical'], estimatedAmount: 200, uncertain: true })
+    expect(byName.Lax).toMatchObject({ amountRange: [120, 160], estimatedAmount: 140 })
+    expect(byName.Lax.uncertain).toBeUndefined()
+    expect(byName.Lax.checks).toBeUndefined()
+
+    // Måltidens total är exakt summan av ingredienserna.
+    const sum = (field) => Number(detectedItems.reduce((total, item) => total + (Number(item[field]) || 0), 0).toFixed(1))
+    expect(nutrition).toEqual({ calories: sum('calories'), carbs: sum('carbohydrates'), fat: sum('fat'), protein: sum('protein') })
   })
 
   it('validates provider payload and strips unsafe fields', () => {
@@ -538,9 +859,164 @@ describe('nutrition photo analysis API route', () => {
     expect(response.body.ok).toBe(true)
     expect(response.body.analysis.providerType).toBe('remote')
     expect(response.body.analysis.detectedItems[0].name).toBe('Pizza')
-    expect(providerBody.max_output_tokens).toBe(3400)
+    expect(providerBody.max_output_tokens).toBe(NUTRITION_PHOTO_MAX_OUTPUT_TOKENS)
     expect(JSON.stringify(response.body)).not.toMatch(/test-key|Bearer|output_text|data:image/)
     expect(response.headers['Cache-Control']).toContain('no-store')
+  })
+
+  describe('owner unlimited food.scan', () => {
+    function stubProvider() {
+      const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+        output_text: JSON.stringify({
+          detectedItems: [{ calories: 260, carbohydrates: 32, confidence: 'medium', fat: 10, name: 'Pizza', protein: 12 }],
+          estimatedNutrition: {
+            calories: { confidence: 'medium', max: 340, midpoint: 260, min: 210 },
+            carbsG: { confidence: 'medium', max: 40, midpoint: 32, min: 24 },
+            fatG: { confidence: 'medium', max: 16, midpoint: 10, min: 7 },
+            proteinG: { confidence: 'medium', max: 18, midpoint: 12, min: 8 },
+          },
+          portionEstimate: { confidence: 'medium', description: 'Slice', gramsMax: 180, gramsMin: 110 },
+          safeSummary: 'Uppskattad portion.',
+        }),
+      }), { status: 200 }))
+      vi.stubGlobal('fetch', fetchMock)
+      return fetchMock
+    }
+
+    async function scan(index, extraHeaders = {}) {
+      return callRoute(createRequest({
+        body: multipartBody(),
+        headers: { ...consentHeadersForPhoto(), 'x-viktkollen-request-id': `owner-test-${index}`, ...extraHeaders },
+      }))
+    }
+
+    async function scanMany(count, extraHeaders) {
+      const statuses = []
+      for (let index = 0; index < count; index += 1) statuses.push((await scan(index, extraHeaders)).statusCode)
+      return statuses
+    }
+
+    beforeEach(() => {
+      process.env.OPENAI_API_KEY = 'test-key'
+      vi.spyOn(console, 'info').mockImplementation(() => {})
+    })
+
+    async function scanResponses(count) {
+      const responses = []
+      for (let index = 0; index < count; index += 1) responses.push(await scan(index))
+      return responses
+    }
+
+    it('lifts the 12 per 10 minutes limit only for the server-verified owner', async () => {
+      process.env.FOOD_SCAN_OWNER_UNLIMITED = 'true'
+      const isAdmin = vi.fn(async (id) => id === USER_ID)
+      setFoodScanOwnerExemptionDepsForTests({ readSubscription: async () => ({ subscription: { status: 'ACTIVE' }, unavailable: false }), countRecentScans: async () => 20, isAdmin })
+      const fetchMock = stubProvider()
+
+      const statuses = await scanMany(15)
+
+      expect(statuses).toEqual(Array(15).fill(200))
+      expect(fetchMock).toHaveBeenCalledTimes(15)
+    })
+
+    it('keeps the 12 per 10 minutes limit for regular users', async () => {
+      process.env.FOOD_SCAN_OWNER_UNLIMITED = 'true'
+      setFoodScanOwnerExemptionDepsForTests({ readSubscription: async () => ({ subscription: { status: 'ACTIVE' }, unavailable: false }), countRecentScans: async () => 0, isAdmin: async () => false })
+      stubProvider()
+
+      const responses = await scanResponses(13)
+
+      // Scanning 6-12 stoppas av månadskvoten (utan Retry-After), nummer 13 av spärren.
+      expect(responses[11].headers['Retry-After']).toBeUndefined()
+      expect(responses[12].statusCode).toBe(429)
+      expect(responses[12].headers['Retry-After']).toBeDefined()
+    })
+
+    it('keeps the 12 per 10 minutes limit for the owner when the flag is off or the daily cap is reached', async () => {
+      setFoodScanOwnerExemptionDepsForTests({ readSubscription: async () => ({ subscription: { status: 'ACTIVE' }, unavailable: false }), countRecentScans: async () => 0, isAdmin: async () => true })
+      stubProvider()
+      delete process.env.FOOD_SCAN_OWNER_UNLIMITED
+      let responses = await scanResponses(13)
+      expect(responses[12].headers['Retry-After']).toBeDefined()
+
+      setAiRateLimitAdapterForTests()
+      process.env.FOOD_SCAN_OWNER_UNLIMITED = 'true'
+      setFoodScanOwnerExemptionDepsForTests({ readSubscription: async () => ({ subscription: { status: 'ACTIVE' }, unavailable: false }), countRecentScans: async () => 100, isAdmin: async () => true })
+      responses = await scanResponses(13)
+      expect(responses[12].statusCode).toBe(429)
+      expect(responses[12].headers['Retry-After']).toBeDefined()
+    })
+
+    it('keeps the 12 per 10 minutes limit when the owner lookup fails', async () => {
+      process.env.FOOD_SCAN_OWNER_UNLIMITED = 'true'
+      setFoodScanOwnerExemptionDepsForTests({ readSubscription: async () => ({ subscription: { status: 'ACTIVE' }, unavailable: false }), countRecentScans: async () => 0, isAdmin: async () => { throw new Error('rpc down') } })
+      stubProvider()
+
+      const responses = await scanResponses(13)
+
+      expect(responses[12].headers['Retry-After']).toBeDefined()
+    })
+
+    it('keeps the normal monthly quota for regular users even when the flag is on', async () => {
+      process.env.FOOD_SCAN_OWNER_UNLIMITED = 'true'
+      setFoodScanOwnerExemptionDepsForTests({ readSubscription: async () => ({ subscription: { status: 'ACTIVE' }, unavailable: false }), countRecentScans: async () => 0, isAdmin: async () => false })
+      stubProvider()
+
+      const statuses = await scanMany(6)
+
+      expect(statuses.slice(0, 5)).toEqual([200, 200, 200, 200, 200])
+      expect(statuses[5]).toBe(429)
+    })
+
+    it('ignores client attempts to claim admin or unlimited status', async () => {
+      process.env.FOOD_SCAN_OWNER_UNLIMITED = 'true'
+      const isAdmin = vi.fn(async () => false)
+      setFoodScanOwnerExemptionDepsForTests({ readSubscription: async () => ({ subscription: { status: 'ACTIVE' }, unavailable: false }), countRecentScans: async () => 0, isAdmin })
+      stubProvider()
+
+      const statuses = await scanMany(6, { 'x-viktkollen-admin': 'true', 'x-viktkollen-plan': 'unlimited' })
+
+      expect(statuses[5]).toBe(429)
+      // Behörigheten avgörs enbart av den verifierade JWT-användaren.
+      expect(isAdmin.mock.calls.every(([id]) => id === USER_ID)).toBe(true)
+    })
+
+    it('lets the verified owner scan past the monthly limit while usage is still recorded', async () => {
+      process.env.FOOD_SCAN_OWNER_UNLIMITED = 'true'
+      setFoodScanOwnerExemptionDepsForTests({ readSubscription: async () => ({ subscription: { status: 'ACTIVE' }, unavailable: false }), countRecentScans: async () => 0, isAdmin: async (id) => id === USER_ID })
+      const runtime = installFoodScanBillingTestRuntime()
+      const fetchMock = stubProvider()
+
+      const statuses = await scanMany(8)
+
+      expect(statuses).toEqual(Array(8).fill(200))
+      expect(fetchMock).toHaveBeenCalledTimes(8)
+      const events = await runtime.usageRepository.list()
+      expect(events.filter((event) => event.event_type === 'food.scan' && event.unit === 'requests')).toHaveLength(8)
+    })
+
+    it('does not exempt the owner when the flag is off', async () => {
+      delete process.env.FOOD_SCAN_OWNER_UNLIMITED
+      const isAdmin = vi.fn(async () => true)
+      setFoodScanOwnerExemptionDepsForTests({ readSubscription: async () => ({ subscription: { status: 'ACTIVE' }, unavailable: false }), countRecentScans: async () => 0, isAdmin })
+      stubProvider()
+
+      const statuses = await scanMany(6)
+
+      expect(statuses[5]).toBe(429)
+      expect(isAdmin).not.toHaveBeenCalled()
+    })
+
+    it('falls back to the normal quota when the owner daily cap is reached', async () => {
+      process.env.FOOD_SCAN_OWNER_UNLIMITED = 'true'
+      process.env.FOOD_SCAN_OWNER_DAILY_CAP = '3'
+      setFoodScanOwnerExemptionDepsForTests({ readSubscription: async () => ({ subscription: { status: 'ACTIVE' }, unavailable: false }), countRecentScans: async () => 3, isAdmin: async () => true })
+      stubProvider()
+
+      const statuses = await scanMany(6)
+
+      expect(statuses[5]).toBe(429)
+    })
   })
 
   it('logs safe upstream status when OpenAI rejects the provider request', async () => {

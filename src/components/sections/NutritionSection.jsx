@@ -9,8 +9,10 @@ import {
   summarizeDay,
 } from '../../services/nutritionService.js'
 import { logNavigationOrigin } from '../../services/navigation/navigationOriginDiagnostics.js'
+import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
 
 const BarcodeScanner = lazy(() => import('../BarcodeScanner.jsx'))
+const MealCalendarSurface = lazy(() => import('../MealCalendarSurface.jsx'))
 const MealLogger = lazy(() => import('../MealLogger.jsx'))
 
 const mealSlotDefs = [
@@ -75,6 +77,8 @@ function NutritionSection({
   foodScore,
   handleFoodPhotoChange,
   healthSnapshot,
+  isAdmin = false,
+  onCalendarBack,
   mealHistoryImportSummary,
   meals,
   navigationIntent,
@@ -150,7 +154,7 @@ function NutritionSection({
         return
       }
 
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      target?.scrollIntoView({ behavior: getAccessibilityScrollBehavior(), block: 'start' })
       logNavigationOrigin('nutrition-show-panel:after-frame', {
         panel,
         targetFound: Boolean(target),
@@ -160,6 +164,10 @@ function NutritionSection({
   }, [onScrollToTarget])
 
   useEffect(() => {
+    if (navigationIntent?.panel === 'plan') {
+      showPanel('plan')
+      return
+    }
     if (navigationIntent?.panel !== 'scanner') return
 
     window.requestAnimationFrame(() => {
@@ -171,6 +179,29 @@ function NutritionSection({
     ? t('insightWithMeals')
     : t('insightEmpty')
 
+  if (navigationIntent?.panel === 'plan') {
+    return (
+      <AppSection
+        activeSection={activeSection}
+        id="nutrition"
+        label={t('sectionLabel')}
+      >
+        <div className="nutrition-premium-shell is-design-7" id="mat">
+          <Suspense fallback={null}>
+            <MealCalendarSurface
+              calendarNavigationId={navigationIntent.id}
+              isAdmin={isAdmin}
+              meals={meals}
+              nutritionGoals={nutritionGoals}
+              onCalendarBack={onCalendarBack}
+              onMealsChange={onMealsChange}
+            />
+          </Suspense>
+        </div>
+      </AppSection>
+    )
+  }
+
   return (
     <AppSection
       activeSection={activeSection}
@@ -178,9 +209,11 @@ function NutritionSection({
       label={t('sectionLabel')}
     >
       <div className="nutrition-premium-shell is-design-7" id="mat">
+        {isAdmin && (
+          <>
         <header className="nutrition-page-header">
           <p className="eyebrow">{t('eyebrow')}</p>
-          <h1>{t('title')}</h1>
+          <h2>{t('title')}</h2>
         </header>
 
         <section className="nutrition-ring-grid" aria-label={t('todayNutrition')}>
@@ -333,6 +366,9 @@ function NutritionSection({
           />
         </details>
 
+          </>
+        )}
+
         <AppErrorBoundary
           area="nutrition"
           resetKey={`${selectedMealDate}-${meals.length}-${displayPhotoMeals.length}`}
@@ -340,6 +376,8 @@ function NutritionSection({
         >
           <Suspense fallback={<div className="lazy-section-fallback" role="status">{t('loadingMealCenter')}</div>}>
             <MealLogger
+            isAdmin={isAdmin}
+            onCalendarBack={onCalendarBack}
             displayPhotoMeals={displayPhotoMeals}
             favoriteMeals={favoriteMeals}
             foodPhotoPreview={foodPhotoPreview}
@@ -372,6 +410,8 @@ function NutritionSection({
           </Suspense>
         </AppErrorBoundary>
 
+        {isAdmin && (
+          <>
         <details className="nutrition-fold" id="nutrition-patterns">
           <summary>{t('patternsHistory')}</summary>
           <button className="nutrition-text-link" type="button" onClick={() => showPanel('history')}>
@@ -405,6 +445,8 @@ function NutritionSection({
           />
           </Suspense>
         </details>
+          </>
+        )}
       </div>
     </AppSection>
   )

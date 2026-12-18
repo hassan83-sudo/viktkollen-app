@@ -6,11 +6,12 @@ import AiCoachHeader from './aiCoach/AiCoachHeader.jsx'
 import AiCoachHero from './aiCoach/AiCoachHero.jsx'
 import AiCoachControls from './aiCoach/AiCoachControls.jsx'
 import AiCoachSuggestions from './aiCoach/AiCoachSuggestions.jsx'
-import useOverviewStageLock from './app/useOverviewStageLock.js'
-import { getVoicePhaseLabel } from '../services/ai/realtimeVoiceController.js'
+import { useDialogA11y } from '../services/accessibilityDialog.js'
+import { useTranslation } from 'react-i18next'
 import {
   getCompanionVoiceProfile,
   getSelectedCompanionVoiceId,
+  getSpeechLocale,
   selectSpeechSynthesisVoice,
 } from '../services/voiceConversationController.js'
 
@@ -19,6 +20,7 @@ function AiCoachOverlay({
   chatEngineStatus,
   chatInput,
   chatMessages,
+  chatSending = false,
   chatThreadRef,
   isAiSpeaking,
   isAiVoiceEnabled,
@@ -38,7 +40,10 @@ function AiCoachOverlay({
   starterPrompts,
   voiceStatus,
 }) {
-  useOverviewStageLock(onClose)
+  // A11Y-8C: focus in/trap/return, Escape, inert background and scroll lock.
+  const dialogRef = useRef(null)
+  useDialogA11y({ closeOnEscape: true, dialogRef, lockScroll: true, onClose })
+  const { t } = useTranslation('coach')
   const overlay = typeof document === 'undefined' ? null : document.body
   const latestAssistantMessage = [...chatMessages].reverse().find((message) => message.role === 'assistant')
   const lastSpokenAssistantIdRef = useRef(latestAssistantMessage?.id ?? null)
@@ -59,21 +64,24 @@ function AiCoachOverlay({
 
     const avatarId = getSelectedCompanionVoiceId(window)
     const voiceProfile = getCompanionVoiceProfile(avatarId)
-    const voice = selectSpeechSynthesisVoice(speechSynthesis.getVoices?.() || [], avatarId)
+    // A11Y-8Z2 (B10): the voice and the fallback follow the app language.
+    const language = document.documentElement.lang
+    const voice = selectSpeechSynthesisVoice(speechSynthesis.getVoices?.() || [], avatarId, language)
     if (voice) utterance.voice = voice
-    utterance.lang = voice?.lang || 'sv-SE'
+    utterance.lang = voice?.lang || getSpeechLocale(language)
     utterance.rate = voiceProfile.rate
     utterance.pitch = voiceProfile.pitch
 
     const finish = () => setIsTypedReplySpeaking(false)
+    utterance.onstart = () => setIsTypedReplySpeaking(true)
     utterance.onend = finish
     utterance.onerror = finish
 
-    setIsTypedReplySpeaking(true)
     speechSynthesis.resume?.()
     speechSynthesis.speak(utterance)
 
     return () => {
+      utterance.onstart = null
       utterance.onend = null
       utterance.onerror = null
     }
@@ -91,13 +99,19 @@ function AiCoachOverlay({
   if (!overlay) return null
 
   const combinedAiSpeaking = isAiSpeaking || isTypedReplySpeaking
-  const phaseLabel = getVoicePhaseLabel({
-    isAiSpeaking: combinedAiSpeaking,
-    isListening,
-    isVoiceConversationActive,
-    voiceStatus,
-  })
-  const engineStatus = chatEngineStatus || (latestAssistantMessage ? 'GPT-5.6 Luna · OpenAI aktiv' : '')
+  // A11Y-8D: the voice phase is always shown as text in the overlay status
+  // line (not only by colour/animation of the mic). Runtime status messages
+  // from the voice controllers win; the default phases are localized here.
+  const runtimeStatus = String(voiceStatus || '').trim()
+  const phaseLabel = runtimeStatus
+    || (combinedAiSpeaking
+      ? t('coach:overlay.status.speaking')
+      : isListening
+        ? t('coach:overlay.status.listening')
+        : isVoiceConversationActive
+          ? t('coach:overlay.status.ready')
+          : t('coach:overlay.startVoice'))
+  const engineStatus = chatEngineStatus || ''
 
   function stopAiVoiceResponse() {
     window.speechSynthesis?.cancel?.()
@@ -106,7 +120,7 @@ function AiCoachOverlay({
   }
 
   return createPortal(
-    <div className="ai-coach-overlay" role="dialog" aria-labelledby="ai-coach-overlay-title" aria-modal="true">
+    <div className="ai-coach-overlay" role="dialog" aria-labelledby="ai-coach-overlay-title" aria-modal="true" ref={dialogRef}>
       <AiCoachHeader onClose={onClose} />
 
       <AiCoachHero />
@@ -129,6 +143,7 @@ function AiCoachOverlay({
         <ChatMessageList
           chatMessages={chatMessages}
           chatThreadRef={chatThreadRef}
+          emptyLabel={chatMessages.length === 0 ? t('coach:overlay.intro') : ''}
           messagesEndRef={messagesEndRef}
         />
       </div>
@@ -143,6 +158,7 @@ function AiCoachOverlay({
           onAiVoiceEnabledChange={onAiVoiceEnabledChange}
           onChatInputChange={onChatInputChange}
           onSendChatMessage={onSendChatMessage}
+          sending={chatSending}
           onStopAiVoiceResponse={stopAiVoiceResponse}
           onStartVoiceInput={onStartVoiceInput}
         />

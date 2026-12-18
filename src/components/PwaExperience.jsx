@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   applyServiceWorkerUpdate,
+  canApplyAppUpdate,
+  controllerChangeReloadAction,
+  isNativeCaptureActive,
   isStandaloneDisplayMode,
   PWA_APP_VERSION,
   PWA_CACHE_VERSION,
   registerServiceWorker,
+  reloadPage,
   requestServiceWorkerUpdate,
+  trackNativeCapture,
 } from '../registerServiceWorker.js'
+import { isAppUpdateBlocked, subscribeAppUpdateGate } from '../services/appUpdateGate.js'
 
 function getInitialOnlineStatus() {
   return typeof navigator === 'undefined' ? true : navigator.onLine !== false
@@ -93,12 +99,24 @@ function PwaExperience({ showDiagnostics = false }) {
   useEffect(() => {
     let cleanupRegistration = () => {}
     let updateInterval = null
+    const hadControllerAtStart = typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller)
+    let deferredReload = false
+
+    function tryApplyWaitingUpdate(registration) {
+      if (!registration?.waiting) return false
+      if (!canApplyAppUpdate({
+        activeElement: document.activeElement,
+        blocked: isAppUpdateBlocked(),
+        captureActive: isNativeCaptureActive(),
+      })) return false
+      setServiceWorkerStatus('updating')
+      updateRequestedRef.current = true
+      return applyServiceWorkerUpdate(registration)
+    }
 
     function applyAvailableUpdate(registration) {
       setUpdateRegistration(registration)
-      setServiceWorkerStatus('updating')
-      updateRequestedRef.current = true
-      applyServiceWorkerUpdate(registration)
+      tryApplyWaitingUpdate(registration)
     }
 
     registerServiceWorker({
@@ -112,12 +130,31 @@ function PwaExperience({ showDiagnostics = false }) {
       requestServiceWorkerUpdate(result.registration)
       updateInterval = window.setInterval(() => {
         requestServiceWorkerUpdate(registrationRef.current)
+        tryApplyWaitingUpdate(registrationRef.current)
       }, 5 * 60 * 1000)
     })
 
+    const stopTrackingNativeCapture = trackNativeCapture(document)
+    const stopGate = subscribeAppUpdateGate(() => {
+      tryApplyWaitingUpdate(registrationRef.current)
+    })
+
     function handleVisibilityChange() {
+      // Dold sida: inmatning är redan avbruten. Vänta bara på kamera, skanning
+      // eller betalning så att bilden/köpet inte tappas.
+      if (
+        document.visibilityState === 'hidden'
+        && deferredReload
+        && !isNativeCaptureActive()
+        && !isAppUpdateBlocked()
+      ) {
+        deferredReload = false
+        reloadPage()
+        return
+      }
       if (document.visibilityState === 'visible') {
         requestServiceWorkerUpdate(registrationRef.current)
+        tryApplyWaitingUpdate(registrationRef.current)
       }
     }
 
@@ -125,18 +162,29 @@ function PwaExperience({ showDiagnostics = false }) {
       setServiceWorkerStatus('activated')
       setUpdateRegistration(null)
 
-      // Reload once whenever a new root worker takes control. This also migrates
-      // older iPhone installations that were controlled by place-push-sw.js.
-      if (!controllerChangeHandledRef.current) {
-        controllerChangeHandledRef.current = true
-        window.location.reload()
-      }
+      // Reload once when a new root worker replaces an older one. This also
+      // migrates older iPhone installations that were controlled by
+      // place-push-sw.js. The first install does not reload (the page is
+      // already fresh), and a reload never interrupts typing: it waits until
+      // the page is hidden.
+      if (controllerChangeHandledRef.current) return
+      controllerChangeHandledRef.current = true
+      const action = controllerChangeReloadAction({
+        activeElement: document.activeElement,
+        blocked: isAppUpdateBlocked(),
+        captureActive: isNativeCaptureActive(),
+        hadControllerAtStart,
+      })
+      if (action === 'now') reloadPage()
+      else if (action === 'defer') deferredReload = true
     }
 
     document.addEventListener('visibilitychange', handleVisibilityChange)
     navigator.serviceWorker?.addEventListener?.('controllerchange', handleControllerChange)
 
     return () => {
+      stopTrackingNativeCapture()
+      stopGate()
       cleanupRegistration()
       if (updateInterval) window.clearInterval(updateInterval)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
@@ -167,10 +215,14 @@ function PwaExperience({ showDiagnostics = false }) {
   function updateNow() {
     const registration = updateRegistration || registrationRef.current
     if (!registration) return
+    if (!canApplyAppUpdate({
+      activeElement: document.activeElement,
+      blocked: isAppUpdateBlocked(),
+      captureActive: isNativeCaptureActive(),
+    })) return
 
     updateRequestedRef.current = true
     setServiceWorkerStatus('updating')
-
     const requested = applyServiceWorkerUpdate(registration)
     if (!requested) requestServiceWorkerUpdate(registration)
   }
@@ -213,9 +265,11 @@ function PwaExperience({ showDiagnostics = false }) {
         </p>
       )}
 
+      {(!online || showDiagnostics) && (
       <div className={`pwa-network-pill ${online ? 'is-online' : 'is-offline'}`} aria-live="polite">
         {online ? 'Online' : 'Offline'}
       </div>
+      )}
 
       <PwaDiagnostics
         installed={installed}

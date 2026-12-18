@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   createRecipe,
   deleteRecipe,
@@ -10,6 +11,8 @@ import {
   toggleRecipeFavorite,
   updateRecipe,
 } from '../services/nutrition/nutritionEngine.js'
+import ConfirmDialog from './a11y/ConfirmDialog.jsx'
+import { useFocusAfterConfirm } from './a11y/useFocusAfterConfirm.js'
 import RecipeEditor from './recipe/RecipeEditor.jsx'
 import RecipeList from './recipe/RecipeList.jsx'
 
@@ -49,11 +52,17 @@ function RecipeManager({
   onTemplateCreate,
   recipes,
 }) {
+  const { t: tConfirm } = useTranslation('confirm')
   const [draft, setDraft] = useState(emptyDraft)
   const [editingId, setEditingId] = useState('')
   const [errors, setErrors] = useState({})
   const [filters, setFilters] = useState({ category: 'Alla', search: '', sort: 'updated' })
   const [isDirty, setIsDirty] = useState(false)
+  // A11Y-8X4: the recipe waiting for "Ta bort" in ConfirmDialog; the list
+  // heading takes focus when its row is gone.
+  const [removeRecipeId, setRemoveRecipeId] = useState('')
+  const recipesHeadingRef = useRef(null)
+  const focusAfterConfirm = useFocusAfterConfirm()
   const [status, setStatus] = useState('')
   const visibleRecipes = useMemo(() => filterRecipes(recipes, filters), [filters, recipes])
 
@@ -111,7 +120,13 @@ function RecipeManager({
   }
 
   function removeRecipe(recipeId) {
-    if (!window.confirm('Vill du ta bort receptet?')) return
+    setRemoveRecipeId(recipeId)
+  }
+
+  function removeConfirmedRecipe() {
+    const recipeId = removeRecipeId
+    setRemoveRecipeId('')
+    focusAfterConfirm(recipesHeadingRef)
     onRecipesChange(deleteRecipe(recipes, recipeId))
     setStatus('Receptet togs bort.')
     if (editingId === recipeId) resetEditor()
@@ -165,7 +180,7 @@ function RecipeManager({
           <div className="nutrition-card-heading">
             <div>
               <p className="eyebrow">Bibliotek</p>
-              <h4>Dina recept</h4>
+              <h4 ref={recipesHeadingRef} tabIndex={-1}>Dina recept</h4>
             </div>
           </div>
           <div className="meal-template-form-grid">
@@ -203,6 +218,16 @@ function RecipeManager({
           />
         </section>
       </div>
+      {removeRecipeId && (
+        <ConfirmDialog
+          confirmLabel={tConfirm('recipeDelete.confirm')}
+          description={tConfirm('recipeDelete.description')}
+          fallbackFocusRef={recipesHeadingRef}
+          title={tConfirm('recipeDelete.title')}
+          onCancel={() => setRemoveRecipeId('')}
+          onConfirm={removeConfirmedRecipe}
+        />
+      )}
     </section>
   )
 }

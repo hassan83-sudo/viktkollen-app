@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { formatDate } from '../i18n/format.js'
@@ -22,14 +22,7 @@ import { buildBodyAnalysisContext } from '../services/bodyAnalysisEstimates'
 import { analyzeBodyWithAI } from '../services/bodyAnalysisService'
 import { getBodyAnalysisProgressStats } from '../services/bodyAnalysisStats'
 import { safeLogger } from '../services/safeLogger'
-import {
-  createDefaultEntitlementSnapshot,
-  entitlementFeatures,
-  fetchVerifiedEntitlementSnapshot,
-  freeFeatureLimits,
-  getFeatureAccess,
-} from '../services/entitlements'
-import { getCurrentAiAuthorization } from '../services/ai/aiAuthTransport'
+import { loadBodyScanQuota, unavailableBodyScanQuota } from '../services/billing/bodyScanQuota.js'
 import {
   incrementPremiumAnalyticsCounter,
   premiumAnalyticsCounters,
@@ -48,6 +41,13 @@ import BodyAnalysisStats from './BodyAnalysisStats'
 import BodyAnalysisTimeline from './BodyAnalysisTimeline'
 import BodyAnalysisUnlockCard from './BodyAnalysisUnlockCard'
 import BodyScanGuidedCapture from './BodyScanGuidedCapture'
+import { readHomeBodyScanSession, saveHomeBodyScanPhoto } from '../services/homeBodyScanSession.js'
+import { getFeatureFlags, isFeatureEnabled } from '../features/featureRegistry.js'
+import { localBodyScanTexts } from '../features/body-scan-local/localBodyScanConfig.js'
+
+// Lokal analys på enheten bakom feature flag (av som standard). Laddas bara
+// när läget öppnas så att modellen aldrig hämtas för övriga användare.
+const LocalBodyScan = lazy(() => import('../features/body-scan-local/components/LocalBodyScan.jsx'))
 
 const bodyOverviewMarkerDefs = [
   { id: 'shoulders', x: 50, y: 25 },
@@ -283,9 +283,9 @@ function createDemoBodyAnalysisResult(previousAnalysis, context = null, t) {
     safetyNote: t('card.demo.safetyNote'),
     measuredWeight: context?.latestMeasuredWeight || null,
     scanInput: {
-      angles: ['front', 'side', 'back'],
-      imageCount: 3,
-      requiredAngles: ['front', 'side', 'back'],
+      angles: ['front', 'side'],
+      imageCount: 2,
+      requiredAngles: ['front', 'side'],
     },
     schemaVersion: 2,
     source: 'mock',
@@ -299,6 +299,7 @@ function createDemoBodyAnalysisResult(previousAnalysis, context = null, t) {
 
 function BodyAnalysisCard({
   bodyAnalysisHistoryContext = [],
+  directCapture = false,
   onAnalysisHistoryChange = () => {},
   profile = {},
   userId = 'local-user',
@@ -335,8 +336,8 @@ function BodyAnalysisCard({
     t('card.status.waitingPhotos'),
   )
   const [expandedAnalysisIds, setExpandedAnalysisIds] = useState([])
-  const [backPhoto, setBackPhoto] = useState(null)
-  const [frontPhoto, setFrontPhoto] = useState(null)
+  const [backPhoto, setBackPhoto] = useState(() => (directCapture ? readHomeBodyScanSession().photos.back : null))
+  const [frontPhoto, setFrontPhoto] = useState(() => (directCapture ? readHomeBodyScanSession().photos.front : null))
   const [importSummary, setImportSummary] = useState(null)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [isPremiumPreviewEnabled, setIsPremiumPreviewEnabled] = useState(false)
@@ -345,36 +346,30 @@ function BodyAnalysisCard({
   const [showAnalysisConsent, setShowAnalysisConsent] = useState(false)
   // Photo mode stays the default so the stabilized iPhone flow is unchanged.
   const [scanMode, setScanMode] = useState('photo')
+  const [localScanEnabled] = useState(() => isFeatureEnabled('localBodyScan', getFeatureFlags()))
   const [showClearHistoryConfirm, setShowClearHistoryConfirm] = useState(false)
-  const [sidePhoto, setSidePhoto] = useState(null)
+  const [sidePhoto, setSidePhoto] = useState(() => (directCapture ? readHomeBodyScanSession().photos.side : null))
   const [timelineFilter, setTimelineFilter] = useState('all')
   const analysisApprovalRef = useRef(createOneShotAnalysisApproval())
   const analysisCount = analysisHistory.length
-  const [entitlementSnapshot, setEntitlementSnapshot] = useState(() =>
-    createDefaultEntitlementSnapshot({ userId }))
+  const [bodyScanQuota, setBodyScanQuota] = useState(unavailableBodyScanQuota)
+  const [bodyScanQuotaError, setBodyScanQuotaError] = useState('')
 
   useEffect(() => {
     let active = true
 
-    fetchVerifiedEntitlementSnapshot({
-      getAuthorization: getCurrentAiAuthorization,
-      userId,
-    }).then((result) => {
-      if (active) {
-        setEntitlementSnapshot(result.entitlement)
-      }
+    loadBodyScanQuota().then((result) => {
+      if (!active) return
+      setBodyScanQuota(result.quota)
+      setBodyScanQuotaError(result.ok ? '' : t('card.errors.quotaUnavailable'))
     })
 
     return () => {
       active = false
     }
-  }, [userId])
+  }, [t, userId])
 
-  const bodyAnalysisAccess = getFeatureAccess(entitlementSnapshot, entitlementFeatures.bodyAnalysis, {
-    devPreviewEnabled: isPremiumPreviewEnabled,
-    usage: { bodyAnalysisScans: analysisCount },
-  })
-  const isFreeLimitReached = !bodyAnalysisAccess.allowed
+  const isFreeLimitReached = !bodyScanQuota.allowed
   const scanPhotos = {
     back: backPhoto,
     front: frontPhoto,
@@ -387,8 +382,14 @@ function BodyAnalysisCard({
   })
   const canAnalyze =
     canCompleteBodyAnalysisScan(scanPhotos) && !isAnalyzing && !isFreeLimitReached
-  const analyzeDisabledReason = isFreeLimitReached
-    ? t('card.freeLimitReason')
+  const analyzeDisabledReason = bodyScanQuotaError
+    ? bodyScanQuotaError
+    : bodyScanQuota.remaining === 0
+      ? t('card.freeLimitReason')
+      : ''
+  // Visas bara när servern har verifierat ägarundantaget för body.scan.
+  const bodyScanQuotaNote = bodyScanQuota.ownerUnlimited
+    ? `Obegränsade kroppsscanningar på detta konto${bodyScanQuota.dailyCap ? ` – max ${bodyScanQuota.dailyCap} per 24 timmar` : ''}.`
     : ''
   const latestAnalysisDate = analysisHistory[0]?.createdAt
   const historyStats = getHistoryStats(analysisHistory)
@@ -402,7 +403,9 @@ function BodyAnalysisCard({
     ? analysisStatus
     : analysisError
       ? t('card.status.failed')
-      : isFreeLimitReached
+      : bodyScanQuotaError
+        ? bodyScanQuotaError
+      : bodyScanQuota.remaining === 0
         ? t('card.status.freeLimit')
       : analysisStatus === t('card.status.resultReady')
         ? t('card.status.resultReady')
@@ -444,11 +447,6 @@ function BodyAnalysisCard({
       label: t('card.quality.sideLabel'),
       status: sidePhoto ? 'positive' : 'neutral',
       value: sidePhoto ? t('card.quality.done') : t('card.quality.waiting'),
-    },
-    {
-      label: t('card.quality.backLabel'),
-      status: backPhoto ? 'positive' : 'neutral',
-      value: backPhoto ? t('card.quality.done') : t('card.quality.waiting'),
     },
     {
       label: t('card.quality.sameLightLabel'),
@@ -592,6 +590,9 @@ function BodyAnalysisCard({
       } else {
         setSidePhoto(photo)
       }
+      if (directCapture) {
+        saveHomeBodyScanPhoto(view, photo ? { file: photo.file, name: photo.name, preview: photo.preview } : null)
+      }
 
       const nextPhotos = {
         ...scanPhotos,
@@ -646,9 +647,9 @@ function BodyAnalysisCard({
       frontPhoto: photos.frontPhoto || { name: t('card.demoPhotos.front'), preview: '' },
       result,
       scanInput: result.scanInput || {
-        angles: ['front', 'side', 'back'],
-        imageCount: 3,
-        requiredAngles: ['front', 'side', 'back'],
+        angles: ['front', 'side'],
+        imageCount: 2,
+        requiredAngles: ['front', 'side'],
       },
       schemaVersion: result.schemaVersion || 2,
       sidePhoto: photos.sidePhoto || { name: t('card.demoPhotos.side'), preview: '' },
@@ -669,18 +670,12 @@ function BodyAnalysisCard({
 
   async function runBodyAnalysis() {
     if (isFreeLimitReached) {
-      setAnalysisError(t('card.errors.freeLimitKeep'))
+      setAnalysisError(bodyScanQuotaError || t('card.errors.freeLimitKeep'))
       return
     }
 
-    if (!frontPhoto || !sidePhoto || !backPhoto) {
-      setAnalysisError(
-        !frontPhoto
-          ? t('card.errors.missingFront')
-          : !sidePhoto
-            ? t('card.errors.missingSide')
-            : t('card.errors.missingBack'),
-      )
+    if (!frontPhoto || !sidePhoto) {
+      setAnalysisError(!frontPhoto ? t('card.errors.missingFront') : t('card.errors.missingSide'))
       return
     }
     if (isAnalyzing) {
@@ -707,14 +702,12 @@ function BodyAnalysisCard({
         name: sidePhoto.name,
         preview: sidePhoto.preview,
       }
-      const storedBackPhoto = {
-        name: backPhoto.name,
-        preview: backPhoto.preview,
-      }
+      const storedBackPhoto = backPhoto
+        ? { name: backPhoto.name, preview: backPhoto.preview }
+        : null
       const consentApproved = analysisApprovalRef.current.consume(getBodyAnalysisApprovalKey())
 
       const result = await analyzeBodyWithAI({
-        backPhoto,
         consentApproved,
         context: analysisContext,
         frontPhoto,
@@ -727,6 +720,9 @@ function BodyAnalysisCard({
         frontPhoto: storedFrontPhoto,
         sidePhoto: storedSidePhoto,
       })
+      const refreshed = await loadBodyScanQuota()
+      setBodyScanQuota(refreshed.quota)
+      setBodyScanQuotaError(refreshed.ok ? '' : t('card.errors.quotaUnavailable'))
     } catch (error) {
       setAnalysisError(
         error instanceof Error
@@ -745,7 +741,7 @@ function BodyAnalysisCard({
     setAnalysisError('')
 
     if (isFreeLimitReached) {
-      setAnalysisError(t('card.errors.freeLimitDelete'))
+      setAnalysisError(bodyScanQuotaError || t('card.errors.freeLimitDelete'))
       return
     }
 
@@ -757,15 +753,11 @@ function BodyAnalysisCard({
       setAnalysisError(t('card.errors.missingSide'))
       return
     }
-    if (!backPhoto) {
-      setAnalysisError(t('card.errors.missingBack'))
-      return
-    }
     if (isAnalyzing) {
       setAnalysisStatus(t('card.status.analyzing'))
       return
     }
-    if (!frontPhoto.file || !sidePhoto.file || !backPhoto.file) {
+    if (!frontPhoto.file || !sidePhoto.file) {
       setAnalysisError(t('card.errors.couldNotStart'))
       safeLogger.info('body-scan-analyze', { guard: 'missing-file' })
       return
@@ -790,7 +782,7 @@ function BodyAnalysisCard({
 
   function handleCreateDemoAnalysis() {
     if (isFreeLimitReached) {
-      setAnalysisError(t('card.errors.freeLimitDev'))
+      setAnalysisError(bodyScanQuotaError || t('card.errors.freeLimitDev'))
       return
     }
 
@@ -891,14 +883,20 @@ function BodyAnalysisCard({
 
   return (
     <div className="progress-upload" id="body-analysis">
-      <div className="panel-heading">
-        <div>
-          <p className="eyebrow">{t('card.heading.eyebrow')}</p>
-          <h3>{t('card.heading.title')}</h3>
-        </div>
-      </div>
-      <p className="progress-photo-safety">{t('card.heading.intro')}</p>
+      {!directCapture && (
+        <>
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">{t('card.heading.eyebrow')}</p>
+              <h3>{t('card.heading.title')}</h3>
+            </div>
+          </div>
+          <p className="progress-photo-safety">{t('card.heading.intro')}</p>
+        </>
+      )}
       <div className="body-scan-hub">
+        {!directCapture && (
+          <>
         <h3 className="body-scan-hub-title">{t('card.heading.hubTitle')}</h3>
         <div className="body-scan-mode-switch" role="group" aria-label={t('card.heading.modeLabel')}>
           <button
@@ -917,19 +915,40 @@ function BodyAnalysisCard({
           >
             {t('card.heading.modeVideo')}
           </button>
+          {localScanEnabled && (
+            <button
+              aria-pressed={scanMode === 'local'}
+              className={scanMode === 'local' ? '' : 'secondary-button'}
+              type="button"
+              onClick={() => setScanMode('local')}
+            >
+              {localBodyScanTexts.modeButton}
+            </button>
+          )}
         </div>
         <p className="progress-photo-safety">
-          {scanMode === 'video' ? t('card.heading.modeVideoHint') : t('card.heading.modePhotoHint')}
+          {scanMode === 'local'
+            ? localBodyScanTexts.hint
+            : scanMode === 'video' ? t('card.heading.modeVideoHint') : t('card.heading.modePhotoHint')}
         </p>
-        {scanMode === 'photo' ? (
-          <BodyScanGuidedCapture
-            canAnalyze={canAnalyze}
-            currentAnalysisStatus={currentAnalysisStatus}
-            disabledReason={analyzeDisabledReason}
-            photos={scanPhotos}
-            onAnalyze={handleAnalyzeBody}
-            onPhotoChange={handlePhotoChange}
-          />
+          </>
+        )}
+        {scanMode === 'local' && localScanEnabled ? (
+          <Suspense fallback={<p role="status">{localBodyScanTexts.loading}</p>}>
+            <LocalBodyScan weights={weights} />
+          </Suspense>
+        ) : scanMode === 'photo' ? (
+          (
+            <BodyScanGuidedCapture
+              canAnalyze={canAnalyze}
+              currentAnalysisStatus={currentAnalysisStatus}
+              disabledReason={analyzeDisabledReason}
+              quotaNote={bodyScanQuotaNote}
+              photos={scanPhotos}
+              onAnalyze={handleAnalyzeBody}
+              onPhotoChange={handlePhotoChange}
+            />
+          )
         ) : (
           // Guided video scanning is not reliable enough to ship as a working
           // mode yet. Selecting it must never start the camera or fabricate a
@@ -943,7 +962,7 @@ function BodyAnalysisCard({
             </button>
           </div>
         )}
-        <details className="body-scan-section">
+        {scanMode !== 'local' && <details className="body-scan-section">
           <summary>{t('card.heading.privacySummary')}</summary>
           <ul className="body-scan-privacy-list">
             <li>{t('card.privacy.localCamera')}</li>
@@ -952,7 +971,7 @@ function BodyAnalysisCard({
             <li>{t('card.privacy.localHistory')}</li>
             <li>{t('card.privacy.exportDelete')}</li>
           </ul>
-        </details>
+        </details>}
       </div>
       <details className="body-analysis-more-info">
         <summary>{t('card.heading.moreInfo')}</summary>
@@ -961,7 +980,7 @@ function BodyAnalysisCard({
           <BodyAnalysisPremiumPreview
             analysisCount={analysisCount}
             isPremiumPreviewEnabled={isPremiumPreviewEnabled}
-            localLimit={freeFeatureLimits[entitlementFeatures.bodyAnalysis]}
+            localLimit={Number.isFinite(bodyScanQuota.limit) ? bodyScanQuota.limit : 0}
             onTogglePremiumPreview={() => {
               setAnalysisError('')
               setIsPremiumPreviewEnabled((currentValue) => !currentValue)

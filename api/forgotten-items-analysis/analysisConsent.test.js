@@ -4,8 +4,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import handler from './index.js'
 import { setAiRateLimitAdapterForTests } from '../_shared/aiRateLimiter.js'
 import { resetAiRequestDeduperForTests } from '../_shared/aiRequestDeduper.js'
+import { installAiEyeBillingTestRuntime, setAiEyeBillingRuntimeForTests } from '../_shared/billing/aiEyeLiveBilling.js'
 import { setSupabaseAuthVerifierForTests } from '../_shared/verifySupabaseUser.js'
 import { analysisConsentPurposes, computeCanonicalImageHash, issueAnalysisConsentToken } from '../_shared/analysisConsent.js'
+
+vi.mock('../_shared/billing/subscriptionRead.js', () => ({
+  readDurableUserSubscription: vi.fn(async () => ({
+    unavailable: false,
+    subscription: {
+      status: 'ACTIVE',
+      plan_id: 'plan.prelim.sek.month.49',
+      current_period_start: new Date(Date.now() - 60000).toISOString(),
+      current_period_end: new Date(Date.now() + 60000).toISOString(),
+    },
+  })),
+}))
 
 const TEST_SECRET = 'a'.repeat(40)
 const SHORT_SECRET = 'too-short-secret'
@@ -82,6 +95,7 @@ describe('forgotten items analysis API - consent token gate', () => {
     process.env = { ...originalEnv, ANALYSIS_CONSENT_SECRET: TEST_SECRET }
     resetAiRequestDeduperForTests()
     setAiRateLimitAdapterForTests()
+    installAiEyeBillingTestRuntime()
     setSupabaseAuthVerifierForTests(async (token) => (
       token === 'valid-token'
         ? { user: { id: USER_ID } }
@@ -94,6 +108,7 @@ describe('forgotten items analysis API - consent token gate', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
     setSupabaseAuthVerifierForTests(null)
+    setAiEyeBillingRuntimeForTests(null)
     setAiRateLimitAdapterForTests()
     resetAiRequestDeduperForTests()
   })

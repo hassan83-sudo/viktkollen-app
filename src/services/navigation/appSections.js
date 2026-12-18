@@ -1,6 +1,6 @@
 ﻿export const defaultAppSectionId = 'home'
 
-/** Primary bottom-nav sections: Hem · Redo! · Plats · Notis · Stället · Mer */
+/** Primary bottom-nav sections. Customers see Hem · Kundtjänst · Inställningar (#236); admins also see Min resa and Stället. */
 export const appSections = [
   {
     ariaLabel: 'Öppna översikten',
@@ -9,22 +9,16 @@ export const appSections = [
     label: 'Hem',
   },
   {
-    ariaLabel: 'Öppna Redo!',
-    icon: '✓',
-    id: 'redo',
-    label: 'Redo!',
+    ariaLabel: 'Öppna Kundtjänst',
+    icon: '🎧',
+    id: 'support',
+    label: 'Kundtjänst',
   },
   {
-    ariaLabel: 'Öppna Plats',
-    icon: '📍',
-    id: 'place',
-    label: 'Plats',
-  },
-  {
-    ariaLabel: 'Öppna notiser och minnesstöd',
-    icon: '🔔',
-    id: 'notices',
-    label: 'Notis',
+    ariaLabel: 'Öppna Min resa',
+    icon: '◎',
+    id: 'journey',
+    label: 'Min resa',
   },
   {
     ariaLabel: 'Öppna Stället',
@@ -33,16 +27,18 @@ export const appSections = [
     label: 'Stället',
   },
   {
-    ariaLabel: 'Öppna fler funktioner och inställningar',
+    ariaLabel: 'Öppna Inställningar',
     icon: '⚙',
     id: 'more',
-    label: 'Mer',
+    label: 'Inställningar',
   },
 ]
 
 /** Deep-link / Mer destinations kept routable without bottom-nav tabs. */
 export const secondaryAppSectionIds = Object.freeze([
   'coach',
+  'redo',
+  'place',
   'nutrition',
   'progress',
   'wellbeing',

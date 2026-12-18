@@ -1,4 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import ConfirmDialog from './a11y/ConfirmDialog.jsx'
+import NoteDialog from './a11y/NoteDialog.jsx'
+import { useFocusAfterConfirm } from './a11y/useFocusAfterConfirm.js'
 import BodyAnalysisCard from './BodyAnalysisCard.jsx'
 import ProgressPhotoEmptyState from './ProgressPhotoEmptyState.jsx'
 import ProgressPhotoUpload from './ProgressPhotoUpload.jsx'
@@ -140,9 +144,17 @@ function ProgressPhotos({
   userId,
   weights = [],
 }) {
+  const { t: tConfirm } = useTranslation('confirm')
   const [showSameOccasionComparison, setShowSameOccasionComparison] =
     useState(false)
   const [photoFilter, setPhotoFilter] = useState('Alla')
+  // A11Y-8X2: the photo whose note is being edited (NoteDialog).
+  const [noteEditPhoto, setNoteEditPhoto] = useState(null)
+  // A11Y-8X6: the photo waiting for "Ta bort" in ConfirmDialog. Its card goes
+  // away, so the "Framstegsbilder" heading takes focus.
+  const [deletePhotoId, setDeletePhotoId] = useState(null)
+  const photosHeadingRef = useRef(null)
+  const focusAfterConfirm = useFocusAfterConfirm()
   const [periodFilter, setPeriodFilter] = useState('all')
   const [photoSearch, setPhotoSearch] = useState('')
   const [sliderPosition, setSliderPosition] = useState(50)
@@ -175,7 +187,7 @@ function ProgressPhotos({
       <div className="panel-heading">
         <div>
           <p className="eyebrow">AI Framstegsbilder V2</p>
-          <h2>Framstegsbilder</h2>
+          <h2 ref={photosHeadingRef} tabIndex={-1}>Framstegsbilder</h2>
         </div>
       </div>
 
@@ -322,13 +334,7 @@ function ProgressPhotos({
                     <button
                       className="secondary-button"
                       type="button"
-                      onClick={() => {
-                        const note = window.prompt('Uppdatera anteckning', photo.note)
-
-                        if (note !== null) {
-                          onUpdateProgressPhoto(photo.id, { note })
-                        }
-                      }}
+                      onClick={() => setNoteEditPhoto(photo)}
                     >
                       Redigera
                     </button>
@@ -342,7 +348,7 @@ function ProgressPhotos({
                     <button
                       className="secondary-button danger-button"
                       type="button"
-                      onClick={() => onDeleteProgressPhoto(photo.id)}
+                      onClick={() => setDeletePhotoId(photo.id)}
                     >
                       Ta bort
                     </button>
@@ -452,6 +458,31 @@ function ProgressPhotos({
 
       {!hasProgressPhotos && (!showBodyAnalysis || !hasBodyAnalysisHistory) && (
         <ProgressPhotoEmptyState />
+      )}
+      {deletePhotoId !== null && (
+        <ConfirmDialog
+          confirmLabel={tConfirm('progressPhoto.confirm')}
+          description={tConfirm('progressPhoto.description')}
+          fallbackFocusRef={photosHeadingRef}
+          title={tConfirm('progressPhoto.title')}
+          onCancel={() => setDeletePhotoId(null)}
+          onConfirm={() => {
+            const photoId = deletePhotoId
+            setDeletePhotoId(null)
+            focusAfterConfirm(photosHeadingRef)
+            onDeleteProgressPhoto(photoId)
+          }}
+        />
+      )}
+      {noteEditPhoto && (
+        <NoteDialog
+          initialNote={noteEditPhoto.note || ''}
+          onCancel={() => setNoteEditPhoto(null)}
+          onSave={(note) => {
+            onUpdateProgressPhoto(noteEditPhoto.id, { note })
+            setNoteEditPhoto(null)
+          }}
+        />
       )}
     </article>
   )

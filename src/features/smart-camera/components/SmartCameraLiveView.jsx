@@ -22,6 +22,31 @@ const SmartCameraLiveView = forwardRef(function SmartCameraLiveView({
     onActiveChangeRef.current = onActiveChange
   }, [onActiveChange])
 
+  useEffect(() => {
+    function releaseCamera() {
+      sessionRef.current?.stop()
+      sessionRef.current = null
+      detachStreamFromVideo(videoRef.current)
+      setActive(false)
+      setRequested(false)
+      onActiveChangeRef.current?.(false)
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') releaseCamera()
+    }
+
+    window.addEventListener('pagehide', releaseCamera)
+    window.addEventListener('freeze', releaseCamera)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.removeEventListener('pagehide', releaseCamera)
+      window.removeEventListener('freeze', releaseCamera)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [])
+
   // Opt-in capture hook for callers that need one still frame from the
   // live preview (today: ForgottenItemsCheck's "Kontrollera saker"
   // button, via services/forgottenItemsAnalysis.js). Draws the current
@@ -55,7 +80,7 @@ const SmartCameraLiveView = forwardRef(function SmartCameraLiveView({
         session.stop()
         return
       }
-      setError(result.ok ? '' : result.message)
+      setError(result.ok || result.abandoned ? '' : result.message)
       setActive(result.ok)
       setFacingLabel(session.getFacingLabel())
       onActiveChangeRef.current?.(result.ok)
@@ -74,7 +99,8 @@ const SmartCameraLiveView = forwardRef(function SmartCameraLiveView({
     const session = sessionRef.current
     if (!session) return
     const result = await session.flip(videoRef.current)
-    setError(result.ok ? '' : result.message)
+    if (sessionRef.current !== session) return
+    setError(result.ok || result.abandoned ? '' : result.message)
     setActive(result.ok)
     setFacingLabel(session.getFacingLabel())
     onActiveChangeRef.current?.(result.ok)

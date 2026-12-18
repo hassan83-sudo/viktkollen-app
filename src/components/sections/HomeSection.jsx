@@ -17,6 +17,7 @@ function HomeSection({
   foods,
   goalsHabits,
   healthSnapshot,
+  isAdmin = false,
   isAiSpeaking,
   isAuthenticated,
   isListening,
@@ -32,6 +33,7 @@ function HomeSection({
   onEditProfile,
   onLogWeight,
   onNavigateSection,
+  onSearchNavigate,
   onNavigationIntentConsumed,
   onOpenAiCoach,
   onOpenWellbeing,
@@ -53,7 +55,39 @@ function HomeSection({
   weights,
 }) {
   const { t } = useTranslation('home')
-  const openNotices = () => onNavigateSection?.('notices')
+  const openNotices = (target) => {
+    onNavigateSection?.('notices')
+
+    if (!target) return
+
+    const roomByTarget = {
+      alarm: 'bedroom',
+      bathroom: 'bathroom',
+      timer: 'kitchen',
+    }
+
+    const openTarget = () => {
+      if (target === 'reminder') {
+        const heading = document.getElementById('quick-reminders-heading')
+        heading?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+        heading?.focus?.({ preventScroll: true })
+        return Boolean(heading)
+      }
+
+      const roomId = roomByTarget[target]
+      const button = roomId ? document.querySelector(`[data-notice-room="${roomId}"]`) : null
+      if (!button) return false
+      if (button.getAttribute('aria-expanded') !== 'true') button.click()
+      button.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+      button.focus?.({ preventScroll: true })
+      return true
+    }
+
+    window.requestAnimationFrame(() => {
+      if (openTarget()) return
+      window.setTimeout(openTarget, 120)
+    })
+  }
 
   return (
     <AppSection
@@ -78,6 +112,7 @@ function HomeSection({
           goalsHabits={goalsHabits}
           healthScore={dashboardData?.healthScore?.score}
           healthSnapshot={healthSnapshot}
+          isAdmin={isAdmin}
           isAiSpeaking={isAiSpeaking}
           isAuthenticated={isAuthenticated}
           isListening={isListening}
@@ -93,6 +128,7 @@ function HomeSection({
           onEditProfile={onEditProfile}
           onLogWeight={onLogWeight}
           onNavigateSection={onNavigateSection}
+          onSearchNavigate={onSearchNavigate}
           onNavigationIntentConsumed={onNavigationIntentConsumed}
           onOpenAiCoach={onOpenAiCoach}
           onOpenWellbeing={onOpenWellbeing}
@@ -114,7 +150,9 @@ function HomeSection({
           weeklyWeightChange={dashboardData?.weeklyWeightChange}
           weights={weights}
         />
-        <HomeNoticeShortcuts onOpenNotices={openNotices} />
+        {isAdmin ? (
+          <HomeNoticeShortcuts onOpenNotices={openNotices} onOpenPlace={() => onNavigateSection?.('place')} onSearchNavigate={onSearchNavigate} />
+        ) : null}
       </AppErrorBoundary>
     </AppSection>
   )

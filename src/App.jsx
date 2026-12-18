@@ -1,9 +1,17 @@
 ﻿import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { currentCameraEpoch, releaseCameraStream, releaseVideoElement, retainCameraStream } from './features/shared/camera/cameraLifecycle.js'
+import { useDailyCoachRequest } from './services/ai/useDailyCoachRequest.js'
+import { useProactiveCoachRequest } from './services/ai/useProactiveCoachRequest.js'
 import { useTranslation } from 'react-i18next'
 import HomeSection from './components/sections/HomeSection.jsx'
 import MoreSection from './components/sections/MoreSection.jsx'
 import NoticesSection from './components/sections/NoticesSection.jsx'
+import JourneySection from './features/journey/JourneySection.jsx'
+import { commitHelpSectionOpen, isAiHelpSectionAllowed } from './features/aiHelp/aiHelpTools.js'
 import PlaceSection from './components/sections/PlaceSection.jsx'
+import AiHelpPanel from './features/aiHelp/AiHelpPanel.jsx'
+import SupportInboxButton from './features/aiHelp/SupportInboxButton.jsx'
+import SupportPanel from './features/aiHelp/SupportPanel.jsx'
 import ProgressSection from './components/sections/ProgressSection.jsx'
 import ReadySection from './components/sections/ReadySection.jsx'
 import WellbeingSection from './components/sections/WellbeingSection.jsx'
@@ -31,11 +39,14 @@ import {
   getCurrentAuthSession,
   signInWithEmail,
   signOut,
+  signOutAllSessions,
   signUpWithEmail,
   subscribeToAuthChanges,
 } from './services/authService.js'
 import { createDashboardData } from './services/dashboardService.js'
 import { clearSharedAnalyticsCache } from './services/sharedAnalyticsCache.js'
+import { beginAccountScope } from './services/accountSession.js'
+import { invalidateSubscriptionAccessCache } from './services/featureAccess/featureAccessClient.js'
 import {
   formatKg as formatHealthKg,
   getProteinNeedForContext,
@@ -43,6 +54,16 @@ import {
 } from './services/healthCalculations.js'
 import { buildHealthSnapshot } from './services/healthSnapshot.js'
 import { getSafeErrorMessage } from './services/appErrorService.js'
+import {
+  getEffectiveAccessibilityPreferences,
+  useAccessibilityPreferences,
+} from './services/accessibilityPreferences.js'
+import {
+  getAccessibilityScrollBehavior,
+  useAccessibilityDocumentScope,
+} from './services/accessibilityDocumentScope.js'
+import { getOpenDialogCount } from './services/accessibilityDialog.js'
+import { focusViewHeading, setDocumentSection } from './services/accessibilityNavigation.js'
 import {
   addMealAnalysis,
   clearMealHistory,
@@ -110,6 +131,12 @@ import { syncLegacyReminderSettingsToV2 } from './services/reminders/reminderLeg
 import { applyDueNotificationPlan } from './services/notifications/notificationSchedulerBridge.js'
 import { logNavigationOrigin } from './services/navigation/navigationOriginDiagnostics.js'
 import { resolveMoreFolderFromTarget } from './services/more/moreFolders.js'
+import { loadIsBillingAdmin } from './services/billing/loadIsBillingAdmin.js'
+import {
+  isCustomerVisibleAppSection,
+  isCustomerVisibleMoreFolder,
+} from './services/customerSurface.js'
+import { restorePendingHomeFoodScan } from './services/nutritionScanHomeCapture.js'
 import i18n, { changeAppLanguage, getActiveLanguageCode } from './i18n/index.js'
 import { getFeatureFlags, isFeatureEnabled } from './features/featureRegistry.js'
 
@@ -664,6 +691,8 @@ function makeMultiPartReply(message, chatHistory = []) {
   return parts.length > 1 ? parts.join('\n\n') : ''
 }
 
+// The coach chat no longer calls this template engine. It remains for the old local replies.
+// eslint-disable-next-line no-unused-vars
 async function makeChatResponse(
   message,
   profile,
@@ -866,9 +895,18 @@ function makeProductFromBarcode(barcode) {
 
 function App() {
   const { t } = useTranslation('navigation')
+  // A11Y-7B: read-only, live subscription to the existing accessibility
+  // preferences store (owned/written by AccessibilityHub) so the app root
+  // can reflect text size, contrast, motion, controls and spacing choices
+  // outside the hub - no duplicate state, no server round-trip.
+  const accessibilityPreferences = useAccessibilityPreferences()
+  const effectiveAccessibility = getEffectiveAccessibilityPreferences(accessibilityPreferences)
+  // A11Y-8B: exposed on <html>, so portals and every screen inherit it.
+  useAccessibilityDocumentScope(effectiveAccessibility)
   const barcodeVideoRef = useRef(null)
   const barcodeStreamRef = useRef(null)
   const barcodeTimerRef = useRef(null)
+  const barcodeRequestRef = useRef(0)
   const chatThreadRef = useRef(null)
   const messagesEndRef = useRef(null)
   const chatRequestInFlightRef = useRef(false)
@@ -885,6 +923,16 @@ function App() {
   const [authSession, setAuthSession] = useState(null)
   const authStatus = useMemo(() => getAuthStatus(), [])
   const authUserId = getAuthSessionUserId(authSession)
+  const [isBillingAdmin, setIsBillingAdmin] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    loadIsBillingAdmin().then((value) => {
+      if (!cancelled) setIsBillingAdmin(value === true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [authUserId])
   const userDataScope = useMemo(() => userDataRepository.createUserDataScopeFromAuth({
     authLoading,
     userId: authUserId,
@@ -892,7 +940,6 @@ function App() {
   const [profile, setProfile] = useState(null)
   const [profileForm, setProfileForm] = useState(() => createProfileForm({}))
   const [profileError, setProfileError] = useState('')
-  const [proactiveCoachResult, setProactiveCoachResult] = useState(null)
   const [hydratedScopeId, setHydratedScopeId] = useState('')
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [currentLanguage, setCurrentLanguage] = useState(() => getActiveLanguageCode())
@@ -997,6 +1044,7 @@ function App() {
   const [reminderStatus, setReminderStatus] = useState('')
   const [chatInput, setChatInput] = useState('')
   const [chatEngineStatus, setChatEngineStatus] = useState('')
+  const [chatSending, setChatSending] = useState(false)
   const [voiceStatus, setVoiceStatus] = useState('')
   const [isListening, setIsListening] = useState(false)
   const [isAiSpeaking, setIsAiSpeaking] = useState(false)
@@ -1041,6 +1089,27 @@ function App() {
     window.addEventListener('hashchange', routeHash)
     return () => window.removeEventListener('hashchange', routeHash)
   }, [reminderHubUiEnabled])
+
+  // A11Y-8E: document.title follows the active main section.
+  useEffect(() => {
+    setDocumentSection(activeAppSection, t(`sections.${activeAppSection}.label`, { defaultValue: '' }))
+  }, [activeAppSection, currentLanguage, t])
+
+  // A11Y-8E: after a real section change, focus moves to the new view's
+  // heading (not on first render, not for changes inside a section, and not
+  // while a modal dialog owns focus).
+  const previousAppSectionRef = useRef(activeAppSection)
+  useEffect(() => {
+    if (previousAppSectionRef.current === activeAppSection) return
+    previousAppSectionRef.current = activeAppSection
+    if (getOpenDialogCount() > 0) return
+    focusViewHeading(document.getElementById(`app-section-${activeAppSection}`))
+  }, [activeAppSection])
+
+  function handleSkipToContent(event) {
+    event.preventDefault()
+    focusViewHeading(document.getElementById(`app-section-${activeAppSection}`) || document.querySelector('main'))
+  }
 
   useEffect(() => {
     const handleLanguageChange = (languageCode) => {
@@ -1318,24 +1387,29 @@ function App() {
       ),
     [checkIn, foods, healthSnapshot.checkIn.latestToday, healthSnapshot.nutrition.mealsToday, scopedProfile],
   )
-  const dailyCoachKey = useMemo(
-    () =>
-      JSON.stringify({
+  const dailyCoachResult = useDailyCoachRequest({
+    userId: authUserId || null,
+    day: selectedMealDate,
+    enabled: profileWeightsHydrated && !showOnboarding,
+    request: async (isCurrent) => {
+      const { requestAiEndpoint } = await loadAiApiService()
+      if (!isCurrent()) return null
+      return requestAiEndpoint({
+        action: 'daily-coach',
         checkIn,
-        currentWeight: centralCurrentWeight,
         foods,
-        goalsHabits,
         healthSnapshot,
+        mealHistory: photoMeals,
         meals,
         nutritionGoals,
-        profile: scopedProfile,
-        selectedMealDate,
-        weights: scopedWeights,
-      }),
-    [centralCurrentWeight, checkIn, foods, goalsHabits, healthSnapshot, meals, nutritionGoals, scopedProfile, scopedWeights, selectedMealDate],
-  )
-  const [dailyCoachResult, setDailyCoachResult] = useState(null)
-  const hasFreshDailyCoach = dailyCoachResult?.key === dailyCoachKey
+        profile: validatedProfile,
+        today: selectedMealDate,
+        weights: healthSnapshot.weight.dailyWeights,
+        currentWeight: centralCurrentWeight,
+      })
+    },
+  })
+  const hasFreshDailyCoach = dailyCoachResult?.key === selectedMealDate
   const coachMessage = hasFreshDailyCoach && dailyCoachResult.summary
     ? dailyCoachResult.summary
     : fallbackCoachMessage
@@ -1417,19 +1491,37 @@ function App() {
   const proactiveCoachKey = useMemo(
     () =>
       JSON.stringify({
-        checkIn,
-        meals,
-        photoMeals,
-        selectedMealDate,
-        weights: scopedWeights,
+        date: selectedMealDate,
+        energy: checkIn?.energy ?? null,
+        mealCount: Array.isArray(meals) ? meals.length : 0,
+        photoCount: Array.isArray(photoMeals) ? photoMeals.length : 0,
+        steps: checkIn?.steps ?? null,
+        userId: authUserId || '',
+        weightCount: Array.isArray(scopedWeights) ? scopedWeights.length : 0,
       }),
-    [checkIn, meals, photoMeals, scopedWeights, selectedMealDate],
+    [authUserId, checkIn?.energy, checkIn?.steps, meals, photoMeals, scopedWeights, selectedMealDate],
   )
-  const [fallbackProactiveCoachInsights, setFallbackProactiveCoachInsights] = useState([])
-  const proactiveCoachInsights =
-    proactiveCoachResult?.key === proactiveCoachKey
-      ? proactiveCoachResult.insights
-      : fallbackProactiveCoachInsights
+  const proactiveCoachResult = useProactiveCoachRequest({
+    userId: authUserId || null,
+    enabled: profileWeightsHydrated && !showOnboarding,
+    requestKey: proactiveCoachKey,
+    request: async (isCurrent) => {
+      const { getProactiveCoachInsights } = await loadProactiveCoachService()
+      if (!isCurrent()) return null
+      return getProactiveCoachInsights({
+        bodyAnalysisHistory,
+        checkIn,
+        healthSnapshot,
+        mealHistory: photoMeals,
+        meals,
+        today: selectedMealDate,
+        weights: scopedWeights,
+      })
+    },
+  })
+  const proactiveCoachInsights = proactiveCoachResult?.key === proactiveCoachKey
+    ? proactiveCoachResult.insights
+    : null
   const createWeeklyReport = useCallback(async () => {
     setWeeklyReportStatus('Skapar AI-veckorapport...')
 
@@ -1561,12 +1653,9 @@ function App() {
       ),
     )
   }, [])
+  // A11Y-8X6: AICoach asks first (ConfirmDialog); this only clears.
   const clearCoachReports = useCallback(() => {
-    const shouldClear = window.confirm('Vill du rensa all coachhistorik?')
-
-    if (shouldClear) {
-      setCoachReports([])
-    }
+    setCoachReports([])
   }, [])
   const dashboardData = useMemo(
     () =>
@@ -1605,7 +1694,9 @@ function App() {
       scopedWeights,
     ],
   )
-  function scrollChatToBottom(behavior = 'smooth') {
+  // A11Y-8J: instant scrolling when motion is reduced (OS setting or the app's
+  // own "Minska rörelse"); otherwise smooth, as before.
+  function scrollChatToBottom(behavior = getAccessibilityScrollBehavior()) {
     const chatThread = chatThreadRef.current
     const messagesEnd = messagesEndRef.current
 
@@ -1620,6 +1711,11 @@ function App() {
       behavior,
     })
   }
+
+  useEffect(() => {
+    beginAccountScope(authUserId || '')
+    invalidateSubscriptionAccessCache()
+  }, [authUserId])
 
   useEffect(() => {
     let cancelled = false
@@ -1677,6 +1773,14 @@ function App() {
         setProfileForm(createProfileForm({}))
         setShowOnboarding(false)
         setWeights(starterWeights)
+        setCheckIn(initialCheckIn)
+        setMeals(normalizeMeals(initialMeals))
+        setChatMessages(initialChatMessages)
+        setFoods(initialFoods)
+        setPhotoMeals(initialPhotoMeals)
+        setCoachReports([])
+        setFoodPhotoPreview('')
+        setChatInput('')
         setHydratedScopeId('')
         return
       }
@@ -1691,6 +1795,42 @@ function App() {
       setProfileForm(createProfileForm(nextProfile ?? {}))
       setShowOnboarding(!hasUsableProfile(nextProfile))
       setWeights(readInitialWeights())
+      setCheckIn(userDataRepository.getCheckIn(initialCheckIn, isStoredCheckIn))
+      setBodyMeasurements(normalizeBodyMeasurements(userDataRepository.getBodyMeasurements([], Array.isArray)))
+      setProgressGoalSettings(
+        normalizeGoalSettings(
+          userDataRepository.getProgressGoalSettings({}, (value) =>
+            value && typeof value === 'object' && !Array.isArray(value),
+          ),
+        ),
+      )
+      setProgressReports(userDataRepository.getProgressReports([], Array.isArray))
+      setFoods(readStoredFoods())
+      setGoalsHabits(userDataRepository.getGoalsHabits({}, (value) => value && typeof value === 'object' && !Array.isArray(value)))
+      setAdaptiveCoachFeedback(userDataRepository.getAdaptiveCoachFeedback({}, (value) => value && typeof value === 'object' && !Array.isArray(value)))
+      setHealthDashboardPeriod(userDataRepository.getHealthDashboardPeriod('30d', (value) =>
+        ['7d', '30d', '90d', '180d', '365d', 'all'].includes(value)))
+      setMeals(normalizeMeals(userDataRepository.getMeals(initialMeals, isStoredMeals)))
+      setNutritionGoals(
+        normalizeNutritionGoals(
+          userDataRepository.getNutritionGoals({}, (value) =>
+            value && typeof value === 'object' && !Array.isArray(value),
+          ),
+        ),
+      )
+      setFavoriteMeals(normalizeFavoriteMeals(userDataRepository.getFavoriteMeals([], Array.isArray)))
+      const storedMealHistory = getMealHistory()
+      setPhotoMeals(storedMealHistory.length > 0
+        ? storedMealHistory
+        : setMealHistory(userDataRepository.getLegacyPhotoMeals(initialPhotoMeals, isStoredPhotoMeals)))
+      setScannedProducts(userDataRepository.getScannedProducts(initialScannedProducts, isStoredScannedProducts))
+      setProgressPhotos(userDataRepository.getProgressPhotos(initialProgressPhotos, isStoredProgressPhotos))
+      setReminderSettings(userDataRepository.getReminderSettings(initialReminderSettings, isStoredReminderSettings))
+      setChatMessages(userDataRepository.getCoachChat(initialChatMessages, isStoredChatMessages))
+      setCoachReports(userDataRepository.getAiCoachReports([], Array.isArray))
+      setBodyAnalysisHistory(getAnalysisHistory())
+      setFoodPhotoPreview('')
+      setChatInput('')
       setHydratedScopeId(userDataScope.storageId)
     })
 
@@ -1706,64 +1846,79 @@ function App() {
   }, [profileWeightsHydrated, scopedWeights])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveBodyMeasurements(bodyMeasurements)
-  }, [bodyMeasurements])
+  }, [profileWeightsHydrated, bodyMeasurements])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveProgressGoalSettings(progressGoalSettings)
-  }, [progressGoalSettings])
+  }, [profileWeightsHydrated, progressGoalSettings])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveProgressReports(progressReports)
-  }, [progressReports])
+  }, [profileWeightsHydrated, progressReports])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveProgressInsightsSeen(progressInsights.map((insight) => insight.type))
-  }, [progressInsights])
+  }, [profileWeightsHydrated, progressInsights])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveFoods(foods)
-  }, [foods])
+  }, [profileWeightsHydrated, foods])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveGoalsHabits(goalsHabits)
-  }, [goalsHabits])
+  }, [profileWeightsHydrated, goalsHabits])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveAdaptiveCoachFeedback(adaptiveCoachFeedback)
-  }, [adaptiveCoachFeedback])
+  }, [profileWeightsHydrated, adaptiveCoachFeedback])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveHealthDashboardPeriod(healthDashboardPeriod)
-  }, [healthDashboardPeriod])
+  }, [profileWeightsHydrated, healthDashboardPeriod])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveMeals(meals)
-  }, [meals])
+  }, [profileWeightsHydrated, meals])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveNutritionGoals(nutritionGoals)
-  }, [nutritionGoals])
+  }, [profileWeightsHydrated, nutritionGoals])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveFavoriteMeals(favoriteMeals)
-  }, [favoriteMeals])
+  }, [profileWeightsHydrated, favoriteMeals])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     setMealHistory(photoMeals)
-  }, [photoMeals])
+  }, [profileWeightsHydrated, photoMeals])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveScannedProducts(scannedProducts)
-  }, [scannedProducts])
+  }, [profileWeightsHydrated, scannedProducts])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveProgressPhotos(progressPhotos)
-  }, [progressPhotos])
+  }, [profileWeightsHydrated, progressPhotos])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveReminderSettings(reminderSettings)
-  }, [reminderSettings])
+  }, [profileWeightsHydrated, reminderSettings])
 
   useEffect(() => {
     const tabId = `reminder-${reminderTabId}`
@@ -1815,17 +1970,20 @@ function App() {
 
   useEffect(() => {
     chatMessagesRef.current = chatMessages
+    if (!profileWeightsHydrated) return
     userDataRepository.saveCoachChat(chatMessages)
-  }, [chatMessages])
+  }, [profileWeightsHydrated, chatMessages])
 
   useEffect(() => {
     isAiVoiceEnabledRef.current = isAiVoiceEnabled
+    if (!profileWeightsHydrated) return
     userDataRepository.saveVoiceConversationSettings({ aiVoiceEnabled: isAiVoiceEnabled })
-  }, [isAiVoiceEnabled])
+  }, [profileWeightsHydrated, isAiVoiceEnabled])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveAiCoachReports(coachReports)
-  }, [coachReports])
+  }, [profileWeightsHydrated, coachReports])
 
   useEffect(() => {
     function refreshBodyAnalysisHistory() {
@@ -1860,8 +2018,9 @@ function App() {
   }, [chatMessages])
 
   useEffect(() => {
+    if (!profileWeightsHydrated) return
     userDataRepository.saveCheckIn(checkIn)
-  }, [checkIn])
+  }, [profileWeightsHydrated, checkIn])
 
   useEffect(() => {
     if (profileWeightsHydrated && scopedProfile) {
@@ -1874,16 +2033,45 @@ function App() {
       voiceConversationRef.current?.dispose()
       realtimeVoiceRef.current?.stop()
 
+      barcodeRequestRef.current += 1
       if (barcodeTimerRef.current) {
         window.clearInterval(barcodeTimerRef.current)
+        barcodeTimerRef.current = null
       }
 
-      if (barcodeStreamRef.current) {
-        barcodeStreamRef.current.getTracks().forEach((track) => track.stop())
-      }
+      releaseCameraStream(barcodeStreamRef.current)
+      barcodeStreamRef.current = null
+      releaseVideoElement(barcodeVideoRef.current)
     },
     [],
   )
+
+  useEffect(() => {
+    function releaseBarcodeCamera() {
+      barcodeRequestRef.current += 1
+      if (barcodeTimerRef.current) {
+        window.clearInterval(barcodeTimerRef.current)
+        barcodeTimerRef.current = null
+      }
+      releaseCameraStream(barcodeStreamRef.current)
+      barcodeStreamRef.current = null
+      releaseVideoElement(barcodeVideoRef.current)
+      setBarcodeScannerActive(false)
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') releaseBarcodeCamera()
+    }
+
+    window.addEventListener('pagehide', releaseBarcodeCamera)
+    window.addEventListener('freeze', releaseBarcodeCamera)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      window.removeEventListener('pagehide', releaseBarcodeCamera)
+      window.removeEventListener('freeze', releaseBarcodeCamera)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [])
 
   useEffect(() => {
     if (!reminderSettings.enabled || !('Notification' in window)) {
@@ -1999,122 +2187,6 @@ function App() {
     scopedWeights,
   ])
 
-  useEffect(() => {
-    let cancelled = false
-
-    if (!authSession || showOnboarding) {
-      return () => {
-        cancelled = true
-      }
-    }
-
-    async function loadDailyCoach() {
-      try {
-        const { requestAiEndpoint } = await loadAiApiService()
-        const result = await requestAiEndpoint({
-          action: 'daily-coach',
-          checkIn,
-          foods,
-          healthSnapshot,
-          mealHistory: photoMeals,
-          meals,
-          nutritionGoals,
-          profile: validatedProfile,
-          today: selectedMealDate,
-          weights: healthSnapshot.weight.dailyWeights,
-          currentWeight: centralCurrentWeight,
-        })
-        const data = result.data || {}
-
-        if (!cancelled && result.ok && typeof data.summary === 'string' && data.summary.trim()) {
-          setDailyCoachResult({
-            key: dailyCoachKey,
-            source: data.source === 'openai' ? 'openai' : 'mock',
-            summary: data.summary.trim(),
-          })
-          return
-        }
-      } catch {
-        // Daily coach falls back to the deterministic local summary below.
-      }
-
-      if (!cancelled) {
-        setDailyCoachResult({
-          key: dailyCoachKey,
-          source: 'mock',
-          summary: '',
-        })
-      }
-    }
-
-    void loadDailyCoach()
-
-    return () => {
-      cancelled = true
-    }
-  }, [
-    checkIn,
-    centralCurrentWeight,
-    dailyCoachKey,
-    authSession,
-    foods,
-    healthSnapshot,
-    meals,
-    nutritionGoals,
-    photoMeals,
-    selectedMealDate,
-    showOnboarding,
-    validatedProfile,
-  ])
-
-  useEffect(() => {
-    let cancelled = false
-    const coachData = {
-      bodyAnalysisHistory,
-      checkIn,
-      healthSnapshot,
-      mealHistory: photoMeals,
-      meals,
-      today: selectedMealDate,
-      weights: scopedWeights,
-    }
-
-    async function loadProactiveCoach() {
-      let fallbackInsights = []
-
-      try {
-        const { getProactiveCoachInsights, makeProactiveCoachInsights } = await loadProactiveCoachService()
-        fallbackInsights = makeProactiveCoachInsights(coachData)
-
-        if (!cancelled) {
-          setFallbackProactiveCoachInsights(fallbackInsights)
-        }
-
-        const insights = await getProactiveCoachInsights(coachData)
-
-        if (!cancelled) {
-          setProactiveCoachResult({
-            insights,
-            key: proactiveCoachKey,
-          })
-        }
-      } catch {
-        if (!cancelled) {
-          setProactiveCoachResult({
-            insights: fallbackInsights,
-            key: proactiveCoachKey,
-          })
-        }
-      }
-    }
-
-    void loadProactiveCoach()
-
-    return () => {
-      cancelled = true
-    }
-  }, [bodyAnalysisHistory, checkIn, healthSnapshot, meals, photoMeals, proactiveCoachKey, scopedWeights, selectedMealDate])
-
   const refreshAppStateFromStorage = useCallback(() => {
     if (!profileWeightsHydrated) return
 
@@ -2224,6 +2296,8 @@ function App() {
     if (error) {
       setAuthError(getAuthErrorMessage(error))
     } else {
+      setActiveAppSection('home')
+      setMoreIntent(null)
       setAuthSession(data?.session ?? null)
     }
 
@@ -2236,7 +2310,10 @@ function App() {
     setAuthLoading(true)
     clearSharedAnalyticsCache()
 
-    const { data, error } = await signUpWithEmail(credentials)
+    const { data, error } = await signUpWithEmail({
+      ...credentials,
+      languageCode: currentLanguage,
+    })
 
     if (error) {
       setAuthError(getAuthErrorMessage(error))
@@ -2263,10 +2340,28 @@ function App() {
     if (error) {
       setAuthError(getAuthErrorMessage(error))
     } else {
+      setActiveAppSection('home')
+      setMoreIntent(null)
       setAuthSession(null)
     }
 
     setAuthLoading(false)
+  }
+
+  async function handleAccountDeleted() {
+    setAuthError('')
+    setAuthNotice('')
+    setAuthLoading(true)
+    clearSharedAnalyticsCache()
+
+    try {
+      await signOutAllSessions()
+    } finally {
+      setActiveAppSection('home')
+      setMoreIntent(null)
+      setAuthSession(null)
+      setAuthLoading(false)
+    }
   }
 
   const updateCheckIn = useCallback((key, value) => {
@@ -2440,20 +2535,15 @@ function App() {
   }
 
   function stopBarcodeScanner() {
+    barcodeRequestRef.current += 1
     if (barcodeTimerRef.current) {
       window.clearInterval(barcodeTimerRef.current)
       barcodeTimerRef.current = null
     }
 
-    if (barcodeStreamRef.current) {
-      barcodeStreamRef.current.getTracks().forEach((track) => track.stop())
-      barcodeStreamRef.current = null
-    }
-
-    if (barcodeVideoRef.current) {
-      barcodeVideoRef.current.srcObject = null
-    }
-
+    releaseCameraStream(barcodeStreamRef.current)
+    barcodeStreamRef.current = null
+    releaseVideoElement(barcodeVideoRef.current)
     setBarcodeScannerActive(false)
   }
 
@@ -2471,9 +2561,18 @@ function App() {
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      const requestId = barcodeRequestRef.current + 1
+      barcodeRequestRef.current = requestId
+      const epoch = currentCameraEpoch()
+      const opened = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       })
+      if (requestId !== barcodeRequestRef.current) {
+        releaseCameraStream(opened)
+        return
+      }
+      const stream = retainCameraStream(opened, epoch)
+      if (!stream) return
       const detector = new window.BarcodeDetector({
         formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
       })
@@ -2483,6 +2582,13 @@ function App() {
       if (barcodeVideoRef.current) {
         barcodeVideoRef.current.srcObject = stream
         await barcodeVideoRef.current.play()
+      }
+
+      if (requestId !== barcodeRequestRef.current) {
+        if (barcodeStreamRef.current === stream) barcodeStreamRef.current = null
+        releaseCameraStream(stream)
+        if (barcodeVideoRef.current?.srcObject === stream) releaseVideoElement(barcodeVideoRef.current)
+        return
       }
 
       setBarcodeScannerActive(true)
@@ -2622,17 +2728,8 @@ function App() {
     return requestCoachChatReply({
       appData: getAiCoachAppData(),
       chatHistory: sourceChatHistory,
-      fallbackReply: () => makeChatResponse(
-        message,
-        scopedProfile,
-        checkIn,
-        foods,
-        centralCurrentWeight,
-        sourceChatHistory,
-        healthSnapshot.weight.dailyWeights,
-        healthSnapshot.nutrition.mealsToday,
-      ),
       message,
+      onStatus: setChatEngineStatus,
     })
   }
 
@@ -2653,6 +2750,7 @@ function App() {
     setChatMessages(initialChatMessages)
     setChatInput('')
     setChatEngineStatus('')
+    setChatSending(false)
     setVoiceStatus('')
   }
 
@@ -2662,6 +2760,8 @@ function App() {
     }
 
     chatRequestInFlightRef.current = true
+    setChatSending(true)
+    setChatEngineStatus('AI-coachen formulerar ett svar.')
     const createdAt = new Date().toISOString()
     const { addMemory, pendingChatHistory } = await prepareCoachChatSubmission({
       chatMessages: chatMessagesRef.current,
@@ -2678,13 +2778,7 @@ function App() {
 
     try {
       const result = await requestChatReply(text, pendingChatHistory)
-      const isLocalFallback = result.source !== 'openai'
-
-      setChatEngineStatus(
-        isLocalFallback
-          ? 'AI-coachen använder lokal fallback just nu.'
-          : '',
-      )
+      setChatEngineStatus(result.source === 'provider-unavailable' ? 'AI-coachen kunde inte svara just nu.' : '')
       appendChatMessage('assistant', result.reply, result.source)
       addMemory({
         feature: 'ai-coach',
@@ -2702,13 +2796,14 @@ function App() {
       return reply
     } finally {
       chatRequestInFlightRef.current = false
+      setChatSending(false)
     }
   }
 
   function submitChatText(text) {
     const trimmedText = text.trim()
 
-    if (!trimmedText) {
+    if (!trimmedText || chatRequestInFlightRef.current) {
       return
     }
 
@@ -2809,7 +2904,7 @@ function App() {
   }
 
   const getScrollBehavior = useCallback(() => {
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    return getAccessibilityScrollBehavior()
   }, [])
 
   const scrollAppToTop = useCallback(() => {
@@ -2829,47 +2924,79 @@ function App() {
   }, [getScrollBehavior, scrollAppToTop])
 
   function handleAppSectionChange(sectionId) {
-    if (sectionId === 'social' && !socialUiEnabled) return
-    if (sectionId === 'progress') {
-      setMoreIntent({ id: Date.now(), targetId: 'mal-framsteg' })
-      setActiveAppSection('more')
-      return
-    }
-    if (sectionId === 'nutrition') {
-      setMoreIntent({ id: Date.now(), targetId: 'mat' })
-      setActiveAppSection('more')
-      return
-    }
-    if (sectionId === 'coach') {
-      setMoreIntent({ id: Date.now(), targetId: 'ai-coach' })
-      setActiveAppSection('more')
-      return
-    }
-    if (sectionId === 'wellbeing') {
-      setMoreIntent({ id: Date.now(), targetId: 'ma-bra' })
-      setActiveAppSection('more')
-      return
-    }
-    if (sectionId === 'economy') {
-      setMoreIntent({ id: Date.now(), targetId: 'ekonomi' })
-      setActiveAppSection('more')
-      return
-    }
-    const moreFolder = resolveMoreFolderFromTarget(sectionId)
-    if (moreFolder) {
-      setMoreIntent({ id: Date.now(), targetId: moreFolder })
-      setActiveAppSection('more')
-      return
+    function changeSection(nextSectionId) {
+      if (nextSectionId === 'progress') {
+        setMoreIntent({ id: Date.now(), targetId: 'mal-framsteg' })
+        setActiveAppSection('more')
+        return true
+      }
+      if (nextSectionId === 'nutrition') {
+        setMoreIntent({ id: Date.now(), targetId: 'mat', returnTo: activeAppSection === 'home' ? 'home' : 'more' })
+        setActiveAppSection('more')
+        return true
+      }
+      if (nextSectionId === 'coach') {
+        setMoreIntent({ id: Date.now(), targetId: 'ai-coach' })
+        setActiveAppSection('more')
+        return true
+      }
+      if (nextSectionId === 'wellbeing') {
+        setMoreIntent({ id: Date.now(), targetId: 'ma-bra' })
+        setActiveAppSection('more')
+        return true
+      }
+      if (nextSectionId === 'economy') {
+        setMoreIntent({ id: Date.now(), targetId: 'ekonomi' })
+        setActiveAppSection('more')
+        return true
+      }
+      const moreFolder = resolveMoreFolderFromTarget(nextSectionId)
+      if (moreFolder) {
+        if (!isCustomerVisibleMoreFolder(moreFolder, isBillingAdmin)) return false
+        setMoreIntent({ id: Date.now(), targetId: moreFolder })
+        setActiveAppSection('more')
+        return true
+      }
+      if (!isCustomerVisibleAppSection(nextSectionId, isBillingAdmin)) return false
+      if (nextSectionId === 'notices' && !reminderHubUiEnabled) return false
+
+      logNavigationOrigin('app-section-change:before', { sectionId: nextSectionId })
+      setActiveAppSection(nextSectionId)
+
+      window.requestAnimationFrame(() => {
+        scrollAppToTop()
+        logNavigationOrigin('app-section-change:after-frame', { sectionId: nextSectionId })
+      })
+      return true
     }
 
-    logNavigationOrigin('app-section-change:before', { sectionId })
-    setActiveAppSection(sectionId)
-
-    window.requestAnimationFrame(() => {
-      scrollAppToTop()
-      logNavigationOrigin('app-section-change:after-frame', { sectionId })
+    return commitHelpSectionOpen(sectionId, {
+      changeSection,
+      noticesEnabled: reminderHubUiEnabled,
+      socialEnabled: socialUiEnabled,
     })
   }
+
+  const openHelpSectionRef = useRef(null)
+  useEffect(() => {
+    openHelpSectionRef.current = handleAppSectionChange
+  })
+
+  useEffect(() => {
+    function onOpenSection(event) {
+      const sectionId = String(event?.detail?.sectionId || '')
+      if (!isAiHelpSectionAllowed(sectionId)) return
+      if (openHelpSectionRef.current?.(sectionId) !== true) return
+      if (sectionId === 'nutrition' && event?.detail?.targetId === 'nutrition-scanner-v2') {
+        setNutritionIntent({ id: Date.now(), panel: 'scanner' })
+      }
+      window.dispatchEvent(new CustomEvent('viktkollen:ai-help-section-opened', {
+        detail: { sectionId },
+      }))
+    }
+    window.addEventListener('viktkollen:ai-help-open-section', onOpenSection)
+    return () => window.removeEventListener('viktkollen:ai-help-open-section', onOpenSection)
+  }, [])
 
   function handleGlobalSearchNavigate(result) {
     const requestedSection = result?.section || 'home'
@@ -2883,6 +3010,8 @@ function App() {
       sectionId,
       targetId,
     })
+    // Search never opens a section that is hidden for this customer (#236).
+    if (!isCustomerVisibleAppSection(sectionId, isBillingAdmin)) return
     if (sectionId === 'more') {
       setMoreIntent({ id: Date.now(), targetId })
     }
@@ -2915,6 +3044,10 @@ function App() {
   const handleDailyCoachAction = useCallback((sectionId, targetId) => {
     logNavigationOrigin('section-target-navigation:before', { sectionId, targetId: targetId || '' })
 
+    if (sectionId === 'nutrition' && targetId === 'plan') {
+      setNutritionIntent({ id: Date.now(), panel: 'plan' })
+    }
+
     if (sectionId === 'nutrition' && (targetId === 'nutrition-scanner-v2' || targetId === 'scanner')) {
       setNutritionIntent({ id: Date.now(), panel: 'scanner' })
     }
@@ -2924,7 +3057,7 @@ function App() {
       setMoreIntent({ id: Date.now(), targetId: targetId || 'mal-framsteg' })
       setActiveAppSection('more')
     } else if (sectionId === 'nutrition') {
-      setMoreIntent({ id: Date.now(), targetId: targetId || 'mat' })
+      setMoreIntent({ id: Date.now(), targetId: targetId === 'plan' ? 'mat' : (targetId || 'mat'), returnTo: activeAppSection === 'home' ? 'home' : 'more' })
       setActiveAppSection('more')
     } else if (sectionId === 'coach') {
       setMoreIntent({ id: Date.now(), targetId: targetId || 'ai-coach' })
@@ -2935,7 +3068,7 @@ function App() {
     } else if (sectionId === 'economy') {
       setMoreIntent({ id: Date.now(), targetId: targetId || 'ekonomi' })
       setActiveAppSection('more')
-    } else {
+    } else if (isCustomerVisibleAppSection(sectionId, isBillingAdmin)) {
       setActiveAppSection(sectionId)
     }
 
@@ -2944,7 +3077,9 @@ function App() {
 
       if (target) {
         scrollTargetInApp(target)
-      } else {
+      } else if (!(sectionId === 'nutrition' && (targetId === 'nutrition-scanner-v2' || targetId === 'scanner' || targetId === 'plan'))) {
+        // Matscannern laddas separat; MealLogger scrollar dit när den finns.
+        // Att scrolla till toppen här gav ett hopp förbi skannern.
         scrollAppToTop()
       }
 
@@ -2964,7 +3099,7 @@ function App() {
         })
       }
     })
-  }, [scrollAppToTop, scrollTargetInApp])
+  }, [isBillingAdmin, scrollAppToTop, scrollTargetInApp])
 
   const handleDailyCoachAddMeal = useCallback(() => {
     handleDailyCoachAction('nutrition', 'mat')
@@ -2979,13 +3114,28 @@ function App() {
     setNutritionIntent({ id: Date.now(), panel: 'scanner' })
     handleDailyCoachAction('nutrition', 'nutrition-scanner-v2')
   }
+  // Om appen laddades om mitt i en matscanning från Hem (iOS efter kameran,
+  // eller en ny version) öppnas matscannern igen, med bilden om den sparats.
+  useEffect(() => {
+    if (!authUserId) return undefined
+    let cancelled = false
+    restorePendingHomeFoodScan(authUserId).then((openScanner) => {
+      if (cancelled || !openScanner) return
+      logNavigationOrigin('home-scan-food:restore', { sectionId: 'nutrition', targetId: 'nutrition-scanner-v2' })
+      handleDailyCoachAction('nutrition', 'nutrition-scanner-v2')
+    })
+    return () => { cancelled = true }
+  }, [authUserId, handleDailyCoachAction])
   const syncStatusSnapshot = getSyncStatusSnapshot()
   const syncStatusWithUser = {
     ...syncStatusSnapshot,
     userId: authSession?.user?.id || '',
   }
 
-  if (authLoading) {
+  // Keep the loading screen until the authenticated user's profile is hydrated.
+  // Otherwise a cold start briefly mounts Home with placeholder data before
+  // the queued hydration switches its layout (and may trigger a visible jump).
+  if (authLoading || (authSession && !profileWeightsHydrated)) {
     return <AppLoadingScreen />
   }
 
@@ -3020,236 +3170,8 @@ function App() {
     )
   }
 
-  return (
-    <main className="app-shell">
-        <PwaExperience showDiagnostics={showInternalTools} />
-        <GlobalSyncStatus />
-        <ReminderBanner
-          dueReminders={dueReminders}
-          onComplete={handleReminderComplete}
-          onOpenCenter={openReminderCenter}
-          onSkip={handleReminderSkip}
-          onSnooze={handleReminderSnooze}
-        />
-        {showInternalTools && (
-          <Suspense fallback={null}>
-            <LaunchReadinessPanel
-              authSession={authSession}
-              healthSnapshot={healthSnapshot}
-              reminderState={reminderState}
-              syncStatus={syncStatusWithUser}
-            />
-            <ManualAcceptanceRunner
-              syncStatus={syncStatusWithUser}
-            />
-            <PremiumAnalyticsPanel
-              userId={authUserId || 'local-user'}
-            />
-          </Suspense>
-        )}
-        {activeAppSection === 'home' && (
-          <HomeSection
-            activeSection={activeAppSection}
-            adaptiveCoachFeedback={adaptiveCoachFeedback}
-            calorieGoal={nutritionGoals?.calories}
-            caloriesToday={dailyNutritionSummary?.totals.calories ?? 0}
-            chatInput={chatInput}
-            checkIn={checkIn}
-            currentWeight={centralCurrentWeight}
-            dashboardData={dashboardData}
-            email={authSession?.user?.email || ''}
-            foods={foods}
-            goalsHabits={goalsHabits}
-            healthDashboardPeriod={healthDashboardPeriod}
-            healthSnapshot={healthSnapshot}
-            isAiSpeaking={isAiSpeaking}
-            isAuthenticated={Boolean(authSession)}
-            isListening={isListening}
-            isVoiceConversationActive={isVoiceConversationActive}
-            isVoiceMuted={isVoiceMuted}
-            meals={meals}
-            navigationIntent={homeIntent}
-            nutritionGoals={nutritionGoals}
-            onAddMeal={handleDailyCoachAddMeal}
-            onAvatarLiveContextChange={(next) => {
-              avatarLiveContextRef.current = { ...avatarLiveContextRef.current, ...next }
-            }}
-            onAvatarSurfaceChange={(surface) => {
-              avatarLiveContextRef.current.surface = surface || 'coach'
-            }}
-            onChatInputChange={setChatInput}
-            onEditProfile={() => setShowOnboarding(true)}
-            onHealthDashboardPeriodChange={setHealthDashboardPeriod}
-            onLogWeight={handleDailyCoachLogWeight}
-            onNavigateSection={handleDailyCoachAction}
-            onNavigationIntentConsumed={() => setHomeIntent(null)}
-            onOpenAiCoach={() => setAiCoachOverlayOpen(true)}
-            onOpenWellbeing={() => handleDailyCoachAction('wellbeing', 'ma-bra')}
-            onScanFood={handleDailyCoachScanFood}
-            onSendChatMessage={sendChatMessage}
-            onStartVoiceInput={startVoiceInput}
-            onStopAiVoiceResponse={stopAiVoiceResponse}
-            onToggleVoiceMute={toggleVoiceMute}
-            onVoiceCleanup={stopAllVoiceSessions}
-            profile={validatedProfile}
-            progressInsights={progressInsights}
-            proteinGoal={dailyNutritionSummary?.proteinGoal ?? nutritionGoals?.protein}
-            proteinToday={dailyNutritionSummary?.totals.protein ?? 0}
-            reminderState={reminderState}
-            selectedMealDate={selectedMealDate}
-            syncStatus={syncStatusSnapshot}
-            userId={authUserId || 'local-user'}
-            voiceStatus={voiceStatus}
-            weights={centralWeightStats.weights}
-          />
-        )}
-        {aiCoachOverlayOpen && (
-          <AiCoachOverlay
-            canClearChat={chatMessages.length > initialChatMessages.length}
-            chatEngineStatus={chatEngineStatus}
-            chatInput={chatInput}
-            chatMessages={chatMessages}
-            chatThreadRef={chatThreadRef}
-            isAiSpeaking={isAiSpeaking}
-            isAiVoiceEnabled={isAiVoiceEnabled}
-            isListening={isListening}
-            isVoiceConversationActive={isVoiceConversationActive}
-            isVoiceMuted={isVoiceMuted}
-            messagesEndRef={messagesEndRef}
-            onAiVoiceEnabledChange={handleAiVoiceEnabledChange}
-            onChatInputChange={setChatInput}
-            onClearChat={clearChat}
-            onClose={closeAiCoachOverlay}
-            onSendChatMessage={sendChatMessage}
-            onStartVoiceInput={startVoiceInput}
-            onStarterPrompt={handleStarterPrompt}
-            onStopAiVoiceResponse={stopAiVoiceResponse}
-            onToggleVoiceMute={toggleVoiceMute}
-            starterPrompts={aiStarterPrompts}
-            voiceStatus={voiceStatus}
-          />
-        )}
-
-        {activeAppSection !== 'home' && (
-          <Suspense fallback={<LazySectionFallback />}>
-          <section className="content-grid">
-        {activeAppSection === 'redo' && (
-          <ReadySection
-            activeSection={activeAppSection}
-            onNavigateSection={handleAppSectionChange}
-            onOpenCompanion={() => setAiCoachOverlayOpen(true)}
-            onOpenEye={isFeatureEnabled('smartCamera', featureFlags) ? () => {
-              setHomeIntent({ id: Date.now(), mode: 'forgotten' })
-              setActiveAppSection('home')
-            } : undefined}
-            reminderState={reminderState}
-          />
-        )}
-
-        {activeAppSection === 'place' && (
-          <PlaceSection activeSection={activeAppSection} />
-        )}
-
-        {activeAppSection === 'notices' && reminderHubUiEnabled && (
-          <NoticesSection
-            activeSection={activeAppSection}
-            onRemindersChange={handleReminderStateChange}
-            reminderState={reminderState}
-            t={t}
-          />
-        )}
-
-        {activeAppSection === 'more' && (
-          <MoreSection
-  activeSection={activeAppSection}
-  adaptiveCoachFeedback={adaptiveCoachFeedback}
-  authLoading={authLoading}
-  checkIn={checkIn}
-  email={authSession?.user?.email || ''}
-  goalsHabits={goalsHabits}
-  healthSnapshot={healthSnapshot}
-  isAuthenticated={Boolean(authSession)}
-  language={currentLanguage}
-  meals={meals}
-  navigationIntent={moreIntent}
-  nutritionGoals={nutritionGoals}
-  onDataRestored={refreshAppStateFromStorage}
-  onNavigationIntentConsumed={() => setMoreIntent(null)}
-  onEditProfile={() => setShowOnboarding(true)}
-  onLanguageChange={handleLanguageChange}
-  onOpenAiCoach={() => setAiCoachOverlayOpen(true)}
-  WellbeingSectionComponent={WellbeingSection}
-  wellbeingSectionProps={{ profile: validatedProfile }}
-  EconomySectionComponent={EconomySection}
-  onReminderSettingChange={updateReminderSetting}
-  onReminderStateChange={handleReminderStateChange}
-   onRequestNotificationPermission={requestNotificationPermission}
-  onSearchNavigate={handleGlobalSearchNavigate}
-  onSignOut={handleSignOut}
-  profileCompleteness={profileCompleteness}
-  reminderOptions={reminderOptions}
-  reminderSettings={reminderSettings}
-  reminderState={reminderState}
-  reminderStatus={reminderStatus}
-  schedulerStatus={reminderSchedulerStatus}
-  selectedMealDate={selectedMealDate}
-  DataExportCenterComponent={DataExportCenter}
-  DataImportCenterComponent={DataImportCenter}
-  SyncHealthDashboardComponent={SyncHealthDashboard}
-  syncStatus={syncStatusSnapshot}
-  showInternalTools={showInternalTools}
-  userId={authSession?.user?.id || ''}
-  profile={validatedProfile}
-  weights={centralWeightStats.weights}
-  ProgressSectionComponent={ProgressSection}
-  NutritionSectionComponent={NutritionSection}
-  CoachSectionComponent={CoachSection}
-  nutritionNavigationIntent={nutritionIntent}
-  coachSectionProps={{
-    adaptiveCoachFeedback,
-    aiStarterPrompts,
-    canClearChat: chatMessages.length > initialChatMessages.length,
-    chatEngineStatus,
-    chatInput,
-    chatMessages,
-    chatThreadRef,
-    checkIn,
-    coachMessage,
-    coachReport: latestCoachReport || currentCoachPreview,
-    coachReports,
-    coachStatus,
-    goalsHabits,
-    healthSnapshot,
-    isGeneratingCoachReport,
-    isAiSpeaking,
-    isAiVoiceEnabled,
-    isListening,
-    isVoiceConversationActive,
-    meals,
-    messagesEndRef,
-    nutritionGoals,
-    onAdaptiveCoachFeedbackChange: setAdaptiveCoachFeedback,
-    onChatInputChange: setChatInput,
-    onClearChat: clearChat,
-    onClearCoachReports: clearCoachReports,
-    onCoachQuestion: (question) => { void sendChatText(question) },
-    onCreateCoachReport: createCoachReport,
-    onDeleteCoachReport: deleteCoachReport,
-    onRecommendationFeedback: handleCoachRecommendationFeedback,
-    onGoalsHabitsChange: setGoalsHabits,
-    onAiVoiceEnabledChange: handleAiVoiceEnabledChange,
-    onStopAiVoiceResponse: stopAiVoiceResponse,
-    onReminderStateChange: handleReminderStateChange,
-    onSendChatMessage: sendChatMessage,
-    onStartVoiceInput: startVoiceInput,
-    onStarterPrompt: handleStarterPrompt,
-    profile: validatedProfile,
-    reminderState,
-    selectedMealDate,
-    voiceStatus,
-    weights: centralWeightStats.weights,
-  }}
-  nutritionSectionProps={{
+  const nutritionSectionProps = {
+    isAdmin: isBillingAdmin,
     barcodeInput,
     barcodeScannerActive,
     barcodeStatus,
@@ -3291,8 +3213,9 @@ function App() {
     userId: authUserId || 'local-user',
     weights: scopedWeights,
     weekSummary: mealWeekSummary,
-  }}
-  progressSectionProps={{
+  }
+
+  const progressSectionProps = {
     adaptiveCoachFeedback,
     afterPhoto,
     beforeAfterPhotos,
@@ -3313,10 +3236,9 @@ function App() {
     onAfterPhotoIdChange: setAfterPhotoId,
     onBeforePhotoIdChange: setBeforePhotoId,
     onBodyMeasurementsChange: (nextMeasurements) => setBodyMeasurements(normalizeBodyMeasurements(nextMeasurements)),
+    // A11Y-8X6: ProgressPhotos asks first (ConfirmDialog); this only deletes.
     onDeleteProgressPhoto: (photoId) => {
-      if (window.confirm('Vill du ta bort den här framstegsbilden?')) {
-        setProgressPhotos((current) => current.filter((photo) => photo.id !== photoId))
-      }
+      setProgressPhotos((current) => current.filter((photo) => photo.id !== photoId))
     },
     onGoalSettingsChange: (nextSettings) => setProgressGoalSettings(normalizeGoalSettings(nextSettings)),
     onProgressPhotoChange: handleProgressPhotoChange,
@@ -3338,10 +3260,289 @@ function App() {
     weeklyReportData,
     weeklyReportLines,
     weeklyReportStatus,
-  }}
+  }
+
+  const coachSectionProps = {
+    adaptiveCoachFeedback,
+    aiStarterPrompts,
+    canClearChat: chatMessages.length > initialChatMessages.length,
+    chatEngineStatus,
+    chatInput,
+    chatSending,
+    chatMessages,
+    chatThreadRef,
+    checkIn,
+    coachMessage,
+    coachReport: latestCoachReport || currentCoachPreview,
+    coachReports,
+    coachStatus,
+    goalsHabits,
+    healthSnapshot,
+    isGeneratingCoachReport,
+    isAiSpeaking,
+    isAiVoiceEnabled,
+    isListening,
+    isVoiceConversationActive,
+    meals,
+    messagesEndRef,
+    nutritionGoals,
+    onAdaptiveCoachFeedbackChange: setAdaptiveCoachFeedback,
+    onChatInputChange: setChatInput,
+    onClearChat: clearChat,
+    onClearCoachReports: clearCoachReports,
+    onCoachQuestion: (question) => { void sendChatText(question) },
+    onCreateCoachReport: createCoachReport,
+    onDeleteCoachReport: deleteCoachReport,
+    onRecommendationFeedback: handleCoachRecommendationFeedback,
+    onGoalsHabitsChange: setGoalsHabits,
+    onAiVoiceEnabledChange: handleAiVoiceEnabledChange,
+    onStopAiVoiceResponse: stopAiVoiceResponse,
+    onReminderStateChange: handleReminderStateChange,
+    onSendChatMessage: sendChatMessage,
+    onStartVoiceInput: startVoiceInput,
+    onStarterPrompt: handleStarterPrompt,
+    profile: validatedProfile,
+    reminderState,
+    selectedMealDate,
+    voiceStatus,
+    weights: centralWeightStats.weights,
+  }
+
+  return (
+    <>
+    {/* A11Y-8E: first focusable element; jumps past the global chrome to the
+        active view's heading. */}
+    <a className="skip-link" href={`#app-section-${activeAppSection}`} onClick={handleSkipToContent}>
+      {t('skipToContent')}
+    </a>
+    <main className="app-shell">
+        <PwaExperience showDiagnostics={showInternalTools} />
+        <GlobalSyncStatus />
+        {authSession && isBillingAdmin && <div style={{display:'flex',justifyContent:'flex-end',padding:'4px 12px'}}><SupportInboxButton key={authUserId} userId={authUserId} onOpen={() => { handleAppSectionChange('support'); setTimeout(() => window.dispatchEvent(new Event('viktkollen:open-human-support')), 0) }} /></div>}
+        {isBillingAdmin && <ReminderBanner
+          dueReminders={dueReminders}
+          onComplete={handleReminderComplete}
+          onOpenCenter={openReminderCenter}
+          onSkip={handleReminderSkip}
+          onSnooze={handleReminderSnooze}
+        />}
+        {showInternalTools && (
+          <Suspense fallback={null}>
+            <LaunchReadinessPanel
+              authSession={authSession}
+              healthSnapshot={healthSnapshot}
+              reminderState={reminderState}
+              syncStatus={syncStatusWithUser}
+            />
+            <ManualAcceptanceRunner
+              syncStatus={syncStatusWithUser}
+            />
+            <PremiumAnalyticsPanel
+              userId={authUserId || 'local-user'}
+            />
+          </Suspense>
+        )}
+        {activeAppSection === 'home' && (
+          <HomeSection
+            activeSection={activeAppSection}
+            adaptiveCoachFeedback={adaptiveCoachFeedback}
+            calorieGoal={nutritionGoals?.calories}
+            caloriesToday={dailyNutritionSummary?.totals.calories ?? 0}
+            chatInput={chatInput}
+            checkIn={checkIn}
+            currentWeight={centralCurrentWeight}
+            dashboardData={dashboardData}
+            email={authSession?.user?.email || ''}
+            foods={foods}
+            goalsHabits={goalsHabits}
+            healthDashboardPeriod={healthDashboardPeriod}
+            healthSnapshot={healthSnapshot}
+            isAdmin={isBillingAdmin}
+            isAiSpeaking={isAiSpeaking}
+            isAuthenticated={Boolean(authSession)}
+            isListening={isListening}
+            isVoiceConversationActive={isVoiceConversationActive}
+            isVoiceMuted={isVoiceMuted}
+            meals={meals}
+            navigationIntent={homeIntent}
+            nutritionGoals={nutritionGoals}
+            onAddMeal={handleDailyCoachAddMeal}
+            onAvatarLiveContextChange={(next) => {
+              avatarLiveContextRef.current = { ...avatarLiveContextRef.current, ...next }
+            }}
+            onAvatarSurfaceChange={(surface) => {
+              avatarLiveContextRef.current.surface = surface || 'coach'
+            }}
+            onChatInputChange={setChatInput}
+            onEditProfile={() => setShowOnboarding(true)}
+            onHealthDashboardPeriodChange={setHealthDashboardPeriod}
+            onLogWeight={handleDailyCoachLogWeight}
+            onSearchNavigate={handleGlobalSearchNavigate}
+            onNavigateSection={handleDailyCoachAction}
+            onNavigationIntentConsumed={() => setHomeIntent(null)}
+            onOpenAiCoach={() => setAiCoachOverlayOpen(true)}
+            onOpenWellbeing={() => handleDailyCoachAction('wellbeing', 'ma-bra')}
+            onScanFood={handleDailyCoachScanFood}
+            onSendChatMessage={sendChatMessage}
+            onStartVoiceInput={startVoiceInput}
+            onStopAiVoiceResponse={stopAiVoiceResponse}
+            onToggleVoiceMute={toggleVoiceMute}
+            onVoiceCleanup={stopAllVoiceSessions}
+            profile={validatedProfile}
+            progressInsights={progressInsights}
+            proteinGoal={dailyNutritionSummary?.proteinGoal ?? nutritionGoals?.protein}
+            proteinToday={dailyNutritionSummary?.totals.protein ?? 0}
+            reminderState={reminderState}
+            selectedMealDate={selectedMealDate}
+            syncStatus={syncStatusSnapshot}
+            userId={authUserId || 'local-user'}
+            voiceStatus={voiceStatus}
+            weights={centralWeightStats.weights}
+          />
+        )}
+        {aiCoachOverlayOpen && (
+          <AiCoachOverlay
+            canClearChat={chatMessages.length > initialChatMessages.length}
+            chatEngineStatus={chatEngineStatus}
+            chatInput={chatInput}
+            chatMessages={chatMessages}
+            chatSending={chatSending}
+            chatThreadRef={chatThreadRef}
+            isAiSpeaking={isAiSpeaking}
+            isAiVoiceEnabled={isAiVoiceEnabled}
+            isListening={isListening}
+            isVoiceConversationActive={isVoiceConversationActive}
+            isVoiceMuted={isVoiceMuted}
+            messagesEndRef={messagesEndRef}
+            onAiVoiceEnabledChange={handleAiVoiceEnabledChange}
+            onChatInputChange={setChatInput}
+            onClearChat={clearChat}
+            onClose={closeAiCoachOverlay}
+            onSendChatMessage={sendChatMessage}
+            onStartVoiceInput={startVoiceInput}
+            onStarterPrompt={handleStarterPrompt}
+            onStopAiVoiceResponse={stopAiVoiceResponse}
+            onToggleVoiceMute={toggleVoiceMute}
+            starterPrompts={aiStarterPrompts}
+            voiceStatus={voiceStatus}
+          />
+        )}
+
+        {activeAppSection !== 'home' && (
+          <Suspense fallback={<LazySectionFallback />}>
+          <section className="content-grid">
+        {activeAppSection === 'redo' && (
+          <ReadySection
+            activeSection={activeAppSection}
+            onNavigateSection={handleAppSectionChange}
+            onOpenCompanion={() => setAiCoachOverlayOpen(true)}
+            onOpenEye={isBillingAdmin && isFeatureEnabled('smartCamera', featureFlags) ? () => {
+              setHomeIntent({ id: Date.now(), mode: 'forgotten' })
+              setActiveAppSection('home')
+            } : undefined}
+            reminderState={reminderState}
+          />
+        )}
+
+        {activeAppSection === 'support' && (
+          <AppSection activeSection={activeAppSection} id="support" label="Kundtjänst">
+            <article className="panel">
+              <h2>Kundtjänst</h2>
+              <p>Få hjälp med appen, abonnemang, betalningar och ditt konto.</p>
+              <SupportPanel key={authUserId || 'guest'} userId={authUserId} initiallyOpened />
+              <AiHelpPanel />
+            </article>
+          </AppSection>
+        )}
+
+        {activeAppSection === 'place' && isBillingAdmin && (
+          <PlaceSection activeSection={activeAppSection} />
+        )}
+
+        {activeAppSection === 'journey' && isCustomerVisibleAppSection('journey', isBillingAdmin) && (
+          <JourneySection
+            activeSection={activeAppSection}
+            coachSectionProps={coachSectionProps}
+            CoachSectionComponent={CoachSection}
+            NutritionSectionComponent={NutritionSection}
+            nutritionSectionProps={nutritionSectionProps}
+            ProgressSectionComponent={ProgressSection}
+            progressSectionProps={progressSectionProps}
+          />
+        )}
+
+        {activeAppSection === 'notices' && isBillingAdmin && reminderHubUiEnabled && (
+          <NoticesSection
+            activeSection={activeAppSection}
+            onRemindersChange={handleReminderStateChange}
+            reminderState={reminderState}
+            t={t}
+          />
+        )}
+
+        {activeAppSection === 'more' && (
+          <MoreSection
+  activeSection={activeAppSection}
+  adaptiveCoachFeedback={adaptiveCoachFeedback}
+  authLoading={authLoading}
+  checkIn={checkIn}
+  email={authSession?.user?.email || ''}
+  goalsHabits={goalsHabits}
+  healthSnapshot={healthSnapshot}
+  isAdmin={isBillingAdmin}
+  isAuthenticated={Boolean(authSession)}
+  language={currentLanguage}
+  meals={meals}
+  navigationIntent={moreIntent}
+  nutritionGoals={nutritionGoals}
+  onDataRestored={refreshAppStateFromStorage}
+  onNavigationIntentConsumed={() => setMoreIntent(null)}
+  onReturnHome={() => handleAppSectionChange('home')}
+  onEditProfile={() => setShowOnboarding(true)}
+  onLanguageChange={handleLanguageChange}
+  onOpenAiCoach={() => setAiCoachOverlayOpen(true)}
+  onOpenEar={isBillingAdmin && isFeatureEnabled('smartCamera', featureFlags) ? () => {
+    setHomeIntent({ id: Date.now(), mode: 'ai-ear' })
+    setActiveAppSection('home')
+  } : undefined}
+  onOpenEye={isBillingAdmin && isFeatureEnabled('smartCamera', featureFlags) ? () => {
+    setHomeIntent({ id: Date.now(), mode: 'forgotten' })
+    setActiveAppSection('home')
+  } : undefined}
+  WellbeingSectionComponent={WellbeingSection}
+  wellbeingSectionProps={{ profile: validatedProfile, onOpenAiCoach: () => setAiCoachOverlayOpen(true) }}
+  EconomySectionComponent={EconomySection}
+  onReminderSettingChange={updateReminderSetting}
+  onReminderStateChange={handleReminderStateChange}
+   onRequestNotificationPermission={requestNotificationPermission}
+  onSearchNavigate={handleGlobalSearchNavigate}
+  onAccountDeleted={handleAccountDeleted}
+  onSignOut={handleSignOut}
+  profileCompleteness={profileCompleteness}
+  reminderOptions={reminderOptions}
+  reminderSettings={reminderSettings}
+  reminderState={reminderState}
+  reminderStatus={reminderStatus}
+  schedulerStatus={reminderSchedulerStatus}
+  selectedMealDate={selectedMealDate}
+  DataExportCenterComponent={DataExportCenter}
+  DataImportCenterComponent={DataImportCenter}
+  SyncHealthDashboardComponent={SyncHealthDashboard}
+  syncStatus={syncStatusSnapshot}
+  showInternalTools={showInternalTools}
+  userId={authSession?.user?.id || ''}
+  profile={validatedProfile}
+  weights={centralWeightStats.weights}
+  ProgressSectionComponent={ProgressSection}
+  NutritionSectionComponent={NutritionSection}
+  CoachSectionComponent={CoachSection}
+  nutritionNavigationIntent={nutritionIntent}
+  coachSectionProps={coachSectionProps}
+  nutritionSectionProps={nutritionSectionProps}
+  progressSectionProps={progressSectionProps}
 />
         )}
-        {activeAppSection === 'social' && socialUiEnabled && (
+        {activeAppSection === 'social' && socialUiEnabled && isCustomerVisibleAppSection('social', isBillingAdmin) && (
           <AppSection
             activeSection={activeAppSection}
             id="social"
@@ -3360,11 +3561,14 @@ function App() {
         )}
       <BottomNavigation
         activeSection={activeAppSection}
+        isAdmin={isBillingAdmin}
         onSectionChange={handleAppSectionChange}
         showNotices={reminderHubUiEnabled}
         showSocial={socialUiEnabled}
+        userId={authUserId}
       />
     </main>
+    </>
   )
 }
 

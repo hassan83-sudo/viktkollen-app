@@ -1,0 +1,109 @@
+.ai-help-panel {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.ai-help-thread {
+  display: grid;
+  gap: 8px;
+  max-height: min(70dvh, 640px);
+  overflow: auto;
+  padding: 4px 0;
+}
+
+.ai-help-message {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ai-help-answer {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+  white-space: normal;
+  text-align: start;
+  line-height: 1.6;
+}
+
+.ai-help-answer p, .ai-help-answer h3, .ai-help-answer ul, .ai-help-answer ol {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ai-help-answer p, .ai-help-answer li { white-space: pre-line; unicode-bidi: plaintext; }
+.ai-help-answer h3 { font-size: 1.05em; line-height: 1.4; }
+.ai-help-answer ul, .ai-help-answer ol { padding-inline-start: 1.4em; }
+.ai-help-answer li + li { margin-block-start: 0.4rem; }
+
+@media (max-width: 420px) {
+  .ai-help-form { grid-template-columns: minmax(0, 1fr); }
+  .ai-help-form textarea, .ai-help-form button { min-width: 0; max-width: 100%; }
+}
+
+.ai-help-message.is-user {
+  justify-self: end;
+}
+
+.ai-help-panel[dir='rtl'] .ai-help-message.is-user {
+  justify-self: start;
+}
+
+.ai-help-form {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ai-help-action {
+  margin-top: 8px;
+  max-width: 100%;
+}
+
+.ai-help-form textarea {
+  font-size: 16px;
+  min-height: 48px;
+  resize: vertical;
+  width: 100%;
+}
+
+.ai-help-note {
+  margin: 0;
+}
+
+.support-panel { overflow-wrap: anywhere; min-width: 0; }
+.support-panel form, .support-panel label { display: grid; gap: 8px; min-width: 0; }
+.support-panel textarea, .support-panel select { max-width: 100%; width: 100%; font-size: 16px; }
+.support-panel textarea { min-height: 80px; resize: vertical; }
+.support-my-tickets { display: grid; gap: 8px; margin: 0 0 16px; }
+.support-ticket { border: 1px solid #303b54; border-radius: 12px; padding: 8px 12px; background: #151b2c; }
+.support-ticket > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.support-ticket > summary::-webkit-details-marker { display: none; }
+.support-ticket-title { font-weight: 700; }
+.support-ticket-status { border-radius: 999px; padding: 2px 8px; font-size: .78rem; font-weight: 600; background: #2a3346; }
+.support-ticket-status-waitingReply { background: #3a2f14; color: #f5d48a; }
+.support-ticket-status-answered { background: #163528; color: #86efac; }
+.support-ticket-status-closed { background: #2a3142; color: #c5cce0; }
+.support-ticket-unread { border-radius: 999px; padding: 2px 8px; background: #b91c1c; color: #fff; font-size: .78rem; font-weight: 700; }
+.support-ticket-when { margin: 4px 0 10px; font-size: .82rem; color: #c5cce0; }
+.support-thread { display: grid; gap: 8px; margin: 0 0 12px; }
+.support-bubble { display: grid; gap: 4px; margin: 0; padding: 10px 12px; border-radius: 14px; }
+.support-bubble strong { font-size: .78rem; }
+.support-bubble-you { justify-self: end; width: min(92%, 100%); background: #24344f; color: #eef2ff; border-bottom-right-radius: 6px; }
+.support-bubble-agent { justify-self: start; width: min(92%, 100%); background: #1a332c; color: #d7f5e8; border: 1px solid #2f5d4c; border-bottom-left-radius: 6px; }
+
+/* Keep the reply composer accessible above long answers and the fixed mobile nav. */
+.ai-help-panel { min-width: 0; }
+.ai-help-form {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #0e1425;
+  padding: 8px 0;
+  min-width: 0;
+}
+.ai-help-thread { min-height: 0; overscroll-behavior: contain; }

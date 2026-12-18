@@ -58,7 +58,7 @@ function renderNutrition(overrides = {}) {
 
 describe('NutritionSection design 7', () => {
   it('renders ring metrics, rectangular quick actions and compact meal rows', () => {
-    const markup = renderNutrition().replaceAll('\u00a0', ' ')
+    const markup = renderNutrition({ isAdmin: true }).replaceAll('\u00a0', ' ')
 
     expect(markup).toContain('class="nutrition-ring-grid"')
     expect(markup).toContain('Dagens näring')

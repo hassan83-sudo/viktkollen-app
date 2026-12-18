@@ -1,6 +1,9 @@
-import { lazy, memo, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import SubscriptionGate from '../billing/SubscriptionGate.jsx'
 import { useTranslation } from 'react-i18next'
+import AiNaturePanel from '../../features/ai-nature/components/AiNaturePanel.jsx'
 import AchievementPreviewCard from './AchievementPreviewCard.jsx'
+import GlobalSearch from './GlobalSearch.jsx'
 import DailyCoachCard from './DailyCoachCard.jsx'
 import DailyMealPlannerCard from './DailyMealPlannerCard.jsx'
 import HealthPredictionCard from './HealthPredictionCard.jsx'
@@ -17,6 +20,14 @@ import {
   getWeatherPermissionState,
 } from '../../services/overviewLiveContext.js'
 import { loadOverviewWeather } from '../../services/overviewWeather.js'
+import {
+  clearHomeFoodCameraIntent,
+  markHomeFoodCameraOpened,
+  setPendingHomeFoodScanFile,
+} from '../../services/nutritionScanHomeCapture.js'
+import { preloadFoodScanner } from '../../services/foodScannerPreload.js'
+import { preloadMealCalendar, warmupMealCalendarWhenIdle } from '../../services/featureEntry/mealCalendarEntry.js'
+import { preloadWardrobe } from '../../services/featureEntry/wardrobeEntry.js'
 import { createProfilePhotoFromFile, readProfilePhoto, writeProfilePhoto } from '../../services/profilePhotoStorage.js'
 import { getFeatureFlags, isFeatureEnabled } from '../../features/featureRegistry.js'
 import HomeSocialPreview from '../../features/social/components/HomeSocialPreview.jsx'
@@ -31,6 +42,9 @@ import { buildReminderStatus, getNextReminderAt } from '../../services/reminders
 import SmartCameraStage from '../../features/smart-camera/components/SmartCameraStage.jsx'
 import BodyAvatarTalkBar from './BodyAvatarTalkBar.jsx'
 import { formatNumber as formatLocaleNumber } from '../../i18n/format.js'
+import { prefersReducedAccessibilityMotion } from '../../services/accessibilityDocumentScope.js'
+import { getEffectiveAccessibilityPreferences, useAccessibilityPreferences } from '../../services/accessibilityPreferences.js'
+
 
 const HomeBodyScanStage = lazy(() => import('./HomeBodyScanStage.jsx'))
 
@@ -160,7 +174,18 @@ function SmartFeedCard({ liveContext }) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [favoriteIds, setFavoriteIds] = useState(() => new Set())
   const [isPaused, setIsPaused] = useState(false)
-  const prefersReducedMotion = usePrefersReducedMotion()
+  // A11Y-8J: automatic rotation stops when motion is reduced by EITHER the
+  // operating system or Viktkollen's own reduce-motion setting (the same
+  // effective accessibility state that 8B applies to the document). Both are
+  // reactive, so changing the setting during the session starts or stops
+  // the single rotation timer.
+  const prefersReducedMotionOs = usePrefersReducedMotion()
+  const reduceMotionSetting = getEffectiveAccessibilityPreferences(useAccessibilityPreferences()).reduceMotion
+  const prefersReducedMotion = prefersReducedMotionOs || reduceMotionSetting
+  // A11Y-8J: the card changes on its own (rotation, and the local time in
+  // the "today" item), so it is not a live region. Only a change the user
+  // asks for (previous/next) is announced, once, through this single status.
+  const [announcement, setAnnouncement] = useState('')
   const items = useMemo(() => buildSmartFeedItems(liveContext, t), [liveContext, t])
   const activeItem = items[activeIndex % items.length]
   const isFavorite = favoriteIds.has(activeItem.id)
@@ -176,8 +201,13 @@ function SmartFeedCard({ liveContext }) {
     return () => window.clearInterval(rotation)
   }, [autoRotate, items.length])
 
-  const showPrevious = () => setActiveIndex((current) => (current - 1 + items.length) % items.length)
-  const showNext = () => setActiveIndex((current) => (current + 1) % items.length)
+  const showItem = (index) => {
+    const item = items[index]
+    setActiveIndex(index)
+    setAnnouncement(`${item.category}. ${item.title}. ${item.body}`)
+  }
+  const showPrevious = () => showItem((activeIndex % items.length - 1 + items.length) % items.length)
+  const showNext = () => showItem((activeIndex % items.length + 1) % items.length)
   const toggleFavorite = () => {
     setFavoriteIds((current) => {
       const next = new Set(current)
@@ -203,7 +233,7 @@ function SmartFeedCard({ liveContext }) {
         </div>
         <small>{activeItem.sourceLabel}</small>
       </div>
-      <div className="smart-feed-reference-controls" aria-label={t('live.controls')}>
+      <div className="smart-feed-reference-controls" role="group" aria-label={t('live.controls')}>
         <button type="button" onClick={showPrevious} aria-label={t('live.previous')}>&lt;</button>
         <button
           className="is-playback"
@@ -212,7 +242,9 @@ function SmartFeedCard({ liveContext }) {
           onClick={() => setIsPaused((current) => !current)}
           aria-label={isPaused || prefersReducedMotion ? t('live.play') : t('live.pause')}
         >
-          {isPaused || prefersReducedMotion ? '>' : 'II'}
+          {/* A11Y-8G: the play/pause glyph is an icon (CSS content), so the
+              visible text never contradicts the accessible name. */}
+          <span aria-hidden="true" className="smart-feed-playback-glyph" data-glyph={isPaused || prefersReducedMotion ? '>' : 'II'} />
         </button>
         <button type="button" onClick={showNext} aria-label={t('live.next')}>&gt;</button>
       </div>
@@ -246,7 +278,7 @@ function SmartFeedCard({ liveContext }) {
           <circle cx="344" cy="31" r="2.4" />
         </g>
       </svg>
-      <article className="smart-feed-active-card" aria-live="polite">
+      <article className="smart-feed-active-card">
         <span className={`smart-feed-thumbnail is-${activeItem.kind}`} aria-hidden="true">{activeItem.category.slice(0, 1)}</span>
         <span>
           <small>{activeItem.category}</small>
@@ -282,6 +314,8 @@ function SmartFeedCard({ liveContext }) {
           <button type="button" onClick={showNext} aria-label={t('live.next')}>›</button>
         </div>
       </div>
+      {/* A span: `.smart-feed-card > p` is positioned in the card layout. */}
+      <span className="sr-only" role="status">{announcement}</span>
     </section>
   )
 }
@@ -316,29 +350,111 @@ function OverviewLiveMeta({
   liveContext,
   onConnectWeather,
   onOpenWeatherDay,
+  weatherAnnouncement = '',
+  weatherPending = false,
   weatherStatus = '',
 }) {
   const { t } = useTranslation('home')
   const isOnline = useOnlineStatus()
+  const [halloweenEnabled, setHalloweenEnabled] = useState(() => {
+    try { return window.localStorage.getItem('viktkollen:halloween-theme') === 'on' }
+    catch { return false }
+  })
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('viktkollen-halloween-on', halloweenEnabled)
+    return () => document.documentElement.classList.remove('viktkollen-halloween-on')
+  }, [halloweenEnabled])
+  function toggleHalloween() {
+    setHalloweenEnabled((current) => {
+      const next = !current
+      try { window.localStorage.setItem('viktkollen:halloween-theme', next ? 'on' : 'off') }
+      catch { /* Keep the toggle usable if storage is unavailable. */ }
+      window.dispatchEvent(new CustomEvent('viktkollen:halloween-theme', { detail: { enabled: next } }))
+      return next
+    })
+  }
   const weather = liveContext.weather
   const hasWeatherDetails = Boolean(weather.hasLiveWeather)
   const city = hasWeatherDetails && weather.city && weather.city !== 'Vald stad' ? weather.city : ''
+  const weatherRowPending = !hasWeatherDetails && weatherPending
+  const weatherFailed = !hasWeatherDetails && !weatherPending
+  const metaRef = useRef(null)
+  const reservedHeightRef = useRef(0)
+
+  // Höjden som sidhuvudet har medan vädret laddas (med väderrad, byvind och
+  // solrad reserverade) mäts här, före varje målning.
+  useLayoutEffect(() => {
+    if (!weatherRowPending) return undefined
+    const element = metaRef.current
+    if (!element) return undefined
+    const record = () => {
+      reservedHeightRef.current = Math.max(reservedHeightRef.current, element.getBoundingClientRect().height)
+    }
+    record()
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(record) : null
+    observer?.observe(element)
+    return () => observer?.disconnect()
+  }, [weatherRowPending])
+
+  // Misslyckas hämtningen behåller sidhuvudet den reserverade höjden, så att
+  // Hem inte hoppar uppåt när "Väder ej anslutet" visas.
+  useLayoutEffect(() => {
+    const element = metaRef.current
+    if (!element) return
+    const keepHeight = weatherFailed && reservedHeightRef.current > 0
+    element.style.minHeight = keepHeight ? `${reservedHeightRef.current}px` : ''
+    // Raderna ligger kvar överst; det reserverade utrymmet hamnar under dem.
+    element.style.alignContent = keepHeight ? 'start' : ''
+  }, [weatherFailed])
 
   return (
-    <div className="overview-live-meta" aria-label={t('liveMetaAria')}>
-      <p className="overview-live-status">
+    <div className="overview-live-meta" ref={metaRef}>
+      <div className="overview-live-status">
         <span className={isOnline ? 'is-online' : 'is-offline'}>
           <span className="overview-online-dot" aria-hidden="true" />
           {isOnline ? t('online') : t('offline')}
         </span>
-      </p>
+        <button
+          type="button"
+          className="overview-halloween-toggle"
+          aria-pressed={halloweenEnabled}
+          onClick={toggleHalloween}
+        >
+          <span className="overview-halloween-name">🎃 Halloween</span>
+          <span className={halloweenEnabled ? 'overview-halloween-state is-on' : 'overview-halloween-state is-off'}>
+            {halloweenEnabled ? 'PÅ' : 'AV'}
+          </span>
+          <svg className="overview-halloween-power" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 2v9M6.1 5.7a9 9 0 1 0 11.8 0" />
+          </svg>
+        </button>
+      </div>
       <p>
         <span><OverviewIcon name="calendar" /> {shortWeekday(liveContext.weekday)} {liveContext.dateLabel}</span>
         <span><OverviewIcon name="clock" /> {liveContext.timeLabel}</span>
-        {city ? <span>{city}</span> : null}
+        <span
+          className="overview-weather-city"
+          aria-hidden={city ? undefined : 'true'}
+          style={{ flexBasis: '100%', minHeight: '1.2em', visibility: city ? undefined : 'hidden' }}
+        >{city || ' '}</span>
       </p>
-      <p className="overview-weather-row">
-        {hasWeatherDetails ? (
+      <p
+        className="overview-weather-row"
+        aria-hidden={weatherRowPending ? 'true' : undefined}
+        style={weatherRowPending ? { visibility: 'hidden' } : undefined}
+      >
+        {/* Under första hämtningen har raden redan väderlayouten (osynlig),
+            så att den inte byter höjd och flyttar Hem när vädret visas. */}
+        {weatherRowPending ? (
+          <>
+            <span>--°C</span>
+            <span><OverviewIcon name="wind" /> -- m/s</span>
+            <span><OverviewIcon name="drop" /> -- %</span>
+            <button className="overview-weather-day-link" type="button" tabIndex={-1}>
+              {t('weatherDay.viewFullDay')}
+            </button>
+          </>
+        ) : hasWeatherDetails ? (
           <>
             <span>{formatWeatherValue(weather.temperatureC, '°C')}</span>
             <span><OverviewIcon name="wind" /> {formatWeatherValue(weather.windSpeedMs, ' m/s')}</span>
@@ -349,7 +465,7 @@ function OverviewLiveMeta({
           </>
         ) : (
           <>
-            <span className="overview-weather-empty" aria-label={t('weatherNotConnected')}>
+            <span className="overview-weather-empty">
               {weatherStatus || t('weatherNotConnected')}
             </span>
             <button className="overview-weather-connect" type="button" onClick={onConnectWeather}>
@@ -367,6 +483,21 @@ function OverviewLiveMeta({
           </button>
         </p>
       )}
+      {/* Medan vädret laddas reserveras solraden osynligt, så att Hem inte
+          hoppar nedåt när den riktiga raden visas. */}
+      {!hasWeatherDetails && weatherPending && (
+        <p className="overview-weather-pending" aria-hidden="true" style={{ visibility: 'hidden' }}>
+          <span><OverviewIcon name="sunrise" /> --:--</span>
+          <span><OverviewIcon name="sunset" /> --:--</span>
+          <button className="overview-weather-connect" type="button" tabIndex={-1}>
+            {t('myLocation')}
+          </button>
+        </p>
+      )}
+      {/* A11Y-8Q (8M B7): one polite status region for the connect-weather
+          button. It is always rendered, so loading, success and failure are
+          announced once each without moving focus. */}
+      <span className="sr-only" role="status">{weatherAnnouncement}</span>
     </div>
   )
 }
@@ -594,7 +725,7 @@ function scrollToTarget(targetId) {
   const target = document.getElementById(targetId)
 
   if (target) {
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduceMotion = prefersReducedAccessibilityMotion()
     const scrollContainer = document.querySelector('.app-scroll-container')
 
     if (scrollContainer) {
@@ -620,15 +751,21 @@ function scrollToTarget(targetId) {
 
 function OverviewPrimaryActions({
   featureFlags,
+  isAdmin = false,
   onNavigateSection,
   onOpenBodyScan,
+  onOpenWardrobe,
   onOpenEyes,
   onOpenFoodScan,
   onOpenSmartCamera,
   onScanFood,
+  userId = 'local-user',
 }) {
-  const { t } = useTranslation(['bodyScan', 'home'])
+  const { t, i18n } = useTranslation(['bodyScan', 'home'])
   const prefersReducedMotion = usePrefersReducedMotion()
+  const [foodCameraInput, setFoodCameraInput] = useState(null)
+  const [foodLibraryInput, setFoodLibraryInput] = useState(null)
+  const [natureOpen, setNatureOpen] = useState(false)
   const [showTapPulse, setShowTapPulse] = useState(() => {
     if (typeof window === 'undefined') return false
     try {
@@ -637,6 +774,25 @@ function OverviewPrimaryActions({
       return true
     }
   })
+
+  const [glowLevel, setGlowLevel] = useState(() => {
+    if (typeof window === 'undefined') return 'normal'
+    try {
+      const saved = window.localStorage.getItem('viktkollen.home.titleGlow')
+      return ['low', 'normal', 'strong', 'max'].includes(saved) ? saved : 'normal'
+    } catch {
+      return 'normal'
+    }
+  })
+
+  const updateGlowLevel = (level) => {
+    setGlowLevel(level)
+    try {
+      window.localStorage.setItem('viktkollen.home.titleGlow', level)
+    } catch {
+      // Keep the visual preference for this session if storage is unavailable.
+    }
+  }
 
   useEffect(() => {
     if (!showTapPulse || prefersReducedMotion) return undefined
@@ -683,11 +839,37 @@ function OverviewPrimaryActions({
     else onOpenSmartCamera?.()
   }
 
-  const openBody = () => (onOpenBodyScan ? onOpenBodyScan() : goTo('progress', 'body-analysis'))
-  const openFood = () => {
+  const navigateToFoodScan = () => {
     if (onOpenFoodScan) onOpenFoodScan()
     else if (onScanFood) onScanFood()
     else goTo('nutrition', 'streckkod')
+  }
+
+  // Att ta en bild kräver inte AI-samtycke. Kamera öppnas direkt i samma tryck;
+  // AI-samtycke kontrolleras fortfarande innan bilden skickas till analys.
+  const openFood = () => {
+    if (foodCameraInput && typeof foodCameraInput.click === 'function') {
+      // Värdet nollställs i onChange, så samma bild kan väljas igen.
+      markHomeFoodCameraOpened(userId)
+      // Matscannerns appdelar hämtas medan kameran är öppen, så att de inte
+      // laddas först efter "Använd bild".
+      preloadFoodScanner()
+      foodCameraInput.click()
+      return
+    }
+    navigateToFoodScan()
+  }
+
+  const handleFoodCameraFile = (event) => {
+    const file = event.target.files?.[0] || null
+    event.target.value = ''
+    // Avbruten kamera: stanna kvar på Hem.
+    if (!file) {
+      clearHomeFoodCameraIntent()
+      return
+    }
+    setPendingHomeFoodScanFile(file, userId)
+    navigateToFoodScan()
   }
 
   const actions = [
@@ -697,25 +879,14 @@ function OverviewPrimaryActions({
       art: 'eyes',
       description: t('home:actionDescriptions.smartCamera'),
       footerLabel: t('home:cardActions.openCamera'),
-      hitLabel: t('home:labels.openAiEyes'),
+      hitLabel: t('home:actionAlts.eyes'),
+      image: '/viktkollen-ai-eyes-home.webp',
+      imageHeight: 623,
+      imageWidth: 480,
       icon: 'eye',
       imageOnClick: openSmartCameraHub,
-      label: t('home:labels.aiEyes'),
+      label: t('home:actionAlts.eyes'),
       onClick: openEyes,
-    },
-    {
-      accent: 'body',
-      alt: t('home:actionAlts.body'),
-      art: 'body',
-      description: t('home:bodyCardHint'),
-      footerLabel: t('bodyScan:startScan'),
-      hitLabel: t('home:openBodyScanFullscreen'),
-      image: '/viktkollen-body-scan.png',
-      imageHeight: 1537,
-      imageWidth: 1023,
-      icon: 'bodyScan',
-      label: t('home:labels.bodyScan'),
-      onClick: openBody,
     },
     {
       accent: 'food',
@@ -724,24 +895,103 @@ function OverviewPrimaryActions({
       description: t('home:actionDescriptions.food'),
       footerLabel: t('home:cardActions.scanFood'),
       hitLabel: t('home:scanFoodWithCamera'),
-      image: '/viktkollen-meal-scan.png',
-      imageHeight: 1536,
-      imageWidth: 1024,
+      image: '/viktkollen-meal-scan-chicken-rice.webp',
+      imageHeight: 623,
+      imageWidth: 480,
       icon: 'foodCamera',
       label: t('home:foodScan.title'),
       onClick: openFood,
+      imageOnClick: navigateToFoodScan,
     },
+    {
+      accent: 'nature',
+      alt: t('home:actionAlts.nature'),
+      art: 'eyes',
+      description: t('home:actionDescriptions.nature'),
+      footerLabel: t('home:cardActions.openNature'),
+      hitLabel: t('home:cardActions.openNature'),
+      image: i18n.resolvedLanguage?.startsWith('en') ? '/ai-natur-home-en.svg' : '/ai-natur-home.svg',
+      imageHeight: 623,
+      imageWidth: 480,
+      icon: 'eye',
+      imageOnClick: () => setNatureOpen(true),
+      label: t('home:labels.nature'),
+      onClick: () => setNatureOpen(true),
+    },
+    ...(smartCameraOn ? [{
+      accent: 'body',
+      alt: t('home:actionAlts.wardrobe'),
+      art: 'body',
+      description: t('home:actionDescriptions.wardrobe'),
+      footerLabel: t('home:cardActions.openWardrobe'),
+      hitLabel: t('home:cardActions.openWardrobe'),
+      image: '/wardrobe-home.svg',
+      imageHeight: 542,
+      imageWidth: 480,
+      icon: 'wardrobe',
+      label: t('home:labels.wardrobe'),
+      onClick: onOpenWardrobe,
+      onPreload: preloadWardrobe,
+    }] : []),
   ]
 
   return (
-    <section className="overview-primary-actions" aria-label={t('home:labels.home')}>
-      {actions.map((action) => (
+    <>
+      <div className="overview-title-glow-control" role="group" aria-label={t('home:glowBrightnessAria')}>
+        <span>{t('home:glowBrightness')}</span>
+        {[
+          ['low', t('home:glowLow')],
+          ['normal', t('home:glowNormal')],
+          ['strong', t('home:glowStrong')],
+          ['max', t('home:glowExtra')],
+        ].map(([value, label]) => (
+          <button
+            aria-pressed={glowLevel === value}
+            className={glowLevel === value ? 'is-active' : ''}
+            key={value}
+            type="button"
+            onClick={() => updateGlowLevel(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <input
+        ref={setFoodCameraInput}
+        accept="image/*"
+        aria-hidden="true"
+        capture="environment"
+        className="home-system-camera-input home-food-camera-input"
+        tabIndex={-1}
+        type="file"
+        onChange={handleFoodCameraFile}
+      />
+      <input
+        ref={setFoodLibraryInput}
+        accept="image/*"
+        aria-label={t('home:chooseFoodImageAria')}
+        className="home-system-camera-input home-food-library-input"
+        tabIndex={-1}
+        type="file"
+        onChange={handleFoodCameraFile}
+      />
+      {natureOpen && (
+        <div role="dialog" aria-modal="true" aria-label="AI Natur mm" style={{ position: 'fixed', inset: 0, zIndex: 9999, overflowY: 'auto', padding: 20, background: 'linear-gradient(160deg,#071b15,#123d29)', color: '#fff' }}>
+          <AiNaturePanel onClose={() => setNatureOpen(false)} analysisEnabled />
+        </div>
+      )}
+      <section className="overview-primary-actions" data-glow-level={glowLevel} aria-label={t('home:labels.home')}>
+      {actions.filter((action) => (action.accent !== 'eyes' || isAdmin) && (action.accent !== 'body' || isAdmin)).map((action) => (
         <div className={`overview-primary-action is-${action.accent}`} key={action.label}>
           <button
             className="overview-primary-action-hit"
             type="button"
-            aria-label={action.hitLabel}
+            // A11Y-8G (WCAG 2.5.3): the name comes from the visible card text.
+            // The Body Scan card keeps its label (Body Scan is out of scope).
+            aria-label={action.accent === 'body' ? action.hitLabel : undefined}
             onClick={action.imageOnClick || action.onClick}
+            onFocus={action.onPreload}
+            onPointerEnter={action.onPreload}
           >
             <span className="overview-primary-visual">
               <span className="overview-primary-orbit" />
@@ -751,41 +1001,63 @@ function OverviewPrimaryActions({
                     alt={action.alt}
                     decoding="async"
                     height={action.imageHeight}
-                    loading="lazy"
+                    loading="eager"
                     src={action.image}
                     width={action.imageWidth}
                   />
                 ) : (
                   <OverviewIcon name={action.icon} />
                 )}
-                {action.art === 'body' ? <BodyScanRings /> : null}
+                {action.icon === 'bodyScan' ? <BodyScanRings /> : null}
               </span>
               <span className="overview-primary-action-icon">
                 <OverviewIcon name={action.icon} />
               </span>
             </span>
             <span className="overview-primary-action-copy">
-              <strong>{action.label}</strong>
-              {action.description ? <small>{action.description}</small> : null}
-            </span>
-            {action.accent === 'body' ? null : showTapPulse && !prefersReducedMotion ? (
-              <span className="overview-tap-me is-pulse">{t('home:tapImage')}</span>
-            ) : (
-              <span className="overview-tap-me">{t('home:tapImage')}</span>
-            )}
-          </button>
+              
+              {action.description ? <small>{action.accent === 'food' ? <>{t('home:estimateNutrition')}</> : action.description}</small> : null}
+              <small className="overview-primary-action-hint">{t('home:tapIconBelow')}</small>
+            </span>{' '}
+            </button>
+          {action.accent === 'food' && (
+            <button
+              className="overview-primary-action-footer overview-food-library-button"
+              type="button"
+              onClick={() => {
+                if (foodLibraryInput) {
+                  foodLibraryInput.value = ''
+                  markHomeFoodCameraOpened(userId)
+                  preloadFoodScanner()
+                  foodLibraryInput.click()
+                }
+              }}
+            >
+              {t('home:chooseImage')}
+            </button>
+          )}
           <button
             className="overview-primary-action-footer"
             type="button"
             aria-label={action.footerLabel}
             onClick={action.onClick}
+            onFocus={action.onPreload}
+            onPointerEnter={action.onPreload}
           >
             <OverviewIcon name="foodCamera" />
             <span>{action.footerLabel}</span>
           </button>
+          {action.accent === 'food' && (
+            <button className="overview-primary-action-footer" type="button" onClick={() => goTo('redo')}>
+              <span aria-hidden="true">✓</span>
+              <span>Redo!</span>
+            </button>
+          )}
+
         </div>
       ))}
-    </section>
+      </section>
+    </>
   )
 }
 
@@ -826,6 +1098,7 @@ function OverviewTodayMood({
   const hasCurrentWeight = isFiniteNumber(displayWeight) && Number(displayWeight) > 0
   const hasCalories = isFiniteNumber(caloriesToday)
   const nextReminder = useMemo(() => resolveNextReminder(reminderState), [reminderState])
+  const noticesCount = Array.isArray(reminderState?.reminders) ? reminderState.reminders.length : 0
   const nextReminderLabel = nextReminder.at
     ? new Intl.DateTimeFormat(i18n.language || 'sv-SE', {
         hour: '2-digit',
@@ -834,45 +1107,60 @@ function OverviewTodayMood({
     : ''
 
   return (
-    <section className="overview-today-mood" aria-label={t('home:todayMood')}>
-      <button className="overview-mood-card is-wellbeing" type="button" onClick={onOpenWellbeing} aria-label={t('home:mood.openWellbeing')}>
+    // A11Y-8G: unnamed, so it does not repeat the region name of the Home
+    // section around it, which is already labelled by its visible heading.
+    <section className="overview-today-mood">
+      <button className="overview-mood-card is-wellbeing" type="button" onClick={onOpenWellbeing}>
         <span className="overview-mood-card-top">
           <OverviewIcon name="heart" />
           <span className="overview-mood-label">{t('home:mood.wellbeing')}</span>
-        </span>
-        <strong>{t('home:mood.wellbeingQuestion')}</strong>
-        <small>{t('home:mood.wellbeingHint')}</small>
+        </span>{' '}
+        <strong>{t('home:mood.wellbeingQuestion')}</strong>{' '}
+        <small>{t('home:mood.wellbeingHint')}</small>{' '}
         <span className="overview-mood-link">{t('home:mood.openWellbeing')}</span>
       </button>
 
-      <button className="overview-mood-card is-coach" type="button" onClick={onOpenCoach} aria-label={t('home:mood.openCoach')}>
-        <span className="overview-mood-label">{t('home:labels.aiCoach')}</span>
+      <button className="overview-mood-card is-coach" type="button" onClick={onOpenCoach}>
+        <span className="overview-mood-label">{t('home:labels.aiCoach')}</span>{' '}
         <span className="overview-mood-coach-body">
           <OverviewIcon name="robot" />
           <span>
-            <strong>{t('home:mood.askCoach')}</strong>
+            <strong>{t('home:mood.askCoach')}</strong>{' '}
             <small>{t('home:mood.writeOrTalk')}</small>
           </span>
-        </span>
+        </span>{' '}
         <span className="overview-mood-link">{t('home:mood.openCoach')}</span>
       </button>
 
-      <button className="overview-mood-card is-reminder" type="button" onClick={onOpenNotices} aria-label={t('home:mood.nextReminder')}>
+      <button className="overview-mood-card is-reminder" type="button" onClick={onOpenNotices}>
         <span className="overview-mood-card-top">
           <OverviewIcon name="bell" />
           <span className="overview-mood-label">{t('home:mood.nextReminder')}</span>
-        </span>
+        </span>{' '}
         {nextReminder.at ? (
           <>
-            <strong className="overview-mood-time">{nextReminderLabel}</strong>
-            <small>{nextReminder.title || t('home:mood.reminderReady')}</small>
+            <strong className="overview-mood-time">{nextReminderLabel}</strong>{' '}
+            <small>{nextReminder.title || t('home:mood.reminderReady')}</small>{' '}
           </>
         ) : (
           <>
-            <strong className="is-empty">{t('home:mood.noReminder')}</strong>
-            <small className="is-empty">{t('home:mood.openNotices')}</small>
+            <strong className="is-empty">{t('home:mood.noReminder')}</strong>{' '}
+            <small className="is-empty">{t('home:mood.openNotices')}</small>{' '}
           </>
-        )}
+        )}{' '}
+        <span className="overview-mood-link">{t('home:mood.openLink')}</span>
+      </button>
+
+      <button className="overview-mood-card is-notices" type="button" onClick={onOpenNotices}>
+        <span className="overview-mood-card-top">
+          <OverviewIcon name="bell" />
+          <span className="overview-mood-label">{t('home:mood.notices')}</span>
+        </span>{' '}
+        {noticesCount > 0 ? (
+          <strong>{t('home:mood.noticesCount', { count: noticesCount })}</strong>
+        ) : (
+          <strong className="is-empty">{t('home:mood.noNotices')}</strong>
+        )}{' '}
         <span className="overview-mood-link">{t('home:mood.openLink')}</span>
       </button>
 
@@ -900,6 +1188,66 @@ function OverviewTodayMood({
         </div>
       </article>
     </section>
+  )
+}
+
+function OverviewBodyScanAction({ onOpenBodyScan }) {
+
+  const { t } = useTranslation(['bodyScan', 'home'])
+  const action = {
+    accent: 'body',
+    alt: t('home:actionAlts.body'),
+    art: 'body',
+    description: t('home:bodyCardHint'),
+    footerLabel: t('bodyScan:startScan'),
+    hitLabel: t('home:openBodyScanFullscreen'),
+    image: '/viktkollen-body-scan-home.webp',
+    imageHeight: 1538,
+    imageWidth: 1023,
+    icon: 'bodyScan',
+    label: t('home:labels.bodyScan'),
+  }
+
+  return (
+    <div className={`overview-primary-action is-${action.accent}`}>
+      <button
+        className="overview-primary-action-hit"
+        type="button"
+        aria-label={action.hitLabel}
+        onClick={onOpenBodyScan}
+      >
+        <span className="overview-primary-visual">
+          <span className="overview-primary-orbit" />
+          <span className={`overview-primary-art is-${action.art}`}>
+            <img
+              alt={action.alt}
+              decoding="async"
+              height={action.imageHeight}
+              loading="lazy"
+              src={action.image}
+              width={action.imageWidth}
+            />
+            <BodyScanRings />
+          </span>
+          <span className="overview-primary-action-icon">
+            <OverviewIcon name={action.icon} />
+          </span>
+        </span>
+        <span className="overview-primary-action-copy">
+          <strong>{action.label}</strong>{' '}
+          <small>{action.description}</small>
+        </span>
+      </button>
+      <button
+        className="overview-primary-action-footer"
+        type="button"
+        aria-label={action.footerLabel}
+        onClick={onOpenBodyScan}
+      >
+        <OverviewIcon name="foodCamera" />
+        <span>{action.footerLabel}</span>
+      </button>
+    </div>
   )
 }
 
@@ -967,6 +1315,7 @@ function OverviewDashboard({
   goalsHabits,
   healthScore,
   healthSnapshot,
+  isAdmin = false,
   isAiSpeaking,
   isAuthenticated = false,
   isListening,
@@ -979,6 +1328,7 @@ function OverviewDashboard({
   onEditProfile,
   onLogWeight,
   onNavigateSection,
+  onSearchNavigate,
   onNavigationIntentConsumed,
   onOpenAiCoach,
   onOpenWellbeing,
@@ -996,6 +1346,11 @@ function OverviewDashboard({
   proteinToday,
   reminderState,
   selectedDate,
+  // A11Y-8L: the header actions (smart notices, profile photo) are visually
+  // hidden in the current Home design. One switch controls both their look
+  // and their semantics: hidden means sr-only AND inert (no Tab stop, not
+  // exposed to assistive technology). Shown means a normal, focusable control.
+  showHeaderActions = false,
   syncStatus,
   userId = 'local-user',
   voiceStatus,
@@ -1003,13 +1358,22 @@ function OverviewDashboard({
 }) {
   const { t } = useTranslation(['common', 'home', 'social'])
   const flags = getFeatureFlags(featureFlags)
-  const initialSmartCameraMode = navigationIntent?.mode === 'forgotten'
-    && isFeatureEnabled('smartCamera', flags)
-    ? 'forgotten'
+  const checklistShortcuts = [
+    { id: 'checklists-bank', icon: '📋', title: t('home:checklists.title') },
+  ]
+  if (isFeatureEnabled('smartCamera', flags) && isFeatureEnabled('memory', flags)) {
+    checklistShortcuts.push({ id: 'pack', icon: '🧳', title: t('home:checklists.packing') })
+  }
+  // 'forgotten' opens the AI Eye (Smart kamera) flow; 'ai-ear' opens AI Ear - both are
+  // existing Smart kamera modes, reached the same one-shot way from outside Home.
+  const initialSmartCameraMode = isFeatureEnabled('smartCamera', flags)
+    && ['forgotten', 'ai-ear'].includes(navigationIntent?.mode)
+    ? navigationIntent.mode
     : ''
   const [now, setNow] = useState(() => new Date())
   const [bodyScanOpen, setBodyScanOpen] = useState(false)
   const [bodyCaptureOpen, setBodyCaptureOpen] = useState(false)
+  const [earPreviewOpen, setEarPreviewOpen] = useState(false)
   const [smartCameraOpen, setSmartCameraOpen] = useState(Boolean(initialSmartCameraMode))
   const [smartCameraInitialMode, setSmartCameraInitialMode] = useState(initialSmartCameraMode)
   const [coachOpen, setCoachOpen] = useState(false)
@@ -1020,6 +1384,11 @@ function OverviewDashboard({
   const [socialLoading, setSocialLoading] = useState(false)
   const [socialError, setSocialError] = useState('')
   const [weatherStatus, setWeatherStatus] = useState('')
+  // Första väderhämtningen pågår (bara när enheten är online).
+  const [weatherPending, setWeatherPending] = useState(
+    () => typeof navigator === 'undefined' || navigator.onLine !== false,
+  )
+  const [weatherAnnouncement, setWeatherAnnouncement] = useState('')
   const [profilePhoto, setProfilePhoto] = useState(() => readProfilePhoto())
   const [weather, setWeather] = useState(() => createFallbackWeatherContext())
   const [weatherDayOpen, setWeatherDayOpen] = useState(false)
@@ -1027,9 +1396,11 @@ function OverviewDashboard({
   const socialLiveEnabled = isFeatureEnabled('socialLive', flags)
 
   useEffect(() => {
-    if (navigationIntent?.mode !== 'forgotten') return
+    if (!['forgotten', 'ai-ear'].includes(navigationIntent?.mode)) return
     onNavigationIntentConsumed?.()
   }, [navigationIntent, onNavigationIntentConsumed])
+
+  useEffect(() => warmupMealCalendarWhenIdle(), [])
   const liveContext = useMemo(() => createOverviewLiveContext(now, weather), [now, weather])
   const initials = getInitials(profile, email)
   const hasPendingNotifications = Boolean(
@@ -1060,12 +1431,15 @@ function OverviewDashboard({
 
   async function connectWeather() {
     setWeatherStatus(t('home:fetchingWeather'))
+    setWeatherAnnouncement(t('home:fetchingWeather'))
     try {
       const nextWeather = await loadOverviewWeather({ preferDevice: true })
       setWeather(nextWeather)
       setWeatherStatus('')
+      setWeatherAnnouncement(t('home:weatherUpdated'))
     } catch {
-      setWeatherStatus(t('home:weatherNotConnected'))
+      setWeatherStatus(t('home:weatherFetchFailed'))
+      setWeatherAnnouncement(t('home:weatherFetchFailed'))
     }
   }
 
@@ -1106,6 +1480,9 @@ function OverviewDashboard({
     }).catch(() => {
       if (!cancelled) setWeatherStatus(t('home:weatherNotConnected'))
     })
+      .finally(() => {
+        if (!cancelled) setWeatherPending(false)
+      })
 
     getWeatherPermissionState().then(async (permissionState) => {
       if (cancelled || permissionState !== 'granted') return
@@ -1156,12 +1533,17 @@ function OverviewDashboard({
           liveContext={liveContext}
           onConnectWeather={connectWeather}
           onOpenWeatherDay={() => setWeatherDayOpen(true)}
+          weatherAnnouncement={weatherAnnouncement}
+          weatherPending={weatherPending}
           weatherStatus={weatherStatus}
         />
         <div className="overview-header-weather-art" aria-hidden="true">
           <span className="overview-weather-hero-icon">{liveContext.weather?.icon || '☁'}</span>
         </div>
-        <div className="overview-header-actions sr-only">
+        <div style={{ position: 'relative', zIndex: 2, marginTop: 12, marginBottom: 8, maxWidth: 420 }}>
+          <GlobalSearch compact onNavigate={onSearchNavigate} />
+        </div>
+        <div className={showHeaderActions ? 'overview-header-actions' : 'overview-header-actions sr-only'} inert={!showHeaderActions}>
           <button
             aria-label={t('home:showSmartNotices')}
             className={hasPendingNotifications ? 'overview-notification-button has-pending' : 'overview-notification-button'}
@@ -1181,8 +1563,10 @@ function OverviewDashboard({
             </button>
             <input
               accept="image/*"
+              aria-hidden="true"
               className="sr-only"
               id="overview-profile-photo-input"
+              tabIndex={-1}
               type="file"
               onChange={handleProfilePhotoChange}
             />
@@ -1193,11 +1577,23 @@ function OverviewDashboard({
       <section className="overview-home-section" aria-label={t('home:startAria')}>
         <OverviewPrimaryActions
           featureFlags={flags}
+          isAdmin={isAdmin}
           onNavigateSection={onNavigateSection}
           onOpenBodyScan={() => setBodyScanOpen(true)}
+          onOpenWardrobe={() => {
+            void preloadWardrobe()
+            setBodyScanOpen(false)
+            setSmartCameraInitialMode('outfit')
+            setSmartCameraOpen(true)
+          }}
+          onOpenEar={() => {
+            setBodyScanOpen(false)
+            setSmartCameraInitialMode('ai-ear')
+            setSmartCameraOpen(true)
+          }}
           onOpenEyes={() => {
             setBodyScanOpen(false)
-            setSmartCameraInitialMode('eyes')
+            setSmartCameraInitialMode('')
             setSmartCameraOpen(true)
           }}
           onOpenSmartCamera={() => {
@@ -1206,9 +1602,85 @@ function OverviewDashboard({
             setSmartCameraOpen(true)
           }}
           onScanFood={onScanFood}
+          userId={userId}
         />
       </section>
 
+      {isAdmin && (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, alignItems: 'stretch', marginTop: 12, marginBottom: 14 }}>
+        <div
+          role="group"
+          aria-label={t('home:checklists.title')}
+          style={{
+            display: 'grid', gridAutoRows: '1fr', minWidth: 0, borderRadius: 16,
+            border: '1px solid rgba(172,120,86,.55)',
+            background: 'linear-gradient(120deg, #282033, #0b1830)',
+          }}
+        >
+          {checklistShortcuts.map(({ id, icon, title }, index) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setBodyScanOpen(false)
+                setSmartCameraInitialMode(id)
+                setSmartCameraOpen(true)
+              }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8, minWidth: 0,
+                padding: '8px', border: 0, borderRadius: 15, textAlign: 'left',
+                borderTop: index > 0 ? '1px solid rgba(172,120,86,.55)' : undefined,
+                color: '#fff', background: 'transparent', cursor: 'pointer',
+              }}
+            >
+              <span aria-hidden="true" style={{ fontSize: 26 }}>{icon}</span>
+              <strong style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{title}</strong>
+              <span aria-hidden="true" style={{ fontSize: 22 }}>›</span>
+            </button>
+          ))}
+        </div>
+        <button type="button" onPointerEnter={preloadMealCalendar} onFocus={preloadMealCalendar} onClick={() => { preloadMealCalendar(); onNavigateSection?.('nutrition', 'plan') }}
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 4, minWidth: 0, padding: '8px', borderRadius: 16, border: '1px solid #a855f7', background: 'linear-gradient(145deg,#160d2c,#0b1428)', color: '#fff', cursor: 'pointer' }}>
+          <svg aria-hidden="true" viewBox="0 0 120 100" style={{ width: '100%', maxWidth: 118, height: 82, filter: 'drop-shadow(0 0 9px #9d36ff)' }}>
+            <rect x="8" y="5" width="104" height="90" rx="16" fill="#0b0c20" stroke="#b94bff" strokeWidth="2" />
+            <rect x="24" y="18" width="73" height="66" rx="8" fill="#f8eadb" stroke="#db773c" strokeWidth="3" />
+            <path d="M24 27q0-9 8-9h57q8 0 8 9v18H24z" fill="#c92132" />
+            {[40,57,74,90].map(x => <g key={x}><path d={`M${x} 12v14`} stroke="#d7dce5" strokeWidth="5" strokeLinecap="round" /></g>)}
+            <text x="60" y="38" textAnchor="middle" fontSize="12" fontWeight="bold" fill="white">MAT</text>
+            <path d="M34 55h53M34 65h53M34 75h53M46 49v31M60 49v31M74 49v31" stroke="#c6b6a9" strokeWidth="1.4" />
+            <path d="M52 66l8 7 17-19" fill="none" stroke="#ed283d" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="18" cy="79" r="10" fill="#e52b21" /><circle cx="31" cy="83" r="9" fill="#f24222" />
+            <path d="M18 69l-6-5 7 2 4-6 1 8M31 74l-3-7 7 5 5-3-4 8" fill="#36b958" />
+          </svg>
+          <strong>{t('home:mealCalendar')}</strong>
+        </button>
+      </div>
+      )}
+
+      {isAdmin && (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8, marginBottom: 14 }}>
+        <button type="button" onClick={() => {
+          setBodyScanOpen(false)
+          setSmartCameraInitialMode('')
+          setSmartCameraOpen(true)
+        }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'space-between', gap: 8, minWidth: 0, minHeight: 245, padding: '10px', borderRadius: 16, border: '1px solid rgba(85,190,235,.4)', background: 'linear-gradient(120deg, #112b3d, #101a35)', color: '#fff', cursor: 'pointer' }}>
+          <img src="/viktkollen-ai-eyes-home.webp" alt="" style={{ width: '100%', height: 190, objectFit: 'contain', borderRadius: 10 }} />
+          <strong style={{ textAlign: 'center', fontSize: 15 }}>Vardagshjälp</strong>
+        </button>
+        {isFeatureEnabled('aiEar', flags) && (
+          <button type="button" onClick={() => {
+            setBodyScanOpen(false)
+            setSmartCameraInitialMode('ai-ear')
+            setSmartCameraOpen(true)
+          }} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'space-between', gap: 8, minWidth: 0, minHeight: 245, padding: '10px', borderRadius: 16, border: '1px solid rgba(85,190,235,.4)', background: 'linear-gradient(120deg, #112b3d, #101a35)', color: '#fff', cursor: 'pointer' }}>
+            <img src="/viktkollen-ai-ear-home.webp" alt="" style={{ width: '100%', height: 190, objectFit: 'contain', borderRadius: 10 }} />
+            <strong style={{ textAlign: 'center', fontSize: 15 }}>AI Örat</strong>
+          </button>
+        )}
+      </div>
+      )}
+
+      {isAdmin && (
       <section className="overview-home-section" aria-labelledby="overview-today-title">
         <h2 id="overview-today-title">{t('home:todayMood')}</h2>
         <OverviewTodayMood
@@ -1222,6 +1694,7 @@ function OverviewDashboard({
           reminderState={reminderState}
           weights={weights}
         />
+
         <HomeSocialPreview
           compact
           conversations={socialLiveEnabled && isAuthenticated ? socialPreview : []}
@@ -1246,8 +1719,13 @@ function OverviewDashboard({
           }}
         />
         <OverviewCheckInAction onNavigateSection={onNavigateSection} />
+        <div className="overview-primary-actions overview-body-scan-original-size">
+          <OverviewBodyScanAction onOpenBodyScan={() => setBodyCaptureOpen(true)} />
+        </div>
       </section>
+      )}
 
+      {isAdmin && (
       <section className="overview-home-section" aria-labelledby="overview-advice-title">
         <h2 id="overview-advice-title">{t('home:adviceAndNotices')}</h2>
         <div className="overview-attention-grid">
@@ -1281,10 +1759,15 @@ function OverviewDashboard({
         </div>
       </div>
       </section>
+      )}
 
-      <section className="overview-home-section" aria-label={t('home:labels.viktkollenLive')}>
+      {/* A11Y-8G: SmartFeedCard is the named "Viktkollen Live" region; this
+          wrapper stays unnamed so the name is not duplicated. */}
+      {isAdmin && (
+      <section className="overview-home-section">
         <SmartFeedCard liveContext={liveContext} />
       </section>
+      )}
 
       {weatherDayOpen && (
         <WeatherDayDetail
@@ -1336,6 +1819,21 @@ function OverviewDashboard({
           />
         </Suspense>
       )}
+      {earPreviewOpen && (
+        <div className="overview-ear-preview" role="dialog" aria-modal="true" aria-label={t('aiEar:title')}>
+          <button className="overview-ear-preview-backdrop" type="button" aria-label={t('common:actions.close')} onClick={() => setEarPreviewOpen(false)} />
+          <div className="overview-ear-preview-panel">
+            <button className="overview-ear-preview-close" type="button" onClick={() => setEarPreviewOpen(false)}>×</button>
+            <img src="/viktkollen-ai-ear-home.webp" alt="" />
+            <button className="overview-ear-preview-open" type="button" onClick={() => {
+              setEarPreviewOpen(false)
+              setBodyScanOpen(false)
+              setSmartCameraInitialMode('ai-ear')
+              setSmartCameraOpen(true)
+            }}>{t('aiEar:title')}</button>
+          </div>
+        </div>
+      )}
       {smartCameraOpen && isFeatureEnabled('smartCamera', flags) && (
         <SmartCameraStage
           adapters={{
@@ -1352,6 +1850,7 @@ function OverviewDashboard({
             weather,
           }}
           featureFlags={flags}
+          isAdmin={isAdmin}
           initialMode={smartCameraInitialMode}
           isMicrophoneActive={Boolean(isVoiceConversationActive) && !isVoiceMuted}
           voiceBar={(
@@ -1402,55 +1901,59 @@ function OverviewDashboard({
         />
       )}
 
-      <section className="overview-more-section home-last-content" aria-labelledby="overview-more-title">
-        <h2 id="overview-more-title">{t('home:moreForToday')}</h2>
-        <CollapsibleDashboardSection id="meal-planner" title={t('home:mealPlanTitle')}>
-          <DailyMealPlannerCard
-            date={selectedDate}
-            meals={meals}
-            nutritionGoals={nutritionGoals}
-          />
-        </CollapsibleDashboardSection>
-        <CollapsibleDashboardSection id="weekly-progress" title={t('home:last7Days')}>
-          <WeeklyProgressSection
-            checkIn={checkIn}
-            foods={foods}
-            healthSnapshot={healthSnapshot}
-            meals={meals}
-            nutritionGoals={nutritionGoals}
-            selectedDate={selectedDate}
-          />
-        </CollapsibleDashboardSection>
-        <CollapsibleDashboardSection id="achievements" title={t('home:achievementsTitle')}>
-          <AchievementPreviewCard
-            adaptiveCoachFeedback={adaptiveCoachFeedback}
-            analysisDate={selectedDate}
-            checkIn={checkIn}
-            goalsHabits={goalsHabits}
-            healthSnapshot={healthSnapshot}
-            meals={meals}
-            nutritionGoals={nutritionGoals}
-            profile={profile}
-            reminderState={reminderState}
-            weights={weights}
-          />
-        </CollapsibleDashboardSection>
-        <CollapsibleDashboardSection id="health-prediction" title={t('home:healthPredictionTitle')}>
-          <HealthPredictionCard
-            adaptiveCoachFeedback={adaptiveCoachFeedback}
-            analysisDate={selectedDate}
-            checkIn={checkIn}
-            foods={foods}
-            goalsHabits={goalsHabits}
-            healthSnapshot={healthSnapshot}
-            meals={meals}
-            nutritionGoals={nutritionGoals}
-            profile={profile}
-            reminderState={reminderState}
-            weights={weights}
-          />
-        </CollapsibleDashboardSection>
-      </section>
+      {isAdmin && (
+        <section className="overview-more-section home-last-content" aria-labelledby="overview-more-title">
+          <h2 id="overview-more-title">{t('home:moreForToday')}</h2>
+          <CollapsibleDashboardSection id="meal-planner" title={t('home:mealPlanTitle')}>
+            <SubscriptionGate feature="mealCalendar">
+            <DailyMealPlannerCard
+          date={selectedDate}
+          meals={meals}
+          nutritionGoals={nutritionGoals}
+            />
+            </SubscriptionGate>
+          </CollapsibleDashboardSection>
+          <CollapsibleDashboardSection id="weekly-progress" title={t('home:last7Days')}>
+            <WeeklyProgressSection
+              checkIn={checkIn}
+              foods={foods}
+              healthSnapshot={healthSnapshot}
+              meals={meals}
+              nutritionGoals={nutritionGoals}
+              selectedDate={selectedDate}
+            />
+          </CollapsibleDashboardSection>
+          <CollapsibleDashboardSection id="achievements" title={t('home:achievementsTitle')}>
+            <AchievementPreviewCard
+              adaptiveCoachFeedback={adaptiveCoachFeedback}
+              analysisDate={selectedDate}
+              checkIn={checkIn}
+              goalsHabits={goalsHabits}
+              healthSnapshot={healthSnapshot}
+              meals={meals}
+              nutritionGoals={nutritionGoals}
+              profile={profile}
+              reminderState={reminderState}
+              weights={weights}
+            />
+          </CollapsibleDashboardSection>
+          <CollapsibleDashboardSection id="health-prediction" title={t('home:healthPredictionTitle')}>
+            <HealthPredictionCard
+              adaptiveCoachFeedback={adaptiveCoachFeedback}
+              analysisDate={selectedDate}
+              checkIn={checkIn}
+              foods={foods}
+              goalsHabits={goalsHabits}
+              healthSnapshot={healthSnapshot}
+              meals={meals}
+              nutritionGoals={nutritionGoals}
+              profile={profile}
+              reminderState={reminderState}
+              weights={weights}
+            />
+          </CollapsibleDashboardSection>
+        </section>
+      )}
     </div>
   )
 }

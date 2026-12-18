@@ -39,8 +39,26 @@ function SignLanguageSection({ onOpenAiCoach }) {
 
   const capabilityRows = Object.entries(capabilities)
 
-  useEffect(() => () => {
-    cameraSessionRef.current?.stop()
+  useEffect(() => {
+    function releaseMirror() {
+      cameraSessionRef.current?.stop()
+      cameraSessionRef.current = null
+      setMirrorActive(false)
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') releaseMirror()
+    }
+
+    window.addEventListener('pagehide', releaseMirror)
+    window.addEventListener('freeze', releaseMirror)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      window.removeEventListener('pagehide', releaseMirror)
+      window.removeEventListener('freeze', releaseMirror)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      releaseMirror()
+    }
   }, [])
 
   function patchProfile(patch) {
@@ -61,8 +79,15 @@ function SignLanguageSection({ onOpenAiCoach }) {
     }
 
     const result = await cameraSessionRef.current.start(videoRef.current)
+    if (cameraSessionRef.current == null) return
     setMirrorActive(result.ok)
-    setMirrorStatus(result.ok ? t('signLanguage.practice.active') : result.message || t('signLanguage.practice.unavailable'))
+    setMirrorStatus(
+      result.ok
+        ? t('signLanguage.practice.active')
+        : result.abandoned
+          ? t('signLanguage.practice.stopped')
+          : result.message || t('signLanguage.practice.unavailable'),
+    )
   }
 
   function stopMirror() {
@@ -88,7 +113,7 @@ function SignLanguageSection({ onOpenAiCoach }) {
     <div className="education-center sign-language-center" id="sign-language">
       <header className="education-hero">
         <p className="eyebrow">{t('education:signLanguage.eyebrow')}</p>
-        <h1>{t('education:signLanguage.title')}</h1>
+        <h2>{t('education:signLanguage.title')}</h2>
         <p>{t('education:signLanguage.subtitle')}</p>
       </header>
 
@@ -104,7 +129,7 @@ function SignLanguageSection({ onOpenAiCoach }) {
             <p className="eyebrow">{t('education:signLanguage.talk.aiEyebrow')}</p>
             <h2 id="sign-language-talk-title">{t('education:signLanguage.talk.title')}</h2>
           </div>
-          <span className={`ready-avatar-button is-${avatar.accent}`} aria-label={t('ready:avatar.pick')}>
+          <span className={`ready-avatar-button is-${avatar.accent}`}>
             {t(`ready:${avatar.labelKey}`)}
           </span>
         </div>

@@ -35,6 +35,7 @@ const allowedAnalysisKeys = new Set([
   'components',
   'cookingMethods',
   'detectedItems',
+  'dishShape',
   'analysisQuality',
   'estimatedNutrition',
   'estimatedServing',
@@ -48,6 +49,7 @@ const allowedAnalysisKeys = new Set([
   'portionEstimate',
   'provider',
   'safeSummary',
+  'produceFacts',
   'sourceType',
   'status',
   'uncertainIngredients',
@@ -160,7 +162,38 @@ function normalizeDetectedItem(item = {}, index = 0) {
     unit: safeText(item.unit, 'g', 24),
     uncertain: item.uncertain === true || confidence === 'low' || confidence === 'insufficient',
     userEdited: item.userEdited === true,
+    ...(normalizeItemPer100(item.per100) ? { per100: normalizeItemPer100(item.per100) } : {}),
+    ...(item.sourceFood?.id ? {
+      sourceFood: {
+        id: safeText(item.sourceFood.id, '', 80),
+        name: safeText(item.sourceFood.name, '', 120),
+        source: safeText(item.sourceFood.source, '', 40),
+      },
+    } : {}),
+    ...(item.macrosEdited === true ? { macrosEdited: true } : {}),
+    ...(normalizeAmountRange(item.amountRange) ? { amountRange: normalizeAmountRange(item.amountRange) } : {}),
+    ...(safeArray(item.checks).length ? { checks: safeArray(item.checks).map((entry) => safeText(entry, '', 40)).filter(Boolean).slice(0, 4) } : {}),
   }
+}
+
+// Uppskattat gramintervall från bilden. Visas i stället för ett exakt värde
+// tills användaren själv anger mängden.
+function normalizeAmountRange(value) {
+  if (!Array.isArray(value) || value.length !== 2) return null
+  const [min, max] = value.map((entry) => safeNumber(entry, null, 10000))
+  if (min === null || max === null || max < min || max <= 0) return null
+  return [Math.round(min), Math.round(max)]
+}
+
+function normalizeItemPer100(value) {
+  if (!isObject(value)) return null
+  const per100 = {
+    calories: safeNumber(value.calories, null, 1000),
+    carbs: safeNumber(value.carbs, null, 100),
+    fat: safeNumber(value.fat, null, 100),
+    protein: safeNumber(value.protein, null, 100),
+  }
+  return Object.values(per100).every((entry) => entry !== null) ? per100 : null
 }
 
 function sumDetectedNutrition(items) {
@@ -293,6 +326,7 @@ export function normalizeNutritionPhotoAnalysis(value = {}, options = {}) {
     components,
     detectedItems,
     ingredients,
+    dishShape: source.dishShape === 'pizza_slice' || source.dishShape === 'whole_pizza' ? source.dishShape : 'unknown',
     analysisQuality,
     estimatedNutrition,
     estimatedServing: portionEstimate.description,
@@ -313,6 +347,7 @@ export function normalizeNutritionPhotoAnalysis(value = {}, options = {}) {
     },
     nutrition: legacyNutrition,
     portionEstimate,
+    produceFacts: isObject(source.produceFacts) && components.length === 1 ? Object.fromEntries(['name', 'origin', 'vitamins', 'benefit', 'curiosity'].map(key => [key, safeText(source.produceFacts[key], '', 180)])) : null,
     safeSummary: safeText(source.safeSummary || source.summary, 'Bildanalys är en uppskattning och behöver granskas.', 220),
     sourceType: safeText(source.sourceType, 'photo', 40),
     status: validationErrors.length ? 'needsReview' : safeText(source.status, 'readyForReview', 40),
@@ -354,7 +389,18 @@ export function createPhotoAnalysisReviewDraft(analysis = {}, options = {}) {
     components: normalized.components,
     date: normalized.analysisDate,
     detectedItems: normalized.detectedItems,
-    mealName: normalized.detectedItems[0]?.name ? `Foto: ${getNutritionPhotoFoodDisplayName(normalized.detectedItems[0].name)}` : 'Måltid från foto',
+    mealName: (() => {
+      // Dish names are independent of the ingredient order returned by the model.
+      // Keep all detected items untouched for the ingredient breakdown.
+      const pizza = normalized.detectedItems.find((item) => /pizza/i.test(item.name || ''))
+      const hasKebab = normalized.detectedItems.some((item) => /kebab/i.test(item.name || ''))
+      if (pizza && normalized.dishShape === 'pizza_slice') return 'Foto: Pizzaslice'
+      if (pizza && normalized.dishShape === 'whole_pizza') return 'Foto: Pizza'
+      if (pizza && /pizzabotten/i.test(pizza.name || '') && hasKebab) return 'Foto: Kebabpizza'
+      if (pizza && /pizzabotten/i.test(pizza.name || '')) return 'Foto: Pizza'
+      const namedItem = pizza || normalized.detectedItems[0]
+      return namedItem?.name ? `Foto: ${getNutritionPhotoFoodDisplayName(namedItem.name)}` : 'Måltid från foto'
+    })(),
     mealType: options.mealType || 'Lunch',
     note: 'Näring uppskattad från foto och granskad före sparning.',
     nutrition: normalized.nutrition,

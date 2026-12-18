@@ -9,12 +9,21 @@ import { checkAiRouteRateLimit } from '../_shared/aiRateLimiter.js'
 import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../_shared/aiRouteErrors.js'
 import { verifySupabaseUser } from '../_shared/verifySupabaseUser.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from '../_shared/analysisConsent.js'
+import {
+  createBodyScanOperationId,
+  executeBodyScanMeteredOperation,
+  mapBodyScanBillingHttp,
+  resolveBodyScanBillingRuntime,
+} from '../_shared/billing/bodyScanLiveBilling.js'
+import { lookupBillingAdmin } from '../_shared/billing/admin.js'
+import { resolveBodyScanOwnerExemption, withOwnerUnlimitedQuota } from '../_shared/billing/bodyScanOwnerExemption.js'
+import { DISPATCH_CAS_RESULT } from '../../src/services/billing/durableOperationStore.js'
 
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024
 // Three images plus small text fields; anything larger is rejected before parsing.
 const MAX_REQUEST_BODY_BYTES = 3 * MAX_IMAGE_SIZE_BYTES + 1024 * 1024
 const allowedImageTypes = ['image/jpeg', 'image/jpg', 'image/png']
-const requiredImageFields = ['frontImage', 'sideImage', 'backImage']
+const requiredImageFields = ['frontImage', 'sideImage']
 const resultKeys = [
   'status',
   'source',
@@ -207,17 +216,17 @@ async function parseImages(request) {
   }
 }
 
-/** The contract is exactly three images: front, side and back. */
+/** The contract is exactly two images: front and side. */
 export function validateImageFieldNames(fieldNames = []) {
   const names = Array.isArray(fieldNames) ? fieldNames : []
   const unexpected = names.filter((name) => !requiredImageFields.includes(name))
 
   if (unexpected.length > 0) {
-    return 'Endast bilderna framifrån, från sidan och bakifrån får skickas.'
+    return 'Endast bilderna framifrån och från sidan får skickas.'
   }
 
   if (new Set(names).size !== requiredImageFields.length) {
-    return 'Analysen kräver exakt tre bilder: framifrån, från sidan och bakifrån.'
+    return 'Analysen kräver exakt två bilder: framifrån och från sidan.'
   }
 
   return ''
@@ -225,7 +234,7 @@ export function validateImageFieldNames(fieldNames = []) {
 
 function validateImage(image, label) {
   if (!image) {
-    return `${label} saknas. Ladda upp bilder framifrån, från sidan och bakifrån.`
+    return `${label} saknas. Ladda upp bilder framifrån och från sidan.`
   }
 
   if (!allowedImageTypes.includes(image.contentType)) {
@@ -278,15 +287,6 @@ function validateRequest(request, images) {
   if (sideImageError) {
     return {
       error: sideImageError,
-      status: 400,
-    }
-  }
-
-  const backImageError = validateImage(images.backImage, 'Bild bakifrån')
-
-  if (backImageError) {
-    return {
-      error: backImageError,
       status: 400,
     }
   }
@@ -434,7 +434,6 @@ async function runBodyAnalysis(images) {
     const analysis = await analyzeBodyImages(
       images.frontImage,
       images.sideImage,
-      images.backImage,
       prompt,
       images.previousAnalysis,
     )
@@ -475,6 +474,166 @@ async function runBodyAnalysis(images) {
   }
 }
 
+function sendBodyAnalysisResult(response, analysis) {
+  const result = formatBodyAnalysisResult(analysis)
+  console.info('[api/body-analysis] Response sent', {
+    source: result.source,
+    sourceReason: result.sourceReason,
+  })
+  return response.status(200).json(result)
+}
+
+function sendProductionMockBlocked(response, requestId) {
+  return response.status(503).json({
+    error: {
+      code: aiRouteErrorCodes.PROVIDER_UNAVAILABLE,
+      requestId,
+      retryable: true,
+      safeMessage: 'AI-kroppsanalysen kunde inte nås. Inget demoresultat visas i produktion. Försök igen senare.',
+    },
+    ok: false,
+  })
+}
+
+async function respondWithoutProvider(response, images, requestId) {
+  try {
+    const analysis = await runBodyAnalysis(images)
+    return sendBodyAnalysisResult(response, analysis)
+  } catch (error) {
+    if (error instanceof MockNotAllowedError) {
+      return sendProductionMockBlocked(response, requestId)
+    }
+
+    console.error('[api/body-analysis] Unexpected route error', {
+      error: error instanceof Error ? error.message : String(error),
+      source: 'error',
+    })
+
+    return response.status(500).json({
+      error: {
+        code: aiRouteErrorCodes.PROVIDER_UNAVAILABLE,
+        requestId,
+        retryable: true,
+        safeMessage: 'AI-kroppsanalys är tillfälligt otillgänglig.',
+      },
+      ok: false,
+    })
+  }
+}
+
+async function respondWithServerQuota({ images, request, requestId, response, userId }) {
+  const runtime = await resolveBodyScanBillingRuntime()
+  if (!runtime?.ok) {
+    return sendSafeAiError(response, {
+      code: aiRouteErrorCodes.PROVIDER_UNAVAILABLE,
+      requestId,
+      retryable: true,
+      status: 503,
+    })
+  }
+
+  // Ägarens administratörskonto: obegränsad månadskvot när servern har verifierat
+  // billing_admin och flaggan är aktiverad i miljön. Dygnstak, rate limit och
+  // övriga säkerhetsgränser gäller fortfarande. Inget från klienten påverkar detta.
+  const ownerExemption = await resolveBodyScanOwnerExemption({ userId })
+  if (ownerExemption.reason !== 'disabled' && ownerExemption.reason !== 'not_admin') {
+    console.info('[api/body-analysis] Owner quota exemption', {
+      applied: ownerExemption.exempt,
+      dailyCap: ownerExemption.dailyCap ?? null,
+      reason: ownerExemption.reason,
+      requestId,
+      usedLast24h: ownerExemption.usedLast24h ?? null,
+    })
+  }
+  const billingRuntime = ownerExemption.exempt
+    ? { ...runtime, quota: withOwnerUnlimitedQuota(runtime.quota) }
+    : runtime
+
+  const operationId = createBodyScanOperationId({
+    clientAttemptId: getRequestHeader(request, 'x-viktkollen-request-id'),
+    userId,
+  })
+  let analysis = null
+  let providerError = null
+  let providerInvoked = false
+
+  const { billing } = await executeBodyScanMeteredOperation({
+    executeProvider: async ({ markDispatched }) => {
+      const claim = await markDispatched()
+      if (
+        claim?.result === DISPATCH_CAS_RESULT.ALREADY_DISPATCHED
+        || (claim && claim.claimed === false && claim.result !== DISPATCH_CAS_RESULT.FIRST_DISPATCH)
+      ) {
+        return { ok: false, providerRequestStarted: false, code: 'alreadyDispatched' }
+      }
+      providerInvoked = true
+      try {
+        analysis = await runBodyAnalysis(images)
+        if (analysis?.source === 'mock') {
+          return { ok: false, providerRequestStarted: true, code: 'providerUnavailable' }
+        }
+        return { ok: true }
+      } catch (error) {
+        providerError = error
+        if (error && typeof error === 'object') {
+          error.providerRequestStarted = true
+        }
+        throw error
+      }
+    },
+    instanceKey: requestId,
+    log: (entry) => {
+      console.info('[api/body-analysis] Billing', {
+        decision: entry?.decision,
+        dispatch_state: entry?.dispatch_state,
+        event: entry?.event,
+        feature_id: 'body.scan',
+        operation_id: operationId,
+        requestId,
+      })
+    },
+    operationId,
+    runtime: billingRuntime,
+    userId,
+  })
+
+  if (analysis?.source === 'ai') {
+    const mapped = mapBodyScanBillingHttp(billing, {
+      analysisOk: true,
+      providerAttempted: providerInvoked,
+    })
+    if (mapped.kind === 'success') {
+      return sendBodyAnalysisResult(response, analysis)
+    }
+  }
+
+  if (analysis?.source === 'mock' && isMockFallbackAllowed()) {
+    return sendBodyAnalysisResult(response, analysis)
+  }
+
+  if (providerError instanceof MockNotAllowedError) {
+    return sendProductionMockBlocked(response, requestId)
+  }
+
+  const mapped = mapBodyScanBillingHttp(billing, {
+    analysisOk: false,
+    providerAttempted: providerInvoked,
+  })
+  return sendSafeAiError(response, {
+    code: mapped.code,
+    requestId,
+    retryable: mapped.retryable,
+    status: mapped.status,
+  })
+}
+
+let isBodyScanOwner = lookupBillingAdmin
+
+/** Endast för tester. */
+export function setBodyScanOwnerLookupForTests(lookup) {
+  isBodyScanOwner = typeof lookup === 'function' ? lookup : lookupBillingAdmin
+}
+
 export default async function handler(request, response) {
   const requestId = `body-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   let images
@@ -507,8 +666,24 @@ export default async function handler(request, response) {
       ok: false,
     })
   }
+  // Kroppsskanning är ingen aktiv kundfunktion: bara den serververifierade ägaren
+  // (billing_admin) når analysen, före bilder, samtycke och leverantörsanrop.
+  const bodyScanOwner = await isBodyScanOwner(auth.user.id).catch(() => false)
+  if (bodyScanOwner !== true) {
+    return sendSafeAiError(response, {
+      code: aiRouteErrorCodes.INVALID_REQUEST,
+      requestId,
+      status: 403,
+    })
+  }
+  // Higher short-window test allowance only for the server-verified owner in Preview.
+  // Ordinary users and Production retain the existing rate limit (4/10 min by default).
+  const previewOwner = process.env.VERCEL_ENV === 'preview'
+    ? await resolveBodyScanOwnerExemption({ userId: auth.user.id })
+    : null
+  const normalLimit = Number(process.env.BODY_ANALYSIS_RATE_LIMIT_MAX) || 4
   const rateLimit = checkAiRouteRateLimit({
-    limit: process.env.BODY_ANALYSIS_RATE_LIMIT_MAX,
+    limit: previewOwner?.exempt ? Math.max(normalLimit, 20) : process.env.BODY_ANALYSIS_RATE_LIMIT_MAX,
     route: 'bodyAnalysis',
     userId: auth.user.id,
   })
@@ -569,7 +744,6 @@ export default async function handler(request, response) {
     imageEntries: [
       { bytes: images.frontImage?.data, label: 'front' },
       { bytes: images.sideImage?.data, label: 'side' },
-      { bytes: images.backImage?.data, label: 'back' },
     ],
     purpose: analysisConsentPurposes.bodyAnalysis,
     token: consentToken,
@@ -587,45 +761,17 @@ export default async function handler(request, response) {
     })
   }
 
-  try {
-    const analysis = await runBodyAnalysis(images)
-    const result = formatBodyAnalysisResult(analysis)
-
-    console.info('[api/body-analysis] Response sent', {
-      source: result.source,
-      sourceReason: result.sourceReason,
-    })
-
-    return response.status(200).json(result)
-  } catch (error) {
-    if (error instanceof MockNotAllowedError) {
-      // Never invent analysis text in production - fail visibly instead.
-      return response.status(503).json({
-        error: {
-          code: aiRouteErrorCodes.PROVIDER_UNAVAILABLE,
-          requestId,
-          retryable: true,
-          safeMessage: 'AI-kroppsanalysen kunde inte nås. Inget demoresultat visas i produktion. Försök igen senare.',
-        },
-        ok: false,
-      })
-    }
-
-    console.error('[api/body-analysis] Unexpected route error', {
-      error: error instanceof Error ? error.message : String(error),
-      source: 'error',
-    })
-
-    return response.status(500).json({
-      error: {
-        code: aiRouteErrorCodes.PROVIDER_UNAVAILABLE,
-        requestId,
-        retryable: true,
-        safeMessage: 'AI-kroppsanalys är tillfälligt otillgänglig.',
-      },
-      ok: false,
-    })
+  if (!process.env.OPENAI_API_KEY) {
+    return respondWithoutProvider(response, images, requestId)
   }
+
+  return respondWithServerQuota({
+    images,
+    request,
+    requestId,
+    response,
+    userId: auth.user.id,
+  })
 }
 
 export const bodyAnalysisRouteInternals = {

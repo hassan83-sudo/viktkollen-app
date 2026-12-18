@@ -32,10 +32,14 @@
  * flow: it is not, and must never be, added to analysisConsentPurposes.
  */
 export const analysisConsentPurposes = Object.freeze({
+  aiEarInterpret: 'ai-ear-interpret',
+  audioHummingRecognition: 'audio-humming-recognition',
   bodyAnalysis: 'body-analysis',
   forgottenItemsAnalysis: 'forgotten-items-analysis',
   natureScanAnalysis: 'nature-scan-analysis',
+  objectBankScan: 'object-bank-scan',
   nutritionPhotoAnalysis: 'nutrition-photo-analysis',
+  aiNatureIdentification: 'ai-nature-identification',
 })
 
 const allowedPurposes = new Set(Object.values(analysisConsentPurposes))

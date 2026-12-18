@@ -1,0 +1,240 @@
+import { Component, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { isCustomerVisibleQuotaMeter } from '../../services/customerSurface.js'
+import { supabase } from '../../services/supabaseClient.js'
+import './PlanUsagePanel.css'
+
+
+function formatQuotaReset(periodEnd, language) {
+  const date = new Date(periodEnd)
+  if (Number.isNaN(date.getTime())) return ''
+  const locale = language === 'sv' ? 'sv-SE' : language
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    month: 'long',
+    timeZone: 'Europe/Stockholm',
+  }).format(date)
+}
+
+// Funktioner där servern kan ge ägarkontot obegränsad månadskvot.
+const OWNER_UNLIMITED_NOUN_KEYS = ['ai_nature', 'body_scan', 'food_scan']
+
+function localizePlanValue(value, language, t) {
+  const text = String(value || '')
+  if (text === 'Gratis') return t('billing.freePlanName')
+  if (text === 'Provperiod') return t('billing.trialPlanName')
+  if (text === '30 dagar gratis') return t('billing.trialPlanPrice')
+  const monthly = text.match(/^(\d+(?:[.,]\d+)?)\s*kr\/mån$/)
+  if (monthly && language !== 'sv') return `SEK ${monthly[1]}/month`
+  const amount = text.match(/^(\d+(?:[.,]\d+)?)\s*kr$/)
+  if (amount && language !== 'sv') return `SEK ${amount[1]}`
+  return text
+}
+
+function presentQuota(row, t) {
+  // Satt endast av servern efter verifierad ägarbehörighet.
+  if (OWNER_UNLIMITED_NOUN_KEYS.includes(row?.key) && row.owner_unlimited === true) {
+    const dailyCap = Number(row.daily_cap)
+    const usedLast24h = Number(row.used_last_24h)
+    if (!Number.isInteger(dailyCap) || dailyCap < 1) return null
+    return {
+      dailyCap,
+      key: row.key,
+      label: t(`billing.features.${row.key}`),
+      noun: t(`billing.features.${row.key}`),
+      ownerUnlimited: true,
+      usedLast24h: Number.isInteger(usedLast24h) && usedLast24h >= 0 ? usedLast24h : null,
+    }
+  }
+  const limit = Number(row?.limit)
+  const used = Number(row?.used)
+  if (!Number.isInteger(limit) || limit < 0 || !Number.isInteger(used)) return null
+  const safeUsed = Math.max(0, used)
+  const remaining = Number.isInteger(Number(row?.remaining))
+    ? Math.max(0, Number(row.remaining))
+    : Math.max(0, limit - safeUsed)
+  return {
+    key: row.key,
+    label: t(`billing.features.${row.key}`),
+    limit,
+    remaining,
+    used: safeUsed,
+  }
+}
+
+function rowsWithSharedScanQuota(rows, t) {
+  const food = rows.find((row) => row.key === 'food_scan')
+  if (!food) return rows
+  const nature = {
+    ...food,
+    key: 'ai_nature',
+    label: t('billing.features.ai_nature'),
+    noun: food.ownerUnlimited ? t('billing.features.ai_nature') : food.noun,
+  }
+  return rows.flatMap((row) => (row.key === 'food_scan' ? [row, nature] : [row]))
+}
+
+function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated = false, t, language }) {
+  const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
+  const [remote, setRemote] = useState({ authKey, snapshot: null, status: 'idle' })
+  if (remote.authKey !== authKey) {
+    setRemote({ authKey, snapshot: null, status: 'idle' })
+  }
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated) return undefined
+    let cancelled = false
+    async function load() {
+      if (!supabase) {
+        if (!cancelled) setRemote({ authKey: 'in', snapshot: null, status: 'unavailable' })
+        return
+      }
+      const { data } = await supabase.auth.getSession()
+      const token = data?.session?.access_token || ''
+      if (!token) {
+        if (!cancelled) setRemote({ authKey: 'in', snapshot: null, status: 'signed-out' })
+        return
+      }
+      const response = await fetch('/api/billing/usage', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const payload = await response.json().catch(() => null)
+      if (cancelled) return
+      if (!response.ok || payload?.ok !== true || !payload.snapshot?.plan) {
+        setRemote({
+          authKey: 'in',
+          snapshot: null,
+          status: response.status === 401 ? 'signed-out' : 'unavailable',
+        })
+        return
+      }
+      setRemote({ authKey: 'in', snapshot: payload.snapshot, status: 'ready' })
+    }
+    load().catch(() => {
+      if (!cancelled) setRemote({ authKey: 'in', snapshot: null, status: 'unavailable' })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [authLoading, isAuthenticated])
+
+  const snapshot = remote.authKey === authKey ? remote.snapshot : null
+  const state = authLoading
+    ? 'loading'
+    : !isAuthenticated
+      ? 'signed-out'
+      : remote.authKey === authKey && remote.status !== 'idle'
+        ? remote.status
+        : 'loading'
+
+  const resetLabel = snapshot?.period?.end ? formatQuotaReset(snapshot.period.end, language) : ''
+  const accessLabel = snapshot?.access?.end ? formatQuotaReset(snapshot.access.end, language) : ''
+  const quotas = Array.isArray(snapshot?.quotas)
+    ? rowsWithSharedScanQuota(snapshot.quotas.map((row) => presentQuota(row, t)).filter((row) => row?.label), t)
+      .filter((row) => isCustomerVisibleQuotaMeter(row.key, isAdmin))
+    : []
+  const unlimited = isAdmin && Array.isArray(snapshot?.unlimited)
+    ? snapshot.unlimited.map((row) => row?.key ? t(`billing.features.${row.key}`) : '').filter(Boolean)
+    : []
+
+  return (
+    <section className="app-information plan-usage" aria-labelledby="plan-usage-title">
+      <h3 id="plan-usage-title">{t('billing.title')}</h3>
+      {state === 'loading' ? <p role="status">{t('billing.loading')}</p> : null}
+      {state === 'signed-out' ? <p>{t('billing.signInUsage')}</p> : null}
+      {state === 'unavailable' ? <p role="status">{t('billing.unavailable')}</p> : null}
+      {state === 'ready' && snapshot ? (
+        <>
+          <p aria-label={`${t('billing.currentPlan')}: ${localizePlanValue(snapshot.plan.name, language, t)}, ${snapshot.plan.priceText}`}>
+            {snapshot.plan.name}
+          </p>
+          <p>{localizePlanValue(snapshot.plan.priceText, language, t)}</p>
+          {resetLabel ? (
+            <p aria-label={t('billing.quotaResets', { date: resetLabel })}>{t('billing.quotaResets', { date: resetLabel })}</p>
+          ) : null}
+          {accessLabel ? (
+            <p aria-label={t('billing.accessUntil', { date: accessLabel })}>{t('billing.accessUntil', { date: accessLabel })}</p>
+          ) : null}
+          {quotas.length ? (
+            <ul className="plan-usage-list">
+              {quotas.map((row) => (row.ownerUnlimited ? (
+                <li
+                  className="plan-usage-quota"
+                  key={row.key}
+                  aria-label={t('billing.unlimitedFor', { name: row.noun, count: row.dailyCap })}
+                >
+                  <strong>{row.label}</strong>
+                  <span>{t('billing.unlimitedFor', { name: row.noun, count: row.dailyCap })}</span>
+                  {row.usedLast24h !== null ? (
+                    <span>
+                      {t('billing.last24Hours', { count: row.usedLast24h })}
+                      {row.usedLast24h >= row.dailyCap ? t('billing.dailyLimitReached') : ''}
+                    </span>
+                  ) : null}
+                </li>
+              ) : (
+                <li
+                  className="plan-usage-quota"
+                  key={row.key}
+                  aria-label={`${row.label}: ${t('billing.usedOf', { used: row.used, limit: row.limit })}, ${t('billing.remaining', { count: row.remaining })}`}
+                >
+                  <strong>{row.label}</strong>
+                  <span>{t('billing.usedOf', { used: row.used, limit: row.limit })}</span>
+                  <span>{t('billing.remaining', { count: row.remaining })}{row.remaining === 0 ? `. ${t('billing.quotaEmpty')}` : ''}</span>
+                </li>
+              )))}
+            </ul>
+          ) : (
+            <p>{t('billing.noQuota')}</p>
+          )}
+          {unlimited.length ? (
+            <>
+              <h4>{t('billing.includedWithoutLimit')}</h4>
+              <p>{t('billing.unlimited')}</p>
+              <ul className="plan-usage-unlimited" aria-label={unlimited.map((label) => `${label}: ${t('billing.unlimited')}`).join(', ')}>
+                {unlimited.map((label) => (
+                  <li key={label}>{label}</li>
+                ))}
+              </ul>
+              <p className="plan-usage-note">{t('billing.normalUseNote')}</p>
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </section>
+  )
+}
+
+class PlanUsageErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { failed: false }
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <section className="app-information plan-usage" aria-labelledby="plan-usage-title">
+          <h3 id="plan-usage-title">{this.props.t('billing.title')}</h3>
+          <p role="status">{this.props.t('billing.unavailable')}</p>
+        </section>
+      )
+    }
+    return this.props.children
+  }
+}
+
+export default function PlanUsagePanelBoundary(props) {
+  const { t, i18n } = useTranslation('settings')
+  return (
+    <PlanUsageErrorBoundary t={t}>
+      <PlanUsagePanel {...props} t={t} language={i18n.resolvedLanguage || i18n.language || 'sv'} />
+    </PlanUsageErrorBoundary>
+  )
+}

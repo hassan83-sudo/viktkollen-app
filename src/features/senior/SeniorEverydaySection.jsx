@@ -2,16 +2,25 @@ import { useState } from 'react'
 
 const complaintTopics = ['Vädret', 'Priserna', 'Tekniken', 'Trafiken']
 
-function SeniorEverydaySection() {
+function SeniorEverydaySection({ onOpenEye }) {
   const [medicineName, setMedicineName] = useState('')
   const [medicineTime, setMedicineTime] = useState('08:00')
   const [medicines, setMedicines] = useState([])
   const [complaint, setComplaint] = useState('')
+  // A11Y-8U (8T B-8T-N4): an empty or blank name is not saved, and the user
+  // is told why, as in Redo (8Q): a visible message in a polite status
+  // region, linked with aria-describedby, and aria-invalid until the name
+  // changes. Focus stays where the form was submitted from.
+  const [medicineError, setMedicineError] = useState('')
 
   function addMedicine(event) {
     event.preventDefault()
     const name = medicineName.trim()
-    if (!name) return
+    if (!name) {
+      setMedicineError('Skriv namnet på medicinen innan du lägger till.')
+      return
+    }
+    setMedicineError('')
     setMedicines((current) => [...current, { id: `${Date.now()}-${name}`, name, time: medicineTime, taken: false }])
     setMedicineName('')
   }
@@ -33,12 +42,29 @@ function SeniorEverydaySection() {
       </article>
 
       <article className="panel">
+        <h3>👁 AI Öga – Hitta glömda saker</h3>
+        <p>Starta kameran och låt AI Öga hjälpa dig kontrollera om glasögon, nycklar, plånbok eller andra viktiga saker finns med.</p>
+        <button className="primary-button" type="button" onClick={onOpenEye}>
+          Öppna AI Öga
+        </button>
+      </article>
+
+      <article className="panel">
         <h3>💊 Medicin</h3>
         <p>Lägg in den tid du själv har fått eller valt för din medicin. Viktkollen bestämmer inte dos eller behandling.</p>
         <form onSubmit={addMedicine} className="form-grid">
           <label>
             Medicin
-            <input value={medicineName} onChange={(event) => setMedicineName(event.target.value)} placeholder="Namn" />
+            <input
+              aria-describedby={medicineError ? 'senior-medicine-error' : undefined}
+              aria-invalid={medicineError ? true : undefined}
+              value={medicineName}
+              onChange={(event) => {
+                if (medicineError) setMedicineError('')
+                setMedicineName(event.target.value)
+              }}
+              placeholder="Namn"
+            />
           </label>
           <label>
             Tid
@@ -46,6 +72,7 @@ function SeniorEverydaySection() {
           </label>
           <button className="primary-button" type="submit">Lägg till</button>
         </form>
+        <p className="form-feedback-error" id="senior-medicine-error" role="status">{medicineError}</p>
         {medicines.map((item) => (
           <button className="secondary-button" key={item.id} type="button" onClick={() => toggleMedicine(item.id)}>
             {item.taken ? '✓ Tagen' : '○ Inte markerad'} · {item.time} · {item.name}

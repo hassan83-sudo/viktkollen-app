@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v4'
+const CACHE_VERSION = 'v5'
 const APP_SHELL_CACHE = `viktkollen-app-shell-${CACHE_VERSION}`
 const ASSET_CACHE = `viktkollen-assets-${CACHE_VERSION}`
 const IMAGE_CACHE = `viktkollen-images-${CACHE_VERSION}`
@@ -18,8 +18,16 @@ function isSameOrigin(requestUrl) {
   return requestUrl.origin === self.location.origin
 }
 
-function shouldBypassCache(requestUrl) {
+function shouldBypassCache(requestUrl, request) {
   const path = requestUrl.pathname.toLowerCase()
+  const destination = request?.destination || ''
+
+  // Classic <script> (MediaPipe WASM glue) and ES modules must not go through
+  // Cache Storage on iOS Safari: a stored "basic" response breaks
+  // crossOrigin=anonymous, and the library then import()s a non-module
+  // vision_wasm_internal.js ("Importing a module script failed.").
+  if (destination === 'script' || destination === 'worker') return true
+  if (path.endsWith('.wasm') || path.includes('vision_wasm')) return true
 
   if (path.startsWith('/assets/')) return false
 
@@ -57,7 +65,7 @@ async function cacheAppAssetsFromHtml(response) {
   const html = await response.clone().text().catch(() => '')
   const assetPaths = [...html.matchAll(/(?:href|src)="([^"]+)"/g)]
     .map((match) => match[1])
-    .filter((path) => path.startsWith('/assets/'))
+    .filter((path) => path.startsWith('/assets/') && !path.toLowerCase().endsWith('.js'))
 
   if (assetPaths.length === 0) return
 
@@ -65,11 +73,22 @@ async function cacheAppAssetsFromHtml(response) {
   await Promise.allSettled([...new Set(assetPaths)].map((path) => cache.add(path)))
 }
 
+function isCacheableAssetResponse(requestUrl, response) {
+  if (!response?.ok) return false
+  const type = String(response.headers.get('content-type') || '').toLowerCase()
+  if (type.includes('text/html')) return false
+  if (requestUrl.pathname.toLowerCase().endsWith('.js')) {
+    return type.includes('javascript') || type.includes('ecmascript')
+  }
+  return true
+}
+
 async function staleWhileRevalidate(request, cacheName) {
   const cache = await caches.open(cacheName)
+  const requestUrl = new URL(request.url)
   const cached = await cache.match(request)
   const fetched = fetch(request).then((response) => {
-    if (response.ok) {
+    if (isCacheableAssetResponse(requestUrl, response)) {
       cache.put(request, response.clone())
     }
 
@@ -77,6 +96,26 @@ async function staleWhileRevalidate(request, cacheName) {
   }).catch(() => cached)
 
   return cached || fetched
+}
+
+async function purgeStaleAssetCache() {
+  try {
+    const response = await fetch('/index.html', { cache: 'reload' })
+    if (!response.ok) return
+    const html = await response.clone().text()
+    await cacheAppAssetsFromHtml(response)
+    const wanted = new Set([...html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)].map((match) => match[1]))
+    const cache = await caches.open(ASSET_CACHE)
+    const keys = await cache.keys()
+    await Promise.all(keys.map((cached) => {
+      const path = new URL(cached.url).pathname
+      if (!path.startsWith('/assets/')) return undefined
+      if (path.toLowerCase().endsWith('.js') || !wanted.has(path)) return cache.delete(cached)
+      return undefined
+    }))
+  } catch {
+    // Offline activate keeps whatever is already cached.
+  }
 }
 
 async function networkFirstAppShell(request) {
@@ -105,8 +144,7 @@ self.addEventListener('install', (event) => {
         if (response.ok) return cacheAppAssetsFromHtml(response)
         return undefined
       })
-      .catch(() => undefined)
-      .then(() => self.skipWaiting()),
+      .catch(() => undefined),
   )
 })
 
@@ -118,6 +156,7 @@ self.addEventListener('activate', (event) => {
           .filter((key) => key.startsWith('viktkollen-') && !CACHE_NAMES.includes(key))
           .map((key) => caches.delete(key)),
       ))
+      .then(() => purgeStaleAssetCache())
       .then(() => self.clients.claim()),
   )
 })
@@ -131,7 +170,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
 
   const requestUrl = new URL(request.url)
-  if (shouldBypassCache(requestUrl)) return
+  if (shouldBypassCache(requestUrl, request)) return
 
   if (isAppShellNavigation(request)) {
     event.respondWith(networkFirstAppShell(request))

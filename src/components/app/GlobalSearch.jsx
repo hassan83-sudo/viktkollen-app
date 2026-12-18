@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import ModalDialog from '../a11y/ModalDialog.jsx'
 import {
   getDefaultGlobalSearchGroups,
   getGlobalSearchKeyboardAction,
@@ -43,14 +44,16 @@ function saveRecentSearchId(id) {
   }
 }
 
-function GlobalSearch({ onNavigate }) {
+function GlobalSearch({ onNavigate, compact = false }) {
   const { t } = useTranslation(['settings', 'common'])
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [selectedIndex, setSelectedIndex] = useState(0)
+  // A11Y-8W (8M B4): combobox with a listbox popup. DOM focus stays in the
+  // field; the arrow keys move the active option (aria-activedescendant).
+  // -1 means no active option.
+  const [selectedIndex, setSelectedIndex] = useState(-1)
   const inputRef = useRef(null)
   const openerRef = useRef(null)
-  const previousFocusRef = useRef(null)
   const [recentIds, setRecentIds] = useState(() => readRecentSearchIds())
   const results = useMemo(() => searchGlobalNavigation(query), [query])
   const defaultGroups = useMemo(() => {
@@ -71,6 +74,12 @@ function GlobalSearch({ onNavigate }) {
   const fallbackResults = useMemo(() => searchGlobalNavigation('hem').slice(0, 4), [])
   const navigationResults = visibleResults.length > 0 ? visibleResults : hasQuery ? fallbackResults : []
   const hasResults = navigationResults.length > 0
+  const activeResult = selectedIndex >= 0 ? navigationResults[selectedIndex] : null
+  const resultStatus = !hasQuery
+    ? ''
+    : hasTypedResults
+      ? t('search.resultCount', { count: results.length })
+      : t('search.noExactMatches', { query })
 
   const translateGroupTitle = (title) => {
     const key = searchGroupTitleKeys[title]
@@ -78,18 +87,16 @@ function GlobalSearch({ onNavigate }) {
   }
 
   const openSearch = useCallback(() => {
-    previousFocusRef.current = document.activeElement
     setIsOpen(true)
   }, [])
 
+  // A11Y-8I: focus handling (initial focus in the search field, trap, inert
+  // background, Escape from anywhere in the dialog, and return to the
+  // opener) is done by the shared 8C dialog system (ModalDialog).
   const closeSearch = useCallback(() => {
     setIsOpen(false)
     setQuery('')
-    setSelectedIndex(0)
-    window.requestAnimationFrame(() => {
-      const focusTarget = previousFocusRef.current || openerRef.current
-      focusTarget?.focus?.()
-    })
+    setSelectedIndex(-1)
   }, [])
 
   function navigateToResult(result) {
@@ -99,6 +106,13 @@ function GlobalSearch({ onNavigate }) {
     onNavigate?.(result)
     closeSearch()
   }
+
+  // The active option is not focused, so keep it in view when the arrow keys
+  // move it through the scrolling list.
+  useEffect(() => {
+    if (!isOpen || !activeResult) return
+    document.getElementById(`global-search-result-${activeResult.id}`)?.scrollIntoView?.({ block: 'nearest' })
+  }, [activeResult, isOpen])
 
   useEffect(() => {
     function handleGlobalKeyDown(event) {
@@ -110,11 +124,6 @@ function GlobalSearch({ onNavigate }) {
     window.addEventListener('keydown', handleGlobalKeyDown)
     return () => window.removeEventListener('keydown', handleGlobalKeyDown)
   }, [openSearch])
-
-  useEffect(() => {
-    if (!isOpen) return
-    window.requestAnimationFrame(() => inputRef.current?.focus())
-  }, [isOpen])
 
   function handleInputKeyDown(event) {
     const action = getGlobalSearchKeyboardAction(event, selectedIndex, navigationResults.length)
@@ -135,7 +144,8 @@ function GlobalSearch({ onNavigate }) {
       return
     }
 
-    navigateToResult(navigationResults[action.index])
+    // Enter without an active option opens the first match of a typed search.
+    navigateToResult(activeResult || (hasQuery ? navigationResults[0] : null))
   }
 
   function renderResult(result, index) {
@@ -146,8 +156,10 @@ function GlobalSearch({ onNavigate }) {
         id={`global-search-result-${result.id}`}
         key={result.id}
         role="option"
+        tabIndex={-1}
         type="button"
         onClick={() => navigateToResult(result)}
+        onMouseDown={(event) => event.preventDefault()}
         onMouseEnter={() => setSelectedIndex(index)}
       >
         <span aria-hidden="true">{result.icon}</span>
@@ -170,34 +182,35 @@ function GlobalSearch({ onNavigate }) {
       >
         <span aria-hidden="true">⌕</span>
         <strong>{t('common:search')}</strong>
-        <kbd>Ctrl K</kbd>
+        {!compact && <kbd>Ctrl K</kbd>}
       </button>
 
       {isOpen && (
         <div className="global-search-backdrop" role="presentation">
-          <div
+          <ModalDialog
             aria-label={t('search.dialog')}
-            aria-modal="true"
             className="global-search-dialog"
-            role="dialog"
+            closeOnEscape
+            initialFocusRef={inputRef}
+            onClose={closeSearch}
           >
             <div className="global-search-field">
               <span aria-hidden="true">⌕</span>
               <input
-                aria-activedescendant={
-                  hasResults && selectedIndex >= 0 ? `global-search-result-${navigationResults[selectedIndex]?.id}` : undefined
-                }
+                aria-activedescendant={activeResult ? `global-search-result-${activeResult.id}` : undefined}
+                aria-autocomplete="list"
                 aria-controls="global-search-results"
+                aria-expanded={hasResults}
                 aria-label={t('search.input')}
                 autoComplete="off"
                 onChange={(event) => {
                   setQuery(event.target.value)
-                  setSelectedIndex(0)
+                  setSelectedIndex(-1)
                 }}
                 onKeyDown={handleInputKeyDown}
                 placeholder={t('search.placeholder')}
                 ref={inputRef}
-                role="searchbox"
+                role="combobox"
                 type="search"
                 value={query}
               />
@@ -205,6 +218,8 @@ function GlobalSearch({ onNavigate }) {
                 {t('common:actions.close')}
               </button>
             </div>
+
+            <p className="sr-only" id="global-search-status" role="status">{resultStatus}</p>
 
             <div
               className="global-search-results"
@@ -219,27 +234,28 @@ function GlobalSearch({ onNavigate }) {
                   startIndex += previousGroup.items.length
                 }
                 const groupTitle = translateGroupTitle(group.title)
+                const groupTitleId = `global-search-group-${startIndex}`
 
                 return (
-                  <section className="global-search-group" key={group.title} aria-label={groupTitle}>
-                    <h3>{groupTitle}</h3>
+                  <div className="global-search-group" key={group.title} role="group" aria-labelledby={groupTitleId}>
+                    <h3 id={groupTitleId} role="presentation">{groupTitle}</h3>
                     {group.items.map((result, index) => renderResult(result, startIndex + index))}
-                  </section>
+                  </div>
                 )
               })}
 
               {hasQuery && hasTypedResults && results.map((result, index) => renderResult(result, index))}
 
               {hasQuery && !hasTypedResults && (
-                <div className="global-search-empty">
-                  <p>{t('search.noExactMatches', { query })}</p>
+                <div className="global-search-empty" role="group" aria-labelledby="global-search-empty-title">
+                  <p id="global-search-empty-title">{t('search.noExactMatches', { query })}</p>
                   <div className="global-search-related">
                     {fallbackResults.map((result, index) => renderResult(result, index))}
                   </div>
                 </div>
               )}
             </div>
-          </div>
+          </ModalDialog>
         </div>
       )}
     </>

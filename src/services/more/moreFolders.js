@@ -1,5 +1,12 @@
 export const moreHubFolders = [
   {
+    id: 'abonnemang',
+    accent: 'purple',
+    description: 'Plan, kvot, provperiod och uppsägning',
+    icon: '★',
+    title: 'Abonnemang',
+  },
+  {
     id: 'mal-framsteg',
     accent: 'gold',
     description: 'Vikt, mål, achievements och rapporter',
@@ -84,6 +91,13 @@ export const moreHubFolders = [
     title: 'Graviditet & första året',
   },
   {
+    id: 'accessibility',
+    accent: 'cyan',
+    description: 'Anpassningar och stöd som kommer senare',
+    icon: '◌',
+    title: 'Tillgänglighet & hjälpmedel',
+  },
+  {
     id: 'sakerhet-backup',
     accent: 'purple',
     description: 'Backup, återställ, synk, moln',
@@ -105,11 +119,18 @@ export const moreHubFolders = [
     title: 'Arkiv & Historik',
   },
   {
+    id: 'testa-viktkollen',
+    accent: 'green',
+    description: 'Testa appen och skicka feedback inför lanseringen',
+    icon: '✓',
+    title: 'Testa Viktkollen',
+  },
+  {
     id: 'installningar',
     accent: 'green',
     description: 'Appinställningar, enheter',
     icon: '⚙',
-    title: 'Inställningar',
+    title: 'Konto och app',
   },
 ]
 
@@ -118,10 +139,12 @@ export const moreHubTargetFolders = {
   aktivitet: 'aktivitet',
   activity: 'aktivitet',
   'activity-center': 'aktivitet',
+  accessibility: 'accessibility',
   'app-section-activity': 'aktivitet',
   'animal-world': 'animal-world',
   'app-section-coach': 'ai-coach',
   'app-section-animal-world': 'animal-world',
+  'app-section-accessibility': 'accessibility',
   'app-section-nutrition': 'mat',
   'app-section-progress': 'mal-framsteg',
   'app-section-economy': 'ekonomi',
@@ -139,6 +162,8 @@ export const moreHubTargetFolders = {
   'data-import': 'import-export',
   framstegsbilder: 'mal-framsteg',
   installningar: 'installningar',
+  abonnemang: 'abonnemang',
+  subscription: 'abonnemang',
   ekonomi: 'ekonomi',
   inkasso: 'inkasso',
   kronofogden: 'kronofogden',
@@ -169,6 +194,9 @@ export const moreHubTargetFolders = {
   'app-section-wellbeing': 'ma-bra',
   economy: 'ekonomi',
   'economy-center': 'ekonomi',
+  'ai-help': 'installningar',
+  'testa-viktkollen': 'testa-viktkollen',
+  'test-feedback': 'testa-viktkollen',
 }
 
 export function resolveMoreFolderFromTarget(targetId) {

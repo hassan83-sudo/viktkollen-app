@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   createUpdatedDietaryPreferences,
   getDietaryPreferencesSummary,
@@ -6,6 +7,7 @@ import {
   normalizeDietaryPreferences,
   validateDietaryPreferences,
 } from '../../services/nutrition/nutritionEngine.js'
+import ConfirmDialog from '../a11y/ConfirmDialog.jsx'
 
 const dietTypeLabels = {
   custom: 'Egna val',
@@ -115,6 +117,7 @@ function DietaryPreferencesPanel({
   onClear,
   onSave,
 }) {
+  const { t: tConfirm } = useTranslation('confirm')
   const normalized = useMemo(
     () => normalizeDietaryPreferences(dietaryPreferences),
     [dietaryPreferences],
@@ -122,6 +125,9 @@ function DietaryPreferencesPanel({
   const [draft, setDraft] = useState(() => makeDraft(normalized))
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('')
+  // A11Y-8X4: "Rensa" asks in ConfirmDialog; the button stays, so focus
+  // returns to it.
+  const [confirmClear, setConfirmClear] = useState(false)
   const summary = getDietaryPreferencesSummary(normalized)
   const hasSavedPreferences = hasDietaryPreferences(normalized)
 
@@ -163,10 +169,11 @@ function DietaryPreferencesPanel({
   }
 
   function clear() {
-    const shouldClear = window.confirm('Vill du ta bort dina sparade matpreferenser?')
+    setConfirmClear(true)
+  }
 
-    if (!shouldClear) return
-
+  function clearConfirmed() {
+    setConfirmClear(false)
     const cleared = onClear()
 
     setDraft(makeDraft(cleared))
@@ -282,6 +289,15 @@ function DietaryPreferencesPanel({
           <button className="secondary-button danger-button" type="button" onClick={clear}>Rensa</button>
         </div>
       </form>
+      {confirmClear && (
+        <ConfirmDialog
+          confirmLabel={tConfirm('dietaryClear.confirm')}
+          description={tConfirm('dietaryClear.description')}
+          title={tConfirm('dietaryClear.title')}
+          onCancel={() => setConfirmClear(false)}
+          onConfirm={clearConfirmed}
+        />
+      )}
     </section>
   )
 }

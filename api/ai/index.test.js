@@ -4,6 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import handler, { sanitizeCoachRecommendations } from './index.js'
 import { setAiRateLimitAdapterForTests } from '../_shared/aiRateLimiter.js'
 import { setSupabaseAuthVerifierForTests } from '../_shared/verifySupabaseUser.js'
+import { installAiTextBillingTestRuntime, setAiTextBillingRuntimeForTests } from '../_shared/billing/aiTextLiveBilling.js'
+import { resetMeteredLifecycleInflightForTests } from '../../src/services/billing/meteredOperationLifecycle.js'
+
+// BILL-AI-TEXT-QUOTA-1: OpenAI calls are billed as ai.text.request. The
+// tests use the in-memory billing runtime and a real user UUID (the quota
+// engine requires one), as in production.
+const AI_USER = 'a1a1a1a1-1111-4111-8111-111111111111'
 
 function createRequest({ body = {}, method = 'POST', token = 'valid-token' } = {}) {
   const requestBody = JSON.stringify(body)
@@ -47,10 +54,12 @@ describe('legacy AI API route', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     process.env = { ...originalEnv }
+    installAiTextBillingTestRuntime()
+    resetMeteredLifecycleInflightForTests()
     setAiRateLimitAdapterForTests()
     setSupabaseAuthVerifierForTests(async (token) => (
       token === 'valid-token'
-        ? { user: { id: 'ai-user-a' } }
+        ? { user: { id: AI_USER } }
         : { error: { message: token === 'expired-token' ? 'JWT expired' : 'invalid' } }
     ))
   })
@@ -59,6 +68,7 @@ describe('legacy AI API route', () => {
     process.env = { ...originalEnv }
     vi.unstubAllGlobals()
     setAiRateLimitAdapterForTests()
+    setAiTextBillingRuntimeForTests(null)
     setSupabaseAuthVerifierForTests(null)
   })
 
@@ -83,7 +93,7 @@ describe('legacy AI API route', () => {
     expect(expired.statusCode).toBe(401)
     expect(expired.body.error.code).toBe('AUTH_EXPIRED')
     expect(fetchImpl).not.toHaveBeenCalled()
-    expect(JSON.stringify(missing.body)).not.toMatch(/test-key|Bearer|ai-user-a/)
+    expect(JSON.stringify(missing.body)).not.toMatch(/test-key|Bearer|ai-user-a|a1a1a1a1-1111-4111-8111-111111111111/)
   })
 
   it('keeps existing mock fallback when provider key is missing', async () => {
@@ -176,33 +186,79 @@ describe('legacy AI API route', () => {
     expect(fetch).toHaveBeenCalled()
   })
 
-  it('mints a realtime voice session without returning the API key', async () => {
-    process.env.OPENAI_API_KEY = 'sk-secret-test-key'
+  it('sends the intent-selected coach context once and keeps the user message', async () => {
+    process.env.OPENAI_API_KEY = 'test-key'
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        client_secret: { expires_at: 1700000000, value: 'ek_ephemeral_test' },
-        model: 'gpt-4o-mini-realtime-preview',
+        output_text: JSON.stringify({ reply: 'En enkel middag räcker.' }),
       }),
     }))
 
+    const chatHistory = Array.from({ length: 12 }, (_, index) => ({
+      role: index % 2 === 0 ? 'user' : 'assistant',
+      text: index === 0
+        ? 'HISTORIK-UTANFOR-KAP'
+        : index === 11
+          ? 'HISTORIK-UNIK-10'
+          : `vanligt meddelande ${index}`,
+    }))
     const response = await callRoute(createRequest({
       body: {
-        action: 'realtime-session',
-        checkIn: { steps: 7200 },
-        currentWeight: 83.8,
-        message: 'starta röstsamtal',
+        action: 'chat',
+        chatHistory,
+        message: 'MIDDAG-FRAGA-UNIK',
+        profile: { displayName: 'PROFIL-UNIK' },
       },
+    }))
+    const providerBody = JSON.parse(fetch.mock.calls[0][1].body)
+    const texts = providerBody.input[0].content.map((item) => item.text)
+    const [prompt, userPayload] = texts
+    const contextJson = prompt.slice(
+      prompt.indexOf('Tillgänglig Viktkollen-data:\n') + 'Tillgänglig Viktkollen-data:\n'.length,
+      prompt.indexOf('\n\nSvara endast med giltig JSON:'),
+    )
+    const context = JSON.parse(contextJson)
+
+    expect(response.statusCode).toBe(200)
+    expect(response.body.source).toBe('openai')
+    expect(providerBody.max_output_tokens).toBe(800)
+    expect(JSON.parse(userPayload)).toEqual({ message: 'MIDDAG-FRAGA-UNIK' })
+    expect(context.profile.displayName).toBe('PROFIL-UNIK')
+    expect(context.conversation.recentMessages).toHaveLength(10)
+    expect(context.conversation.recentMessages.at(-1).text).toBe('HISTORIK-UNIK-10')
+    expect(contextJson).not.toContain('HISTORIK-UTANFOR-KAP')
+    expect(prompt).toContain('Ingen medicinsk diagnos')
+    expect(prompt).toContain('Svara endast med giltig JSON')
+    expect(prompt).toContain('"intent":"food"')
+    expect(userPayload).not.toContain('PROFIL-UNIK')
+    expect(userPayload).not.toContain('HISTORIK-UNIK-10')
+    expect(texts.join('\n').match(/Tillgänglig Viktkollen-data:/g)).toEqual(['Tillgänglig Viktkollen-data:'])
+  })
+
+  // BILL-AI-COST-GATE-1: OpenAI Realtime is BLOCK_UNTIL_VERIFIED (off in the
+  // client, not priced or gated). The route used to mint a session for any
+  // signed-in user; now no session is created and OpenAI is never called,
+  // even with the API key set and a forged Premium claim.
+  it('does not mint a realtime voice session: blocked before any OpenAI call', async () => {
+    process.env.OPENAI_API_KEY = 'sk-secret-test-key'
+    setSupabaseAuthVerifierForTests(async () => ({ user: { id: 'a1111111-1111-4111-8111-111111111111' } }))
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ client_secret: { expires_at: 1700000000, value: 'ek_ephemeral_test' }, model: 'gpt-4o-mini-realtime-preview' }),
+    })
+    vi.stubGlobal('fetch', fetchSpy)
+
+    const response = await callRoute(createRequest({
+      body: { action: 'realtime-session', isAdmin: true, plan_id: 'plan.prelim.sek.month.29', premium: true },
     }))
 
     expect(response.statusCode).toBe(200)
-    expect(response.body.available).toBe(true)
-    expect(response.body.clientSecret).toBe('ek_ephemeral_test')
-    expect(JSON.stringify(response.body)).not.toMatch(/sk-secret-test-key|OPENAI_API_KEY|Bearer/)
-    expect(fetch).toHaveBeenCalledWith(
-      'https://api.openai.com/v1/realtime/sessions',
-      expect.objectContaining({ method: 'POST' }),
-    )
+    expect(response.body.available).toBe(false)
+    expect(response.body.message).toMatch(/inte tillgängligt/i)
+    expect(response.body.clientSecret).toBeUndefined()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(JSON.stringify(response.body)).not.toMatch(/sk-secret-test-key|ek_ephemeral_test|Bearer/)
   })
 
   it('keeps chat usable when realtime voice is not configured', async () => {

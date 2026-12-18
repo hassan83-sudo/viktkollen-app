@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { currentCameraEpoch, releaseVideoElement, retainCameraStream } from '../features/shared/camera/cameraLifecycle.js'
 import {
   canCompleteBodyAnalysisScan,
-  defaultBodyScanFacingMode,
+  getNextBodyScanFacingMode,
   getBodyAnalysisView,
   getBodyScanVideoConstraints,
   getCameraPermissionMessage,
@@ -17,11 +18,10 @@ import {
   getTrackZoomCapabilities,
   speakVideoScanLine,
 } from '../services/bodyAnalysisVideoScan'
-import { setBodyScanSessionActive } from '../services/bodyScanSessionChrome'
 
 const timerOptions = [3, 5, 10]
 const zoomLevelCandidates = [0.5, 1, 2]
-const captureOrder = ['front', 'side', 'back']
+const captureOrder = ['front', 'side']
 
 function formatZoomLabel(level) {
   return `${String(level).replace('.', ',')}×`
@@ -36,6 +36,7 @@ function formatZoomLabel(level) {
  */
 function BodyScanGuidedCapture({
   canAnalyze,
+  quotaNote = '',
   currentAnalysisStatus,
   disabledReason,
   photos,
@@ -46,6 +47,7 @@ function BodyScanGuidedCapture({
   const [step, setStep] = useState('prepare')
   const [timerSeconds, setTimerSeconds] = useState(3)
   const [voiceEnabled, setVoiceEnabled] = useState(true)
+  const [facingMode, setFacingMode] = useState('user')
   const [cameraActive, setCameraActive] = useState(false)
   const [cameraError, setCameraError] = useState('')
   const [countdown, setCountdown] = useState(null)
@@ -59,6 +61,7 @@ function BodyScanGuidedCapture({
   const streamRef = useRef(null)
   const countdownTimerRef = useRef(null)
   const cameraRequestRef = useRef(0)
+  const facingModeRef = useRef('user')
   const spokenStepRef = useRef('')
   const remainingSecondsRef = useRef(0)
   const pausedRef = useRef(false)
@@ -73,17 +76,34 @@ function BodyScanGuidedCapture({
   const canFinishScan = canCompleteBodyAnalysisScan(photos)
   const hasCameraApi = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia)
 
-  useEffect(() => () => {
-    cameraRequestRef.current += 1
-    window.clearTimeout(countdownTimerRef.current)
-    stopMediaStream(streamRef.current)
-    cancelVideoScanSpeech()
-    setBodyScanSessionActive(false)
+  useEffect(() => {
+    function releaseMedia() {
+      cameraRequestRef.current += 1
+      window.clearTimeout(countdownTimerRef.current)
+      countdownTimerRef.current = null
+      stopMediaStream(streamRef.current)
+      streamRef.current = null
+      releaseVideoElement(videoRef.current)
+      cancelVideoScanSpeech()
+      setCameraActive(false)
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') releaseMedia()
+    }
+
+    window.addEventListener('pagehide', releaseMedia)
+    window.addEventListener('freeze', releaseMedia)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.removeEventListener('pagehide', releaseMedia)
+      window.removeEventListener('freeze', releaseMedia)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      releaseMedia()
+    }
   }, [])
 
-  useEffect(() => {
-    setBodyScanSessionActive(cameraActive)
-  }, [cameraActive])
 
   useEffect(() => {
     const video = videoRef.current
@@ -115,8 +135,14 @@ function BodyScanGuidedCapture({
     }
     const preview = canvas.toDataURL('image/jpeg', 0.88)
     canvasToScanFile(canvas, pose).then((file) => {
+      if (!file) {
+        setCameraError('Bilden kunde inte registreras. Försök ta om bilden.')
+        return
+      }
       onPhotoChange(file, pose, preview)
       advanceAfterCapture(pose)
+    }).catch(() => {
+      setCameraError('Bilden kunde inte registreras. Försök ta om bilden.')
     })
   }
 
@@ -173,17 +199,13 @@ function BodyScanGuidedCapture({
     beginCountdown('side')
   }
 
-  function enterBack() {
-    setStep('back')
-    speakOnce('back', t('bodyScan:guided.voiceBack'))
-    beginCountdown('back')
-  }
-
   function advanceAfterCapture(pose) {
     if (retakeTargetRef.current) {
       retakeTargetRef.current = null
+      cameraRequestRef.current += 1
       stopMediaStream(streamRef.current)
       streamRef.current = null
+      releaseVideoElement(videoRef.current)
       setCameraActive(false)
       setStep('review')
       return
@@ -193,31 +215,45 @@ function BodyScanGuidedCapture({
       enterSide()
       return
     }
-    if (nextPose === 'back') {
-      enterBack()
-      return
-    }
+    cameraRequestRef.current += 1
     stopMediaStream(streamRef.current)
     streamRef.current = null
+    releaseVideoElement(videoRef.current)
     setCameraActive(false)
     setStep('review')
   }
 
-  async function startCamera(targetStep = 'front', { isRetake = false } = {}) {
+  async function startCamera(targetStep = 'front', {
+    isRetake = false,
+    requestedFacingMode = facingModeRef.current,
+    resumeCountdown = false,
+  } = {}) {
     if (!hasCameraApi) {
       setCameraError(t('bodyScan:guided.cameraOff'))
       return false
     }
     try {
+      // Release the previous camera before requesting a different device.
+      stopCountdown()
+      setCountdown(null)
+      pausedRef.current = false
+      setPaused(false)
+      stopMediaStream(streamRef.current)
+      streamRef.current = null
+      releaseVideoElement(videoRef.current)
+      setCameraActive(false)
       const requestId = cameraRequestRef.current + 1
       cameraRequestRef.current = requestId
-      const stream = await navigator.mediaDevices.getUserMedia(
-        getBodyScanVideoConstraints(defaultBodyScanFacingMode),
+      const epoch = currentCameraEpoch()
+      const opened = await navigator.mediaDevices.getUserMedia(
+        getBodyScanVideoConstraints(requestedFacingMode),
       )
       if (requestId !== cameraRequestRef.current) {
-        stopMediaStream(stream)
+        stopMediaStream(opened)
         return false
       }
+      const stream = retainCameraStream(opened, epoch)
+      if (!stream) return false
       streamRef.current = stream
       const track = stream.getVideoTracks?.()[0]
       const supported = canUseHardwareZoom(track)
@@ -228,17 +264,39 @@ function BodyScanGuidedCapture({
       setZoomSupported(supported)
       setZoomLevels(levels.length ? levels : [1])
       setZoom(1)
+      facingModeRef.current = requestedFacingMode
+      setFacingMode(requestedFacingMode)
       setCameraError('')
       setCameraActive(true)
       if (targetStep === 'side') enterSide()
-      else if (targetStep === 'back') enterBack()
-      else enterFront(isRetake)
+      else {
+        enterFront(isRetake)
+        if (resumeCountdown && !isRetake) beginCountdown('front')
+      }
       return true
     } catch (error) {
       setCameraActive(false)
       setCameraError(getCameraPermissionMessage(error))
       return false
     }
+  }
+
+  async function flipCamera() {
+    const nextMode = getNextBodyScanFacingMode(facingModeRef.current)
+    const targetStep = step === 'side' ? 'side' : 'front'
+    const previousMode = facingModeRef.current
+    const shouldResumeCountdown = countdown !== null
+    const requestBefore = cameraRequestRef.current
+    const started = await startCamera(targetStep, {
+      requestedFacingMode: nextMode,
+      resumeCountdown: shouldResumeCountdown,
+    })
+    if (started || cameraRequestRef.current !== requestBefore + 1) return
+    facingModeRef.current = previousMode
+    await startCamera(targetStep, {
+      requestedFacingMode: previousMode,
+      resumeCountdown: shouldResumeCountdown,
+    })
   }
 
   async function applyZoom(level) {
@@ -255,8 +313,10 @@ function BodyScanGuidedCapture({
   function handleRetakeAll() {
     stopCountdown()
     setCountdown(null)
+    cameraRequestRef.current += 1
     stopMediaStream(streamRef.current)
     streamRef.current = null
+    releaseVideoElement(videoRef.current)
     setCameraActive(false)
     spokenStepRef.current = ''
     captureOrder.forEach((pose) => onPhotoChange(null, pose))
@@ -345,6 +405,10 @@ function BodyScanGuidedCapture({
             )}
           </div>
 
+          <button className="secondary-button" type="button" onClick={flipCamera} disabled={!cameraActive} aria-label="Växla mellan framkamera och bakkamera">
+            {facingMode === 'user' ? 'Byt till bakkamera' : 'Byt till selfiekamera'}
+          </button>
+
           {zoomLevels.length > 1 && (
             <div className="body-scan-guided-zoom" aria-label={t('bodyScan:guided.zoomAria')}>
               {zoomLevels.map((level) => (
@@ -424,6 +488,22 @@ function BodyScanGuidedCapture({
             })}
           </div>
           <p className="body-scan-guided-timer-pill">{t('bodyScan:guided.timerPill', { seconds: timerSeconds })}</p>
+          {!canFinishScan && (
+            <p className="body-scan-guided-hint" role="status">
+              Analysera är inte tillgänglig ännu. Saknas: {captureOrder
+                .filter((pose) => !photos[pose]?.file)
+                .map((pose) => pose === 'front' ? 'bild framifrån' : 'bild från sidan')
+                .join(' och ')}.
+            </p>
+          )}
+          {canFinishScan && !canAnalyze && (
+            <p className="body-scan-guided-hint" role="status">
+              {disabledReason || 'Analysen är tillfälligt spärrad. Kontrollera din scanningskvot eller vänta tills pågående analys är klar.'}
+            </p>
+          )}
+          {quotaNote ? (
+            <p className="body-scan-guided-hint" role="status">{quotaNote}</p>
+          ) : null}
           <button
             className="body-scan-guided-cta"
             type="button"

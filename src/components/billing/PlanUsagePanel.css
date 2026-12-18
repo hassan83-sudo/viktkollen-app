@@ -1,0 +1,44 @@
+.plan-usage {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.plan-usage h3,
+.plan-usage h4,
+.plan-usage p,
+.plan-usage li {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.plan-usage-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-usage-quota {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.plan-usage-unlimited {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.65rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-usage-unlimited li {
+  min-width: 0;
+}
+
+.plan-usage-note {
+  margin-top: 0.75rem;
+}

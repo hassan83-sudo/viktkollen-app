@@ -2,13 +2,17 @@ import { moreHubFolders } from '../../services/more/moreFolders.js'
 import SeniorEverydaySection from '../../features/senior/SeniorEverydaySection.jsx'
 import DebtCaseSection from '../../features/economy/DebtCaseSection.jsx'
 import ActivitySection from '../../features/activity/ActivitySection.jsx'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { getOpenDialogCount } from '../../services/accessibilityDialog.js'
+import { focusViewHeading, setDocumentSectionDetail } from '../../services/accessibilityNavigation.js'
 
 const FOLDER_I18N_KEYS = {
   'ai-coach': 'coach',
   'animal-world': 'animalWorld',
   ekonomi: 'economy',
   'pregnancy-first-year': 'pregnancyFirstYear',
+  accessibility: 'accessibility',
   'ma-bra': 'wellbeing',
   mat: 'nutrition',
   'sakerhet-backup': 'security',
@@ -30,29 +34,57 @@ function folderCopy(t, folder) {
   }
 }
 
-function MoreHub({ activeFolder, children, isAuthenticated, onBack, onOpen, syncStatus = {} }) {
+function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = false, isAuthenticated, onBack, onOpen, onOpenEye, syncStatus = {} }) {
   const { t } = useTranslation('settings')
-  const folder = moreHubFolders.find((entry) => entry.id === activeFolder) || null
+  const folder = folders.find((entry) => entry.id === activeFolder) || null
   const online = syncStatus.online !== false
   const statusLabel = !isAuthenticated
     ? t('more.signInForCloud')
     : syncStatus.statusCode === 'synced' || syncStatus.statusLabel === 'Synkad'
       ? t('more.synced')
       : syncStatus.statusLabel || (online ? t('more.online') : t('more.offline'))
+  const folderTitle = folder ? folderCopy(t, folder).title : ''
+  const viewRef = useRef(null)
+  const folderButtonRefs = useRef({})
+  const previousFolderRef = useRef(activeFolder)
+
+  // A11Y-8E: an open folder names the page ("Tillgänglighet & hjälpmedel –
+  // Viktkollen") while Mer is the active section.
+  useEffect(() => {
+    setDocumentSectionDetail('more', folderTitle || null)
+  }, [folderTitle])
+  useEffect(() => () => setDocumentSectionDetail('more', null), [])
+
+  // A11Y-8E: opening a folder moves focus to its heading; going back returns
+  // focus to the folder card that was open. Not on first render.
+  useEffect(() => {
+    const previous = previousFolderRef.current
+    previousFolderRef.current = activeFolder
+    if (previous === activeFolder || getOpenDialogCount() > 0) return
+    if (!activeFolder && previous && folderButtonRefs.current[previous]) {
+      folderButtonRefs.current[previous].focus({ preventScroll: true })
+      return
+    }
+    focusViewHeading(viewRef.current)
+  }, [activeFolder])
 
   if (folder) {
     const { title } = folderCopy(t, folder)
     return (
-      <div className="more-hub-view">
+      <div className="more-hub-view" ref={viewRef} style={!isAdmin && folder.id === 'mat' ? { gap: 4 } : undefined}>
+        {(isAdmin || folder.id !== 'mat') && (
         <button className="more-hub-back" type="button" onClick={onBack}>
           ← {t('more.back')}
         </button>
+        )}
+        {(isAdmin || folder.id !== 'mat') && (
         <header className="more-hub-view-heading">
           <p className="eyebrow">{t('more.heading')}</p>
           <h1>{title}</h1>
         </header>
+        )}
         {folder.id === 'senior-65-plus' ? (
-          <SeniorEverydaySection />
+          <SeniorEverydaySection onOpenEye={onOpenEye} />
         ) : folder.id === 'aktivitet' ? (
           <ActivitySection />
         ) : folder.id === 'inkasso' ? (
@@ -65,7 +97,7 @@ function MoreHub({ activeFolder, children, isAuthenticated, onBack, onOpen, sync
   }
 
   return (
-    <div className="more-hub">
+    <div className="more-hub" ref={viewRef}>
       <header className="more-hub-heading">
         <div className="more-hub-status" role="status">
           <span className={`more-hub-online${online ? ' is-online' : ''}`}>
@@ -78,19 +110,23 @@ function MoreHub({ activeFolder, children, isAuthenticated, onBack, onOpen, sync
         <p className="more-hub-kategorier">{t('more.categories')}</p>
       </header>
       <nav className="more-hub-folders" aria-label={`${t('more.heading')} ${t('more.categories').toLocaleLowerCase()}`}>
-        {moreHubFolders.map((entry) => {
+        {folders.map((entry) => {
           const { description, title } = folderCopy(t, entry)
           return (
+            // A11Y-8G (WCAG 2.5.3): name from content (title + description;
+            // icon and chevron are aria-hidden) instead of a separate label.
             <button
-              aria-label={`${title}. ${description}`}
               className={`more-hub-folder accent-${entry.accent}`}
               key={entry.id}
+              ref={(node) => {
+                folderButtonRefs.current[entry.id] = node
+              }}
               type="button"
               onClick={() => onOpen(entry.id)}
             >
               <span className="more-hub-folder-icon" aria-hidden="true">{entry.icon}</span>
               <span className="more-hub-folder-copy">
-                <strong>{title}</strong>
+                <strong>{title}</strong>{' '}
                 <small>{description}</small>
               </span>
               <span className="more-hub-folder-chevron" aria-hidden="true">›</span>

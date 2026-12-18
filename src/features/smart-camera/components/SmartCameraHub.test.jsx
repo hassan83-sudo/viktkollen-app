@@ -4,11 +4,14 @@ import SmartCameraHub from './SmartCameraHub.jsx'
 import { getFeatureFlags } from '../../featureRegistry.js'
 
 describe('SmartCameraHub', () => {
-  it('shows only nature scan to customers', () => {
+  it('shows nature scan together with existing customer modes', () => {
     const html = renderToStaticMarkup(
       <SmartCameraHub flags={getFeatureFlags()} onSelectMode={() => {}} />,
     )
     expect(html).toContain('Nature scan')
+    expect(html).toContain('Kläder &amp; stil')
+    expect(html).toContain('Packning')
+    expect(html).toContain('Checklistor')
     expect(html).not.toContain('Har jag glömt något?')
     expect(html).not.toContain('Kolla mig')
     expect(html).not.toContain('Family')

@@ -1,3 +1,6 @@
+import i18n from '../i18n/index.js'
+import { defaultLanguageCode, supportedLanguageCodes } from '../i18n/languages.js'
+
 export const voiceConversationSilenceTimeoutMs = 7000
 export const voiceConversationSpeechRecoveryMs = 20000
 
@@ -26,23 +29,57 @@ export function getCompanionVoiceProfile(avatarId = 'nova') {
   return companionVoiceProfiles[avatarId] || companionVoiceProfiles.nova
 }
 
+// A11Y-8Z2 (8T/8Y B10): speech recognition and the synthesis fallback follow
+// the app language (document.documentElement.lang, set by i18n) instead of
+// always sv-SE. Full locales for the app's complete languages; other
+// supported codes are valid language tags as they are; anything else falls
+// back to the app's default language (sv -> sv-SE).
+const speechLocales = Object.freeze({
+  ar: 'ar-SA',
+  da: 'da-DK',
+  de: 'de-DE',
+  en: 'en-US',
+  es: 'es-ES',
+  fi: 'fi-FI',
+  fr: 'fr-FR',
+  it: 'it-IT',
+  ja: 'ja-JP',
+  ko: 'ko-KR',
+  nl: 'nl-NL',
+  no: 'nb-NO',
+  pl: 'pl-PL',
+  pt: 'pt-PT',
+  sv: 'sv-SE',
+  'zh-CN': 'zh-CN',
+  'zh-TW': 'zh-TW',
+})
+
+export function getSpeechLocale(language) {
+  const code = String(language || '')
+  if (speechLocales[code]) return speechLocales[code]
+  if (supportedLanguageCodes.includes(code)) return code
+  return speechLocales[defaultLanguageCode]
+}
+
 export function getSpeechRecognitionConstructor(scope = globalThis) {
   return scope?.SpeechRecognition || scope?.webkitSpeechRecognition || null
 }
 
-export function selectSpeechSynthesisVoice(voices = [], avatarId = 'nova') {
+export function selectSpeechSynthesisVoice(voices = [], avatarId = 'nova', language = defaultLanguageCode) {
   if (!Array.isArray(voices) || voices.length === 0) return null
 
-  const swedishVoices = voices.filter((voice) => voice.lang?.toLowerCase().startsWith('sv'))
-  if (swedishVoices.length > 0) {
+  const prefix = getSpeechLocale(language).split('-')[0].toLowerCase()
+  const languageVoices = voices.filter((voice) => voice.lang?.toLowerCase().startsWith(prefix))
+  if (languageVoices.length > 0) {
     const profile = getCompanionVoiceProfile(avatarId)
-    return swedishVoices[profile.voiceIndex % swedishVoices.length]
+    return languageVoices[profile.voiceIndex % languageVoices.length]
   }
 
   return voices.find((voice) => voice.default) || voices[0] || null
 }
 
 export function createVoiceConversationController({
+  getLanguage = () => globalThis.document?.documentElement?.lang || '',
   getMediaDevices = () => globalThis.navigator?.mediaDevices,
   getScope = () => globalThis.window || globalThis,
   getSpeechSynthesis = () => globalThis.window?.speechSynthesis || globalThis.speechSynthesis,
@@ -60,6 +97,8 @@ export function createVoiceConversationController({
   silenceTimeoutMs = voiceConversationSilenceTimeoutMs,
   speechRecoveryMs = voiceConversationSpeechRecoveryMs,
   timers = globalThis,
+  // A11Y-8Z3 (B10): status texts follow the app language (coach:voiceStatus).
+  translate = (key) => i18n.t(`coach:voiceStatus.${key}`),
 } = {}) {
   let active = false
   let currentRecognition = null
@@ -128,7 +167,7 @@ export function createVoiceConversationController({
   async function ensureMicrophoneAvailable() {
     const mediaDevices = getMediaDevices?.()
     if (!mediaDevices?.getUserMedia) {
-      return { ok: false, status: 'Mikrofonen är inte tillgänglig i den här webbläsaren.' }
+      return { ok: false, status: translate('micUnavailable') }
     }
 
     try {
@@ -139,15 +178,15 @@ export function createVoiceConversationController({
       if (error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError') {
         return {
           ok: false,
-          status: 'Mikrofonbehörighet nekades. Tillåt mikrofon i webbläsaren och försök igen.',
+          status: translate('micDeniedBrowser'),
         }
       }
 
       if (error?.name === 'NotFoundError' || error?.name === 'DevicesNotFoundError') {
-        return { ok: false, status: 'Ingen mikrofon hittades. Kontrollera mikrofonen eller skriv frågan.' }
+        return { ok: false, status: translate('micNotFoundType') }
       }
 
-      return { ok: false, status: 'Mikrofonen kunde inte starta. Försök igen eller skriv frågan.' }
+      return { ok: false, status: translate('micStartFailedType') }
     }
   }
 
@@ -192,10 +231,11 @@ export function createVoiceConversationController({
         const scope = getScope?.()
         const avatarId = getSelectedCompanionVoiceId(scope)
         const voiceProfile = getCompanionVoiceProfile(avatarId)
-        const voice = selectSpeechSynthesisVoice(speechSynthesis.getVoices?.() || [], avatarId)
+        const language = getLanguage?.()
+        const voice = selectSpeechSynthesisVoice(speechSynthesis.getVoices?.() || [], avatarId, language)
 
         if (voice) utterance.voice = voice
-        utterance.lang = voice?.lang || 'sv-SE'
+        utterance.lang = voice?.lang || getSpeechLocale(language)
         utterance.rate = voiceProfile.rate
         utterance.pitch = voiceProfile.pitch
         utterance.volume = 1
@@ -206,7 +246,7 @@ export function createVoiceConversationController({
           clearTimer(speechStartTimer)
           speechStartTimer = null
           setSpeaking?.(true)
-          setStatus?.('🔊 AI pratar...')
+          setStatus?.(translate('speaking'))
           onSpeechStart?.()
         }
 
@@ -223,7 +263,7 @@ export function createVoiceConversationController({
 
         currentUtterance = utterance
         setSpeaking?.(false)
-        setStatus?.('🔊 Startar AI-röst...')
+        setStatus?.(translate('startingVoice'))
 
         try {
           speechSynthesis.cancel?.()
@@ -269,7 +309,7 @@ export function createVoiceConversationController({
     if (handledResult || stopRequested || !active) return
     handledResult = true
     clearRecognitionTimers()
-    setStatus?.('🧠 Bearbetar...')
+    setStatus?.(translate('processing'))
 
     try {
       try {
@@ -304,13 +344,13 @@ export function createVoiceConversationController({
     const SpeechRecognition = getSpeechRecognitionConstructor(scope)
     if (!SpeechRecognition) {
       finishTurn()
-      setStatus?.('Röstinmatning stöds inte i den här webbläsaren. Skriv frågan i stället.')
+      setStatus?.(translate('unsupported'))
       return false
     }
 
     if (!isSecureContext?.() && hostname?.() !== 'localhost') {
       finishTurn()
-      setStatus?.('Mikrofonen kräver HTTPS. Testa i en säker webbläsarsession.')
+      setStatus?.(translate('requiresHttps'))
       return false
     }
 
@@ -328,7 +368,7 @@ export function createVoiceConversationController({
     const recognition = new SpeechRecognition()
     currentRecognition = recognition
 
-    recognition.lang = 'sv-SE'
+    recognition.lang = getSpeechLocale(getLanguage?.())
     recognition.continuous = false
     recognition.interimResults = true
     recognition.maxAlternatives = 1
@@ -342,7 +382,7 @@ export function createVoiceConversationController({
     recognition.addEventListener('start', () => {
       if (!active || stopRequested) return
       setListening?.(true)
-      setStatus?.('🎤 Lyssnar...')
+      setStatus?.(translate('listening'))
       clearTimer(silenceTimer)
       silenceTimer = timers.setTimeout(() => {
         if (handledResult || pendingTranscript.trim()) {
@@ -351,7 +391,7 @@ export function createVoiceConversationController({
         }
         cancelRecognition()
         finishTurn()
-        setStatus?.('Jag hörde inget. Tryck på mikrofonen och försök igen.')
+        setStatus?.(translate('noSpeech'))
       }, silenceTimeoutMs)
     })
 
@@ -396,13 +436,13 @@ export function createVoiceConversationController({
       finishTurn()
 
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        setStatus?.('Mikrofonbehörighet nekades. Tillåt mikrofon och försök igen.')
+        setStatus?.(translate('micDenied'))
       } else if (event.error === 'audio-capture') {
-        setStatus?.('Ingen mikrofon hittades.')
+        setStatus?.(translate('micNotFound'))
       } else if (event.error === 'no-speech') {
-        setStatus?.('Jag hörde inget. Tryck på mikrofonen och försök igen.')
+        setStatus?.(translate('noSpeech'))
       } else {
-        setStatus?.('Röstinmatningen avbröts. Tryck på mikrofonen och försök igen.')
+        setStatus?.(translate('aborted'))
       }
     })
 
@@ -424,7 +464,7 @@ export function createVoiceConversationController({
     } catch {
       cleanupRecognition(recognition)
       finishTurn()
-      setStatus?.('Mikrofonen kunde inte starta. Tryck och försök igen.')
+      setStatus?.(translate('micStartFailed'))
       return false
     }
   }
@@ -437,7 +477,7 @@ export function createVoiceConversationController({
 
     stopRequested = false
     setConversationActive(true)
-    setStatus?.('🎤 Startar mikrofon...')
+    setStatus?.(translate('startingMic'))
     return startListening()
   }
 

@@ -61,15 +61,15 @@ export function getAuthErrorMessage(error) {
   const message = String(error?.message || '').toLocaleLowerCase('sv-SE')
 
   if (!message) {
-    return 'Något gick fel med autentiseringen.'
+    return 'Something went wrong with signing in.'
   }
 
   if (message.includes('invalid login credentials')) {
-    return 'Fel e-post eller lösenord.'
+    return 'Incorrect email address or password.'
   }
 
   if (message.includes('email not confirmed')) {
-    return 'E-postadressen behöver bekräftas innan du kan logga in.'
+    return 'You need to confirm your email address before you can sign in.'
   }
 
   if (
@@ -78,26 +78,26 @@ export function getAuthErrorMessage(error) {
     message.includes('password is the same') ||
     message.includes('different from the old password')
   ) {
-    return 'Du kan inte använda ditt nuvarande lösenord igen. Välj ett nytt lösenord.'
+    return 'You cannot reuse your current password. Choose a new password.'
   }
 
   if (message.includes('password')) {
-    return 'Lösenordet behöver vara minst 6 tecken.'
+    return 'The password must be at least 6 characters.'
   }
 
   if (message.includes('already registered') || message.includes('already exists')) {
-    return 'Det finns redan ett konto med den e-postadressen.'
+    return 'An account with that email address already exists.'
   }
 
   if (message.includes('rate limit')) {
-    return 'För många försök just nu. Vänta en stund och försök igen.'
+    return 'Too many attempts right now. Wait a moment and try again.'
   }
 
   if (message.includes('supabase auth är inte konfigurerat')) {
-    return 'Supabase Auth är inte konfigurerat ännu.'
+    return 'Sign-in is not available right now.'
   }
 
-  return error?.message || 'Något gick fel med autentiseringen.'
+  return error?.message || 'Something went wrong with signing in.'
 }
 
 export async function getCurrentAuthSession() {

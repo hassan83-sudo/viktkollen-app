@@ -68,6 +68,9 @@ function presentPlan(plan, t, language) {
   }
 }
 
+const PAYMENT_AGE_LABEL = 'I confirm that I am at least 18 years old.'
+const PAYMENT_AGE_ERROR = 'You must be at least 18 years old to buy a paid plan.'
+
 function PlanComparison({ authLoading = false, isAuthenticated = false }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
   const [remote, setRemote] = useState({ authKey, comparison: null, status: 'idle' })
@@ -80,6 +83,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
     navigatorLanguages: typeof navigator === 'undefined' ? [] : navigator.languages,
   }))
   const [billingRegion, setBillingRegion] = useState('')
+  const [adultConfirmed, setAdultConfirmed] = useState(false)
   const countryReady = isPaymentMarketEnabled(billingCountry, billingRegion)
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
   const [reloadKey, setReloadKey] = useState(0)
@@ -90,6 +94,10 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
     if (!countryReady) {
       const regionMissing = isPaymentCountryEnabled(billingCountry) && regionRequired(billingCountry)
       setCheckout({ pending: null, error: t(regionMissing ? 'billing.regionBeforePayment' : 'billing.countryBeforePayment') })
+      return
+    }
+    if (!adultConfirmed) {
+      setCheckout({ pending: null, error: PAYMENT_AGE_ERROR })
       return
     }
     setCheckout({ pending: offerKey, error: '' })
@@ -203,6 +211,19 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
             }}
           />
         ) : null}
+        {isAuthenticated ? (
+          <label className="plan-compare-age" style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+            <input
+              type="checkbox"
+              checked={adultConfirmed}
+              onChange={(event) => {
+                setAdultConfirmed(event.target.checked)
+                setCheckout({ pending: null, error: '' })
+              }}
+            />
+            <span>{PAYMENT_AGE_LABEL}</span>
+          </label>
+        ) : null}
         {state === 'loading' ? <p role="status">{t('billing.loading')}</p> : null}
         {state === 'signed-out' ? <p>{t('billing.signInCompare')}</p> : null}
         {state === 'unavailable' ? <p role="status">{t('billing.compareUnavailable')}</p> : null}
@@ -220,7 +241,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
                     <p className="plan-compare-price">{plan.priceText}</p>
                     <p className="plan-compare-state">{plan.availability}</p>
                     {plan.forSale && !plan.current && plan.offerKey ? (
-                      <button type="button" disabled={checkout.pending !== null || !countryReady} onClick={() => buyOnce(plan.offerKey)}>
+                      <button type="button" disabled={checkout.pending !== null || !countryReady || !adultConfirmed} onClick={() => buyOnce(plan.offerKey)}>
                         {checkout.pending === plan.offerKey ? t('billing.openingSumUp') : t('billing.oneTime30Days')}
                       </button>
                     ) : null}

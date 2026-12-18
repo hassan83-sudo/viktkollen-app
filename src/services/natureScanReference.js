@@ -42,9 +42,30 @@ function httpsUrl(value) {
 export function normalizeScientificName(value) {
   const words = clean(value, 120).replace(/[^A-Za-z×\s.-]/g, ' ').split(/\s+/).filter(Boolean)
   if (!words.length || !/^[A-Z×]/.test(words[0])) return ''
-  const name = [words[0]]
-  if (words[1] && /^[a-z×][a-z-]+$/.test(words[1])) name.push(words[1])
-  return name.join(' ')
+  // Only a binomial (genus + species epithet) can be matched to exactly one species.
+  if (!words[1] || !/^[a-z][a-z-]+$/.test(words[1])) return ''
+  return `${words[0]} ${words[1]}`
+}
+
+export const minimumMatchConfidence = 90
+
+/**
+ * Accept only a certain match of exactly the requested species:
+ * an EXACT (not fuzzy) match, at species rank, to an ACCEPTED name (not a synonym),
+ * whose canonical name is the requested name, and that resolves to itself as the species.
+ * Anything else returns '' so no species-specific photo or facts are shown.
+ */
+export function exactSpeciesKey(match, requestedName) {
+  if (!match || typeof match !== 'object') return ''
+  if (match.matchType !== 'EXACT') return ''
+  if (match.rank !== 'SPECIES') return ''
+  if (match.status !== 'ACCEPTED' || match.synonym === true) return ''
+  if (!(Number(match.confidence) >= minimumMatchConfidence)) return ''
+  const canonical = clean(match.canonicalName, 120).toLowerCase()
+  if (!canonical || canonical !== String(requestedName || '').toLowerCase()) return ''
+  const usageKey = Number(match.usageKey)
+  if (!Number.isInteger(usageKey) || usageKey <= 0 || Number(match.speciesKey) !== usageKey) return ''
+  return String(usageKey)
 }
 
 export function licenseFor(value) {
@@ -142,11 +163,10 @@ export async function lookupNatureReference(scientificName, { fetchImpl, signal 
   const requestSignal = controller?.signal
 
   try {
-    const match = await getJson(doFetch, `/species/match?name=${encodeURIComponent(name)}`, requestSignal)
-    const matchType = String(match?.matchType || '')
-    const taxonKey = match?.acceptedUsageKey || match?.speciesKey || match?.usageKey
-    if (!taxonKey || matchType === 'NONE' || matchType === 'HIGHERRANK') {
-      const outcome = { ok: false, reason: 'no_match' }
+    const match = await getJson(doFetch, `/species/match?name=${encodeURIComponent(name)}&strict=true`, requestSignal)
+    const taxonKey = exactSpeciesKey(match, name)
+    if (!taxonKey) {
+      const outcome = { ok: false, reason: 'uncertain_match' }
       remember(name, outcome)
       return outcome
     }
@@ -160,7 +180,7 @@ export async function lookupNatureReference(scientificName, { fetchImpl, signal 
       facts: factsFromMatch(match, iucn),
       image: pickReferencePhoto(occurrences?.results),
       ok: true,
-      taxonKey,
+      taxonKey: Number(taxonKey),
     }
     remember(name, outcome)
     return outcome

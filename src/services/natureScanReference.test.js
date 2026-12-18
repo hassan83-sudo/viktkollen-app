@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   clearNatureReferenceCache,
+  exactSpeciesKey,
   factsFromMatch,
   lookupNatureReference,
   normalizeScientificName,
@@ -9,12 +10,17 @@ import {
 } from './natureScanReference.js'
 
 const match = {
+  canonicalName: 'Malus domestica',
   class: 'Magnoliopsida',
+  confidence: 99,
   family: 'Rosaceae',
   kingdom: 'Plantae',
   matchType: 'EXACT',
   order: 'Rosales',
+  rank: 'SPECIES',
+  scientificName: 'Malus domestica (Suckow) Borkh.',
   speciesKey: 3001244,
+  status: 'ACCEPTED',
   usageKey: 3001244,
 }
 
@@ -44,6 +50,8 @@ describe('natureScanReference', () => {
   it('normalizes scientific names to genus and species', () => {
     expect(normalizeScientificName('Malus domestica (Suckow) Borkh.')).toBe('Malus domestica')
     expect(normalizeScientificName('apple')).toBe('')
+    expect(normalizeScientificName('Malus')).toBe('')
+    expect(normalizeScientificName('Malus sp.')).toBe('')
     expect(normalizeScientificName('')).toBe('')
   })
 
@@ -56,6 +64,8 @@ describe('natureScanReference', () => {
       expect(url.startsWith('https://api.gbif.org/v1/')).toBe(true)
       expect(init.credentials).toBe('omit')
     })
+    expect(fetchImpl.mock.calls[0][0]).toContain('strict=true')
+    expect(fetchImpl.mock.calls[1][0]).toContain('taxonKey=3001244&')
     expect(fetchImpl.mock.calls[1][0]).toContain('license=CC0_1_0&license=CC_BY_4_0')
     expect(outcome.ok).toBe(true)
     expect(outcome.image).toMatchObject({
@@ -86,8 +96,48 @@ describe('natureScanReference', () => {
   })
 
   it('resolves without throwing when GBIF has no match or is unreachable', async () => {
-    await expect(lookupNatureReference('Foo bar', { fetchImpl: gbifFetch({ match: { matchType: 'NONE' } }) })).resolves.toEqual({ ok: false, reason: 'no_match' })
+    await expect(lookupNatureReference('Foo bar', { fetchImpl: gbifFetch({ match: { matchType: 'NONE' } }) })).resolves.toEqual({ ok: false, reason: 'uncertain_match' })
     const failed = await lookupNatureReference('Foo baz', { fetchImpl: vi.fn(async () => { throw new TypeError('offline') }) })
     expect(failed.ok).toBe(false)
+  })
+
+  describe('only an exact, certain match of the same species is accepted', () => {
+    const uncertainMatches = [
+      ['a fuzzy match, even to the right species', { matchType: 'FUZZY', confidence: 94 }],
+      ['a higher-rank match (genus)', { canonicalName: 'Malus', matchType: 'HIGHERRANK', rank: 'GENUS', speciesKey: undefined, usageKey: 3001068 }],
+      ['an exact match at genus rank', { canonicalName: 'Malus', rank: 'GENUS', speciesKey: undefined, usageKey: 3001068 }],
+      ['an exact match at subspecies rank', { rank: 'SUBSPECIES' }],
+      ['a synonym that points to another accepted species', { acceptedUsageKey: 3001245, speciesKey: 3001245, status: 'SYNONYM', synonym: true, usageKey: 9999 }],
+      ['a doubtful name', { status: 'DOUBTFUL' }],
+      ['a different species than the one requested', { canonicalName: 'Malus sylvestris', speciesKey: 3001093, usageKey: 3001093 }],
+      ['a usage that resolves to another species key', { speciesKey: 3001093 }],
+      ['a low-confidence exact match', { confidence: 70 }],
+      ['no match at all', { matchType: 'NONE', usageKey: undefined }],
+    ]
+
+    it.each(uncertainMatches)('rejects %s', (_label, override) => {
+      expect(exactSpeciesKey({ ...match, ...override }, 'Malus domestica')).toBe('')
+    })
+
+    it('accepts an exact accepted species match regardless of letter case', () => {
+      expect(exactSpeciesKey(match, 'Malus domestica')).toBe('3001244')
+      expect(exactSpeciesKey({ ...match, canonicalName: 'malus Domestica' }, 'Malus domestica')).toBe('3001244')
+    })
+
+    it.each(uncertainMatches)('shows no GBIF photo or facts for %s and stops after the match request', async (_label, override) => {
+      const fetchImpl = gbifFetch({ match: { ...match, ...override } })
+      const outcome = await lookupNatureReference('Malus domestica', { fetchImpl })
+      expect(outcome).toEqual({ ok: false, reason: 'uncertain_match' })
+      expect(outcome.image).toBeUndefined()
+      expect(outcome.facts).toBeUndefined()
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not query GBIF when the model gave only a genus or no scientific name', async () => {
+      const fetchImpl = gbifFetch()
+      expect(await lookupNatureReference('Malus', { fetchImpl })).toEqual({ ok: false, reason: 'no_scientific_name' })
+      expect(await lookupNatureReference('', { fetchImpl })).toEqual({ ok: false, reason: 'no_scientific_name' })
+      expect(fetchImpl).not.toHaveBeenCalled()
+    })
   })
 })

@@ -10,7 +10,7 @@ const copy = {
   capture: 'Photograph',
   capturing: 'Preparing photo…',
   close: 'Close',
-  consent: 'The still frame inside the reticle will be sent for identification. The photo is not saved.',
+  consent: 'The still frame inside the reticle will be sent for identification. The image is sent to OpenAI for analysis and may be subject to external storage.',
   empty: 'No species name is shown when the subject cannot be named with certainty.',
   failed: 'The photo could not be identified. Nothing was saved.',
   identifying: 'Identifying…',
@@ -76,13 +76,13 @@ export default function NatureScan({ onCameraActive }) {
   async function confirmSend() {
     const canvas = pendingCanvas
     if (!canvas) return
-    const approval = createOneShotAnalysisApproval({
-      key: createAnalysisApprovalKey([{ label: 'nature-scan', source: canvas }]),
-    })
-    approval.markApproved()
+    const key = createAnalysisApprovalKey([{ label: 'nature-scan', source: canvas }])
+    const approval = createOneShotAnalysisApproval()
+    approval.approve(key)
+    const consentApproved = approval.consume(key)
     setBusy(true)
     setNotice(copy.identifying)
-    const outcome = await analyzeNatureScanPhoto({ canvas, consentApproved: true })
+    const outcome = await analyzeNatureScanPhoto({ canvas, consentApproved })
     setBusy(false)
     setPendingCanvas(null)
     if (!outcome.ok) {

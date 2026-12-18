@@ -1,13 +1,13 @@
 import {
   callOpenAiJson,
   getAiGatewayConfig,
-} from '../_shared/openaiGateway.js'
-import { aiRouteErrorCodes, mapGatewayErrorCode, sendSafeAiError, setNoStoreHeaders } from '../_shared/aiRouteErrors.js'
-import { checkAiRouteRateLimit } from '../_shared/aiRateLimiter.js'
-import { createImageFingerprint, runDedupedAiRequest } from '../_shared/aiRequestDeduper.js'
-import { verifySupabaseUser } from '../_shared/verifySupabaseUser.js'
-import { analysisConsentPurposes, verifyAnalysisConsentToken } from '../_shared/analysisConsent.js'
-import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './decision.js'
+} from './openaiGateway.js'
+import { aiRouteErrorCodes, mapGatewayErrorCode, sendSafeAiError, setNoStoreHeaders } from './aiRouteErrors.js'
+import { checkAiRouteRateLimit } from './aiRateLimiter.js'
+import { createImageFingerprint, runDedupedAiRequest } from './aiRequestDeduper.js'
+import { verifySupabaseUser } from './verifySupabaseUser.js'
+import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
+import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
 
 const DEFAULT_MODEL = 'gpt-4.1-mini'
 export const NATURE_SCAN_ANALYSIS_TIMEOUT_MS = 30000

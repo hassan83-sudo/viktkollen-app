@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decisionFromModel, flagDecision } from './decision.js'
+import { decisionFromModel, flagDecision } from '../_shared/natureScanDecision.js'
 
 describe('nature scan decisions', () => {
   it('names a species and keeps people, fungi and processed food blocked', () => {

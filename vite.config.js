@@ -138,7 +138,7 @@ function natureScanApiDevMiddleware() {
     configureServer(server) {
       server.middlewares.use('/api/nature-scan-analysis', async (request, response) => {
         try {
-          const route = await import('./api/nature-scan-analysis/index.js')
+          const route = await import('./api/_shared/natureScanHttpHandler.js')
           await route.default(request, withVercelResponseHelpers(response))
         } catch {
           if (!response.headersSent) {

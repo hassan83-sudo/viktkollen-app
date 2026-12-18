@@ -229,6 +229,14 @@
     {
       "source": "/api/ai-nature-identification/",
       "destination": "/api/ai?__vk_route=ai-nature-identification"
+    },
+    {
+      "source": "/api/nature-scan-analysis",
+      "destination": "/api/ai?__vk_route=nature-scan-analysis"
+    },
+    {
+      "source": "/api/nature-scan-analysis/",
+      "destination": "/api/ai?__vk_route=nature-scan-analysis"
     }
   ]
 }

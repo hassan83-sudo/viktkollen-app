@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-const flags = JSON.parse(readFileSync(new URL('./flags.json', import.meta.url), 'utf8'))
+const flags = JSON.parse(readFileSync(new URL('./natureScanFlags.json', import.meta.url), 'utf8'))
 
 const BLOCKED = {
   human: { state: 'blocked', detail: 'People are not identified.' },

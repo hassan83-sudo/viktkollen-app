@@ -114,7 +114,8 @@ describe('account deletion API route', () => {
     const response = await callRoute(createRequest({ body: { mode: 'cloud-data' } }))
 
     expect(response.statusCode).toBe(200)
-    expect(client.rpc).toHaveBeenCalledTimes(1)
+    expect(client.rpc).toHaveBeenCalledTimes(2)
+    expect(client.rpc).toHaveBeenCalledWith('request_account_deletion', { p_user_id: 'user-a' })
     expect(client.rpc).toHaveBeenCalledWith('purge_account_user_data', { p_user_id: 'user-a' })
     expect(client.from).not.toHaveBeenCalled()
   })
@@ -171,7 +172,8 @@ describe('account deletion API route', () => {
     }))
 
     expect(response.statusCode).toBe(200)
-    expect(client.rpc).toHaveBeenCalledTimes(1)
+    expect(client.rpc).toHaveBeenCalledTimes(2)
+    expect(client.rpc).toHaveBeenCalledWith('request_account_deletion', { p_user_id: 'user-a' })
     expect(client.rpc).toHaveBeenCalledWith('purge_account_user_data', { p_user_id: 'user-a' })
     expect(client.rpc).not.toHaveBeenCalledWith('purge_account_user_data', { p_user_id: 'user-b' })
     expect(client.from).not.toHaveBeenCalled()
@@ -185,7 +187,7 @@ describe('account deletion API route', () => {
     const names = client.rpc.mock.calls.map((call) => call[0])
 
     expect(response.statusCode).toBe(200)
-    expect(names).toEqual(['purge_account_user_data'])
+    expect(names).toEqual(['request_account_deletion', 'purge_account_user_data'])
     expect(names).not.toContain('purge_family_membership')
     expect(names).not.toContain('social_purge_user_data')
     expect(names).not.toContain('purge_exclusive_user_data')
@@ -203,6 +205,7 @@ describe('account deletion API route', () => {
     expect(first.statusCode).toBe(200)
     expect(second.statusCode).toBe(200)
     expect(client.rpc.mock.calls.filter((call) => call[0] === 'purge_account_user_data')).toHaveLength(2)
+    expect(client.rpc.mock.calls.filter((call) => call[0] === 'request_account_deletion')).toHaveLength(2)
     expect(client.auth.admin.deleteUser).not.toHaveBeenCalled()
   })
 

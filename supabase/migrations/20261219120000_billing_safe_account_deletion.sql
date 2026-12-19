@@ -81,10 +81,6 @@ begin
     null;
   end loop;
 
-  insert into billing.account_deletion_requests (user_id)
-  values (p_user_id)
-  on conflict (user_id) do update set requested_at = billing.account_deletion_requests.requested_at;
-
   select exists (
     select 1
     from billing.sumup_renewal_attempts a
@@ -125,6 +121,22 @@ revoke all on function billing.reserve_sumup_renewal_attempt(text, text, timesta
 grant execute on function billing.reserve_sumup_renewal_attempt(text, text, timestamptz) to service_role;
 revoke all on function public.purge_billing_user_data(uuid) from public, anon, authenticated;
 grant execute on function public.purge_billing_user_data(uuid) to service_role;
+
+create or replace function public.request_account_deletion(p_user_id uuid)
+returns void
+language plpgsql security definer set search_path = pg_catalog, public, billing
+as $$
+begin
+  if p_user_id is null then raise exception 'invalid user'; end if;
+  if auth.role() is distinct from 'service_role' then raise exception 'not allowed'; end if;
+  insert into billing.account_deletion_requests (user_id)
+  values (p_user_id)
+  on conflict (user_id) do update set requested_at = billing.account_deletion_requests.requested_at;
+end;
+$$;
+
+revoke all on function public.request_account_deletion(uuid) from public, anon, authenticated;
+grant execute on function public.request_account_deletion(uuid) to service_role;
 
 create or replace function public.purge_account_user_data(p_user_id uuid)
 returns void

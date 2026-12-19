@@ -3,6 +3,7 @@ import { createSupabaseAdminClient } from '../_shared/supabaseServer.js'
 import { verifySupabaseUser } from '../_shared/verifySupabaseUser.js'
 
 const accountPurgeRpc = 'purge_account_user_data'
+const accountDeletionBarrierRpc = 'request_account_deletion'
 
 function parseBody(request) {
   if (typeof request.body === 'string') return JSON.parse(request.body || '{}')
@@ -28,6 +29,10 @@ async function deleteRowsForUser(client, userId) {
   }
 
   try {
+    const { error: barrierError } = await client.rpc(accountDeletionBarrierRpc, { p_user_id: userId })
+    if (barrierError) {
+      return [{ area: 'account', errorCode: barrierError.code || 'deletion_barrier_failed', ok: false, table: accountDeletionBarrierRpc }]
+    }
     const { error } = await client.rpc(accountPurgeRpc, { p_user_id: userId })
     return [{
       area: 'account',
@@ -172,6 +177,7 @@ export default async function handler(request, response) {
 }
 
 export const accountDeletionRouteInternals = {
+  accountDeletionBarrierRpc,
   accountPurgeRpc,
   canDeleteAuthUser,
   deleteAuthUser,

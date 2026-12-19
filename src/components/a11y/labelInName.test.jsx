@@ -62,8 +62,8 @@ describe('label in name and landmarks (A11Y-8G)', () => {
       await i18n.changeLanguage(language)
       render(<BottomNavigation activeSection="home" onSectionChange={vi.fn()} />)
       const links = within(screen.getByRole('navigation')).getAllByRole('link')
-      // #236: customers see Hem, Kundtjänst and Inställningar.
-      expect(links.length).toBeGreaterThanOrEqual(3)
+      // Launch surface: customers see Home and Settings.
+      expect(links.length).toBeGreaterThanOrEqual(2)
       links.forEach((link) => {
         const label = link.querySelector('strong').textContent
         expect(link.getAttribute('aria-label')).toBeNull()

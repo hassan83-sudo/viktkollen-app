@@ -111,7 +111,7 @@ test.describe('release candidate smoke', () => {
       await page.getByRole('button', { name: /spara|kom igång|skapa/i }).first().click()
     }
 
-    if (await page.getByText(/Logga in/i).first().isVisible().catch(() => false)) {
+    if (await page.getByText(/Logga in|Sign in/i).first().isVisible().catch(() => false)) {
       await expectReleaseHealthy(page, failures)
       return
     }
@@ -136,7 +136,7 @@ test.describe('release candidate smoke', () => {
       await page.getByRole('button', { name: /spara|kom igÃ¥ng|skapa/i }).first().click()
     }
 
-    if (await page.getByText(/Logga in/i).first().isVisible().catch(() => false)) {
+    if (await page.getByText(/Logga in|Sign in/i).first().isVisible().catch(() => false)) {
       await expectReleaseHealthy(page, failures)
       return
     }
@@ -172,7 +172,7 @@ test.describe('release candidate smoke', () => {
       await page.getByRole('button', { name: /spara|kom igÃ¥ng|kom igÃƒÂ¥ng|skapa/i }).first().click()
     }
 
-    if (await page.getByText(/Logga in/i).first().isVisible().catch(() => false)) {
+    if (await page.getByText(/Logga in|Sign in/i).first().isVisible().catch(() => false)) {
       await expectReleaseHealthy(page, failures)
       return
     }
@@ -203,7 +203,7 @@ test.describe('release candidate smoke', () => {
       await page.getByRole('button', { name: /spara|kom igång|kom igÃ¥ng|skapa/i }).first().click()
     }
 
-    if (await page.getByText(/Logga in/i).first().isVisible().catch(() => false)) {
+    if (await page.getByText(/Logga in|Sign in/i).first().isVisible().catch(() => false)) {
       await expectReleaseHealthy(page, failures)
       return
     }
@@ -228,7 +228,7 @@ test.describe('release candidate smoke', () => {
     await context.setOffline(true)
     await page.reload({ waitUntil: 'domcontentloaded' })
 
-    await expect(page.locator('body')).toContainText(/Viktkollen|Logga in|Skapa din profil|Kontrollerar inloggning/i)
+    await expect(page.locator('body')).toContainText(/Viktkollen|Logga in|Sign in|Skapa din profil|Kontrollerar inloggning/i)
     expect(failures.filter((entry) => !/net::ERR_INTERNET_DISCONNECTED/i.test(entry))).toEqual([])
     await context.setOffline(false)
   })

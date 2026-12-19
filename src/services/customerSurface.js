@@ -1,26 +1,23 @@
 import { moreHubFolders } from './more/moreFolders.js'
 
 /**
- * Bottom-nav and home shortcuts for ordinary customers (#236): Hem,
- * Kundtjänst and Inställningar. Min resa and Stället stay for admins.
+ * Launch surface for ordinary customers: Home (Nature scan) and More
+ * (subscription and account). Every other section stays in the code and
+ * remains available to verified administrators.
  */
 export const CUSTOMER_APP_SECTION_IDS = Object.freeze([
   'home',
-  'support',
   'more',
-  'redo',
 ])
 
 /**
- * Mer-mappar som vanliga kunder behöver: konto, betalning, kvoter, mat
- * och tillgänglighet. Övriga mappar finns kvar i koden och visas för admin.
+ * More folders for ordinary customers at launch: subscription/payment and
+ * the account folder (sign out, legal information, account deletion).
+ * Other folders stay in the code and are shown to administrators.
  */
 export const CUSTOMER_MORE_FOLDER_IDS = Object.freeze([
   'abonnemang',
   'installningar',
-  'mat',
-  'sakerhet-backup',
-  'accessibility',
 ])
 
 /** Customer Smart Camera shows Nature scan only. Other modes remain in code for admin. */

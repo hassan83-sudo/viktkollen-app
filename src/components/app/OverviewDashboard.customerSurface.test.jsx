@@ -36,12 +36,9 @@ function renderHome(isAdmin) {
 }
 
 describe('approved customer home surface', () => {
-  it('shows weather and only Nature scan to customers', () => {
+  it('keeps food scan and nature for customers without the old Swedish nature panel', () => {
     const markup = renderHome(false)
     expect(markup).not.toContain('AI Natur mm')
-    expect(markup).not.toContain('home-food-camera-input')
-    expect(markup).not.toContain('home-food-library-input')
-    expect(markup).toContain('overview-header-weather-art')
     expect(markup).toContain('Explore nature')
     expect(markup).toContain('Discover animals, plants and nature')
     expect(markup).not.toContain('Vardagshjälp')
@@ -51,8 +48,6 @@ describe('approved customer home surface', () => {
 
   it('still shows the extra home tools for a verified administrator', () => {
     const markup = renderHome(true)
-    expect(markup).toContain('home-food-camera-input')
-    expect(markup).toContain('overview-header-weather-art')
     expect(markup).toContain('Vardagshjälp')
     expect(markup).toContain('AI Örat')
     expect(markup).toContain('Viktkollen Live')

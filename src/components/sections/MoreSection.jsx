@@ -401,6 +401,7 @@ function MoreSection({
               <button className="secondary-button" type="button" onClick={() => setActiveFolder('abonnemang')}>{t('subscriptionTitle')}</button>
             </p>
 
+            {isAdmin && (<>
             <div className="app-information">
               <h3>{t('profileBasis')}</h3>
               <p>
@@ -455,6 +456,7 @@ function MoreSection({
               <h3>{t('searchInApp')}</h3>
               <GlobalSearch onNavigate={onSearchNavigate} />
             </div>
+            </>)}
 
             <section className="app-information" aria-labelledby="terms-privacy-heading">
               <h3 id="terms-privacy-heading">{t('legal.title')}</h3>
@@ -501,6 +503,7 @@ function MoreSection({
             </section>
 
             <div className="account-settings-actions">
+              {isAdmin && (
               <button
                 className="secondary-button"
                 type="button"
@@ -508,6 +511,7 @@ function MoreSection({
               >
                 {t('editProfile')}
               </button>
+              )}
 
               <button
                 className="secondary-button account-signout-button"

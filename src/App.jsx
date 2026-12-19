@@ -1090,6 +1090,14 @@ function App() {
     return () => window.removeEventListener('hashchange', routeHash)
   }, [reminderHubUiEnabled])
 
+  // Launch surface: an ordinary customer who reaches a hidden section through
+  // an old link, event or shortcut is sent back to Home.
+  useEffect(() => {
+    if (!isCustomerVisibleAppSection(activeAppSection, isBillingAdmin)) {
+      setActiveAppSection('home')
+    }
+  }, [activeAppSection, isBillingAdmin])
+
   // A11Y-8E: document.title follows the active main section.
   useEffect(() => {
     setDocumentSection(activeAppSection, t(`sections.${activeAppSection}.label`, { defaultValue: '' }))
@@ -1390,7 +1398,7 @@ function App() {
   const dailyCoachResult = useDailyCoachRequest({
     userId: authUserId || null,
     day: selectedMealDate,
-    enabled: profileWeightsHydrated && !showOnboarding,
+    enabled: isBillingAdmin && profileWeightsHydrated && !showOnboarding,
     request: async (isCurrent) => {
       const { requestAiEndpoint } = await loadAiApiService()
       if (!isCurrent()) return null
@@ -1417,7 +1425,7 @@ function App() {
     ? dailyCoachResult.source === 'openai'
       ? 'AI-genererad daglig sammanfattning.'
       : 'Lokal fallback används just nu.'
-    : authSession && !showOnboarding
+    : authSession && isBillingAdmin && !showOnboarding
       ? 'Uppdaterar AI-coach...'
       : ''
   const latestCoachReport = coachReports[0] || null
@@ -1503,7 +1511,7 @@ function App() {
   )
   const proactiveCoachResult = useProactiveCoachRequest({
     userId: authUserId || null,
-    enabled: profileWeightsHydrated && !showOnboarding,
+    enabled: isBillingAdmin && profileWeightsHydrated && !showOnboarding,
     requestKey: proactiveCoachKey,
     request: async (isCurrent) => {
       const { getProactiveCoachInsights } = await loadProactiveCoachService()
@@ -2074,7 +2082,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!reminderSettings.enabled || !('Notification' in window)) {
+    if (!isBillingAdmin || !reminderSettings.enabled || !('Notification' in window)) {
       return undefined
     }
 
@@ -2130,7 +2138,7 @@ function App() {
     }, 30000)
 
     return () => window.clearInterval(intervalId)
-  }, [reminderSettings])
+  }, [isBillingAdmin, reminderSettings])
 
   useEffect(() => {
     let cancelled = false
@@ -2926,26 +2934,31 @@ function App() {
   function handleAppSectionChange(sectionId) {
     function changeSection(nextSectionId) {
       if (nextSectionId === 'progress') {
+        if (!isCustomerVisibleMoreFolder('mal-framsteg', isBillingAdmin)) return false
         setMoreIntent({ id: Date.now(), targetId: 'mal-framsteg' })
         setActiveAppSection('more')
         return true
       }
       if (nextSectionId === 'nutrition') {
+        if (!isCustomerVisibleMoreFolder('mat', isBillingAdmin)) return false
         setMoreIntent({ id: Date.now(), targetId: 'mat', returnTo: activeAppSection === 'home' ? 'home' : 'more' })
         setActiveAppSection('more')
         return true
       }
       if (nextSectionId === 'coach') {
+        if (!isCustomerVisibleMoreFolder('ai-coach', isBillingAdmin)) return false
         setMoreIntent({ id: Date.now(), targetId: 'ai-coach' })
         setActiveAppSection('more')
         return true
       }
       if (nextSectionId === 'wellbeing') {
+        if (!isCustomerVisibleMoreFolder('ma-bra', isBillingAdmin)) return false
         setMoreIntent({ id: Date.now(), targetId: 'ma-bra' })
         setActiveAppSection('more')
         return true
       }
       if (nextSectionId === 'economy') {
+        if (!isCustomerVisibleMoreFolder('ekonomi', isBillingAdmin)) return false
         setMoreIntent({ id: Date.now(), targetId: 'ekonomi' })
         setActiveAppSection('more')
         return true
@@ -3042,6 +3055,8 @@ function App() {
   }
 
   const handleDailyCoachAction = useCallback((sectionId, targetId) => {
+    const hiddenMoreTarget = { coach: 'ai-coach', economy: 'ekonomi', nutrition: 'mat', progress: 'mal-framsteg', wellbeing: 'ma-bra' }[sectionId]
+    if (hiddenMoreTarget && !isCustomerVisibleMoreFolder(hiddenMoreTarget, isBillingAdmin)) return
     logNavigationOrigin('section-target-navigation:before', { sectionId, targetId: targetId || '' })
 
     if (sectionId === 'nutrition' && targetId === 'plan') {
@@ -3117,7 +3132,7 @@ function App() {
   // Om appen laddades om mitt i en matscanning från Hem (iOS efter kameran,
   // eller en ny version) öppnas matscannern igen, med bilden om den sparats.
   useEffect(() => {
-    if (!authUserId) return undefined
+    if (!authUserId || !isBillingAdmin) return undefined
     let cancelled = false
     restorePendingHomeFoodScan(authUserId).then((openScanner) => {
       if (cancelled || !openScanner) return
@@ -3125,7 +3140,7 @@ function App() {
       handleDailyCoachAction('nutrition', 'nutrition-scanner-v2')
     })
     return () => { cancelled = true }
-  }, [authUserId, handleDailyCoachAction])
+  }, [authUserId, handleDailyCoachAction, isBillingAdmin])
   const syncStatusSnapshot = getSyncStatusSnapshot()
   const syncStatusWithUser = {
     ...syncStatusSnapshot,
@@ -3155,7 +3170,7 @@ function App() {
     )
   }
 
-  if (showOnboarding) {
+  if (showOnboarding && isBillingAdmin) {
     return (
       <OnboardingScreen
         activityOptions={activityOptions}
@@ -3400,7 +3415,7 @@ function App() {
             weights={centralWeightStats.weights}
           />
         )}
-        {aiCoachOverlayOpen && (
+        {aiCoachOverlayOpen && isBillingAdmin && (
           <AiCoachOverlay
             canClearChat={chatMessages.length > initialChatMessages.length}
             chatEngineStatus={chatEngineStatus}
@@ -3431,7 +3446,7 @@ function App() {
         {activeAppSection !== 'home' && (
           <Suspense fallback={<LazySectionFallback />}>
           <section className="content-grid">
-        {activeAppSection === 'redo' && (
+        {activeAppSection === 'redo' && isCustomerVisibleAppSection('redo', isBillingAdmin) && (
           <ReadySection
             activeSection={activeAppSection}
             onNavigateSection={handleAppSectionChange}
@@ -3444,7 +3459,7 @@ function App() {
           />
         )}
 
-        {activeAppSection === 'support' && (
+        {activeAppSection === 'support' && isCustomerVisibleAppSection('support', isBillingAdmin) && (
           <AppSection activeSection={activeAppSection} id="support" label="Kundtjänst">
             <article className="panel">
               <h2>Kundtjänst</h2>

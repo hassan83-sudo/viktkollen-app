@@ -8,6 +8,7 @@ describe('safe billing account deletion migration', () => {
     expect(migration).toMatch(/create table if not exists billing\.account_deletion_requests/i)
     expect(migration).toMatch(/account_deletion_requested/i)
     expect(migration).toMatch(/billing\.account_deletion_requests d/i)
+    expect(migration).toMatch(/create or replace function public\.request_account_deletion/i)
     expect(migration).toMatch(/on conflict \(checkout_reference\) do nothing/i)
   })
 

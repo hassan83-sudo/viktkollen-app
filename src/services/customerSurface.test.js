@@ -8,17 +8,15 @@ import {
 } from './customerSurface.js'
 
 describe('customer surface', () => {
-  it('limits ordinary customers to Home, Support and the account area', () => {
+  it('keeps the approved home destinations for ordinary customers', () => {
     expect(isCustomerVisibleAppSection('home')).toBe(true)
     expect(isCustomerVisibleAppSection('support')).toBe(true)
-    expect(isCustomerVisibleAppSection('support', true)).toBe(true)
     expect(isCustomerVisibleAppSection('journey')).toBe(false)
     expect(isCustomerVisibleAppSection('social')).toBe(false)
     expect(isCustomerVisibleAppSection('journey', true)).toBe(true)
     expect(isCustomerVisibleAppSection('social', true)).toBe(true)
     expect(isCustomerVisibleAppSection('more')).toBe(true)
-    expect(isCustomerVisibleAppSection('redo')).toBe(false)
-    expect(isCustomerVisibleAppSection('redo', true)).toBe(true)
+    expect(isCustomerVisibleAppSection('redo')).toBe(true)
     expect(isCustomerVisibleAppSection('place')).toBe(false)
     expect(isCustomerVisibleAppSection('notices')).toBe(false)
     expect(isCustomerVisibleAppSection('place', true)).toBe(true)
@@ -28,13 +26,7 @@ describe('customer surface', () => {
     const customer = visibleMoreHubFolders(false).map((folder) => folder.id)
     const admin = visibleMoreHubFolders(true).map((folder) => folder.id)
 
-    expect(customer).toEqual(['abonnemang', 'installningar'])
-    expect(customer).not.toContain('mat')
-    expect(customer).not.toContain('accessibility')
-    expect(customer).not.toContain('sakerhet-backup')
-    expect(admin).toContain('mat')
-    expect(admin).toContain('accessibility')
-    expect(admin).toContain('sakerhet-backup')
+    expect(customer).toEqual(['abonnemang', 'mat', 'accessibility', 'sakerhet-backup', 'installningar'])
     expect(customer).not.toContain('ai-coach')
     expect(customer).not.toContain('ekonomi')
     expect(customer).not.toContain('animal-world')

@@ -14,7 +14,7 @@ describe('More hub customer surface', () => {
       />,
     )
     expect(html).toContain('Inställningar')
-    expect(html).not.toContain('>Mat<')
+    expect(html).toContain('Mat')
     expect(html).not.toContain('AI Coach')
     expect(html).not.toContain('Djurvärlden')
     expect(html).not.toContain('Testa Viktkollen')

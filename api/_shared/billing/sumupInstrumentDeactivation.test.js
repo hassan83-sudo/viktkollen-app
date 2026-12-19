@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { accountDeletionRouteInternals } from '../../account-deletion/index.js'
 import { createSumUpHttpTransport } from './providers/sumup.js'
 import { deactivateSumUpInstrumentsForUser } from './sumupInstrumentDeactivation.js'
+import { sumUpCustomerIdForUser } from './sumupRecurring.js'
 
 const USER_ID = '11111111-2222-3333-4444-555555555555'
 const CUSTOMER_ID = 'vk11111111222233334444555555555555'
@@ -53,12 +54,36 @@ describe('deactivateSumUpInstrumentsForUser', () => {
     expect(transport.deactivatePaymentInstrument).toHaveBeenCalledWith(CUSTOMER_ID, 'tok-active-2')
   })
 
-  it('does not contact SumUp when the user never had a SumUp subscription', async () => {
-    const transport = sumUp()
-    const result = await deactivateSumUpInstrumentsForUser({ client: billingClient({ rows: [] }), env: {}, transport, userId: USER_ID })
+  it('always asks SumUp, also when no subscription row exists any more', async () => {
+    const transport = sumUp({ instruments: [{ active: true, token: 'tok-left-behind' }] })
+    const client = billingClient({ rows: [] })
+    const result = await deactivateSumUpInstrumentsForUser({ client, env: {}, transport, userId: USER_ID })
 
-    expect(result).toMatchObject({ ok: true, skipped: 'no_sumup_subscription' })
-    expect(transport.listPaymentInstruments).not.toHaveBeenCalled()
+    expect(result).toEqual({ deactivated: 1, ok: true })
+    expect(transport.listPaymentInstruments).toHaveBeenCalledWith(CUSTOMER_ID)
+    expect(transport.deactivatePaymentInstrument).toHaveBeenCalledWith(CUSTOMER_ID, 'tok-left-behind')
+    expect(client.schema).not.toHaveBeenCalled()
+  })
+
+  it('uses the existing SumUp customer id for the user', async () => {
+    const transport = sumUp()
+    await deactivateSumUpInstrumentsForUser({ env: {}, transport, userId: USER_ID })
+    expect(transport.listPaymentInstruments).toHaveBeenCalledWith(sumUpCustomerIdForUser(USER_ID))
+    expect(sumUpCustomerIdForUser(USER_ID)).toBe(CUSTOMER_ID)
+  })
+
+  it('fails closed on a response that is not SumUp\'s documented top-level array', async () => {
+    for (const instruments of [{ items: [{ token: 'tok-1' }] }, null, 'x', [{ active: true }], [{ token: 'bad token/../' }], [null]]) {
+      const transport = sumUp({ instruments })
+      const result = await deactivateSumUpInstrumentsForUser({ env: {}, transport, userId: USER_ID })
+      expect(result).toMatchObject({ code: 'sumup_unexpected_response', ok: false })
+      expect(transport.deactivatePaymentInstrument).not.toHaveBeenCalled()
+    }
+  })
+
+  it('accepts an empty array as no saved cards', async () => {
+    const result = await deactivateSumUpInstrumentsForUser({ env: {}, transport: sumUp({ instruments: [] }), userId: USER_ID })
+    expect(result).toEqual({ deactivated: 0, ok: true })
   })
 
   it('treats an unknown SumUp customer and an already removed card as done', async () => {
@@ -84,13 +109,8 @@ describe('deactivateSumUpInstrumentsForUser', () => {
     })
     expect(deactivateFailed).toMatchObject({ code: 'sumup_deactivate_failed', ok: false })
 
-    const notConfigured = await deactivateSumUpInstrumentsForUser({ client: billingClient(), env: {}, userId: USER_ID })
+    const notConfigured = await deactivateSumUpInstrumentsForUser({ env: {}, userId: USER_ID })
     expect(notConfigured).toEqual({ code: 'sumup_not_configured', ok: false })
-
-    const readFailed = await deactivateSumUpInstrumentsForUser({
-      client: billingClient({ error: { code: '42501' } }), env: {}, transport: sumUp(), userId: USER_ID,
-    })
-    expect(readFailed).toEqual({ code: 'billing_read_failed', ok: false })
   })
 })
 

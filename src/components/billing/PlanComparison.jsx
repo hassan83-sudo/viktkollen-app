@@ -187,6 +187,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
         <summary id="plan-compare-title">{t('billing.compareTitle')}</summary>
         {isAuthenticated && <TrialOffer onStarted={() => setReloadKey((value) => value + 1)} />}
         <p>{t('billing.freePlanIntro')}</p>
+        {billingCountry === 'AU' ? (
+          <p>For customers in Australia: purchases shown here are one-time access for 30 days, with no automatic renewal. The price is displayed in SEK. Check the final total, including any applicable taxes and mandatory fees, before confirming payment. Your rights under the Australian Consumer Law, including remedies for services that fail consumer guarantees, are not excluded by these terms.</p>
+        ) : null}
         {isAuthenticated ? (
           <BillingCountryPicker
             language={language}

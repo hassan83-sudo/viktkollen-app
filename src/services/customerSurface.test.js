@@ -26,7 +26,8 @@ describe('customer surface', () => {
     const customer = visibleMoreHubFolders(false).map((folder) => folder.id)
     const admin = visibleMoreHubFolders(true).map((folder) => folder.id)
 
-    expect(customer).toEqual(['abonnemang', 'mat', 'accessibility', 'sakerhet-backup', 'installningar'])
+    expect(customer).toEqual(['abonnemang', 'installningar'])
+    expect(admin).toEqual(expect.arrayContaining(['mat', 'accessibility', 'sakerhet-backup']))
     expect(customer).not.toContain('ai-coach')
     expect(customer).not.toContain('ekonomi')
     expect(customer).not.toContain('animal-world')

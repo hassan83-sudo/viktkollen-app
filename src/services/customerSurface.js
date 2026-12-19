@@ -12,15 +12,11 @@ export const CUSTOMER_APP_SECTION_IDS = Object.freeze([
 ])
 
 /**
- * Mer-mappar som vanliga kunder behöver: konto, betalning, kvoter, mat
- * och tillgänglighet. Övriga mappar finns kvar i koden och visas för admin.
+ * Kunder ser abonnemang och inställningar. Övriga mappar finns kvar i koden och visas för admin.
  */
 export const CUSTOMER_MORE_FOLDER_IDS = Object.freeze([
   'abonnemang',
   'installningar',
-  'mat',
-  'sakerhet-backup',
-  'accessibility',
 ])
 
 /** Customer Smart Camera shows Nature scan only. Other modes remain in code for admin. */

@@ -44,7 +44,7 @@ const EU_OTHER_SET = new Set(EU_OTHER_COUNTRY_CODES)
  */
 export const PAYMENT_COUNTRY_CODES = Object.freeze([
   'SE', ...EU_OTHER_COUNTRY_CODES, 'NO', 'CH',
-  'IS', 'LI', 'UA', 'QA', 'KW', 'SG', 'MY', 'PH', 'TW', 'HK', 'ZA', 'BW', 'AU', 'NZ', 'US', 'CA',
+  'IS', 'LI', 'UA', 'AR', 'QA', 'KW', 'SG', 'MY', 'PH', 'TW', 'HK', 'ZA', 'BW', 'AU', 'NZ', 'US', 'CA',
 ])
 const PAYMENT_COUNTRY_SET = new Set(PAYMENT_COUNTRY_CODES)
 

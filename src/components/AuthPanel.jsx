@@ -9,6 +9,7 @@ import {
 } from '../services/authService.js'
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
+const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the USA. You can read the full Purchase Terms & Privacy under Settings after signing in.'
 const PASSWORD_RECOVERY_EVENT = 'viktkollen:password-recovery'
 const PASSWORD_RECOVERY_STORAGE_KEY = 'viktkollen.passwordRecovery'
 
@@ -92,17 +93,17 @@ function AuthPanel({
 
     if (isChoosingNewPassword) {
       if (!password || !confirmPassword) {
-        setFormError('Fyll i det nya lösenordet två gånger.')
+        setFormError('Enter the new password twice.')
         return
       }
 
       if (password.length < 6) {
-        setFormError('Lösenordet behöver vara minst 6 tecken.')
+        setFormError('The password must be at least 6 characters.')
         return
       }
 
       if (password !== confirmPassword) {
-        setFormError('Lösenorden matchar inte.')
+        setFormError('The passwords do not match.')
         return
       }
 
@@ -123,14 +124,14 @@ function AuthPanel({
       setPassword('')
       setConfirmPassword('')
       setMode('sign-in')
-      setFormNotice('Lösenordet är ändrat. Logga in med ditt nya lösenord.')
+      setFormNotice('Your password has been changed. Sign in with your new password.')
       return
     }
 
     const normalizedEmail = email.trim()
 
     if (!normalizedEmail) {
-      setFormError('Fyll i din e-postadress.')
+      setFormError('Enter your email address.')
       return
     }
 
@@ -154,24 +155,24 @@ function AuthPanel({
 
       setResetCooldown(PASSWORD_RESET_COOLDOWN_SECONDS)
       setFormNotice(
-        'Återställningslänk skickad. Kontrollera din e-post. Du kan skicka en ny länk om 60 sekunder.',
+        'Reset link sent. Check your email. You can send a new link in 60 seconds.',
       )
       return
     }
 
     if (!password) {
-      setFormError('Fyll i e-post och lösenord.')
+      setFormError('Enter your email address and password.')
       return
     }
 
     if (password.length < 6) {
-      setFormError('Lösenordet behöver vara minst 6 tecken.')
+      setFormError('The password must be at least 6 characters.')
       return
     }
 
     if (isSigningUp) {
       if (!confirmPassword || password !== confirmPassword) {
-        setFormError('Lösenorden matchar inte.')
+        setFormError('The passwords do not match.')
         return
       }
       setResetLoading(true)
@@ -193,8 +194,8 @@ function AuthPanel({
       setResetCooldown(data?.session ? 0 : PASSWORD_RESET_COOLDOWN_SECONDS)
       setFormNotice(
         data?.session
-          ? 'Kontot är skapat och du är inloggad.'
-          : 'Kontot är skapat. Kontrollera din e-post för att bekräfta kontot innan du loggar in.',
+          ? 'Your account has been created and you are signed in.'
+          : 'Your account has been created. Check your email to confirm your account before signing in.',
       )
       return
     }
@@ -212,7 +213,7 @@ function AuthPanel({
       if (error) {
         setFormError(getAuthErrorMessage(error))
       } else {
-        setFormNotice('En ny bekräftelselänk har begärts. Kontrollera din e-post.')
+        setFormNotice('A new confirmation link has been requested. Check your email.')
       }
       setResetCooldown(PASSWORD_RESET_COOLDOWN_SECONDS)
     } catch (error) {
@@ -227,17 +228,17 @@ function AuthPanel({
       <main className="app-shell welcome-shell">
         <section className="welcome-card">
           <div aria-hidden="true" style={{ color: '#93c5fd', textAlign: 'center', fontSize: '2.5rem' }}>✓</div>
-          <h1>Ditt konto är skapat!</h1>
-          <p className="welcome-subtitle">Kontrollera din e-post för att bekräfta kontot.</p>
+          <h1>Your account has been created!</h1>
+          <p className="welcome-subtitle">Check your email to confirm your account.</p>
           <p className="welcome-note" style={{ overflowWrap: 'anywhere' }}>{email.trim()}</p>
-          <p className="welcome-note">Bekräfta din e-postadress för att börja använda AppsOnTheGo. Kontrollera även skräpposten.</p>
+          <p className="welcome-note">Confirm your email address to start using AppsOnTheGo. Also check your spam folder.</p>
           <div className="onboarding-form">
             <button className="secondary-button" type="button" onClick={resendConfirmation} disabled={!isConfigured || isBusy || resetCooldown > 0}>
-              {isBusy ? 'Skickar...' : resetCooldown > 0 ? `Skicka igen om ${resetCooldown} s` : 'Skicka bekräftelsemejl igen'}
+              {isBusy ? 'Sending...' : resetCooldown > 0 ? `Send again in ${resetCooldown} s` : 'Resend confirmation email'}
             </button>
-            <button type="button" onClick={() => changeMode('sign-in')} disabled={isBusy}>Tillbaka till inloggning</button>
+            <button type="button" onClick={() => changeMode('sign-in')} disabled={isBusy}>Back to sign in</button>
           </div>
-          {formNotice && !formNotice.startsWith('Kontot är skapat') && <p className="welcome-note" role="status">{formNotice}</p>}
+          {formNotice && !formNotice.startsWith('Your account has been created') && <p className="welcome-note" role="status">{formNotice}</p>}
           {formError && <p className="form-error" role="alert">{formError}</p>}
         </section>
       </main>
@@ -249,98 +250,100 @@ function AuthPanel({
       <section className="welcome-card">
         <p className="eyebrow" style={{ textTransform: 'none' }}>AppsOnTheGo</p>
         {(mode === 'sign-in' || isSigningUp) && (
-          <div role="group" aria-label="Kontoval" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
-            {[ ['sign-in', 'Logga in'], ['sign-up', 'Skapa konto'] ].map(([value, label]) => (
+          <div role="group" aria-label="Account options" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
+            {[ ['sign-in', 'Sign in'], ['sign-up', 'Create account'] ].map(([value, label]) => (
               <button key={value} type="button" className="secondary-button" aria-pressed={mode === value} disabled={!isConfigured || isBusy} onClick={() => changeMode(value)} style={{ width: '100%', background: mode === value ? '#2563eb' : 'transparent', color: mode === value ? '#fff' : 'inherit', border: '1px solid #64748b', borderRadius: 12 }}>{label}</button>
             ))}
           </div>
         )}
         <h1>
           {isChoosingNewPassword
-            ? 'Välj nytt lösenord'
+            ? 'Choose a new password'
             : isResettingPassword
-              ? 'Glömt lösenord?'
+              ? 'Forgot your password?'
               : isSigningUp
-                ? 'Skapa konto'
-                : 'Logga in'}
+                ? 'Create account'
+                : 'Sign in'}
         </h1>
         {mode !== 'sign-in' && (
           <p className="welcome-subtitle">
             {isChoosingNewPassword
-              ? 'Skriv ditt nya lösenord två gånger och spara det.'
+              ? 'Enter your new password twice and save it.'
               : isResettingPassword
-                ? 'Ange e-postadressen till ditt konto så skickar vi en återställningslänk.'
+                ? 'Enter the email address for your account and we will send you a reset link.'
                 : isSigningUp
-                  ? 'Skapa ett konto med din e-postadress och ett lösenord.'
-                  : 'Använd e-post och lösenord. Din vikt, mat, check-ins, bilder och chatt ligger fortfarande lokalt i den här webbläsaren.'}
+                  ? 'Create an account with your email address and a password.'
+                  : 'Use your email address and password.'}
           </p>
         )}
 
         <form className="onboarding-form" onSubmit={handleSubmit}>
           {!isChoosingNewPassword && (
             <label className="field">
-              <span>E-post</span>
-              <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="namn@example.com" disabled={!isConfigured || isBusy} required />
+              <span>Email</span>
+              <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" disabled={!isConfigured || isBusy} required />
             </label>
           )}
 
           {!isResettingPassword && (
             <label className="field">
-              <span>{isChoosingNewPassword ? 'Nytt lösenord' : 'Lösenord'}</span>
-              <input type={showPassword ? 'text' : 'password'} autoComplete={isChoosingNewPassword || isSigningUp ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Minst 6 tecken" disabled={!isConfigured || isBusy} required />
+              <span>{isChoosingNewPassword ? 'New password' : 'Password'}</span>
+              <input type={showPassword ? 'text' : 'password'} autoComplete={isChoosingNewPassword || isSigningUp ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" disabled={!isConfigured || isBusy} required />
             </label>
           )}
 
           {(isChoosingNewPassword || isSigningUp) && (
             <label className="field">
-              <span>{isChoosingNewPassword ? 'Upprepa nytt lösenord' : 'Bekräfta lösenord'}</span>
-              <input type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Skriv lösenordet igen" disabled={!isConfigured || isBusy} required />
+              <span>{isChoosingNewPassword ? 'Repeat new password' : 'Confirm password'}</span>
+              <input type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter the password again" disabled={!isConfigured || isBusy} required />
             </label>
           )}
 
+          {isSigningUp && <p className="welcome-note">{SIGN_UP_PRIVACY_NOTE}</p>}
+
           {!isResettingPassword && (
             <button className="secondary-button" type="button" onClick={() => setShowPassword((visible) => !visible)} disabled={!isConfigured || isBusy} aria-pressed={showPassword}>
-              {showPassword ? 'Dölj lösenord' : 'Visa lösenord'}
+              {showPassword ? 'Hide password' : 'Show password'}
             </button>
           )}
 
           <button type="submit" style={{ background: 'linear-gradient(100deg, #2563eb, #7c3aed)', color: '#fff' }} disabled={!isConfigured || isBusy || (isResettingPassword && resetCooldown > 0)}>
             {isBusy
-              ? 'Kontrollerar...'
+              ? 'Checking...'
               : isChoosingNewPassword
-                ? 'Spara nytt lösenord'
+                ? 'Save new password'
                 : isResettingPassword
                   ? resetCooldown > 0
-                    ? `Skicka igen om ${resetCooldown} s`
-                    : 'Skicka återställningslänk'
+                    ? `Send again in ${resetCooldown} s`
+                    : 'Send reset link'
                   : isSigningUp
-                    ? 'Skapa konto'
-                    : 'Logga in'}
+                    ? 'Create account'
+                    : 'Sign in'}
           </button>
 
           {mode === 'sign-in' && (
             <>
-              <button className="secondary-button" type="button" onClick={() => changeMode('reset-password')} disabled={!isConfigured || isBusy}>Glömt lösenord?</button>
+              <button className="secondary-button" type="button" onClick={() => changeMode('reset-password')} disabled={!isConfigured || isBusy}>Forgot your password?</button>
             </>
           )}
 
 
           {isResettingPassword && (
-            <button className="secondary-button" type="button" onClick={() => changeMode('sign-in')} disabled={isBusy}>Tillbaka till inloggning</button>
+            <button className="secondary-button" type="button" onClick={() => changeMode('sign-in')} disabled={isBusy}>Back to sign in</button>
           )}
         </form>
 
-        {!isConfigured && <p className="welcome-note">Supabase Auth är inte konfigurerat ännu. Lägg till VITE_SUPABASE_URL och VITE_SUPABASE_ANON_KEY för att aktivera inloggning.</p>}
+        {!isConfigured && <p className="welcome-note">Sign-in is not available right now.</p>}
         {(formNotice || authNotice) && (
           <p
             className="welcome-note"
             role="status"
-            style={formNotice.startsWith('Kontot är skapat') ? {
+            style={formNotice.startsWith('Your account has been created') ? {
               color: '#93c5fd',
               fontSize: '1.05rem',
               fontWeight: 600,
               lineHeight: 1.5,
-            } : formNotice.startsWith('Återställningslänk skickad') ? {
+            } : formNotice.startsWith('Reset link sent') ? {
               color: '#86efac',
               fontWeight: 600,
               lineHeight: 1.5,

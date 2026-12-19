@@ -7,21 +7,21 @@ function createPasswordSettings() {
   root.id = ROOT_ID
   root.className = 'app-information account-password-settings'
   root.innerHTML = `
-    <h3>Säkerhet</h3>
-    <p>Ändra lösenord för ditt Viktkollen-konto.</p>
-    <label>Nytt lösenord
+    <h3>Security</h3>
+    <p>Change the password for your Viktkollen account.</p>
+    <label>New password
       <span class="account-password-input-row">
-        <input data-password="new" type="password" autocomplete="new-password" minlength="6" placeholder="Minst 6 tecken" />
-        <button data-toggle="new" class="secondary-button" type="button">Visa</button>
+        <input data-password="new" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" />
+        <button data-toggle="new" class="secondary-button" type="button">Show</button>
       </span>
     </label>
-    <label>Bekräfta nytt lösenord
+    <label>Confirm new password
       <span class="account-password-input-row">
-        <input data-password="confirm" type="password" autocomplete="new-password" minlength="6" placeholder="Skriv lösenordet igen" />
-        <button data-toggle="confirm" class="secondary-button" type="button">Visa</button>
+        <input data-password="confirm" type="password" autocomplete="new-password" minlength="6" placeholder="Enter the password again" />
+        <button data-toggle="confirm" class="secondary-button" type="button">Show</button>
       </span>
     </label>
-    <button data-save class="primary-button" type="button">Spara nytt lösenord</button>
+    <button data-save class="primary-button" type="button">Save new password</button>
     <p data-status class="account-password-status" role="status" aria-live="polite"></p>
   `
 
@@ -35,7 +35,7 @@ function createPasswordSettings() {
       const input = root.querySelector(`[data-password="${button.dataset.toggle}"]`)
       const show = input.type === 'password'
       input.type = show ? 'text' : 'password'
-      button.textContent = show ? 'Dölj' : 'Visa'
+      button.textContent = show ? 'Hide' : 'Show'
     })
   })
 
@@ -45,15 +45,15 @@ function createPasswordSettings() {
     status.textContent = ''
 
     if (password.length < 6) {
-      status.textContent = 'Lösenordet måste vara minst 6 tecken.'
+      status.textContent = 'The password must be at least 6 characters.'
       return
     }
     if (password !== confirmation) {
-      status.textContent = 'Lösenorden är inte lika.'
+      status.textContent = 'The passwords do not match.'
       return
     }
     if (!supabase) {
-      status.textContent = 'Kontot är inte anslutet just nu.'
+      status.textContent = 'Your account is not connected right now.'
       return
     }
 
@@ -61,16 +61,16 @@ function createPasswordSettings() {
     saveButton.textContent = 'Sparar…'
     const { error } = await supabase.auth.updateUser({ password })
     saveButton.disabled = false
-    saveButton.textContent = 'Spara nytt lösenord'
+    saveButton.textContent = 'Save new password'
 
     if (error) {
-      status.textContent = error.message || 'Kunde inte ändra lösenordet.'
+      status.textContent = error.message || 'The password could not be changed.'
       return
     }
 
     newInput.value = ''
     confirmInput.value = ''
-    status.textContent = 'Lösenordet är ändrat.'
+    status.textContent = 'Your password has been changed.'
   })
 
   return root

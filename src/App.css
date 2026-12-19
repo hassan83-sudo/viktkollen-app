@@ -19233,3 +19233,8 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   color: #fff;
 }
 
+
+#app-section-home.is-active .overview-primary-actions > .overview-primary-action.is-nature:only-child {
+  grid-column: 1 / -1;
+  height: clamp(320px, 60svh, 560px);
+}

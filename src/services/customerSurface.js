@@ -1,12 +1,13 @@
 import { moreHubFolders } from './more/moreFolders.js'
 
 /**
- * Launch surface for ordinary customers: Home (Nature scan) and More
+ * Launch surface for ordinary customers: Home (weather and Nature scan), Support and More
  * (subscription and account). Every other section stays in the code and
  * remains available to verified administrators.
  */
 export const CUSTOMER_APP_SECTION_IDS = Object.freeze([
   'home',
+  'support',
   'more',
 ])
 

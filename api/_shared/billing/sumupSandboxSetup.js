@@ -22,6 +22,12 @@ export const SANDBOX_SETUP_PLAN_ID = ADMIN_RECURRING_SETUP_PLAN_ID
 const CHECKOUT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const INTENT_ID_RE = /^[A-Za-z0-9._:-]{1,80}$/
 const INTENT_TTL_MS = 30 * 60 * 1000
+const SUMUP_SANDBOX_PREVIEW_BRANCHES = new Set([
+  'fix/sumup-recurring-production-wiring',
+  'test/sumup-sandbox-verify-20261024',
+  'fix/australia-checkout-disclosure-20261219',
+])
+const SUMUP_STAGING_DATABASE_URL = 'https://armtslzspuebmlysnooq.supabase.co'
 
 function closed(code, status) {
   return { accessGranted: false, code, ok: false, status }
@@ -210,6 +216,12 @@ export async function prepareSumUpSandboxSetup({
   void clientAmount
   void clientCurrency
   void live
+  const databaseUrl = String(env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/$/, '')
+  if (env.VERCEL_ENV !== 'preview'
+    || !SUMUP_SANDBOX_PREVIEW_BRANCHES.has(env.VERCEL_GIT_COMMIT_REF)
+    || databaseUrl !== SUMUP_STAGING_DATABASE_URL) {
+    return closed('PREVIEW_ONLY', 403)
+  }
   const priced = catalogPrice()
   const customerId = sumUpCustomerIdForUser(userId)
   if (!priced || !customerId) return closed('INVALID_PLAN', 400)

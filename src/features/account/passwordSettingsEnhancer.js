@@ -80,6 +80,11 @@ function mountPasswordSettings() {
   const settings = document.querySelector('#installningar.account-settings-panel')
   if (!settings || settings.querySelector(`#${ROOT_ID}`)) return
 
+  const slot = settings.querySelector('[data-password-slot]')
+  if (slot) {
+    slot.append(createPasswordSettings())
+    return
+  }
   const actions = settings.querySelector('.account-settings-actions')
   const passwordSettings = createPasswordSettings()
   if (actions) actions.before(passwordSettings)

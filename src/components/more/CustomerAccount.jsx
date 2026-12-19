@@ -1,0 +1,64 @@
+import './CustomerAccount.css'
+
+const paths = {
+  leaf: 'M20 3C10 3 4 5 4 13a7 7 0 0 0 7 7c8 0 10-9 9-17ZM3 21l11-11',
+  card: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM2 10h20M6 15h3',
+  lock: 'M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  shield: 'M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6ZM8 12l3 3 5-6',
+  document: 'M5 2h10l5 5v15H5ZM14 2v6h6M9 12h7M9 16h6',
+  info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v6M12 7v.3',
+}
+
+function SymbolIcon({ name }) {
+  return (
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d={paths[name]} />
+    </svg>
+  )
+}
+
+function Disclosure({ icon, label, children }) {
+  return (
+    <details>
+      <summary className="customer-row"><SymbolIcon name={icon} />{label}</summary>
+      <div className="customer-detail">{children}</div>
+    </details>
+  )
+}
+
+export default function CustomerAccount({ email, onSubscription }) {
+  return (
+    <>
+      <div className="customer-identity">
+        <SymbolIcon name="leaf" />
+        <div>Signed in as<strong>{email}</strong></div>
+      </div>
+      <h2>Account</h2>
+      <div className="customer-group">
+        <button type="button" className="customer-row" onClick={onSubscription}>
+          <SymbolIcon name="card" />Subscription
+        </button>
+        <Disclosure icon="lock" label="Change password">
+          <div data-password-slot="" />
+        </Disclosure>
+      </div>
+    </>
+  )
+}
+
+export function CustomerInformation({ terms, privacy, company }) {
+  return (
+    <>
+      <h2>Privacy &amp; information</h2>
+      <div className="customer-group">
+        <Disclosure icon="shield" label="Image analysis consent">
+          <p>Each time you open Nature scan, you can choose whether to send photos to OpenAI for identification. Close Nature scan to end that session.</p>
+        </Disclosure>
+        <Disclosure icon="document" label="Privacy policy">{privacy}</Disclosure>
+        <Disclosure icon="document" label="Purchase terms">{terms}</Disclosure>
+        <Disclosure icon="info" label="About Viktkollen">{company}</Disclosure>
+      </div>
+    </>
+  )
+}

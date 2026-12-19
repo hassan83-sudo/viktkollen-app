@@ -2755,7 +2755,7 @@ const en = {
       },
     },
     sectionLabel: 'More features and settings',
-    company: { title: 'About us', aria: 'About us under Privacy', intro: 'Viktkollen helps you track your health and simplify everyday life.', name: 'Name', address: 'Address', registrationNumber: 'Company registration number', notProvided: 'Not provided' },
+    company: { title: 'About us', aria: 'About us under Privacy', intro: 'Viktkollen lets you identify plants and animals with Nature scan.', name: 'Name', address: 'Address', registrationNumber: 'Company registration number', notProvided: 'Not provided' },
     accountEyebrow: 'Account',
     accountTitle: 'Profile and account',
     signedInAs: 'Signed in as',

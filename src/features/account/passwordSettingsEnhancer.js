@@ -82,7 +82,9 @@ function mountPasswordSettings() {
 
   const slot = settings.querySelector('[data-password-slot]')
   if (slot) {
-    slot.append(createPasswordSettings())
+    const form = createPasswordSettings()
+    form.querySelector('[data-password="confirm"]').placeholder = 'Repeat password'
+    slot.append(form)
     return
   }
   const actions = settings.querySelector('.account-settings-actions')

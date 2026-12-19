@@ -1,9 +1,11 @@
 import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../_shared/aiRouteErrors.js'
 import { createSupabaseAdminClient } from '../_shared/supabaseServer.js'
 import { verifySupabaseUser } from '../_shared/verifySupabaseUser.js'
+import { deactivateSumUpInstrumentsForUser } from '../_shared/billing/sumupInstrumentDeactivation.js'
 
 const accountPurgeRpc = 'purge_account_user_data'
 const accountDeletionBarrierRpc = 'request_account_deletion'
+const sumUpInstrumentStep = 'sumup_payment_instruments'
 
 function parseBody(request) {
   if (typeof request.body === 'string') return JSON.parse(request.body || '{}')
@@ -18,7 +20,7 @@ function canDeleteAuthUser(env = process.env) {
   return env.ACCOUNT_DELETION_ENABLE_AUTH_DELETE === 'true'
 }
 
-async function deleteRowsForUser(client, userId) {
+async function deleteRowsForUser(client, userId, { deactivateInstruments = deactivateSumUpInstrumentsForUser, env = process.env } = {}) {
   if (!client?.rpc) {
     return [{
       area: 'account',
@@ -32,6 +34,13 @@ async function deleteRowsForUser(client, userId) {
     const { error: barrierError } = await client.rpc(accountDeletionBarrierRpc, { p_user_id: userId })
     if (barrierError) {
       return [{ area: 'account', errorCode: barrierError.code || 'deletion_barrier_failed', ok: false, table: accountDeletionBarrierRpc }]
+    }
+    // Saved cards live at SumUp, not in our tables. Deactivate them before the
+    // purge removes the subscription rows; on failure the barrier stays and no
+    // data is purged, so the deletion can be retried safely.
+    const instruments = await deactivateInstruments({ client, env, userId })
+    if (!instruments?.ok) {
+      return [{ area: 'billing', errorCode: instruments?.code || 'sumup_deactivate_failed', ok: false, table: sumUpInstrumentStep }]
     }
     const { error } = await client.rpc(accountPurgeRpc, { p_user_id: userId })
     return [{
@@ -179,6 +188,7 @@ export default async function handler(request, response) {
 export const accountDeletionRouteInternals = {
   accountDeletionBarrierRpc,
   accountPurgeRpc,
+  sumUpInstrumentStep,
   canDeleteAuthUser,
   deleteAuthUser,
   deleteRowsForUser,

@@ -7,7 +7,8 @@ describe('account deletion social purge', () => {
     const from = vi.fn()
     const results = await accountDeletionRouteInternals.deleteRowsForUser({ from, rpc }, 'user-1')
 
-    expect(rpc).toHaveBeenCalledTimes(1)
+    // #254: the deletion barrier is persisted first, then the single purge runs.
+    expect(rpc.mock.calls.map(([name]) => name)).toEqual(['request_account_deletion', 'purge_account_user_data'])
     expect(rpc).toHaveBeenCalledWith('purge_account_user_data', { p_user_id: 'user-1' })
     expect(rpc).not.toHaveBeenCalledWith('social_purge_user_data', { p_user_id: 'user-1' })
     expect(from).not.toHaveBeenCalled()

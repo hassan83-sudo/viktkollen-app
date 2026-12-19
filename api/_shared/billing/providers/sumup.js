@@ -78,8 +78,10 @@ export function createSumUpHttpTransport({ apiKey, fetchImpl = globalThis.fetch,
     if (!response?.ok) {
       const error = new Error('sumup_http_failed')
       error.code = response?.status === 409 ? 'SUMUP_REFERENCE_EXISTS' : 'SUMUP_UNAVAILABLE'
+      error.status = response?.status
       throw error
     }
+    if (response.status === 204) return null
     return response.json()
   }
 
@@ -96,6 +98,14 @@ export function createSumUpHttpTransport({ apiKey, fetchImpl = globalThis.fetch,
     },
     async listPaymentInstruments(customerId) {
       return request(`/v0.1/customers/${encodeURIComponent(customerId)}/payment-instruments`, { method: 'GET' })
+    },
+    async deactivatePaymentInstrument(customerId, token) {
+      if (!TOKEN_RE.test(String(token || ''))) {
+        const error = new Error('invalid_sumup_instrument')
+        error.code = 'INVALID_PROVIDER_EVENT'
+        throw error
+      }
+      return request(`/v0.1/customers/${encodeURIComponent(customerId)}/payment-instruments/${encodeURIComponent(token)}`, { method: 'DELETE' })
     },
     async retrieveCurrentMerchant() {
       return request('/v0.1/me', { method: 'GET' })

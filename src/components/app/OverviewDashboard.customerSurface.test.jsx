@@ -36,12 +36,12 @@ function renderHome(isAdmin) {
 }
 
 describe('approved customer home surface', () => {
-  it('shows only Nature scan to customers', () => {
+  it('shows weather and only Nature scan to customers', () => {
     const markup = renderHome(false)
     expect(markup).not.toContain('AI Natur mm')
     expect(markup).not.toContain('home-food-camera-input')
     expect(markup).not.toContain('home-food-library-input')
-    expect(markup).not.toContain('overview-header-weather-art')
+    expect(markup).toContain('overview-header-weather-art')
     expect(markup).toContain('Explore nature')
     expect(markup).toContain('Discover animals, plants and nature')
     expect(markup).not.toContain('Vardagshjälp')

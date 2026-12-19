@@ -8,9 +8,9 @@ import {
 } from './customerSurface.js'
 
 describe('customer surface', () => {
-  it('limits ordinary customers to Home and the account area', () => {
+  it('limits ordinary customers to Home, Support and the account area', () => {
     expect(isCustomerVisibleAppSection('home')).toBe(true)
-    expect(isCustomerVisibleAppSection('support')).toBe(false)
+    expect(isCustomerVisibleAppSection('support')).toBe(true)
     expect(isCustomerVisibleAppSection('support', true)).toBe(true)
     expect(isCustomerVisibleAppSection('journey')).toBe(false)
     expect(isCustomerVisibleAppSection('social')).toBe(false)

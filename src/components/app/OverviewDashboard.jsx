@@ -1466,12 +1466,6 @@ function OverviewDashboard({
   }, [])
 
   useEffect(() => {
-    // Weather is hidden for ordinary customers at launch: no forecast or
-    // location request is made for them.
-    if (!isAdmin) {
-      setWeatherPending(false)
-      return undefined
-    }
     let cancelled = false
 
     loadOverviewWeather({ preferDevice: false }).then((nextWeather) => {
@@ -1499,7 +1493,7 @@ function OverviewDashboard({
     return () => {
       cancelled = true
     }
-  }, [isAdmin, t])
+  }, [t])
 
   useEffect(() => {
     if (!socialLiveEnabled || !isAuthenticated) {
@@ -1531,7 +1525,6 @@ function OverviewDashboard({
     <div className="home-overview-shell">
       <header className="overview-app-header">
         <h1 className="sr-only">{t('home:labels.home')}</h1>
-        {isAdmin && (<>
         <OverviewLiveMeta
           liveContext={liveContext}
           onConnectWeather={connectWeather}
@@ -1543,10 +1536,11 @@ function OverviewDashboard({
         <div className="overview-header-weather-art" aria-hidden="true">
           <span className="overview-weather-hero-icon">{liveContext.weather?.icon || '☁'}</span>
         </div>
+        {isAdmin && (
         <div style={{ position: 'relative', zIndex: 2, marginTop: 12, marginBottom: 8, maxWidth: 420 }}>
           <GlobalSearch compact onNavigate={onSearchNavigate} />
         </div>
-        </>)}
+        )}
         <div className={showHeaderActions ? 'overview-header-actions' : 'overview-header-actions sr-only'} inert={!showHeaderActions}>
           <button
             aria-label={t('home:showSmartNotices')}

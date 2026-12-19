@@ -94,7 +94,6 @@ begin
   ) into active_attempt;
   if active_attempt then raise exception 'account_deletion_pending'; end if;
 
-  delete from billing.contract_withdrawals where user_id = p_user_id;
   delete from billing.sumup_renewal_attempts a
     using billing.subscriptions s
     where a.subscription_id = s.subscription_id and s.user_id = p_user_id;
@@ -114,8 +113,10 @@ begin
 
   -- sale_records, sale_record_failures and customer_tax_residence are retained
   -- for statutory accounting/tax evidence and are not deleted here.
-  update billing.account_deletion_requests
-  set completed_at = pg_catalog.now()
+  -- contract_withdrawals are retained until a lawful retention policy exists.
+  -- The barrier is removed only after all operational billing rows and
+  -- instruments have been removed, so no renewal can still be started.
+  delete from billing.account_deletion_requests
   where user_id = p_user_id;
 end;
 $$;

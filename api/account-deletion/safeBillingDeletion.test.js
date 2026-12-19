@@ -16,11 +16,13 @@ describe('safe billing account deletion migration', () => {
     expect(migration).toMatch(/account_deletion_pending/i)
     expect(migration).toMatch(/delete from billing\.sumup_recurring_instruments/i)
     expect(migration).toMatch(/delete from billing\.sumup_renewal_attempts/i)
+    expect(migration).toMatch(/delete from billing\.account_deletion_requests/i)
   })
 
   it('retains accounting and tax evidence while deleting operational billing data', () => {
     expect(migration).toMatch(/sale_records, sale_record_failures and customer_tax_residence are retained/i)
     expect(migration).not.toMatch(/delete from billing\.sale_records/i)
     expect(migration).not.toMatch(/delete from billing\.sale_record_failures/i)
+    expect(migration).not.toMatch(/delete from billing\.contract_withdrawals/i)
   })
 })

@@ -1,26 +1,28 @@
-import { createSumUpHttpTransport, readSumUpConfig, SUMUP_PROVIDER } from './providers/sumup.js'
+import { createSumUpHttpTransport, readSumUpConfig } from './providers/sumup.js'
 import { sumUpCustomerIdForUser } from './sumupRecurring.js'
+
+const TOKEN_RE = /^[A-Za-z0-9._:-]{1,120}$/
 
 /**
  * Account deletion step: deactivate every card the user saved at SumUp.
  *
- * SumUp keeps saved cards under the customer_id Viktkollen supplied
- * (`vk` + user id). Deleting our own billing rows does not remove the card at
- * SumUp, so this step lists the customer's payment instruments and sends
- * DELETE for each active one. It only contacts SumUp when the user has, or had,
- * a SumUp subscription; other users never depend on SumUp being reachable.
+ * SumUp keeps saved cards under the customer_id Viktkollen supplied when the
+ * card was saved (`vk` + user id, see sumUpCustomerIdForUser). Deleting our own
+ * billing rows does not remove the card at SumUp, and a missing subscription
+ * row says nothing about whether a card is still saved, so SumUp is always
+ * asked: GET /v0.1/customers/{customer_id}/payment-instruments returns a
+ * top-level JSON array; 404 means SumUp has no such customer. Every active
+ * instrument is then deactivated with DELETE .../payment-instruments/{token}.
  *
- * Returns ok:false when a card may still be active. The caller must then stop
- * before purging, so the deletion barrier keeps renewals blocked and the
- * deletion can be retried.
+ * Returns ok:false whenever a card may still be active (SumUp not configured,
+ * unreachable, unexpected response or a failed deactivation). The caller must
+ * then stop before purging, so the deletion barrier keeps renewals blocked and
+ * the deletion can be retried.
  */
-export async function deactivateSumUpInstrumentsForUser({ client, env = process.env, transport = null, userId } = {}) {
+export async function deactivateSumUpInstrumentsForUser({ env = process.env, transport = null, userId } = {}) {
   const customerId = sumUpCustomerIdForUser(userId)
+  // Only a non-UUID id has no SumUp customer; Supabase user ids are UUIDs.
   if (!customerId) return { deactivated: 0, ok: true, skipped: 'no_customer_id' }
-
-  const linked = await hasSumUpSubscription(client, userId)
-  if (!linked.ok) return { code: 'billing_read_failed', ok: false }
-  if (!linked.value) return { deactivated: 0, ok: true, skipped: 'no_sumup_subscription' }
 
   const config = readSumUpConfig(env)
   const api = transport || (config ? createSumUpHttpTransport({ apiKey: config.apiKey }) : null)
@@ -35,10 +37,15 @@ export async function deactivateSumUpInstrumentsForUser({ client, env = process.
     if (error?.status === 404) return { deactivated: 0, ok: true, skipped: 'customer_not_found' }
     return { code: 'sumup_list_failed', ok: false }
   }
+  if (!Array.isArray(instruments)) return { code: 'sumup_unexpected_response', ok: false }
 
   let deactivated = 0
-  for (const row of Array.isArray(instruments) ? instruments : []) {
-    if (!row || row.active === false) continue
+  for (const row of instruments) {
+    if (!row || typeof row !== 'object') return { code: 'sumup_unexpected_response', deactivated, ok: false }
+    if (row.active === false) continue
+    if (typeof row.token !== 'string' || !TOKEN_RE.test(row.token)) {
+      return { code: 'sumup_unexpected_response', deactivated, ok: false }
+    }
     try {
       await api.deactivatePaymentInstrument(customerId, row.token)
       deactivated += 1
@@ -48,23 +55,4 @@ export async function deactivateSumUpInstrumentsForUser({ client, env = process.
     }
   }
   return { deactivated, ok: true }
-}
-
-async function hasSumUpSubscription(client, userId) {
-  // The production Supabase client always exposes schema(); test doubles
-  // without billing access have nothing to deactivate.
-  if (!client || typeof client.schema !== 'function') return { ok: true, value: false }
-  try {
-    const { data, error } = await client
-      .schema('billing')
-      .from('subscriptions')
-      .select('subscription_id')
-      .eq('user_id', userId)
-      .eq('provider', SUMUP_PROVIDER)
-      .limit(1)
-    if (error) return { ok: false }
-    return { ok: true, value: Array.isArray(data) && data.length > 0 }
-  } catch {
-    return { ok: false }
-  }
 }

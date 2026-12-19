@@ -470,7 +470,7 @@ function MoreSection({
                   <h4>{t('legal.consumerRights')}</h4>
                   <p>{t('legal.consumerRightsText')}</p>
                   <h4>{t('legal.contact')}</h4>
-                  <p>AppsOnTheGo</p>
+                  <p>AppsOnTheGo · {t('legal.emailLabel')}: <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
                 </div>
               </details>
 
@@ -484,7 +484,7 @@ function MoreSection({
                   <h4>{t('legal.choices')}</h4>
                   <p>{t('legal.choicesText')}</p>
                   <h4>{t('legal.contact')}</h4>
-                  <p>AppsOnTheGo</p>
+                  <p>AppsOnTheGo · {t('legal.emailLabel')}: <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
 
                 </div>
               </details>
@@ -495,6 +495,7 @@ function MoreSection({
                 <p><strong>{t('legal.provider')}:</strong> AppsOnTheGo</p>
                 <p><strong>{t('company.name')}:</strong> Hassan Kayed</p>
                 <p><strong>{t('company.address')}:</strong> Harlyckegatan 5 C, 256 58 Helsingborg</p>
+                <p><strong>{t('legal.emailLabel')}:</strong> <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
                 <p><strong>{t('company.registrationNumber')}:</strong> 8308080756</p>
               </details>
             </section>

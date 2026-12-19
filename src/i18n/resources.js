@@ -2553,7 +2553,7 @@ const en = {
       usage: 'Use of the app', usageText: 'You are responsible for using the app lawfully and providing information that is as accurate as possible. AI-generated results are informational and do not replace medical assessment or professional advice.',
       privacy: 'Privacy', data: 'Data and use', dataText: 'The app may process information you provide, such as account details, weight and meal information, and content needed for features you use. This information is used to provide app features.',
       ai: 'AI features', aiText: 'When you use an AI feature, information needed for the requested analysis may be sent to a service provider. Read the information and any consent notices shown before submitting content for analysis.',
-      choices: 'Your choices', choicesText: 'Use the app’s account and privacy settings for available choices concerning your data. Contact details for privacy questions will be added here when confirmed.',
+      choices: 'Your choices', choicesText: 'Use the app’s account and privacy settings for available choices concerning your data. For privacy questions, contact support@appsonthego.se.',
       contact: 'Contact',
     },
     language: {
@@ -2755,7 +2755,7 @@ const en = {
       },
     },
     sectionLabel: 'More features and settings',
-    company: { title: 'About us', aria: 'About us under Privacy', intro: 'Viktkollen helps you track your health and simplify everyday life.', name: 'Name', address: 'Address', registrationNumber: 'Company registration number', notProvided: 'Not provided' },
+    company: { title: 'About us', aria: 'About us under Privacy', intro: 'Viktkollen lets you identify plants and animals with Nature scan.', name: 'Name', address: 'Address', registrationNumber: 'Company registration number', notProvided: 'Not provided' },
     accountEyebrow: 'Account',
     accountTitle: 'Profile and account',
     signedInAs: 'Signed in as',

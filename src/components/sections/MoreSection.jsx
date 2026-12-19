@@ -33,6 +33,7 @@ import {
   revokeNutritionRemoteConsent,
 } from '../../services/nutritionRemoteConsent.js'
 import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
+import CustomerAccount, { CustomerInformation } from '../more/CustomerAccount.jsx'
 
 function MoreSection({
   activeSection,
@@ -385,129 +386,99 @@ function MoreSection({
         )}
 
         {activeFolder === 'installningar' && (
-          <article className="panel account-settings-panel" id="installningar">
-            <div className="panel-heading">
-              <div>
-                <p className="eyebrow">{t('accountEyebrow')}</p>
-                <h2>{t('accountTitle')}</h2>
-              </div>
-            </div>
-
-            <p className="account-email">
-              {t('signedInAs')} <strong>{email || t('unknownEmail')}</strong>
-            </p>
-
-            <p>
-              <button className="secondary-button" type="button" onClick={() => setActiveFolder('abonnemang')}>{t('subscriptionTitle')}</button>
-            </p>
-
-            <div className="app-information">
-              <h3>{t('profileBasis')}</h3>
-              <p>
-                {profile?.displayName || profile?.name || t('unnamedProfile')} · {t(['gain', 'loss', 'maintain'].includes(profile?.weightDirection) ? `weightDirections.${profile.weightDirection}` : 'goalMissing')} · {t(['high', 'light', 'low', 'moderate'].includes(profile?.activityLevel) ? `activityLevels.${profile.activityLevel}` : 'activityMissing')}
-              </p>
-              <p>
-                {profileCompleteness?.missing?.[0]?.id
-                  ? t(`profileActions.${profileCompleteness.missing[0].id}`, { defaultValue: profileCompleteness.nextBestAction || t('profileAnytime') })
-                  : t('profileActions.complete', { defaultValue: profileCompleteness?.nextBestAction || t('profileAnytime') })}
-              </p>
-            </div>
-
-            <div className="app-information">
-              <h3>{t('remoteImageAnalysis')}</h3>
-              <p>
-                {nutritionRemoteConsent.granted
-                  ? t('remoteGrantedSince', { date: nutritionRemoteConsent.grantedAt.slice(0, 10) })
-                  : t('remoteNotGranted')}
-              </p>
-              <button
-                className="secondary-button"
-                type="button"
-                onClick={handleRevokeNutritionRemoteConsent}
-                disabled={!nutritionRemoteConsent.granted}
-              >
-                {t('revokeConsent')}
-              </button>
-            </div>
-
-
-
-            <div className="app-information">
-              <AiHelpPanel key={userId || 'signed-out'} />
-            </div>
-
-            <div className="app-information">
-              <h3>{t('appSettingsDevices')}</h3>
-              <p>
-                {syncStatus?.currentDevice?.deviceLabel || t('thisDevice')}
-                {syncStatus?.currentDevice?.platform ? ` · ${syncStatus.currentDevice.platform}` : ''}
-                {syncStatus?.currentDevice?.browser ? ` · ${syncStatus.currentDevice.browser}` : ''}
-                {syncStatus?.currentDevice?.appMode ? ` · ${syncStatus.currentDevice.appMode}` : ''}
-              </p>
-              <p>
-                {syncStatus?.enabled === false
-                  ? t('localOnly')
-                  : t('localAndCloud')}
-              </p>
-            </div>
-
-            <div className="app-information">
-              <h3>{t('searchInApp')}</h3>
-              <GlobalSearch onNavigate={onSearchNavigate} />
-            </div>
-
-            <section className="app-information" aria-labelledby="terms-privacy-heading">
-              <h3 id="terms-privacy-heading">{t('legal.title')}</h3>
-
-
-              <details>
-                <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('legal.terms')}</summary>
-                <div>
-                  <h4>{t('legal.subscription')}</h4>
-                  <p>{t('legal.paymentText')}</p>
-                  <h4>{t('legal.usage')}</h4>
-                  <p>{t('legal.usageText')}</p>
-                  <h4>{t('legal.consumerRights')}</h4>
-                  <p>{t('legal.consumerRightsText')}</p>
-                  <h4>{t('legal.contact')}</h4>
-                  <p>AppsOnTheGo · {t('legal.emailLabel')}: <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
+          <article className={isAdmin ? 'panel account-settings-panel' : 'account-settings-panel customer-account'} id="installningar">
+            {isAdmin ? (
+              <>
+                <div className="panel-heading">
+                  <div>
+                    <p className="eyebrow">{t('accountEyebrow')}</p>
+                    <h2>{t('accountTitle')}</h2>
+                  </div>
                 </div>
-              </details>
 
-              <details>
-                <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('legal.privacy')}</summary>
-                <div>
-                  <h4>{t('legal.data')}</h4>
-                  <p>{t('legal.dataText')}</p>
-                  <h4>{t('legal.ai')}</h4>
-                  <p>{t('legal.aiText')}</p>
-                  <h4>{t('legal.choices')}</h4>
-                  <p>{t('legal.choicesText')}</p>
-                  <h4>{t('legal.contact')}</h4>
-                  <p>AppsOnTheGo · {t('legal.emailLabel')}: <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
+                <p className="account-email">
+                  {t('signedInAs')} <strong>{email || t('unknownEmail')}</strong>
+                </p>
 
+                <p>
+                  <button className="secondary-button" type="button" onClick={() => setActiveFolder('abonnemang')}>{t('subscriptionTitle')}</button>
+                </p>
+
+                <div className="app-information">
+                  <h3>{t('profileBasis')}</h3>
+                  <p>
+                    {profile?.displayName || profile?.name || t('unnamedProfile')} · {t(['gain', 'loss', 'maintain'].includes(profile?.weightDirection) ? `weightDirections.${profile.weightDirection}` : 'goalMissing')} · {t(['high', 'light', 'low', 'moderate'].includes(profile?.activityLevel) ? `activityLevels.${profile.activityLevel}` : 'activityMissing')}
+                  </p>
+                  <p>
+                    {profileCompleteness?.missing?.[0]?.id
+                      ? t(`profileActions.${profileCompleteness.missing[0].id}`, { defaultValue: profileCompleteness.nextBestAction || t('profileAnytime') })
+                      : t('profileActions.complete', { defaultValue: profileCompleteness?.nextBestAction || t('profileAnytime') })}
+                  </p>
                 </div>
-              </details>
 
-              <details aria-label={t('company.aria')}>
-                <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('company.title')}</summary>
-                <p>{t('company.intro')}</p>
-                <p><strong>{t('legal.provider')}:</strong> AppsOnTheGo</p>
-                <p><strong>{t('company.name')}:</strong> Hassan Kayed</p>
-                <p><strong>{t('company.address')}:</strong> Harlyckegatan 5 C, 256 58 Helsingborg</p>
-                <p><strong>{t('legal.emailLabel')}:</strong> <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
-                <p><strong>{t('company.registrationNumber')}:</strong> 8308080756</p>
-              </details>
-            </section>
+                <div className="app-information">
+                  <h3>{t('remoteImageAnalysis')}</h3>
+                  <p>
+                    {nutritionRemoteConsent.granted
+                      ? t('remoteGrantedSince', { date: nutritionRemoteConsent.grantedAt.slice(0, 10) })
+                      : t('remoteNotGranted')}
+                  </p>
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={handleRevokeNutritionRemoteConsent}
+                    disabled={!nutritionRemoteConsent.granted}
+                  >
+                    {t('revokeConsent')}
+                  </button>
+                </div>
+
+
+
+                <div className="app-information">
+                  <AiHelpPanel key={userId || 'signed-out'} />
+                </div>
+
+                <div className="app-information">
+                  <h3>{t('appSettingsDevices')}</h3>
+                  <p>
+                    {syncStatus?.currentDevice?.deviceLabel || t('thisDevice')}
+                    {syncStatus?.currentDevice?.platform ? ` · ${syncStatus.currentDevice.platform}` : ''}
+                    {syncStatus?.currentDevice?.browser ? ` · ${syncStatus.currentDevice.browser}` : ''}
+                    {syncStatus?.currentDevice?.appMode ? ` · ${syncStatus.currentDevice.appMode}` : ''}
+                  </p>
+                  <p>
+                    {syncStatus?.enabled === false
+                      ? t('localOnly')
+                      : t('localAndCloud')}
+                  </p>
+                </div>
+
+                <div className="app-information">
+                  <h3>{t('searchInApp')}</h3>
+                  <GlobalSearch onNavigate={onSearchNavigate} />
+                </div>
+
+              </>
+            ) : (
+              <CustomerAccount
+                email={email || t('unknownEmail')}
+                onSubscription={() => setActiveFolder('abonnemang')}
+              />
+            )}
+
+            <AccountInformation isAdmin={isAdmin} t={t} />
 
             <div className="account-settings-actions">
-              <button
-                className="secondary-button"
-                type="button"
-                onClick={onEditProfile}
-              >
-                {t('editProfile')}
-              </button>
+              {isAdmin && (
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={onEditProfile}
+                >
+                  {t('editProfile')}
+                </button>
+              )}
 
               <button
                 className="secondary-button account-signout-button"
@@ -519,14 +490,16 @@ function MoreSection({
               </button>
             </div>
 
-            {isAuthenticated ? <BugMonitorAdminEntry key={userId || 'signed-out'} /> : null}
+            {isAdmin && isAuthenticated ? <BugMonitorAdminEntry key={userId || 'signed-out'} /> : null}
 
-            <div className="app-information">
-              <h3>{t('aboutTitle')}</h3>
-              <p>
-                {t('aboutBody')}
-              </p>
-            </div>
+            {isAdmin && (
+              <div className="app-information">
+                <h3>{t('aboutTitle')}</h3>
+                <p>
+                  {t('aboutBody')}
+                </p>
+              </div>
+            )}
 
             <details className="account-danger-zone">
               <summary>{t('deleteAccountData')}</summary>
@@ -573,3 +546,62 @@ function MoreSection({
 }
 
 export default MoreSection
+
+function AccountInformation({ isAdmin, t }) {
+  const terms = (
+    <div>
+      <h4>{t('legal.subscription')}</h4>
+      <p>{t('legal.paymentText')}</p>
+      <h4>{t('legal.usage')}</h4>
+      <p>{t('legal.usageText')}</p>
+      <h4>{t('legal.consumerRights')}</h4>
+      <p>{t('legal.consumerRightsText')}</p>
+      <h4>{t('legal.contact')}</h4>
+      <p>AppsOnTheGo · {t('legal.emailLabel')}: <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
+    </div>
+  )
+  const privacy = (
+    <div>
+      <h4>{t('legal.data')}</h4>
+      <p>{t('legal.dataText')}</p>
+      <h4>{t('legal.ai')}</h4>
+      <p>{t('legal.aiText')}</p>
+      <h4>{t('legal.choices')}</h4>
+      <p>{t('legal.choicesText')}</p>
+      <h4>{t('legal.contact')}</h4>
+      <p>AppsOnTheGo · {t('legal.emailLabel')}: <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
+
+    </div>
+  )
+  const company = (
+    <>
+      <p>{t('company.intro')}</p>
+      <p><strong>{t('legal.provider')}:</strong> AppsOnTheGo</p>
+      <p><strong>{t('company.name')}:</strong> Hassan Kayed</p>
+      <p><strong>{t('company.address')}:</strong> Harlyckegatan 5 C, 256 58 Helsingborg</p>
+      <p><strong>{t('legal.emailLabel')}:</strong> <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
+      <p><strong>{t('company.registrationNumber')}:</strong> 8308080756</p>
+    </>
+  )
+  if (!isAdmin) return <CustomerInformation terms={terms} privacy={privacy} company={company} />
+
+  return (
+    <section className="app-information" aria-labelledby="terms-privacy-heading">
+      <h3 id="terms-privacy-heading">{t('legal.title')}</h3>
+      <details>
+        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('legal.terms')}</summary>
+        {terms}
+      </details>
+
+      <details>
+        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('legal.privacy')}</summary>
+        {privacy}
+      </details>
+
+      <details aria-label={t('company.aria')}>
+        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('company.title')}</summary>
+        {company}
+      </details>
+    </section>
+  )
+}

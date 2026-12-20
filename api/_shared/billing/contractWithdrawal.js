@@ -132,7 +132,7 @@ export async function handleContractWithdrawal(request, response, {
     if (!row) return fail(response, 404, 'CONTRACT_NOT_FOUND')
 
     // A replay cannot send to a changed/unapproved address.
-    if (row.receipt_email !== user.email || !addressAllowed(env, row.receipt_email)) {
+    if (row.receipt_email !== user.email || (env.VERCEL_ENV !== 'production' && !addressAllowed(env, row.receipt_email))) {
       return response.status(202).json({ ok: true, receipt: safeReceipt(row), emailAccepted: false })
     }
     return sendWithdrawalReceipt({ db, env, response, send, row })

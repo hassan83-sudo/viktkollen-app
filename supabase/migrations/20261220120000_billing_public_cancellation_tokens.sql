@@ -33,7 +33,9 @@ begin
   from auth.users u
   join billing.checkout_intents i on i.user_id = u.id
   join billing.subscriptions s on s.user_id = u.id
+  join billing.checkout_sale_context sc on sc.checkout_id = i.checkout_id and sc.user_id = u.id
   where i.checkout_id = p_checkout_id and i.status = 'consumed'
+    and sc.country_code = 'AR'
     and i.plan_id <> 'plan.free'
     and lower(u.email) = lower(trim(p_email))
     and u.email_confirmed_at is not null

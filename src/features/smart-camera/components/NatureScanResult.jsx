@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { natureResultCopy } from './natureResultCopy.js'
+
 // Nature scan: compact consent and the Discover-styled result card.
 
 const FACT_LABELS = {
@@ -31,16 +33,6 @@ const SAFETY_FALLBACK = {
   produce: 'No verified safety information. Do not assume it is safe to eat.',
 }
 
-export const natureResultCopy = {
-  credit: 'Reference photo',
-  enlarge: (name) => `Enlarge reference photo of ${name}`,
-  groupOnly: 'Exact species uncertain. Only the group could be identified, so no species photo or species facts are shown.',
-  mismatch: 'The common and scientific names could not be confirmed as the same species, so no reference photo is shown. Treat this result as uncertain.',
-  neverRely: 'Never eat, touch or handle a plant, berry, animal or insect because of this result. AI results can be wrong.',
-  referenceLoading: 'Loading reference photo…',
-  uncertainTitle: 'Cannot be identified with certainty',
-  uncertainText: 'No species name is shown when the subject cannot be named with certainty.',
-}
 
 function formatCount(value) {
   return new Intl.NumberFormat('en-US').format(value)

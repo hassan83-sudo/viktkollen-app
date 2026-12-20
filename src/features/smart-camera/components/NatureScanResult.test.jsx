@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { NatureConsent, NatureResult, natureResultCopy } from './NatureScanResult.jsx'
+import { NatureConsent, NatureResult } from './NatureScanResult.jsx'
+import { natureResultCopy } from './natureResultCopy.js'
 
 const robin = {
   state: 'identified',

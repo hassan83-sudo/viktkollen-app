@@ -222,7 +222,12 @@ export async function requestAnalysisConsentToken({ authorizationHeader, consent
   }
 
   if (!response.ok || !json?.ok || typeof json.token !== 'string' || !json.token) {
-    throw new Error('consent_token_denied')
+    const error = new Error('consent_token_denied')
+    if (response.status === 429) {
+      error.status = 429
+      error.retryAfterSeconds = Number(response.headers?.get?.('Retry-After')) || 0
+    }
+    throw error
   }
 
   return { expiresAt: json.expiresAt, imageHash, token: json.token }

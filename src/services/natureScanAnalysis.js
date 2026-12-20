@@ -163,7 +163,8 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, 
         purpose: analysisConsentPurposes.natureScanAnalysis,
         signal: timeout.signal,
       })
-    } catch {
+    } catch (error) {
+      if (error?.status === 429) return { ok: false, reason: 'rate_limited', retryAfterSeconds: error.retryAfterSeconds }
       return { ok: false, reason: 'consent_token_denied' }
     }
 
@@ -184,6 +185,9 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, 
       return { ok: false, reason: 'auth_stale' }
     }
 
+    if (response.status === 429) {
+      return { ok: false, reason: 'rate_limited', retryAfterSeconds: Number(response.headers?.get?.('Retry-After')) || 0 }
+    }
     let payload
     try {
       payload = await readAnalysis(response, onName)

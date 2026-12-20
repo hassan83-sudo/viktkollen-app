@@ -55,6 +55,15 @@ describe('natureScanAnalysis (client)', () => {
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true })
   })
 
+  it.each(['consent', 'analysis'])('reports the retry delay for %s limits', async (step) => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 429, headers: { 'Retry-After': '75' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    if (step === 'consent') requestAnalysisConsentToken.mockRejectedValueOnce(Object.assign(new Error('limited'), { status: 429, retryAfterSeconds: 75 }))
+    expect(await analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true }))
+      .toEqual({ ok: false, reason: 'rate_limited', retryAfterSeconds: 75 })
+    expect(fetchMock).toHaveBeenCalledTimes(step === 'consent' ? 0 : 1)
+  })
+
   it.each([true, false])('delivers the name before completion and rejects truncated streams (%s)', async (complete) => {
     const onName = vi.fn()
     let stream

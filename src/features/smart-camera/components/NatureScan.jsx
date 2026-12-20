@@ -139,7 +139,11 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     setPreviewUrl('')
     if (!outcome.ok) {
       setDecision(null)
-      setNotice(copy.failed)
+      if (outcome.reason === 'rate_limited') {
+        const seconds = outcome.retryAfterSeconds
+        const wait = seconds >= 60 ? Math.ceil(seconds / 60) + ' min' : seconds + ' s'
+        setNotice(seconds > 0 ? `Scan limit reached. Try again in ${wait}.` : 'Scan limit reached. Please try again later.')
+      } else setNotice(copy.failed)
       return
     }
     setDecision(outcome.result)

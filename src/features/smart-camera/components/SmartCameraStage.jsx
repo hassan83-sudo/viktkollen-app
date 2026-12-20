@@ -89,7 +89,8 @@ export default function SmartCameraStage({
               : subscriptionMode ? <SubscriptionGate key={modeId} onBack={backToHub}>{modeView}</SubscriptionGate>
                 : modeView || <SmartCameraHub flags={flags} isAdmin={isAdmin} onSelectMode={selectMode} />}
         {compactChecklist && <button type="button" className="secondary-button" onClick={onClose}>← Tillbaka</button>}
-        {!wardrobeMode && !compactChecklist && <SmartCameraPrivacyCard
+        {/* Nature scan for customers: the compact consent replaces these three boxes. */}
+        {!wardrobeMode && !compactChecklist && !(natureMode && !isAdmin) && <SmartCameraPrivacyCard
           aiReceivesFrame={natureMode}
           audioToServer={mode?.id === 'ai-ear'}
           cameraActive={cameraActive}

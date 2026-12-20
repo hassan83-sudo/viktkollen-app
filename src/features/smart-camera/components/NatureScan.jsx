@@ -3,27 +3,17 @@ import { useEffect, useRef, useState } from 'react'
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
 import { analyzeNatureScanPhoto } from '../../../services/natureScanAnalysis.js'
 import { lookupNatureReference } from '../../../services/natureScanReference.js'
+import { NatureConsent, NatureResult } from './NatureScanResult.jsx'
 
 const MAX_PHOTO_EDGE = 1600
 
 const copy = {
-  agree: 'Agree and open camera',
-  agreeIdentify: 'Agree and identify',
-  cancel: 'Cancel',
   capture: 'Photograph',
   capturing: 'Preparing photo…',
-  close: 'Close',
-  consent: 'Photos you take in Nature scan are sent to OpenAI for identification and may be subject to external storage. Each photo is analysed as soon as you confirm it in the camera. When a species is identified, only its scientific name (never your photo) is looked up in GBIF (gbif.org) to show a reference photo and facts. You agree once each time you open Nature scan.',
-  empty: 'No species name is shown when the subject cannot be named with certainty.',
-  facts: 'Facts',
-  factsSource: 'Facts and reference photo via GBIF.',
   failed: 'The photo could not be identified. Nothing was saved.',
   identifying: 'Identifying…',
   photoUnavailable: 'The photo could not be read. Please try again.',
   preview: 'Your photo',
-  referenceAlt: (name) => `Reference photo of ${name}`,
-  referenceCredit: 'Reference photo',
-  referenceLoading: 'Loading reference photo and facts…',
   again: 'New photo',
   note: 'Photograph opens your phone camera. After you agree once, each photo is identified as soon as you confirm it. People, fungi and processed foods are not identified.',
 }
@@ -51,81 +41,6 @@ function loadPhotoToCanvas(file) {
     }
     image.src = url
   })
-}
-
-function formatCount(value) {
-  return new Intl.NumberFormat('en-US').format(value)
-}
-
-function FlagFacts({ decision }) {
-  const cities = (decision.cities || []).map((city) => `${city.name} ${formatCount(city.population)} (${city.year})`).join('\n')
-  return (
-    <div>
-      {decision.flag ? <p className="smart-camera-flag-mark">{decision.flag}</p> : null}
-      <dl className="smart-camera-flag-facts">
-        <dt>Capital</dt>
-        <dd>{decision.capital}</dd>
-        <dt>Population</dt>
-        <dd>{`${formatCount(decision.population)} (${decision.populationYear})`}</dd>
-        <dt>Largest cities</dt>
-        <dd>{cities || 'Not available'}</dd>
-      </dl>
-      {decision.source ? <p className="smart-camera-note">{decision.source}</p> : null}
-    </div>
-  )
-}
-
-function NatureReference({ name, reference }) {
-  if (!reference) return null
-  if (reference.status === 'loading') {
-    return <p className="smart-camera-note" role="status">{copy.referenceLoading}</p>
-  }
-  if (reference.status !== 'ready') return null
-  const { facts, image } = reference
-  if (!image && !facts.length) return null
-  return (
-    <div className="smart-camera-nature-reference">
-      {image ? (
-        <figure style={{ margin: '12px 0' }}>
-          <img
-            alt={copy.referenceAlt(name)}
-            decoding="async"
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            src={image.url}
-            onError={(event) => {
-              const element = event.currentTarget
-              if (image.fallbackUrl && element.src !== image.fallbackUrl) {
-                element.src = image.fallbackUrl
-                return
-              }
-              element.closest('figure')?.setAttribute('hidden', '')
-            }}
-            style={{ borderRadius: 12, display: 'block', maxHeight: '40vh', maxWidth: '100%', objectFit: 'contain' }}
-          />
-          <figcaption className="smart-camera-note">
-            {`${copy.referenceCredit}: ${image.creator}, `}
-            <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
-            {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
-          </figcaption>
-        </figure>
-      ) : null}
-      {facts.length ? (
-        <>
-          <h4>{copy.facts}</h4>
-          <dl className="smart-camera-flag-facts">
-            {facts.map((fact) => (
-              <div key={fact.label} style={{ display: 'contents' }}>
-                <dt>{fact.label}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
-      ) : null}
-      <p className="smart-camera-note">{copy.factsSource}</p>
-    </div>
-  )
 }
 
 export default function NatureScan({ initialPhoto = null } = {}) {
@@ -160,14 +75,16 @@ export default function NatureScan({ initialPhoto = null } = {}) {
 
   function loadReference(result) {
     stopReference()
-    if (result?.state !== 'identified' || result.kind === 'flag' || !result.latin) return
+    // Only a species-level result gets a species reference photo and GBIF facts.
+    if (result?.state !== 'identified' || result.kind !== 'species' || !result.latin) return
     const controller = typeof AbortController === 'undefined' ? null : new AbortController()
     referenceRunRef.current = controller
     setReference({ status: 'loading' })
-    lookupNatureReference(result.latin, { signal: controller?.signal }).then((outcome) => {
+    lookupNatureReference(result.latin, { commonName: result.name, signal: controller?.signal }).then((outcome) => {
       if (referenceRunRef.current !== controller) return
       referenceRunRef.current = null
-      setReference(outcome.ok ? { facts: outcome.facts || [], image: outcome.image, status: 'ready' } : null)
+      if (outcome.ok) setReference({ facts: outcome.facts || [], image: outcome.image, status: 'ready' })
+      else setReference(outcome.reason === 'name_mismatch' ? { status: 'mismatch' } : null)
     })
   }
 
@@ -285,8 +202,6 @@ export default function NatureScan({ initialPhoto = null } = {}) {
     setNotice('')
   }
 
-  const title = decision?.state === 'identified' ? decision.name : decision?.detail
-
   return (
     <div className="smart-camera-nature">
       <p className="smart-camera-note">{copy.note}</p>
@@ -299,34 +214,17 @@ export default function NatureScan({ initialPhoto = null } = {}) {
         onChange={handlePhotoSelected}
       />
       {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} style={{ display: 'block', maxHeight: '45vh', maxWidth: '100%', objectFit: 'contain' }} /> : null}
-      {decision && (
-        <section className="smart-camera-nature-card" aria-live="polite">
-          <h3>{title}</h3>
-          {decision.state === 'identified' && decision.latin ? <p className="smart-camera-note"><i>{decision.latin}</i></p> : null}
-          {decision.kind === 'flag'
-            ? <FlagFacts decision={decision} />
-            : <p>{decision.state === 'identified' ? decision.detail : copy.empty}</p>}
-          {decision.state === 'identified' && decision.kind !== 'flag'
-            ? <NatureReference name={decision.name} reference={reference} />
-            : null}
-        </section>
-      )}
+      <NatureResult decision={decision} reference={reference} />
       {notice && <p className="smart-camera-note" role="status">{notice}</p>}
       {askingConsent ? (
-        <div className="smart-camera-forgotten-ai-consent">
-          <p className="smart-camera-note">{copy.consent}</p>
-          <div className="smart-camera-row">
-            <button className="primary-button" type="button" onClick={agreeAndOpenCamera}>{hasPendingPhoto ? copy.agreeIdentify : copy.agree}</button>
-            <button className="secondary-button" type="button" onClick={cancelConsent}>{copy.cancel}</button>
-          </div>
-        </div>
+        <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} />
       ) : (
-        <div className="smart-camera-row">
-          <button className="primary-button" disabled={busy} type="button" onClick={startPhotograph}>
+        <div className="nature-actions">
+          <button className="nature-primary-button" disabled={busy} type="button" onClick={startPhotograph}>
             {copy.capture}
           </button>
           {decision && !busy && (
-            <button className="secondary-button" type="button" onClick={resetPhoto}>{copy.again}</button>
+            <button className="nature-secondary-button" type="button" onClick={resetPhoto}>{copy.again}</button>
           )}
         </div>
       )}

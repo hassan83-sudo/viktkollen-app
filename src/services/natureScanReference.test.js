@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   clearNatureReferenceCache,
+  commonNameMatches,
   exactSpeciesKey,
   factsFromMatch,
   lookupNatureReference,
@@ -39,13 +40,27 @@ function gbifFetch(overrides = {}) {
   return vi.fn(async (url) => {
     const body = url.includes('/species/match') ? (overrides.match ?? match)
       : url.includes('/occurrence/search') ? (overrides.occurrences ?? occurrences)
-        : (overrides.iucn ?? { code: 'LC' })
+        : url.includes('/vernacularNames') ? (overrides.vernacular ?? { results: [{ language: 'eng', vernacularName: 'Apple' }, { language: 'swe', vernacularName: 'Äpple' }] })
+          : (overrides.iucn ?? { code: 'LC' })
     return { json: async () => body, ok: true }
   })
 }
 
 describe('natureScanReference', () => {
   beforeEach(() => clearNatureReferenceCache())
+
+  it('shows no reference when the common name does not belong to the scientific name', async () => {
+    const fetchImpl = gbifFetch({ vernacular: { results: [{ language: 'eng', vernacularName: 'Atlantic salmon' }] } })
+    const salmon = await lookupNatureReference('Malus domestica', { commonName: 'Atlantic salmon', fetchImpl })
+    expect(salmon.ok).toBe(true)
+    expect(await lookupNatureReference('Malus domestica', { commonName: 'Salmon', fetchImpl })).toMatchObject({ ok: true })
+    expect(await lookupNatureReference('Malus domestica', { commonName: 'Brown trout', fetchImpl })).toEqual({ ok: false, reason: 'name_mismatch' })
+    expect(commonNameMatches('European robin', [])).toBe(true)
+    expect(commonNameMatches('European robin', ['Robin', 'European Robin'])).toBe(true)
+    expect(commonNameMatches('Elephant', ['African bush elephant'])).toBe(true)
+    expect(commonNameMatches('Peacock butterfly', ['Peacock'])).toBe(true)
+    expect(commonNameMatches('Red fox', ['Arctic fox'])).toBe(false)
+  })
 
   it('normalizes scientific names to genus and species', () => {
     expect(normalizeScientificName('Malus domestica (Suckow) Borkh.')).toBe('Malus domestica')
@@ -59,7 +74,7 @@ describe('natureScanReference', () => {
     const fetchImpl = gbifFetch()
     const outcome = await lookupNatureReference('Malus domestica', { fetchImpl })
 
-    expect(fetchImpl).toHaveBeenCalledTimes(3)
+    expect(fetchImpl).toHaveBeenCalledTimes(4)
     fetchImpl.mock.calls.forEach(([url, init]) => {
       expect(url.startsWith('https://api.gbif.org/v1/')).toBe(true)
       expect(init.credentials).toBe('omit')
@@ -82,7 +97,7 @@ describe('natureScanReference', () => {
     const fetchImpl = gbifFetch()
     await lookupNatureReference('Malus domestica', { fetchImpl })
     await lookupNatureReference('Malus domestica Borkh.', { fetchImpl })
-    expect(fetchImpl).toHaveBeenCalledTimes(3)
+    expect(fetchImpl).toHaveBeenCalledTimes(4)
   })
 
   it('never uses non-commercial or uncredited CC BY photos', () => {

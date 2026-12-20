@@ -13,7 +13,7 @@ const DEFAULT_MODEL = 'gpt-4.1-mini'
 export const NATURE_SCAN_ANALYSIS_TIMEOUT_MS = 30000
 const MAX_IMAGE_SIZE_BYTES = Number(process.env.NATURE_SCAN_MAX_FILE_BYTES || 8 * 1024 * 1024)
 const REQUEST_TIMEOUT_MS = Number(process.env.NATURE_SCAN_TIMEOUT_MS || NATURE_SCAN_ANALYSIS_TIMEOUT_MS)
-const MAX_OUTPUT_TOKENS = 300
+const MAX_OUTPUT_TOKENS = 1100
 const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp']
 
 export const config = {

@@ -1,0 +1,68 @@
+/* @vitest-environment jsdom */
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { NatureConsent, NatureResult, natureResultCopy } from './NatureScanResult.jsx'
+
+const robin = {
+  state: 'identified',
+  kind: 'species',
+  category: 'animal',
+  name: 'European robin',
+  latin: 'Erithacus rubecula',
+  detail: 'A small songbird.',
+  facts: { habitat: 'Gardens.', diet: 'Insects.' },
+}
+const image = { url: 'https://example.org/robin.jpg', creator: 'A. Photographer', licenseLabel: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', sourceUrl: 'https://example.org/obs' }
+
+afterEach(cleanup)
+
+describe('Nature scan result', () => {
+  it('shows a compact consent with Learn more and a way to cancel', () => {
+    render(<NatureConsent hasPendingPhoto onAgree={() => {}} onCancel={() => {}} />)
+    expect(screen.getByText('Your photo is sent to OpenAI for identification.')).toBeTruthy()
+    expect(screen.getByText('Learn more')).toBeTruthy()
+    expect(screen.getByText(/Your photo is never sent to GBIF/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Agree and identify' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+    expect(screen.queryByText('What AI receives')).toBeNull()
+  })
+
+  it('shows the reference photo next to the names, enlarges it and credits the licence', () => {
+    render(<NatureResult decision={robin} reference={{ status: 'ready', image, facts: [{ label: 'Conservation status (IUCN)', value: 'Least Concern (LC)' }] }} />)
+    expect(screen.getByRole('heading', { name: 'European robin' })).toBeTruthy()
+    expect(screen.getByText('Erithacus rubecula')).toBeTruthy()
+    expect(screen.getByText('Habitat')).toBeTruthy()
+    expect(screen.getByText(/No verified safety information/)).toBeTruthy()
+    expect(screen.getByText(/Least Concern/)).toBeTruthy()
+    expect(screen.getByText(/A. Photographer/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: natureResultCopy.enlarge('European robin') }))
+    expect(screen.getByRole('dialog', { name: 'Reference photo of European robin' })).toBeTruthy()
+  })
+
+  it('shows a loading indicator while the reference photo is fetched', () => {
+    render(<NatureResult decision={robin} reference={{ status: 'loading' }} />)
+    expect(screen.getByRole('status', { name: natureResultCopy.referenceLoading })).toBeTruthy()
+  })
+
+  it('shows no species photo or facts for a group and marks the species as uncertain', () => {
+    render(<NatureResult decision={{ ...robin, kind: 'group', name: 'Salmon', latin: 'Salmonidae', facts: {} }} reference={{ status: 'ready', image, facts: [] }} />)
+    expect(screen.getByText(natureResultCopy.groupOnly)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Enlarge/ })).toBeNull()
+    expect(screen.queryByText('Habitat')).toBeNull()
+  })
+
+  it('works without a reference photo and explains a name mismatch', () => {
+    render(<NatureResult decision={robin} reference={{ status: 'mismatch' }} />)
+    expect(screen.getByText(natureResultCopy.mismatch)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Enlarge/ })).toBeNull()
+    expect(screen.getByText('Gardens.')).toBeTruthy()
+  })
+
+  it('shows uncertain results in their own wording and blocked results without a name', () => {
+    const { rerender } = render(<NatureResult decision={{ state: 'uncertain', name: '', latin: '', detail: '' }} />)
+    expect(screen.getByText(natureResultCopy.uncertainTitle)).toBeTruthy()
+    rerender(<NatureResult decision={{ state: 'blocked', name: '', latin: '', detail: 'People are not identified.' }} />)
+    expect(screen.getByText('People are not identified.')).toBeTruthy()
+  })
+})

@@ -8,7 +8,8 @@ import {
   hasSameAiAuthUser,
 } from './ai/aiAuthTransport.js'
 
-export const natureScanAnalysisTimeoutMs = 20000
+// Longer answers (identification and facts in one call) need a little more time.
+export const natureScanAnalysisTimeoutMs = 30000
 const ANALYSIS_ENDPOINT = '/api/nature-scan-analysis'
 
 function timeoutSignal(ms, upstreamSignal) {
@@ -42,6 +43,22 @@ function canvasToBlob(canvas, type = 'image/jpeg', quality = 0.82) {
   })
 }
 
+const FACT_KEYS = ['habitat', 'distribution', 'size', 'lifespan', 'diet', 'floweringSeason', 'toxicity', 'origin', 'growingSeason', 'appearance', 'safety', 'interestingFacts']
+
+function shortText(value, max) {
+  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : ''
+}
+
+function normalizeFacts(value) {
+  const facts = {}
+  if (!value || typeof value !== 'object') return facts
+  for (const key of FACT_KEYS) {
+    const text = shortText(value[key], 320)
+    if (text) facts[key] = text
+  }
+  return facts
+}
+
 function normalizeResult(payload) {
   const result = payload?.result
   if (!result || typeof result.state !== 'string') return null
@@ -61,6 +78,9 @@ function normalizeResult(payload) {
       population: result.population,
       populationYear: result.populationYear,
       cities,
+      continent: shortText(result.continent, 40),
+      currency: shortText(result.currency, 80),
+      facts: shortText(result.facts, 320),
       source: typeof result.source === 'string' ? result.source : '',
     }
   }
@@ -75,11 +95,15 @@ function normalizeResult(payload) {
   if (!result.name) {
     return { state: 'uncertain', name: '', latin: '', detail: 'Cannot be identified with certainty.' }
   }
+  const category = ['animal', 'plant', 'produce'].includes(result.category) ? result.category : ''
   return {
     state: 'identified',
+    kind: result.kind === 'species' ? 'species' : 'group',
+    category,
     name: String(result.name),
     latin: String(result.latin || ''),
-    detail: String(result.detail || ''),
+    detail: shortText(result.detail, 600),
+    facts: normalizeFacts(result.facts),
   }
 }
 

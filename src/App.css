@@ -19407,3 +19407,134 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 @media (prefers-reduced-motion: reduce) {
   #app-section-home.is-active .overview-background-switch > span { transition: none; }
 }
+
+/* Nature scan: compact consent and Discover-styled result card. */
+.nature-consent,
+.nature-result {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #0f4127 0%, #0c3a22 60%, #0a301c 100%);
+  color: #fff;
+}
+.nature-consent-lead { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.4; }
+.nature-consent-more summary {
+  cursor: pointer;
+  color: #69f5b4;
+  font-weight: 700;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.nature-consent-more h4 { margin: 12px 0 4px; color: #69f5b4; font-size: 0.95rem; }
+.nature-consent-more p { margin: 0; color: #fff; font-size: 0.92rem; line-height: 1.45; }
+.nature-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.nature-primary-button,
+.nature-secondary-button {
+  min-height: 54px;
+  padding: 10px 18px;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 1.08rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.nature-primary-button { border: 0; background: #69f5b4; color: #062619; }
+.nature-primary-button:disabled { opacity: 0.6; cursor: default; }
+.nature-secondary-button { border: 2px solid rgba(105, 245, 180, 0.55); background: transparent; color: #fff; }
+.nature-primary-button:focus-visible,
+.nature-secondary-button:focus-visible,
+.nature-ref-thumb:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.nature-result-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.nature-result-head > :only-child { grid-column: 1 / -1; }
+.nature-ref-thumb {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  cursor: zoom-in;
+}
+.nature-ref-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nature-ref-thumb.is-loading { display: grid; place-items: center; cursor: default; }
+.nature-spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid rgba(105, 245, 180, 0.25);
+  border-top-color: #69f5b4;
+  border-radius: 50%;
+  animation: nature-spin 0.9s linear infinite;
+}
+@keyframes nature-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .nature-spinner { animation-duration: 2.4s; } }
+.nature-result-names { min-width: 0; }
+.nature-result-name {
+  margin: 0;
+  color: #69f5b4;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.nature-result-name.is-uncertain { color: #ffd166; }
+.nature-result-name.is-blocked { color: #fff; font-size: 20px; }
+.nature-result-latin { margin: 4px 0 0; color: #b8c2d1; font-style: italic; overflow-wrap: anywhere; }
+.nature-flag-mark { font-size: 56px; line-height: 1; }
+.nature-fact h4 { margin: 0 0 3px; color: #69f5b4; font-size: 1rem; font-weight: 800; }
+.nature-fact p { margin: 0; color: #fff; line-height: 1.45; white-space: pre-line; }
+.nature-fact.is-danger { padding: 10px 12px; border-left: 3px solid #ff6b6b; border-radius: 10px; background: rgba(255, 107, 107, 0.1); }
+.nature-fact.is-danger h4,
+.nature-fact.is-danger p { color: #ff6b6b; }
+.nature-uncertain {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid #ffd166;
+  border-radius: 10px;
+  background: rgba(255, 209, 102, 0.1);
+  color: #ffd166;
+  line-height: 1.4;
+}
+.nature-warning { margin: 0; color: #ff6b6b; font-size: 0.9rem; font-weight: 600; line-height: 1.4; }
+.nature-source,
+.nature-credit { margin: 0; color: #b8c2d1; font-size: 0.8rem; line-height: 1.4; }
+.nature-source a,
+.nature-credit a { color: #b8c2d1; }
+.nature-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  justify-items: center;
+  gap: 12px;
+  padding:
+    calc(16px + env(safe-area-inset-top, 0px))
+    16px
+    calc(20px + env(safe-area-inset-bottom, 0px));
+  background: rgba(3, 8, 16, 0.94);
+}
+.nature-lightbox img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.nature-lightbox .nature-secondary-button { width: min(100%, 360px); }

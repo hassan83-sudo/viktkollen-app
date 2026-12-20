@@ -3,10 +3,12 @@ import { decisionFromModel, flagDecision } from '../_shared/natureScanDecision.j
 
 describe('nature scan decisions', () => {
   it('names a species and keeps people, fungi and processed food blocked', () => {
-    expect(decisionFromModel('{"status":"identified","name":"red fox","latin":"Vulpes vulpes","description":"A wild canid.","reason":"","iso":""}')).toMatchObject({
+    expect(decisionFromModel('{"status":"identified","category":"animal","rank":"species","name":"red fox","latin":"Vulpes vulpes","about":"A wild canid.","reason":"","iso":""}')).toMatchObject({
       state: 'identified',
+      kind: 'species',
       name: 'red fox',
       latin: 'Vulpes vulpes',
+      detail: 'A wild canid.',
     })
     expect(decisionFromModel('{"status":"blocked","name":"cat","reason":"human"}')).toEqual({
       state: 'blocked',
@@ -33,5 +35,67 @@ describe('nature scan decisions', () => {
     expect(sweden.populationYear).toBeGreaterThan(2000)
     expect(sweden.cities.length).toBeGreaterThan(0)
     expect(sweden.cities[0].year).toBeGreaterThan(2000)
+  })
+
+  it('returns the exact species with both names and the facts for its category', () => {
+    const decision = decisionFromModel(JSON.stringify({
+      status: 'identified',
+      category: 'animal',
+      rank: 'species',
+      name: 'Atlantic salmon',
+      latin: 'Salmo salar',
+      about: 'A large migratory fish.',
+      facts: {
+        habitat: 'Rivers and the North Atlantic.',
+        diet: 'Insects, crustaceans and fish.',
+        floweringSeason: 'Not for animals.',
+        safety: 'Not venomous.',
+        interestingFacts: 'Returns to the river where it hatched.',
+      },
+    }))
+    expect(decision).toMatchObject({ kind: 'species', category: 'animal', name: 'Atlantic salmon', latin: 'Salmo salar' })
+    expect(decision.facts).toEqual({
+      habitat: 'Rivers and the North Atlantic.',
+      diet: 'Insects, crustaceans and fish.',
+      interestingFacts: 'Returns to the river where it hatched.',
+    })
+    expect(decision.facts.floweringSeason).toBeUndefined()
+  })
+
+  it('keeps a general name as a group without species facts and never claims safety', () => {
+    const group = decisionFromModel(JSON.stringify({
+      status: 'identified',
+      category: 'animal',
+      rank: 'group',
+      name: 'Salmon',
+      latin: 'Salmonidae',
+      about: 'A family of fish.',
+      facts: { habitat: 'Rivers.', safety: 'Some fish carry parasites when raw.' },
+    }))
+    expect(group).toMatchObject({ kind: 'group', name: 'Salmon', latin: 'Salmonidae' })
+    expect(group.facts).toEqual({ safety: 'Some fish carry parasites when raw.' })
+
+    const notBinomial = decisionFromModel('{"status":"identified","category":"plant","rank":"species","name":"Oak","latin":"Quercus","facts":{"habitat":"Forests."}}')
+    expect(notBinomial.kind).toBe('group')
+    expect(notBinomial.facts).toEqual({})
+
+    const produce = decisionFromModel(JSON.stringify({
+      status: 'identified',
+      category: 'produce',
+      rank: 'species',
+      name: 'Peanut',
+      latin: 'Arachis hypogaea',
+      facts: { safety: 'Peanuts are a common cause of severe allergy.', appearance: 'Pale shell with two seeds.' },
+    }))
+    expect(produce.facts.safety).toContain('allergy')
+    const claim = decisionFromModel('{"status":"identified","category":"produce","rank":"species","name":"Pineapple","latin":"Ananas comosus","facts":{"safety":"Pineapple is safe to eat."}}')
+    expect(claim.facts.safety).toBeUndefined()
+    expect(decisionFromModel('{"status":"identified","name":"Thing","rank":"species","latin":"Abc def"}').state).toBe('uncertain')
+  })
+
+  it('adds continent, currency and facts to a flag result', () => {
+    const sweden = decisionFromModel('{"status":"flag","iso":"SE","flagFacts":"The flag shows a yellow Nordic cross."}')
+    expect(sweden).toMatchObject({ kind: 'flag', name: 'Sweden', continent: 'Europe', currency: 'Swedish Krona (SEK)', facts: 'The flag shows a yellow Nordic cross.' })
+    expect(decisionFromModel('{"status":"flag","iso":"XX"}').state).toBe('uncertain')
   })
 })

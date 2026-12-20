@@ -121,6 +121,38 @@ export function factsFromMatch(match, iucn) {
   return facts
 }
 
+function nameWords(value) {
+  return clean(value, 120).toLowerCase().normalize('NFKD').replace(/[^a-z\s-]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean)
+}
+
+export function englishNamesFrom(payload) {
+  const results = Array.isArray(payload?.results) ? payload.results : []
+  const names = results
+    .filter((row) => ['eng', 'en'].includes(String(row?.language || '').toLowerCase()))
+    .map((row) => clean(row?.vernacularName, 80))
+    .filter(Boolean)
+  return [...new Set(names)].slice(0, 60)
+}
+
+/**
+ * Checks that the common name from the analysis belongs to the scientific name.
+ * GBIF lists English common names for many but not all species; when it has
+ * none, the check cannot fail. Otherwise every word of one name must appear in
+ * the other (Atlantic salmon / salmon, European robin / robin), so Red fox
+ * does not pass as Arctic fox.
+ */
+export function commonNameMatches(commonName, englishNames = []) {
+  if (!englishNames.length) return true
+  const words = nameWords(commonName)
+  if (!words.length) return false
+  return englishNames.some((candidate) => {
+    const other = nameWords(candidate)
+    if (!other.length) return false
+    const [shorter, longer] = other.length <= words.length ? [other, words] : [words, other]
+    return shorter.every((word) => longer.includes(word))
+  })
+}
+
 async function getJson(fetchImpl, path, signal) {
   const response = await fetchImpl(`${GBIF_API}${path}`, {
     credentials: 'omit',
@@ -147,8 +179,17 @@ export function clearNatureReferenceCache() {
 
 /**
  * Never throws. Resolves to { ok: true, image, facts, taxonKey } or { ok: false, reason }.
+ * With commonName, a species whose GBIF English names do not match it resolves to
+ * { ok: false, reason: 'name_mismatch' }, so no photo or facts of another species are shown.
  */
-export async function lookupNatureReference(scientificName, { fetchImpl, signal } = {}) {
+export async function lookupNatureReference(scientificName, { commonName = '', fetchImpl, signal } = {}) {
+  const outcome = await lookupReference(scientificName, { fetchImpl, signal })
+  if (!outcome.ok || !commonName) return outcome
+  if (!commonNameMatches(commonName, outcome.englishNames || [])) return { ok: false, reason: 'name_mismatch' }
+  return outcome
+}
+
+async function lookupReference(scientificName, { fetchImpl, signal } = {}) {
   const name = normalizeScientificName(scientificName)
   if (!name) return { ok: false, reason: 'no_scientific_name' }
   if (cache.has(name)) return cache.get(name)
@@ -172,11 +213,13 @@ export async function lookupNatureReference(scientificName, { fetchImpl, signal 
     }
     const key = encodeURIComponent(taxonKey)
     const occurrenceQuery = `/occurrence/search?taxonKey=${key}&mediaType=StillImage&basisOfRecord=HUMAN_OBSERVATION&license=CC0_1_0&license=CC_BY_4_0&limit=10`
-    const [occurrences, iucn] = await Promise.all([
+    const [occurrences, iucn, vernacular] = await Promise.all([
       getJson(doFetch, occurrenceQuery, requestSignal).catch(() => null),
       getJson(doFetch, `/species/${key}/iucnRedListCategory`, requestSignal).catch(() => null),
+      getJson(doFetch, `/species/${key}/vernacularNames?limit=300`, requestSignal).catch(() => null),
     ])
     const outcome = {
+      englishNames: englishNamesFrom(vernacular),
       facts: factsFromMatch(match, iucn),
       image: pickReferencePhoto(occurrences?.results),
       ok: true,

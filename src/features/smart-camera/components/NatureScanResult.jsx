@@ -1,0 +1,247 @@
+import { useEffect, useRef, useState } from 'react'
+
+// Nature scan: compact consent and the Discover-styled result card.
+
+const FACT_LABELS = {
+  appearance: 'Appearance',
+  distribution: 'Distribution',
+  diet: 'Diet',
+  floweringSeason: 'Flowering season',
+  growingSeason: 'Growing season',
+  habitat: 'Habitat',
+  interestingFacts: 'Interesting facts',
+  lifespan: 'Lifespan',
+  origin: 'Origin',
+  safety: 'Safety',
+  size: 'Size',
+  toxicity: 'Toxicity',
+}
+
+const FACT_ORDER = {
+  animal: ['habitat', 'distribution', 'size', 'lifespan', 'diet', 'safety', 'interestingFacts'],
+  plant: ['habitat', 'distribution', 'size', 'floweringSeason', 'lifespan', 'toxicity', 'interestingFacts'],
+  produce: ['origin', 'distribution', 'growingSeason', 'appearance', 'safety', 'interestingFacts'],
+}
+
+const SAFETY_KEY = { animal: 'safety', plant: 'toxicity', produce: 'safety' }
+
+const SAFETY_FALLBACK = {
+  animal: 'No verified safety information. Do not assume this animal is harmless.',
+  plant: 'No verified toxicity information. Do not assume this plant is safe for people or animals.',
+  produce: 'No verified safety information. Do not assume it is safe to eat.',
+}
+
+export const natureResultCopy = {
+  credit: 'Reference photo',
+  enlarge: (name) => `Enlarge reference photo of ${name}`,
+  groupOnly: 'Exact species uncertain. Only the group could be identified, so no species photo or species facts are shown.',
+  mismatch: 'The common and scientific names could not be confirmed as the same species, so no reference photo is shown. Treat this result as uncertain.',
+  neverRely: 'Never eat, touch or handle a plant, berry, animal or insect because of this result. AI results can be wrong.',
+  referenceLoading: 'Loading reference photo…',
+  uncertainTitle: 'Cannot be identified with certainty',
+  uncertainText: 'No species name is shown when the subject cannot be named with certainty.',
+}
+
+function formatCount(value) {
+  return new Intl.NumberFormat('en-US').format(value)
+}
+
+export function NatureConsent({ busy = false, hasPendingPhoto = false, onAgree, onCancel }) {
+  return (
+    <div className="nature-consent">
+      <p className="nature-consent-lead">Your photo is sent to OpenAI for identification.</p>
+      <details className="nature-consent-more">
+        <summary>Learn more</summary>
+        <h4>How your photo is handled</h4>
+        <p>The photo is re-encoded on your device, which removes location data stored in it, and is then sent once for identification as soon as you agree.</p>
+        <h4>OpenAI</h4>
+        <p>The photo is analysed by OpenAI in the USA and may be subject to external storage. We ask OpenAI not to store the result, but OpenAI may keep requests for up to 30 days to detect abuse. OpenAI does not use this data to train its models.</p>
+        <h4>What Viktkollen saves</h4>
+        <p>Viktkollen does not save your photo or the identification result.</p>
+        <h4>Reference photos and facts (GBIF)</h4>
+        <p>When a species is identified, only its scientific name is looked up in GBIF (gbif.org) in Denmark to find a reference photo and facts. Your photo is never sent to GBIF. The reference photo loads from the website where it was published, so GBIF and that website receive your IP address.</p>
+        <h4>Full privacy information</h4>
+        <p>Read the full privacy information under Settings → Purchase Terms &amp; Privacy.</p>
+      </details>
+      <div className="nature-actions">
+        <button className="nature-primary-button" disabled={busy} type="button" onClick={onAgree}>
+          {hasPendingPhoto ? 'Agree and identify' : 'Agree and open camera'}
+        </button>
+        <button className="nature-secondary-button" type="button" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  )
+}
+
+function ReferenceLightbox({ image, name, onClose }) {
+  const closeRef = useRef(null)
+  useEffect(() => {
+    closeRef.current?.focus()
+    function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [onClose])
+  return (
+    <div className="nature-lightbox" role="dialog" aria-modal="true" aria-label={`Reference photo of ${name}`} onClick={onClose}>
+      <img alt={`Reference photo of ${name}`} referrerPolicy="no-referrer" src={image.url} />
+      <p className="nature-credit" onClick={(event) => event.stopPropagation()}>
+        {`${natureResultCopy.credit}: ${image.creator}, `}
+        <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
+        {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
+      </p>
+      <button ref={closeRef} className="nature-secondary-button" type="button" onClick={onClose}>Close</button>
+    </div>
+  )
+}
+
+function ReferenceThumb({ name, reference }) {
+  const [failed, setFailed] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [src, setSrc] = useState(reference?.image?.url || '')
+  useEffect(() => {
+    setFailed(false)
+    setSrc(reference?.image?.url || '')
+  }, [reference])
+  if (reference?.status === 'loading') {
+    return (
+      <div className="nature-ref-thumb is-loading" role="status" aria-label={natureResultCopy.referenceLoading}>
+        <span className="nature-spinner" aria-hidden="true" />
+      </div>
+    )
+  }
+  const image = reference?.status === 'ready' ? reference.image : null
+  if (!image || failed) return null
+  return (
+    <>
+      <button className="nature-ref-thumb" type="button" aria-label={natureResultCopy.enlarge(name)} onClick={() => setOpen(true)}>
+        <img
+          alt=""
+          decoding="async"
+          height="100"
+          referrerPolicy="no-referrer"
+          src={src}
+          width="100"
+          onError={() => {
+            if (image.fallbackUrl && src !== image.fallbackUrl) setSrc(image.fallbackUrl)
+            else setFailed(true)
+          }}
+        />
+      </button>
+      {open ? <ReferenceLightbox image={{ ...image, url: src }} name={name} onClose={() => setOpen(false)} /> : null}
+    </>
+  )
+}
+
+function FlagResult({ decision }) {
+  const cities = (decision.cities || []).map((city) => `${city.name} ${formatCount(city.population)} (${city.year})`).join('\n')
+  const rows = [
+    ['Country', decision.name],
+    ['Flag', decision.flag],
+    ['Capital', decision.capital],
+    ['Population', `${formatCount(decision.population)} (${decision.populationYear})`],
+    ['Continent', decision.continent],
+    ['Currency', decision.currency],
+    ['Largest cities', cities],
+    ['Interesting facts', decision.facts],
+  ].filter(([, value]) => value)
+  return (
+    <section className="nature-result" aria-live="polite">
+      <div className="nature-result-head">
+        {decision.flag ? <span className="nature-flag-mark" aria-hidden="true">{decision.flag}</span> : null}
+        <div>
+          <h3 className="nature-result-name">{decision.name}</h3>
+        </div>
+      </div>
+      {rows.map(([label, value]) => (
+        <div className="nature-fact" key={label}>
+          <h4>{label}</h4>
+          <p>{value}</p>
+        </div>
+      ))}
+      {decision.source ? <p className="nature-source">{decision.source}</p> : null}
+    </section>
+  )
+}
+
+export function NatureResult({ decision, reference }) {
+  if (!decision) return null
+  if (decision.kind === 'flag') return <FlagResult decision={decision} />
+
+  if (decision.state !== 'identified') {
+    const uncertain = decision.state === 'uncertain'
+    return (
+      <section className="nature-result" aria-live="polite">
+        <h3 className={uncertain ? 'nature-result-name is-uncertain' : 'nature-result-name is-blocked'}>
+          {uncertain ? natureResultCopy.uncertainTitle : decision.detail}
+        </h3>
+        {uncertain ? <p className="nature-uncertain">{natureResultCopy.uncertainText}</p> : null}
+      </section>
+    )
+  }
+
+  const category = FACT_ORDER[decision.category] ? decision.category : ''
+  const group = decision.kind !== 'species'
+  const facts = decision.facts || {}
+  const safetyKey = SAFETY_KEY[category]
+  const conservation = !group && category === 'animal' && reference?.status === 'ready'
+    ? (reference.facts || []).find((fact) => /^Conservation status/.test(fact.label))
+    : null
+  const image = reference?.status === 'ready' ? reference.image : null
+
+  return (
+    <section className="nature-result" aria-live="polite">
+      <div className="nature-result-head">
+        {!group ? <ReferenceThumb name={decision.name} reference={reference} /> : null}
+        <div className="nature-result-names">
+          <h3 className="nature-result-name">{decision.name}</h3>
+          {decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}
+        </div>
+      </div>
+      {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
+      {reference?.status === 'mismatch' ? <p className="nature-uncertain" role="note">{natureResultCopy.mismatch}</p> : null}
+      {decision.detail ? (
+        <div className="nature-fact">
+          <h4>About</h4>
+          <p>{decision.detail}</p>
+        </div>
+      ) : null}
+      {(FACT_ORDER[category] || []).map((key) => {
+        if (key === safetyKey) {
+          return (
+            <div className="nature-fact is-danger" key={key}>
+              <h4>{FACT_LABELS[key]}</h4>
+              <p>{facts[key] || SAFETY_FALLBACK[category]}</p>
+            </div>
+          )
+        }
+        if (!facts[key]) return null
+        return (
+          <div className="nature-fact" key={key}>
+            <h4>{FACT_LABELS[key]}</h4>
+            <p>{facts[key]}</p>
+          </div>
+        )
+      })}
+      {conservation ? (
+        <div className="nature-fact">
+          <h4>Conservation status</h4>
+          <p>{`${conservation.value} · IUCN via GBIF`}</p>
+        </div>
+      ) : null}
+      <p className="nature-warning">{natureResultCopy.neverRely}</p>
+      {image ? (
+        <p className="nature-source">
+          {`${natureResultCopy.credit}: ${image.creator}, `}
+          <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
+          {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
+          {' · via GBIF'}
+        </p>
+      ) : null}
+    </section>
+  )
+}

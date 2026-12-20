@@ -1,6 +1,6 @@
 // Nature scan reference lookup (no AI).
 // After a species has been identified, only its scientific name is sent to
-// GBIF (https://www.gbif.org) to find one reference photo and a few facts.
+// GBIF and, if no eligible photo is found, iNaturalist and Wikimedia Commons.
 // Only photos licensed CC0 1.0 or CC BY 4.0 are used, and the photographer
 // and licence are always returned so the UI can credit them.
 
@@ -281,6 +281,53 @@ export async function lookupNatureReference(scientificName, { commonName = '', f
   return outcome
 }
 
+async function reservePhoto(name, fetchImpl, signal) {
+  const query = encodeURIComponent(name)
+  const get = async (url) => {
+    const res = await fetchImpl(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    if (!res.ok) throw new Error('lookup_failed')
+    return res.json()
+  }
+  // The observations API omits BY licence versions. Use only explicit CC0 here.
+  const observations = await get('https://api.inaturalist.org/v1/observations?taxon_name=' + query +
+    '&quality_grade=research&photo_license=cc0&per_page=5').catch(() => null)
+  for (const obs of observations?.results || []) {
+    if (obs.taxon?.rank !== 'species' || obs.taxon.name !== name || obs.quality_grade !== 'research') continue
+    for (const photo of obs.photos || []) {
+      if (photo.hidden || photo.license_code !== 'cc0' || !Number.isSafeInteger(photo.id)) continue
+      const original = httpsUrl(photo.url)
+      if (!/^https:\/\/(inaturalist-open-data\.s3\.amazonaws\.com|static\.inaturalist\.org)\/photos\/\d+\/square\.(jpg|jpeg|png)$/i.test(original)) continue
+      return credited(original.replace('/square.', '/medium.'), 'https://www.inaturalist.org/photos/' + photo.id,
+        clean(photo.attribution_name || obs.user?.login), licenseFor('cc0'))
+    }
+  }
+  if (signal?.aborted) return null
+  const files = await get('https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtitle=Category%3A' +
+    query + '&gcmtype=file&gcmlimit=10&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=640&format=json&origin=*').catch(() => null)
+  for (const file of Object.values(files?.query?.pages || {})) {
+    const info = file.imageinfo?.[0]
+    const meta = info?.extmetadata
+    const title = String(file.title || '').replaceAll('_', ' ')
+    if (!/\.(jpg|jpeg|png)$/i.test(title) || !title.includes(name) || /[a-z]/i.test(title.split(name)[1]?.[0] || '')) continue
+    const license = { 'CC0': LICENSES[0], 'CC BY 4.0': LICENSES[1] }[meta?.LicenseShortName?.value]
+    if (!license?.id) continue
+    const creator = clean(String(meta.Artist?.value || '').replace(/<[^>]*>/g, ' '))
+    if (!creator && license === LICENSES[1]) continue
+    const url = httpsUrl(info.thumburl)
+    const source = httpsUrl(info.descriptionurl)
+    if (url.startsWith('https://upload.wikimedia.org/') && source.startsWith('https://commons.wikimedia.org/wiki/File:')) {
+      return credited(url, source, creator, license)
+    }
+  }
+  return null
+}
+
+function credited(url, sourceUrl, creator, license) {
+  const provider = sourceUrl.startsWith('https://commons.') ? 'Wikimedia Commons' : 'iNaturalist'
+  return { provider, url, sourceUrl, creator: creator || 'Unknown photographer', licenseId: license.id,
+    licenseLabel: license.label, licenseUrl: license.url, fallbackUrl: '' }
+}
+
 async function lookupReference(scientificName, { fetchImpl, signal } = {}) {
   const name = normalizeScientificName(scientificName)
   if (!name) return { ok: false, reason: 'no_scientific_name' }
@@ -320,7 +367,11 @@ async function lookupReference(scientificName, { fetchImpl, signal } = {}) {
       ok: true,
       taxonKey: Number(taxonKey),
     }
-    remember(name, outcome)
+    if (!outcome.image && !requestSignal?.aborted) {
+      outcome.image = await reservePhoto(name, doFetch, requestSignal).catch(() => null)
+    }
+    if (signal?.aborted) return { ok: false, reason: 'aborted' }
+    if (!requestSignal?.aborted) remember(name, outcome)
     return outcome
   } catch (error) {
     return { ok: false, reason: requestSignal?.aborted ? 'aborted' : (error?.name || 'network_error') }

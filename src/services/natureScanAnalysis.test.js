@@ -55,6 +55,23 @@ describe('natureScanAnalysis (client)', () => {
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true })
   })
 
+  it.each([true, false])('delivers the name before completion and rejects truncated streams (%s)', async (complete) => {
+    const onName = vi.fn()
+    let stream
+    vi.stubGlobal('fetch', async () => new Response(new ReadableStream({
+      start(controller) { stream = controller },
+    }), { headers: { 'Content-Type': 'application/x-ndjson' } }))
+    const pending = analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true, onName })
+    await vi.waitFor(() => expect(stream).toBeTruthy())
+    const encoder = new TextEncoder()
+    stream.enqueue(encoder.encode('{"previewName":"Red'))
+    stream.enqueue(encoder.encode(' fox"}\n'))
+    await vi.waitFor(() => expect(onName).toHaveBeenCalledWith('Red fox'))
+    if (complete) stream.enqueue(encoder.encode('{"ok":true,"result":{"state":"identified","name":"Red fox"}}\n'))
+    stream.close()
+    expect((await pending).ok).toBe(complete)
+  })
+
   it('does not send a photo without explicit consent', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)

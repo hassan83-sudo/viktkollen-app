@@ -129,7 +129,13 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     approval.approve(key)
     const consentApproved = approval.consume(key)
     setNotice(copy.identifying)
-    const outcome = await analyzeNatureScanPhoto({ canvas, consentApproved })
+    const outcome = await analyzeNatureScanPhoto({
+      canvas, consentApproved,
+      onName: (name) => {
+        setPreviewUrl('')
+        setNotice(`Possible match: ${name} · Loading details…`)
+      },
+    })
     setPreviewUrl('')
     if (!outcome.ok) {
       setDecision(null)

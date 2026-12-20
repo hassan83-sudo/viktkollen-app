@@ -198,3 +198,24 @@ it('prefers a prominent subject over a tiny subject against the same background'
   }
   expect(sample(10)).toBeGreaterThan(sample(2))
 })
+
+it.each(['iNaturalist', 'Wikimedia Commons', null])('falls back safely to %s', async (provider) => {
+  clearNatureReferenceCache()
+  const gbif = gbifFetch({ occurrences: { results: [] } })
+  const fetchImpl = async (url) => {
+    if (url.includes('api.gbif.org')) return gbif(url)
+    if (url.includes('api.inaturalist.org')) return { ok: true, json: async () => ({ results: [{
+      quality_grade: 'research', taxon: { name: 'Malus domestica', rank: 'species' },
+      photos: [{ id: 21, license_code: provider === 'iNaturalist' ? 'cc0' : 'cc-by-nc', url: 'https://static.inaturalist.org/photos/21/square.jpg' }],
+    }] }) }
+    return { ok: true, json: async () => ({ query: { pages: { 1: {
+      title: 'File:Malus domestica.jpg', imageinfo: [{
+        thumburl: 'https://upload.wikimedia.org/apple.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:Malus_domestica.jpg',
+        extmetadata: { Artist: { value: 'Photographer' }, LicenseShortName: { value: provider ? 'CC BY 4.0' : 'CC BY-SA 4.0' } },
+      }],
+    } } } }) }
+  }
+  const outcome = await lookupNatureReference('Malus domestica', { fetchImpl })
+  expect(outcome.image?.provider || null).toBe(provider)
+  expect(outcome.ok).toBe(true)
+})

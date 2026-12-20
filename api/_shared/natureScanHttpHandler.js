@@ -7,7 +7,7 @@ import { checkAiRouteRateLimit } from './aiRateLimiter.js'
 import { createImageFingerprint, runDedupedAiRequest } from './aiRequestDeduper.js'
 import { verifySupabaseUser } from './verifySupabaseUser.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
-import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
+import { NATURE_SCAN_PROMPT, earlySpeciesName, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
 
 const DEFAULT_MODEL = 'gpt-4.1-mini'
 export const NATURE_SCAN_ANALYSIS_TIMEOUT_MS = 30000
@@ -184,7 +184,7 @@ function validateImage(image) {
   return null
 }
 
-async function callOpenAi(image) {
+async function callOpenAi(image, onTextDelta) {
   if (!process.env.OPENAI_API_KEY) {
     const error = new Error('missing_configuration')
     error.code = 'serverConfiguration'
@@ -193,6 +193,7 @@ async function callOpenAi(image) {
   const imageUrl = `data:${image.contentType};base64,${image.data.toString('base64')}`
   const config = getAiGatewayConfig('photo')
   const result = await callOpenAiJson({
+    onTextDelta,
     input: [{
       content: [
         { text: NATURE_SCAN_PROMPT, type: 'input_text' },
@@ -280,11 +281,20 @@ export default async function handler(request, response) {
       return safeError(response, 403, 'consentRequired', undefined, false, requestId)
     }
 
+    const progress = request.headers?.accept === 'application/x-ndjson' && typeof response.write === 'function'
+      ? (text) => {
+        if (response.headersSent || response.destroyed) return
+        const name = earlySpeciesName(text)
+        if (!name) return
+        response.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
+        response.write(JSON.stringify({ previewName: name }) + '\n')
+      }
+      : undefined
     const { promise: providerPromise } = runDedupedAiRequest({
       fingerprint: createImageFingerprint(image),
       route: 'natureScan',
       userId: auth.user.id,
-    }, () => callOpenAi(image))
+    }, () => callOpenAi(image, progress))
     console.info('[api/nature-scan-analysis] Provider request started', {
       clientAttemptId,
       modelName: getAiGatewayConfig('photo').model || DEFAULT_MODEL,
@@ -298,6 +308,7 @@ export default async function handler(request, response) {
       requestId,
       source: 'remote',
     })
+    if (response.headersSent) return response.end(JSON.stringify({ ok: true, requestId, result, source: 'remote' }) + '\n')
     return response.status(200).json({
       ok: true,
       requestId,
@@ -305,6 +316,7 @@ export default async function handler(request, response) {
       source: 'remote',
     })
   } catch (error) {
+    if (response.headersSent) return response.end(JSON.stringify({ ok: false }) + '\n')
     const rawCode = error?.code === 'serverConfiguration'
       ? 'aiNotConfigured'
       : error?.code === 'timeout' || error?.name === 'AbortError'

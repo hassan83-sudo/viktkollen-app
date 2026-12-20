@@ -95,7 +95,7 @@ export default function SmartCameraStage({
           audioToServer={mode?.id === 'ai-ear'}
           cameraActive={cameraActive}
           language={natureMode ? 'en' : 'sv'}
-          savedLabels={natureMode ? ['The image is sent to OpenAI for analysis and may be subject to external storage.', 'For identified species, only the scientific name (never your photo) is looked up in GBIF (gbif.org) to show a reference photo and facts.'] : ['Checklistor, rutiner och objektplatser sparas lokalt om du redigerar dem.']}
+          savedLabels={natureMode ? ['The image is sent to OpenAI for analysis and may be subject to external storage.', 'For identified species, only the scientific name (never your photo) is looked up in GBIF and, if needed, iNaturalist and Wikimedia Commons to show a reference photo and facts.'] : ['Checklistor, rutiner och objektplatser sparas lokalt om du redigerar dem.']}
           voiceToAi={isMicrophoneActive || mode?.id === 'ask-ai'}
         />}
       </div>

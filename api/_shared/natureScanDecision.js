@@ -126,6 +126,15 @@ export function flagDecision(iso, flagFacts = '') {
   }
 }
 
+// Parse only complete fields before the description. Never forward raw deltas.
+export function earlySpeciesName(text) {
+  const end = text.search(/,\s*"about"\s*:/)
+  if (end < 0) return ''
+  const prefix = text.slice(0, end) + '}'
+  const decision = decisionFromModel(prefix)
+  return decision.state === 'identified' && decision.kind === 'species' ? decision.name : ''
+}
+
 export function decisionFromModel(text) {
   const start = String(text || '').indexOf('{')
   const end = String(text || '').lastIndexOf('}')

@@ -107,7 +107,31 @@ function normalizeResult(payload) {
   }
 }
 
-export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal } = {}) {
+async function readAnalysis(response, onName) {
+  if (!response.headers?.get?.('content-type')?.includes('application/x-ndjson')) return response.json()
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      buffer += decoder.decode(value, { stream: !done })
+      const lines = buffer.split('\n')
+      buffer = lines.pop()
+      for (const line of lines) {
+        if (!line.trim()) continue
+        const data = JSON.parse(line)
+        if (typeof data.previewName === 'string') onName?.(data.previewName)
+        else return data
+      }
+      if (done) throw new Error('incomplete_response')
+    }
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, onName } = {}) {
   if (consentApproved !== true) {
     return { ok: false, reason: 'consent_not_approved' }
   }
@@ -149,6 +173,7 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal }
     const response = await fetch(ANALYSIS_ENDPOINT, {
       body: formData,
       headers: withAnalysisConsentTokenHeader({
+        ...(onName ? { Accept: 'application/x-ndjson' } : {}),
         Authorization: auth.authorizationHeader,
       }, consentToken.token),
       method: 'POST',
@@ -161,7 +186,8 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal }
 
     let payload
     try {
-      payload = await response.json()
+      payload = await readAnalysis(response, onName)
+      if (onName && !await hasSameAiAuthUser(auth.userScope)) return { ok: false, reason: 'auth_stale' }
     } catch {
       return { ok: false, reason: 'invalid_response' }
     }

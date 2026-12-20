@@ -50,8 +50,8 @@ export function NatureConsent({ busy = false, hasPendingPhoto = false, onAgree, 
         <p>The photo is analysed by OpenAI in the USA and may be subject to external storage. We ask OpenAI not to store the result, but OpenAI may keep requests for up to 30 days to detect abuse. OpenAI does not use this data to train its models.</p>
         <h4>What Viktkollen saves</h4>
         <p>Viktkollen does not save your photo or the identification result.</p>
-        <h4>Reference photos and facts (GBIF)</h4>
-        <p>When a species is identified, only its scientific name is looked up in GBIF (gbif.org) in Denmark to find a reference photo and facts. Your photo is never sent to GBIF. The reference photo loads from the website where it was published, so GBIF and that website receive your IP address.</p>
+        <h4>Reference photos and facts</h4>
+        <p>When a species is identified, only its scientific name is looked up in GBIF (gbif.org) in Denmark to find a reference photo and facts. If no eligible image is found, we also search iNaturalist and Wikimedia Commons by scientific name. Your photo is never sent to GBIF, iNaturalist or Wikimedia Commons. These services and the image host receive your IP address when contacted.</p>
         <h4>Full privacy information</h4>
         <p>
           {'Read our '}
@@ -242,7 +242,7 @@ export function NatureResult({ decision, reference }) {
           {`${natureResultCopy.credit}: ${image.creator}, `}
           <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
           {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
-          {' · via GBIF'}
+          {` · via ${image.provider || 'GBIF'}`}
         </p>
       ) : null}
     </section>

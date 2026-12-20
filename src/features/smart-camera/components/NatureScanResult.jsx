@@ -51,7 +51,7 @@ export function NatureConsent({ busy = false, hasPendingPhoto = false, onAgree, 
         <h4>What Viktkollen saves</h4>
         <p>Viktkollen does not save your photo or the identification result.</p>
         <h4>Reference photos and facts</h4>
-        <p>When a species is identified, only its scientific name is looked up in GBIF (gbif.org) in Denmark to find a reference photo and facts. If no eligible image is found, we also search iNaturalist and Wikimedia Commons by scientific name. Your photo is never sent to GBIF, iNaturalist or Wikimedia Commons. These services and the image host receive your IP address when contacted.</p>
+        <p>When a species is identified, we use its scientific name to look up facts and photos on GBIF and iNaturalist. We may also search Wikimedia Commons by scientific name. Your photo is never sent to GBIF, iNaturalist or Wikimedia Commons. These services and the image host receive your IP address when contacted.</p>
         <h4>Full privacy information</h4>
         <p>
           {'Read our '}

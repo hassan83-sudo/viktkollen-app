@@ -1,6 +1,6 @@
 // Nature scan reference lookup (no AI).
 // After a species has been identified, only its scientific name is sent to
-// GBIF and, if no eligible photo is found, iNaturalist and Wikimedia Commons.
+// GBIF and iNaturalist, with Wikimedia Commons as a fallback.
 // Only photos licensed CC0 1.0 or CC BY 4.0 are used, and the photographer
 // and licence are always returned so the UI can credit them.
 
@@ -102,10 +102,12 @@ function* eligiblePhotos(occurrences, taxonKey) {
   const wanted = Number(taxonKey) || 0
   for (const occurrence of Array.isArray(occurrences) ? occurrences : []) {
     if (wanted && Number(occurrence?.speciesKey) !== wanted && Number(occurrence?.taxonKey) !== wanted) continue
+    if (indirect.test(occurrence?.occurrenceRemarks || '')) continue
     for (const media of Array.isArray(occurrence?.media) ? occurrence.media : []) {
       if (media?.type && media.type !== 'StillImage') continue
       const license = licenseFor(media?.license)
       if (!license) continue
+      if (indirect.test([media?.title, media?.description].join(' '))) continue
       const url = displayImageUrl(media?.identifier)
       if (!url) continue
       const creator = clean(media?.creator || media?.rightsHolder || occurrence?.recordedBy, 80)
@@ -128,11 +130,18 @@ function* eligiblePhotos(occurrences, taxonKey) {
 // Estimate how well the central subject stands out from the surroundings.
 // This ranks thumbnails only, after the species and licence checks.
 export function thumbnailScore(data) {
+  // A warm, nearly uniform backdrop commonly occurs in close-ups of a palm.
+  // This is a ranking heuristic, not a person detector.
+  let warm = 0
+  let sampled = 0
   const centre = []
   const border = []
   for (let y = 0; y < 48; y += 2) {
     for (let x = 0; x < 48; x += 2) {
       const i = (y * 48 + x) * 4
+      const r = data[i], g = data[i + 1], b = data[i + 2]
+      sampled++
+      if (r > 85 && g > 42 && r - g > 15 && r - g < 92 && r - b > 15 && Math.abs(g - b) < 39) warm++
       const radius = Math.hypot(x - 24, y - 24)
       if (radius <= 12) centre.push(i)
       if (radius >= 18) border.push(i)
@@ -147,23 +156,109 @@ export function thumbnailScore(data) {
     }
     score += nearest
   }
-  return score / centre.length
+  if (warm / sampled > 0.65) return 0
+  return score / centre.length * (warm / sampled > 0.38 ? 0.55 : 1)
 }
 
-async function selectPhoto(records, key, signal) {
-  const first = pickReferencePhoto(records, key)
+// Visually reviewed reference photos, keyed by accepted scientific name.
+// Photo ids also provide the original source link for licence and attribution.
+const reviewed = new Map([
+  ['Erithacus rubecula', [613895837, 'timotej2', 'cc0']],
+  ['Hippocampus guttulatus', [729812456, 'Julien Renoult', 'CC BY 4.0']],
+  ['Vulpes vulpes', [593398391, 'terrybb', 'cc0']],
+  ['Suricata suricatta', [657444770, 'Christiaan Viljoen', 'CC BY 4.0']],
+  ['Lemur catta', [108377507, 'jeanpaulboerekamps', 'cc0']],
+  ['Asterias rubens', [466363324, 'kwakey', 'cc0', 'jpeg']],
+  ['Hippophae rhamnoides', [224460392, 'roberto-rizzi', 'cc0']],
+  ['Helix pomatia', [150903742, 'paul_luap', 'cc0', 'jpeg']],
+])
+
+function reviewedPhoto(name) {
+  const entry = reviewed.get(name)
+  if (!entry) return null
+  const [id, author, licence, ext = 'jpg'] = entry
+  return credited('https://inaturalist-open-data.s3.amazonaws.com/photos/' + id + '/medium.' + ext,
+    'https://www.inaturalist.org/photos/' + id, author, licenseFor(licence))
+}
+
+const indirect = /\b(?:footprints?|tracks?|scat|droppings|burrows?|nests?|feathers?|bones?|carcass|in (?:my |the |a )?hand|held in|handheld|hand holding|spår|avföring|fotavtryck|i handen)\b/i
+
+function naturalistPhoto(photo, user = '') {
+  // Versionless BY cannot establish the required 4.0 licence.
+  if (!photo || photo.hidden || photo.flags?.length || photo.license_code !== 'cc0' || !Number.isSafeInteger(photo.id)) return null
+  const url = httpsUrl(photo.square_url || photo.url)
+  if (!/^https:\/\/(inaturalist-open-data\.s3\.amazonaws\.com|static\.inaturalist\.org)\/photos\/\d+\/square\.(jpg|jpeg|png)$/i.test(url)) return null
+  if (!url.includes('/photos/' + photo.id + '/')) return null
+  return credited(url.replace('/square.', '/medium.'), 'https://www.inaturalist.org/photos/' + photo.id,
+    clean(photo.attribution_name || user), licenseFor('cc0'))
+}
+
+export function naturalistCandidates(name, records) {
+  const visible = []
+  const other = []
+  const excluded = new Set()
+  let profile = null
+  for (const obs of Array.isArray(records) ? records : []) {
+    const taxon = obs.taxon
+    if (taxon?.rank !== 'species' || taxon.name !== name || taxon.is_active === false || obs.quality_grade !== 'research') continue
+    profile ||= naturalistPhoto(taxon.default_photo)
+    const annotations = obs.annotations || []
+    // iNaturalist controlled terms: evidence of presence (22), organism (24), dead (19).
+    const evidence = annotations.filter(a => a.controlled_attribute_id === 22)
+    const organism = evidence.some(a => a.controlled_value_id === 24)
+    if ((evidence.length && !organism) || annotations.some(a => a.controlled_value_id === 19) || indirect.test(obs.description || '')) {
+      for (const photo of obs.photos || []) excluded.add(String(photo.id))
+      continue
+    }
+    const photo = naturalistPhoto(obs.photos?.[0], obs.user?.login)
+    if (photo) (organism ? visible : other).push(photo)
+  }
+  return { profile, visible, other, excluded }
+}
+
+async function observationsFor(name, fetchImpl, signal) {
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  const timer = setTimeout(abort, 1200)
+  signal?.addEventListener('abort', abort, { once: true })
+  try {
+    if (signal?.aborted) return null
+    const response = await fetchImpl('https://api.inaturalist.org/v1/observations?taxon_name=' + encodeURIComponent(name) +
+      '&quality_grade=research&photo_license=cc0&per_page=8&order_by=votes', {
+      signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
+    })
+    return response.ok ? (await response.json()).results : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
+  }
+}
+
+async function choosePhoto(name, records, preferred, general, key, signal) {
+  const { profile, visible, other, excluded } = naturalistCandidates(name, records)
+  const allowed = photo => !excluded.has(photo.url.match(/\/photos\/(\d+)\//)?.[1])
+  if (profile && allowed(profile)) return profile
+  const gbif = [...eligiblePhotos(preferred, key), ...eligiblePhotos(general, key)].filter(allowed)
+  const pool = [...visible, ...other.slice(0, 3), ...gbif, ...other.slice(3)].filter(allowed)
+  return selectPhoto(pool, signal, new Set(visible.map(photo => photo.url)))
+}
+
+async function selectPhoto(pool, signal, visible) {
+  const first = pool[0] || null
   if (!first || typeof Image === 'undefined' || typeof document === 'undefined') return first
   const candidates = new Map()
-  for (const photo of eligiblePhotos(records, key)) {
+  for (const photo of pool) {
     if (!/^https:\/\/inaturalist-open-data\.s3\.amazonaws\.com\/photos\/\d+\/medium\.(jpe?g|png)$/i.test(photo.url)) continue
     candidates.set(photo.url, photo)
-    if (candidates.size === 3) break
+    if (candidates.size === 6) break
   }
-  if (candidates.size < 2 || !candidates.has(first.url) || signal?.aborted) return first
+  if (signal?.aborted || !candidates.size) return null
   // Only request tiny square previews. Never wait for a slow or blocked CDN.
   return new Promise((resolve) => {
     const images = []
-    let best = first
+    let best = null
     let highest = 0
     let pending = candidates.size
     const finish = () => {
@@ -172,7 +267,7 @@ async function selectPhoto(records, key, signal) {
       for (const img of images) img.onload = img.onerror = null
       resolve(best)
     }
-    const timer = setTimeout(finish, 450)
+    const timer = setTimeout(finish, 900)
     signal?.addEventListener('abort', finish, { once: true })
     for (const photo of candidates.values()) {
       const img = new Image()
@@ -187,12 +282,14 @@ async function selectPhoto(records, key, signal) {
           const ctx = canvas.getContext('2d')
           ctx.drawImage(img, 0, 0, 48, 48)
           const score = thumbnailScore(ctx.getImageData(0, 0, 48, 48).data)
-          if (score > highest) {
-            highest = score
+          if (score < 5) return
+          const rank = score + (visible.has(photo.url) ? 18 : 0)
+          if (rank > highest) {
+            highest = rank
             best = photo
           }
         } catch {
-          // A blocked canvas must never hide an otherwise valid reference.
+          // Do not default to an uninspected image when previews are blocked.
         } finally {
           if (--pending === 0) finish()
         }
@@ -288,19 +385,6 @@ async function reservePhoto(name, fetchImpl, signal) {
     if (!res.ok) throw new Error('lookup_failed')
     return res.json()
   }
-  // The observations API omits BY licence versions. Use only explicit CC0 here.
-  const observations = await get('https://api.inaturalist.org/v1/observations?taxon_name=' + query +
-    '&quality_grade=research&photo_license=cc0&per_page=5').catch(() => null)
-  for (const obs of observations?.results || []) {
-    if (obs.taxon?.rank !== 'species' || obs.taxon.name !== name || obs.quality_grade !== 'research') continue
-    for (const photo of obs.photos || []) {
-      if (photo.hidden || photo.license_code !== 'cc0' || !Number.isSafeInteger(photo.id)) continue
-      const original = httpsUrl(photo.url)
-      if (!/^https:\/\/(inaturalist-open-data\.s3\.amazonaws\.com|static\.inaturalist\.org)\/photos\/\d+\/square\.(jpg|jpeg|png)$/i.test(original)) continue
-      return credited(original.replace('/square.', '/medium.'), 'https://www.inaturalist.org/photos/' + photo.id,
-        clean(photo.attribution_name || obs.user?.login), licenseFor('cc0'))
-    }
-  }
   if (signal?.aborted) return null
   const files = await get('https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtitle=Category%3A' +
     query + '&gcmtype=file&gcmlimit=10&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=640&format=json&origin=*').catch(() => null)
@@ -309,6 +393,7 @@ async function reservePhoto(name, fetchImpl, signal) {
     const meta = info?.extmetadata
     const title = String(file.title || '').replaceAll('_', ' ')
     if (!/\.(jpg|jpeg|png)$/i.test(title) || !title.includes(name) || /[a-z]/i.test(title.split(name)[1]?.[0] || '')) continue
+    if (indirect.test(title) || indirect.test(meta?.ImageDescription?.value || '')) continue
     const license = { 'CC0': LICENSES[0], 'CC BY 4.0': LICENSES[1] }[meta?.LicenseShortName?.value]
     if (!license?.id) continue
     const creator = clean(String(meta.Artist?.value || '').replace(/<[^>]*>/g, ' '))
@@ -352,18 +437,18 @@ async function lookupReference(scientificName, { fetchImpl, signal } = {}) {
     }
     const key = encodeURIComponent(taxonKey)
     const photoQuery = `/occurrence/search?taxonKey=${key}&mediaType=StillImage&basisOfRecord=HUMAN_OBSERVATION&license=CC0_1_0&license=CC_BY_4_0`
-    // iNaturalist first, the general search as reserve; both run at once so the
-    // reserve adds no waiting time.
-    const [preferred, occurrences, iucn, vernacular] = await Promise.all([
-      getJson(doFetch, `${photoQuery}&datasetKey=${INATURALIST_DATASET_KEY}&limit=${INATURALIST_LIMIT}`, requestSignal).catch(() => null),
-      getJson(doFetch, `${photoQuery}&limit=${FALLBACK_LIMIT}`, requestSignal).catch(() => null),
+    const selected = reviewedPhoto(name)
+    const [preferred, occurrences, iucn, vernacular, records] = await Promise.all([
+      selected ? null : getJson(doFetch, `${photoQuery}&datasetKey=${INATURALIST_DATASET_KEY}&limit=${INATURALIST_LIMIT}`, requestSignal).catch(() => null),
+      selected ? null : getJson(doFetch, `${photoQuery}&limit=${FALLBACK_LIMIT}`, requestSignal).catch(() => null),
       getJson(doFetch, `/species/${key}/iucnRedListCategory`, requestSignal).catch(() => null),
       getJson(doFetch, `/species/${key}/vernacularNames?limit=300`, requestSignal).catch(() => null),
+      selected ? null : observationsFor(name, doFetch, requestSignal),
     ])
     const outcome = {
       englishNames: englishNamesFrom(vernacular),
       facts: factsFromMatch(match, iucn),
-      image: (await selectPhoto(preferred?.results, taxonKey, requestSignal)) || pickReferencePhoto(occurrences?.results, taxonKey),
+      image: selected || await choosePhoto(name, records, preferred?.results, occurrences?.results, taxonKey, requestSignal),
       ok: true,
       taxonKey: Number(taxonKey),
     }

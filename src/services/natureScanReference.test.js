@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   thumbnailScore,
+  naturalistCandidates,
   clearNatureReferenceCache,
   commonNameMatches,
   exactSpeciesKey,
@@ -99,13 +100,13 @@ describe('natureScanReference', () => {
     expect(normalizeScientificName('')).toBe('')
   })
 
-  it('sends only the scientific name to GBIF and returns a CC0/CC BY photo with credit and facts', async () => {
+  it('uses the scientific name for GBIF and iNaturalist and returns a CC0/CC BY photo with credit and facts', async () => {
     const fetchImpl = gbifFetch()
     const outcome = await lookupNatureReference('Malus domestica', { fetchImpl })
 
-    expect(fetchImpl).toHaveBeenCalledTimes(5)
+    expect(fetchImpl).toHaveBeenCalledTimes(6)
     fetchImpl.mock.calls.forEach(([url, init]) => {
-      expect(url.startsWith('https://api.gbif.org/v1/')).toBe(true)
+      expect(url.startsWith('https://api.gbif.org/v1/') || url.startsWith('https://api.inaturalist.org/v1/observations?taxon_name=Malus%20domestica&')).toBe(true)
       expect(init.credentials).toBe('omit')
     })
     expect(fetchImpl.mock.calls[0][0]).toContain('strict=true')
@@ -126,7 +127,7 @@ describe('natureScanReference', () => {
     const fetchImpl = gbifFetch()
     await lookupNatureReference('Malus domestica', { fetchImpl })
     await lookupNatureReference('Malus domestica Borkh.', { fetchImpl })
-    expect(fetchImpl).toHaveBeenCalledTimes(5)
+    expect(fetchImpl).toHaveBeenCalledTimes(6)
   })
 
   it('never uses non-commercial or uncredited CC BY photos', () => {
@@ -218,4 +219,37 @@ it.each(['iNaturalist', 'Wikimedia Commons', null])('falls back safely to %s', a
   const outcome = await lookupNatureReference('Malus domestica', { fetchImpl })
   expect(outcome.image?.provider || null).toBe(provider)
   expect(outcome.ok).toBe(true)
+})
+
+it('uses a reviewed photo after an exact match and skips extra photo lookups', async () => {
+  clearNatureReferenceCache()
+  const fetchImpl = gbifFetch({ match: { ...match, canonicalName: 'Suricata suricatta' } })
+  const result = await lookupNatureReference('Suricata suricatta', { fetchImpl })
+  expect(result.image).toMatchObject({ creator: 'Christiaan Viljoen', licenseLabel: 'CC BY 4.0' })
+  expect(result.image.url).toContain('/657444770/')
+  expect(fetchImpl).toHaveBeenCalledTimes(3)
+})
+
+it('only accepts licensed profile photos and filters evidence, hand and dead records', () => {
+  const name = 'Vulpes vulpes'
+  const photo = id => ({ id, license_code: 'cc0', url: 'https://static.inaturalist.org/photos/' + id + '/square.jpg' })
+  const taxon = { name, rank: 'species', default_photo: photo(12) }
+  const obs = (id, value) => ({ taxon, quality_grade: 'research', photos: [photo(id)],
+    annotations: [{ controlled_attribute_id: 22, controlled_value_id: value }] })
+  const data = naturalistCandidates(name, [obs(1, 24), obs(2, 26), obs(3, 35),
+    { ...obs(4, 24), description: 'held in hand' }, obs(5, 19)])
+  expect(data.profile.url).toContain('/12/')
+  expect(data.visible).toHaveLength(1)
+  expect([...data.excluded]).toEqual(['2', '3', '4', '5'])
+  taxon.default_photo.license_code = 'cc-by-nc'
+  expect(naturalistCandidates(name, [obs(1, 24)]).profile).toBeNull()
+  expect(naturalistCandidates('Other species', [obs(1, 24)]).visible).toHaveLength(0)
+})
+
+it('rejects indirect evidence in GBIF and palm-like backdrops in thumbnails', () => {
+  expect(pickReferencePhoto([{ ...occurrences.results[1], occurrenceRemarks: 'Footprints only' }])).toBeNull()
+  const data = new Uint8ClampedArray(48 * 48 * 4)
+  for (let i = 0; i < data.length; i += 4) data.set([220, 165, 150, 255], i)
+  for (let y = 16; y < 32; y++) data.fill(0, (y * 48 + 16) * 4, (y * 48 + 32) * 4)
+  expect(thumbnailScore(data)).toBe(0)
 })

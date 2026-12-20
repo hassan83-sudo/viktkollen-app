@@ -9,6 +9,7 @@ import {
 } from '../services/authService.js'
 import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
 import BillingCountryPicker from './billing/BillingCountryPicker.jsx'
+import PublicCancellation from './billing/PublicCancellation.jsx'
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
 const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the USA. You can read the full Purchase Terms & Privacy under Settings after signing in.'
@@ -340,6 +341,7 @@ function AuthPanel({
         </form>
 
         {publicCountry === 'AR' && showWithdrawal && <ContractWithdrawal isAuthenticated={false} />}
+        {publicCountry === 'AR' && mode === 'sign-in' && <PublicCancellation />}
 
         {!isConfigured && <p className="welcome-note">Sign-in is not available right now.</p>}
         {(formNotice || authNotice) && (

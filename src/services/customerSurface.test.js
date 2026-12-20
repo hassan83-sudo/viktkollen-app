@@ -50,8 +50,9 @@ describe('customer surface', () => {
     expect(isCustomerVisibleSmartCameraMode('ai-ear', true)).toBe(true)
   })
 
-  it('keeps food scan and AI nature meters for customers and the rest for admins', () => {
-    expect(isCustomerVisibleQuotaMeter('food_scan')).toBe(true)
+  it('keeps only Discover Nature for customers and the rest for admins', () => {
+    expect(isCustomerVisibleQuotaMeter('food_scan')).toBe(false)
+    expect(isCustomerVisibleQuotaMeter('food_scan', true)).toBe(true)
     expect(isCustomerVisibleQuotaMeter('ai_nature')).toBe(true)
     expect(isCustomerVisibleQuotaMeter('ai_coach')).toBe(false)
     expect(isCustomerVisibleQuotaMeter('body_scan')).toBe(false)

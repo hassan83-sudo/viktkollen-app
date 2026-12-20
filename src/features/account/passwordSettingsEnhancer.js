@@ -2,13 +2,19 @@ import { supabase } from '../../services/supabaseClient.js'
 
 const ROOT_ID = 'account-password-settings'
 
-function createPasswordSettings() {
+export function createPasswordSettings() {
   const root = document.createElement('div')
   root.id = ROOT_ID
   root.className = 'app-information account-password-settings'
   root.innerHTML = `
     <h3>Security</h3>
     <p>Change the password for your Viktkollen account.</p>
+    <label>Current password
+      <span class="account-password-input-row">
+        <input data-password="current" type="password" autocomplete="current-password" placeholder="Enter current password" required />
+        <button data-toggle="current" class="secondary-button" type="button">Show</button>
+      </span>
+    </label>
     <label>New password
       <span class="account-password-input-row">
         <input data-password="new" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" />
@@ -25,6 +31,7 @@ function createPasswordSettings() {
     <p data-status class="account-password-status" role="status" aria-live="polite"></p>
   `
 
+  const currentInput = root.querySelector('[data-password="current"]')
   const newInput = root.querySelector('[data-password="new"]')
   const confirmInput = root.querySelector('[data-password="confirm"]')
   const status = root.querySelector('[data-status]')
@@ -40,10 +47,16 @@ function createPasswordSettings() {
   })
 
   saveButton.addEventListener('click', async () => {
+    if (saveButton.disabled) return
+    const currentPassword = currentInput.value
     const password = newInput.value
     const confirmation = confirmInput.value
     status.textContent = ''
 
+    if (!currentPassword) {
+      status.textContent = 'Enter your current password.'
+      return
+    }
     if (password.length < 6) {
       status.textContent = 'The password must be at least 6 characters.'
       return
@@ -58,19 +71,27 @@ function createPasswordSettings() {
     }
 
     saveButton.disabled = true
-    saveButton.textContent = 'Sparar…'
-    const { error } = await supabase.auth.updateUser({ password })
-    saveButton.disabled = false
-    saveButton.textContent = 'Save new password'
-
-    if (error) {
-      status.textContent = error.message || 'The password could not be changed.'
-      return
+    saveButton.textContent = 'Saving…'
+    try {
+      // Supabase validates current_password on the Auth server when the project
+      // has Require current password enabled. Do not send passwords elsewhere.
+      const { error } = await supabase.auth.updateUser({ password, current_password: currentPassword })
+      if (error) {
+        status.textContent = error.code === 'current_password_mismatch'
+          ? 'Your current password is incorrect.'
+          : error.message || 'The password could not be changed.'
+        return
+      }
+      newInput.value = ''
+      confirmInput.value = ''
+      status.textContent = 'Your password has been changed.'
+    } catch {
+      status.textContent = 'The password could not be changed. Please try again.'
+    } finally {
+      currentInput.value = ''
+      saveButton.disabled = false
+      saveButton.textContent = 'Save new password'
     }
-
-    newInput.value = ''
-    confirmInput.value = ''
-    status.textContent = 'Your password has been changed.'
   })
 
   return root

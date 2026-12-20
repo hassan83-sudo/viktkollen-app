@@ -150,6 +150,7 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal }
       body: formData,
       headers: withAnalysisConsentTokenHeader({
         Authorization: auth.authorizationHeader,
+        'x-viktkollen-request-id': globalThis.crypto?.randomUUID?.() || `nature-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       }, consentToken.token),
       method: 'POST',
       signal: timeout.signal,
@@ -168,6 +169,9 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal }
 
     const result = normalizeResult(payload)
     if (!response.ok || payload?.ok === false || !result) {
+      if (response.status === 429 && payload?.error?.code === 'RATE_LIMITED' && payload.error.retryable === false) {
+        return { ok: false, reason: 'scan_quota_exhausted' }
+      }
       return { ok: false, reason: payload?.error?.code || `http_${response.status}` }
     }
 

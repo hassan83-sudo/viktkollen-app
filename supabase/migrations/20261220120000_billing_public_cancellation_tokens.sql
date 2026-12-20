@@ -25,8 +25,9 @@ create or replace function billing.issue_public_cancellation_token(
 ) returns boolean
 language plpgsql security definer set search_path = ''
 as $$
-declare matched_user uuid;
-declare matched_subscription text;
+declare
+  matched_user uuid;
+  matched_subscription text;
 begin
   if p_token_hash !~ '^[0-9a-f]{64}$' or
      p_checkout_id !~ '^[A-Za-z0-9._:-]{1,80}$' or

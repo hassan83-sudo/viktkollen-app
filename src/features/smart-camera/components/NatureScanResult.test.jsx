@@ -29,6 +29,15 @@ describe('Nature scan result', () => {
     expect(screen.queryByText('What AI receives')).toBeNull()
   })
 
+  it('links Learn more directly to the Privacy policy in Settings', () => {
+    let opened = 0
+    render(<NatureConsent hasPendingPhoto onAgree={() => {}} onCancel={() => {}} onOpenPrivacy={() => { opened += 1 }} />)
+    const link = screen.getByRole('link', { name: 'Privacy policy' })
+    expect(link.getAttribute('href')).toBe('#privacy-policy')
+    fireEvent.click(link)
+    expect(opened).toBe(1)
+  })
+
   it('shows the reference photo next to the names, enlarges it and credits the licence', () => {
     render(<NatureResult decision={robin} reference={{ status: 'ready', image, facts: [{ label: 'Conservation status (IUCN)', value: 'Least Concern (LC)' }] }} />)
     expect(screen.getByRole('heading', { name: 'European robin' })).toBeTruthy()

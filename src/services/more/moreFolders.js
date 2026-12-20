@@ -195,6 +195,7 @@ export const moreHubTargetFolders = {
   economy: 'ekonomi',
   'economy-center': 'ekonomi',
   'ai-help': 'installningar',
+  'privacy-policy': 'installningar',
   'testa-viktkollen': 'testa-viktkollen',
   'test-feedback': 'testa-viktkollen',
 }

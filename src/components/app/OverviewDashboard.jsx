@@ -1871,6 +1871,14 @@ function OverviewDashboard({
               onScanFood?.()
             },
             initialNaturePhoto: naturePhoto,
+            // Learn more in Nature scan: open the existing Privacy policy in Settings.
+            onOpenPrivacyPolicy: () => {
+              setNaturePhoto(null)
+              setSmartCameraOpen(false)
+              setSmartCameraInitialMode('')
+              window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#privacy-policy`)
+              onNavigateSection?.('more', 'privacy-policy')
+            },
             weather,
           }}
           featureFlags={flags}

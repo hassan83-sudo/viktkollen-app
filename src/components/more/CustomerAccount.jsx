@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 import './CustomerAccount.css'
 
 const paths = {
@@ -18,9 +20,17 @@ function SymbolIcon({ name }) {
   )
 }
 
-function Disclosure({ icon, label, children }) {
+function Disclosure({ anchorId, icon, label, children }) {
+  const ref = useRef(null)
+  // Opened once when linked to (for example #privacy-policy from Nature scan).
+  useEffect(() => {
+    const element = ref.current
+    if (!element || !anchorId || window.location.hash !== `#${anchorId}`) return
+    element.open = true
+    element.scrollIntoView?.({ block: 'start' })
+  }, [anchorId])
   return (
-    <details>
+    <details id={anchorId} ref={ref}>
       <summary className="customer-row"><SymbolIcon name={icon} />{label}</summary>
       <div className="customer-detail">{children}</div>
     </details>
@@ -55,7 +65,7 @@ export function CustomerInformation({ terms, privacy, company }) {
         <Disclosure icon="shield" label="Image analysis consent">
           <p>Each time you open Nature scan, you can choose whether to send photos to OpenAI for identification. Close Nature scan to end that session.</p>
         </Disclosure>
-        <Disclosure icon="document" label="Privacy policy">{privacy}</Disclosure>
+        <Disclosure anchorId="privacy-policy" icon="document" label="Privacy policy">{privacy}</Disclosure>
         <Disclosure icon="document" label="Purchase terms">{terms}</Disclosure>
         <Disclosure icon="info" label="About Viktkollen">{company}</Disclosure>
       </div>

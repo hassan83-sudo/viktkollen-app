@@ -5,6 +5,11 @@
 // and licence are always returned so the UI can credit them.
 
 const GBIF_API = 'https://api.gbif.org/v1'
+// iNaturalist Research-grade Observations on GBIF: preferred source of reference photos.
+export const INATURALIST_DATASET_KEY = '50c9509d-22c7-4a22-a47d-8c48425ef4a7'
+// Photos carry their own licence, so look a little further than the first hits.
+const INATURALIST_LIMIT = 20
+const FALLBACK_LIMIT = 50
 export const natureReferenceTimeoutMs = 8000
 const CACHE_LIMIT = 50
 const cache = new Map()
@@ -84,11 +89,22 @@ function displayImageUrl(value) {
   return url
 }
 
-export function pickReferencePhoto(occurrences = []) {
+/**
+ * Picks the first photo whose own licence is CC0 1.0 or CC BY 4.0. The licence of
+ * the observation record is never used for the photo. With taxonKey, only records
+ * of exactly that verified species are used.
+ */
+export function pickReferencePhoto(occurrences = [], taxonKey = 0) {
+  return eligiblePhotos(occurrences, taxonKey).next().value ?? null
+}
+
+function* eligiblePhotos(occurrences, taxonKey) {
+  const wanted = Number(taxonKey) || 0
   for (const occurrence of Array.isArray(occurrences) ? occurrences : []) {
+    if (wanted && Number(occurrence?.speciesKey) !== wanted && Number(occurrence?.taxonKey) !== wanted) continue
     for (const media of Array.isArray(occurrence?.media) ? occurrence.media : []) {
       if (media?.type && media.type !== 'StillImage') continue
-      const license = licenseFor(media?.license) || (!media?.license ? licenseFor(occurrence?.license) : null)
+      const license = licenseFor(media?.license)
       if (!license) continue
       const url = displayImageUrl(media?.identifier)
       if (!url) continue
@@ -96,7 +112,7 @@ export function pickReferencePhoto(occurrences = []) {
       if (!creator && license.id !== 'CC0_1_0') continue
       const sourceUrl = httpsUrl(occurrence?.references)
         || (occurrence?.key ? `https://www.gbif.org/occurrence/${encodeURIComponent(occurrence.key)}` : '')
-      return {
+      yield {
         creator: creator || 'Unknown photographer',
         fallbackUrl: httpsUrl(media?.identifier),
         licenseId: license.id,
@@ -107,7 +123,83 @@ export function pickReferencePhoto(occurrences = []) {
       }
     }
   }
-  return null
+}
+
+// Estimate how well the central subject stands out from the surroundings.
+// This ranks thumbnails only, after the species and licence checks.
+export function thumbnailScore(data) {
+  const centre = []
+  const border = []
+  for (let y = 0; y < 48; y += 2) {
+    for (let x = 0; x < 48; x += 2) {
+      const i = (y * 48 + x) * 4
+      const radius = Math.hypot(x - 24, y - 24)
+      if (radius <= 12) centre.push(i)
+      if (radius >= 18) border.push(i)
+    }
+  }
+  let score = 0
+  for (const i of centre) {
+    let nearest = 100
+    for (const j of border) {
+      const distance = Math.abs(data[i] - data[j]) + Math.abs(data[i+1] - data[j+1]) + Math.abs(data[i+2] - data[j+2])
+      nearest = Math.min(nearest, distance)
+    }
+    score += nearest
+  }
+  return score / centre.length
+}
+
+async function selectPhoto(records, key, signal) {
+  const first = pickReferencePhoto(records, key)
+  if (!first || typeof Image === 'undefined' || typeof document === 'undefined') return first
+  const candidates = new Map()
+  for (const photo of eligiblePhotos(records, key)) {
+    if (!/^https:\/\/inaturalist-open-data\.s3\.amazonaws\.com\/photos\/\d+\/medium\.(jpe?g|png)$/i.test(photo.url)) continue
+    candidates.set(photo.url, photo)
+    if (candidates.size === 3) break
+  }
+  if (candidates.size < 2 || !candidates.has(first.url) || signal?.aborted) return first
+  // Only request tiny square previews. Never wait for a slow or blocked CDN.
+  return new Promise((resolve) => {
+    const images = []
+    let best = first
+    let highest = 0
+    let pending = candidates.size
+    const finish = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', finish)
+      for (const img of images) img.onload = img.onerror = null
+      resolve(best)
+    }
+    const timer = setTimeout(finish, 450)
+    signal?.addEventListener('abort', finish, { once: true })
+    for (const photo of candidates.values()) {
+      const img = new Image()
+      images.push(img)
+      img.crossOrigin = 'anonymous'
+      img.referrerPolicy = 'no-referrer'
+      img.onload = img.onerror = () => {
+        try {
+          if (!img.naturalWidth) return
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 48
+          const ctx = canvas.getContext('2d')
+          ctx.drawImage(img, 0, 0, 48, 48)
+          const score = thumbnailScore(ctx.getImageData(0, 0, 48, 48).data)
+          if (score > highest) {
+            highest = score
+            best = photo
+          }
+        } catch {
+          // A blocked canvas must never hide an otherwise valid reference.
+        } finally {
+          if (--pending === 0) finish()
+        }
+      }
+      img.src = photo.url.replace('/medium.', '/square.')
+    }
+  })
 }
 
 export function factsFromMatch(match, iucn) {
@@ -212,16 +304,19 @@ async function lookupReference(scientificName, { fetchImpl, signal } = {}) {
       return outcome
     }
     const key = encodeURIComponent(taxonKey)
-    const occurrenceQuery = `/occurrence/search?taxonKey=${key}&mediaType=StillImage&basisOfRecord=HUMAN_OBSERVATION&license=CC0_1_0&license=CC_BY_4_0&limit=10`
-    const [occurrences, iucn, vernacular] = await Promise.all([
-      getJson(doFetch, occurrenceQuery, requestSignal).catch(() => null),
+    const photoQuery = `/occurrence/search?taxonKey=${key}&mediaType=StillImage&basisOfRecord=HUMAN_OBSERVATION&license=CC0_1_0&license=CC_BY_4_0`
+    // iNaturalist first, the general search as reserve; both run at once so the
+    // reserve adds no waiting time.
+    const [preferred, occurrences, iucn, vernacular] = await Promise.all([
+      getJson(doFetch, `${photoQuery}&datasetKey=${INATURALIST_DATASET_KEY}&limit=${INATURALIST_LIMIT}`, requestSignal).catch(() => null),
+      getJson(doFetch, `${photoQuery}&limit=${FALLBACK_LIMIT}`, requestSignal).catch(() => null),
       getJson(doFetch, `/species/${key}/iucnRedListCategory`, requestSignal).catch(() => null),
       getJson(doFetch, `/species/${key}/vernacularNames?limit=300`, requestSignal).catch(() => null),
     ])
     const outcome = {
       englishNames: englishNamesFrom(vernacular),
       facts: factsFromMatch(match, iucn),
-      image: pickReferencePhoto(occurrences?.results),
+      image: (await selectPhoto(preferred?.results, taxonKey, requestSignal)) || pickReferencePhoto(occurrences?.results, taxonKey),
       ok: true,
       taxonKey: Number(taxonKey),
     }

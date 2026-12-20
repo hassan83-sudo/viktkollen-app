@@ -71,7 +71,7 @@ create or replace function billing.consume_public_cancellation_token(
   p_token_hash text
 ) returns table(reference uuid, receipt_email text)
 language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
   challenge billing.public_cancellation_tokens%rowtype;
   target billing.subscriptions%rowtype;
@@ -107,7 +107,7 @@ begin
   return query select challenge.id, u.email::text from auth.users u where u.id = challenge.user_id;
   return;
 end
-$;
+$$;
 revoke all on function billing.consume_public_cancellation_token(text)
   from public, anon, authenticated, service_role;
 grant execute on function billing.consume_public_cancellation_token(text) to service_role;

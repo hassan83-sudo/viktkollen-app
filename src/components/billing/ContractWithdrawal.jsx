@@ -81,7 +81,9 @@ export default function ContractWithdrawal({ isAuthenticated }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  if (import.meta.env.VITE_BILLING_WITHDRAWAL_STAGING_ENABLED !== 'true') return null
+  const uiEnabled = import.meta.env.VITE_BILLING_WITHDRAWAL_STAGING_ENABLED === 'true'
+    || import.meta.env.VITE_BILLING_WITHDRAWAL_PRODUCTION_ENABLED === 'true'
+  if (!uiEnabled) return null
 
   return (
     <section className="app-information" aria-label={t.title}>

@@ -2,7 +2,6 @@ import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { verifySupabaseUser } from '../verifySupabaseUser.js'
 
 const STAGING_HOST = 'armtslzspuebmlysnooq.supabase.co'
-const publicAttempts = new Map()
 const isStagingUrl = (url) => {
   try {
     return new URL(url).origin === `https://${STAGING_HOST}`
@@ -12,10 +11,9 @@ const isStagingUrl = (url) => {
 }
 
 export function withdrawalEnabled(env) {
+  if (env.VERCEL_ENV === 'production') return env.BILLING_WITHDRAWAL_PRODUCTION_ENABLED === 'true'
   return env.BILLING_WITHDRAWAL_STAGING_ENABLED === 'true'
-    && env.VERCEL_ENV !== 'production'
-    && isStagingUrl(env.SUPABASE_URL)
-    && isStagingUrl(env.VITE_SUPABASE_URL)
+    && isStagingUrl(env.SUPABASE_URL) && isStagingUrl(env.VITE_SUPABASE_URL)
 }
 
 const fail = (res, status, code) => res.status(status).json({ ok: false, code })
@@ -34,15 +32,9 @@ const safeReceipt = (row) => ({
   receivedAt: row.received_at,
 })
 
-const publicRateAllowed = (request) => {
+const publicRateKey = (request) => {
   const forwarded = request.headers?.['x-forwarded-for'] || request.headers?.['X-Forwarded-For'] || 'unknown'
-  const key = String(forwarded).split(',')[0].trim().slice(0, 80) || 'unknown'
-  const now = Date.now()
-  const recent = (publicAttempts.get(key) || []).filter((time) => now - time < 15 * 60 * 1000)
-  if (recent.length >= 5) return false
-  recent.push(now)
-  publicAttempts.set(key, recent)
-  return true
+  return String(forwarded).split(',')[0].trim().slice(0, 80) || 'unknown'
 }
 
 export function withdrawalReceiptMessage(row) {
@@ -92,7 +84,9 @@ export async function handleContractWithdrawal(request, response, {
     const db = createClient(env)?.schema('billing')
     if (!db) return fail(response, 503, 'WITHDRAWAL_UNAVAILABLE')
     if (!auth.authenticated) {
-      if (request.method !== 'POST' || !publicRateAllowed(request)) return fail(response, 429, 'REQUEST_LIMITED')
+      if (request.method !== 'POST') return fail(response, 429, 'REQUEST_LIMITED')
+      const { data: allowed, error: rateError } = await db.rpc('allow_public_withdrawal_attempt', { p_key: publicRateKey(request) })
+      if (rateError || allowed !== true) return fail(response, 429, 'REQUEST_LIMITED')
       const { checkoutId, email, name, confirm, locale, receiptMethod } = request.body ?? {}
       const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
       const cleanName = typeof name === 'string' ? name.trim() : ''
@@ -111,7 +105,7 @@ export async function handleContractWithdrawal(request, response, {
       return sendWithdrawalReceipt({ db, env, response, send, row })
     }
     const user = auth.user
-    if (!user.emailConfirmed || !user.email || !addressAllowed(env, user.email)) {
+    if (!user.emailConfirmed || !user.email || (env.VERCEL_ENV !== 'production' && !addressAllowed(env, user.email))) {
       return fail(response, 403, 'VERIFIED_TEST_EMAIL_REQUIRED')
     }
     if (request.method === 'GET') {

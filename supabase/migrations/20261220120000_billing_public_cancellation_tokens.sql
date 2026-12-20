@@ -1,0 +1,81 @@
+-- Argentina public cancellation verification storage (code only; not applied).
+-- No direct client access. Tokens are SHA-256 digests, never plaintext.
+create table if not exists billing.public_cancellation_tokens (
+  id uuid primary key default pg_catalog.gen_random_uuid(),
+  user_id uuid not null,
+  checkout_id text not null,
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  consumed_at timestamptz,
+  created_at timestamptz not null default pg_catalog.now(),
+  constraint public_cancellation_token_hash check (token_hash ~ '^[0-9a-f]{64}$'),
+  constraint public_cancellation_token_expiry check (expires_at > created_at)
+);
+create index if not exists public_cancellation_tokens_user_idx
+  on billing.public_cancellation_tokens (user_id, created_at desc);
+create index if not exists public_cancellation_tokens_expiry_idx
+  on billing.public_cancellation_tokens (expires_at);
+alter table billing.public_cancellation_tokens enable row level security;
+alter table billing.public_cancellation_tokens force row level security;
+revoke all on billing.public_cancellation_tokens from public, anon, authenticated, service_role;
+-- Only server-side service-role RPCs may access this table.
+create or replace function billing.issue_public_cancellation_token(
+  p_checkout_id text, p_email text, p_token_hash text
+) returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+declare matched_user uuid;
+begin
+  if p_token_hash !~ '^[0-9a-f]{64}$' or
+     p_checkout_id !~ '^[A-Za-z0-9._:-]{1,80}$' or
+     length(p_email) > 320 then return false; end if;
+  select u.id into matched_user
+  from auth.users u
+  join billing.checkout_intents i on i.user_id = u.id
+  join billing.subscriptions s on s.user_id = u.id
+  where i.checkout_id = p_checkout_id and i.status = 'consumed'
+    and i.plan_id <> 'plan.free'
+    and lower(u.email) = lower(trim(p_email))
+    and u.email_confirmed_at is not null
+    and s.status in ('TRIALING', 'ACTIVE')
+    and s.cancel_at_period_end = false
+  limit 1;
+  if matched_user is null then return false; end if;
+  -- Throttle by verified account, independently of public IP throttling.
+  if exists (
+    select 1 from billing.public_cancellation_tokens t
+    where t.user_id = matched_user
+      and t.created_at > pg_catalog.now() - interval '60 seconds'
+  ) then return false; end if;
+  insert into billing.public_cancellation_tokens
+    (user_id, checkout_id, token_hash, expires_at)
+  values (matched_user, p_checkout_id, p_token_hash,
+          pg_catalog.now() + interval '15 minutes');
+  return true;
+end
+$$;
+revoke all on function billing.issue_public_cancellation_token(text,text,text)
+  from public, anon, authenticated, service_role;
+grant execute on function billing.issue_public_cancellation_token(text,text,text) to service_role;
+
+-- Atomic, single-use verification; returns owner only after matching an unexpired token.
+create or replace function billing.consume_public_cancellation_token(
+  p_token_hash text
+) returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare matched_user uuid;
+begin
+  if p_token_hash !~ '^[0-9a-f]{64}$' then return null; end if;
+  update billing.public_cancellation_tokens t
+  set consumed_at = pg_catalog.now()
+  where t.token_hash = p_token_hash
+    and t.consumed_at is null
+    and t.expires_at > pg_catalog.now()
+  returning t.user_id into matched_user;
+  return matched_user;
+end
+$$;
+revoke all on function billing.consume_public_cancellation_token(text)
+  from public, anon, authenticated, service_role;
+grant execute on function billing.consume_public_cancellation_token(text) to service_role;

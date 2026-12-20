@@ -36,18 +36,31 @@ function renderHome(isAdmin) {
 }
 
 describe('approved customer home surface', () => {
-  it('keeps food scan and nature for customers without the old Swedish nature panel', () => {
+  it('shows Discover with direct Scan and hides the other home tools for customers', () => {
     const markup = renderHome(false)
-    expect(markup).not.toContain('AI Natur mm')
-    expect(markup).toContain('Explore nature')
-    expect(markup).toContain('Discover animals, plants and nature')
-    expect(markup).not.toContain('Vardagshjälp')
+    expect(markup).toContain('Discover')
+    expect(markup).toContain('Animals, birds, fish &amp; insects')
+    expect(markup).toContain('Plants, trees &amp; flowers')
+    expect(markup).toContain('Raw fruit, berries, vegetables, nuts &amp; seeds')
+    expect(markup).toContain('Country flags')
+    expect(markup).toContain('discover-scan-button')
+    expect(markup).toContain('capture="environment"')
+    expect(markup).toContain('Background image')
+    expect(markup).not.toContain('Halloween')
+    expect(markup).not.toContain('Explore nature')
+    expect(markup).not.toContain('home-food-camera-input')
+    expect(markup).not.toContain('overview-title-glow-control')
+    expect(markup).not.toContain('overview-weather-day-link')
     expect(markup).not.toContain('AI Örat')
     expect(markup).not.toContain('Viktkollen Live')
   })
 
-  it('still shows the extra home tools for a verified administrator', () => {
+  it('keeps the old home tools for a verified administrator', () => {
     const markup = renderHome(true)
+    expect(markup).toContain('Discover')
+    expect(markup).toContain('Explore nature')
+    expect(markup).toContain('home-food-camera-input')
+    expect(markup).toContain('overview-title-glow-control')
     expect(markup).toContain('Vardagshjälp')
     expect(markup).toContain('AI Örat')
     expect(markup).toContain('Viktkollen Live')

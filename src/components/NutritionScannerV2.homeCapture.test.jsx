@@ -53,6 +53,7 @@ function renderHome(onScanFood) {
       goalsHabits={{}}
       healthScore={80}
       healthSnapshot={{ date: '2026-10-13', weight: { current: 78, dailyWeights: [] } }}
+      isAdmin
       isAuthenticated
       meals={[]}
       nutritionGoals={{}}

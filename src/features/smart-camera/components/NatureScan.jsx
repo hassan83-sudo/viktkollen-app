@@ -8,6 +8,7 @@ const MAX_PHOTO_EDGE = 1600
 
 const copy = {
   agree: 'Agree and open camera',
+  agreeIdentify: 'Agree and identify',
   cancel: 'Cancel',
   capture: 'Photograph',
   capturing: 'Preparing photo…',
@@ -127,8 +128,11 @@ function NatureReference({ name, reference }) {
   )
 }
 
-export default function NatureScan() {
+export default function NatureScan({ initialPhoto = null } = {}) {
   const fileInputRef = useRef(null)
+  // A photo taken from Discover on Home waits here until consent is given.
+  const pendingCanvasRef = useRef(null)
+  const initialPhotoRef = useRef(null)
   const referenceRunRef = useRef(null)
   // Consent lives only in component state: it is asked once per opening of Nature scan
   // and is forgotten when the user leaves. Each photo still gets its own image-bound
@@ -140,6 +144,7 @@ export default function NatureScan() {
   const [notice, setNotice] = useState('')
   const [decision, setDecision] = useState(null)
   const [reference, setReference] = useState(null)
+  const [hasPendingPhoto, setHasPendingPhoto] = useState(false)
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
@@ -181,7 +186,24 @@ export default function NatureScan() {
   function agreeAndOpenCamera() {
     setConsentGiven(true)
     setAskingConsent(false)
+    const pending = pendingCanvasRef.current
+    if (pending) {
+      pendingCanvasRef.current = null
+      setHasPendingPhoto(false)
+      setBusy(true)
+      analyse(pending).finally(() => setBusy(false))
+      return
+    }
     openSystemCamera()
+  }
+
+  function cancelConsent() {
+    setAskingConsent(false)
+    if (pendingCanvasRef.current) {
+      pendingCanvasRef.current = null
+      setHasPendingPhoto(false)
+      setPreviewUrl('')
+    }
   }
 
   async function analyse(canvas) {
@@ -201,6 +223,35 @@ export default function NatureScan() {
     setNotice('')
     loadReference(outcome.result)
   }
+
+  // Discover: the photo is shown at once, but nothing is sent until the user agrees.
+  useEffect(() => {
+    if (!initialPhoto || initialPhotoRef.current === initialPhoto) return
+    initialPhotoRef.current = initialPhoto
+    let cancelled = false
+    let settled = false
+    setNotice(copy.capturing)
+    loadPhotoToCanvas(initialPhoto).then((loaded) => {
+      settled = true
+      if (cancelled) {
+        URL.revokeObjectURL(loaded.url)
+        return
+      }
+      setNotice('')
+      setPreviewUrl(loaded.url)
+      pendingCanvasRef.current = loaded.canvas
+      setHasPendingPhoto(true)
+      setAskingConsent(true)
+    }).catch(() => {
+      settled = true
+      if (!cancelled) setNotice(copy.photoUnavailable)
+    })
+    return () => {
+      cancelled = true
+      // Allow a remount (or React's development double effect) to load it again.
+      if (!settled) initialPhotoRef.current = null
+    }
+  }, [initialPhoto])
 
   async function handlePhotoSelected(event) {
     const input = event.target
@@ -265,8 +316,8 @@ export default function NatureScan() {
         <div className="smart-camera-forgotten-ai-consent">
           <p className="smart-camera-note">{copy.consent}</p>
           <div className="smart-camera-row">
-            <button className="primary-button" type="button" onClick={agreeAndOpenCamera}>{copy.agree}</button>
-            <button className="secondary-button" type="button" onClick={() => setAskingConsent(false)}>{copy.cancel}</button>
+            <button className="primary-button" type="button" onClick={agreeAndOpenCamera}>{hasPendingPhoto ? copy.agreeIdentify : copy.agree}</button>
+            <button className="secondary-button" type="button" onClick={cancelConsent}>{copy.cancel}</button>
           </div>
         </div>
       ) : (

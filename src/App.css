@@ -19233,3 +19233,177 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   color: #fff;
 }
 
+
+/* Discover (Home): one large nature card with direct Scan. */
+.discover-card {
+  --discover-bg: #0c3a22;
+  --discover-mint: #6ef3bd;
+  position: relative;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #0f4127 0%, var(--discover-bg) 55%, #0a301c 100%);
+  color: #fff;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+  isolation: isolate;
+}
+.discover-hero {
+  position: relative;
+  aspect-ratio: 1.7 / 1;
+  min-height: 176px;
+}
+.discover-hero picture,
+.discover-hero-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.discover-hero-image {
+  object-fit: cover;
+  object-position: 85% 40%;
+}
+/* Blend the photo into the card colour below it. */
+.discover-hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 30%;
+  background: linear-gradient(180deg, rgba(12, 58, 34, 0) 0%, var(--discover-bg) 100%);
+  pointer-events: none;
+}
+.discover-title,
+#app-section-home.is-active .discover-title {
+  position: absolute;
+  z-index: 2;
+  top: 21%;
+  left: 7.5%;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2.2rem, 10.5vw, 3.1rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+/* Scan frame around the robin's head, drawn in CSS. */
+.discover-scan-frame {
+  position: absolute;
+  z-index: 1;
+  left: 58.5%;
+  top: 10%;
+  width: 26.5%;
+  height: 44%;
+}
+.discover-scan-frame i {
+  position: absolute;
+  width: 24%;
+  height: 22%;
+  border: 0 solid var(--discover-mint);
+  filter: drop-shadow(0 0 4px rgba(110, 243, 189, 0.55));
+}
+.discover-scan-frame i:nth-child(1) { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 9px; }
+.discover-scan-frame i:nth-child(2) { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 9px; }
+.discover-scan-frame i:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 9px; }
+.discover-scan-frame i:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 9px; }
+.discover-categories {
+  display: grid;
+  gap: 14px;
+  margin: 4px 0 0;
+  padding: 0 7% 0 6%;
+  list-style: none;
+}
+.discover-categories li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  font-size: clamp(1.02rem, 4.6vw, 1.32rem);
+  font-weight: 600;
+  line-height: 1.22;
+}
+.discover-category-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--discover-mint);
+}
+.discover-camera-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.discover-scan-button,
+#app-section-home.is-active .discover-scan-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: calc(100% - 9%);
+  min-height: 60px;
+  margin: 22px auto 22px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--discover-mint);
+  color: #062619;
+  font: inherit;
+  font-size: clamp(1.35rem, 6vw, 1.7rem);
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(110, 243, 189, 0.25);
+}
+.discover-scan-icon { width: 34px; height: 34px; }
+.discover-scan-button:active { transform: translateY(1px); }
+.discover-scan-button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+@media (max-width: 340px) {
+  .discover-title,
+  #app-section-home.is-active .discover-title { font-size: 1.95rem; }
+  .discover-categories li { gap: 12px; grid-template-columns: 28px minmax(0, 1fr); }
+  .discover-category-icon { width: 27px; height: 27px; }
+  .discover-scan-button,
+  #app-section-home.is-active .discover-scan-button { min-height: 54px; }
+}
+
+/* Background image switch (formerly the Halloween control). */
+#app-section-home.is-active .overview-app-header .overview-halloween-toggle {
+  gap: 9px;
+  height: 30px;
+  min-height: 30px;
+  padding: 3px 5px 3px 10px;
+  border-radius: 999px;
+  background: rgba(14, 22, 40, 0.86);
+  color: #fff;
+  font-size: 12px;
+}
+#app-section-home.is-active .overview-app-header .overview-halloween-toggle[aria-pressed="false"] { color: #dfe4ee; }
+#app-section-home.is-active .overview-background-icon { flex: 0 0 auto; }
+#app-section-home.is-active .overview-background-switch {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: #4a5163;
+}
+#app-section-home.is-active .overview-background-switch > span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .18s ease;
+}
+#app-section-home.is-active .overview-halloween-toggle[aria-pressed="true"] .overview-background-switch { background: #1fae63; }
+#app-section-home.is-active .overview-halloween-toggle[aria-pressed="true"] .overview-background-switch > span { transform: translateX(18px); }
+#app-section-home.is-active .overview-halloween-toggle:focus-visible { outline-color: #6ef3bd; }
+@media (prefers-reduced-motion: reduce) {
+  #app-section-home.is-active .overview-background-switch > span { transition: none; }
+}

@@ -2,6 +2,7 @@ import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useS
 import SubscriptionGate from '../billing/SubscriptionGate.jsx'
 import { useTranslation } from 'react-i18next'
 import AchievementPreviewCard from './AchievementPreviewCard.jsx'
+import DiscoverCard from './DiscoverCard.jsx'
 import GlobalSearch from './GlobalSearch.jsx'
 import DailyCoachCard from './DailyCoachCard.jsx'
 import DailyMealPlannerCard from './DailyMealPlannerCard.jsx'
@@ -346,6 +347,7 @@ function useOnlineStatus() {
 }
 
 function OverviewLiveMeta({
+  isAdmin = false,
   liveContext,
   onConnectWeather,
   onOpenWeatherDay,
@@ -419,13 +421,15 @@ function OverviewLiveMeta({
           aria-pressed={halloweenEnabled}
           onClick={toggleHalloween}
         >
-          <span className="overview-halloween-name">🎃 Halloween</span>
-          <span className={halloweenEnabled ? 'overview-halloween-state is-on' : 'overview-halloween-state is-off'}>
-            {halloweenEnabled ? 'PÅ' : 'AV'}
+          <span className="overview-halloween-name">
+            <svg className="overview-background-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2.5" />
+              <circle cx="8.5" cy="9.5" r="1.6" />
+              <path d="M21 16l-5-5-8.5 9" />
+            </svg>
+            Background image
           </span>
-          <svg className="overview-halloween-power" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 2v9M6.1 5.7a9 9 0 1 0 11.8 0" />
-          </svg>
+          <span className="overview-background-switch" aria-hidden="true"><span /></span>
         </button>
       </div>
       <p>
@@ -449,18 +453,22 @@ function OverviewLiveMeta({
             <span>--°C</span>
             <span><OverviewIcon name="wind" /> -- m/s</span>
             <span><OverviewIcon name="drop" /> -- %</span>
+            {isAdmin && (
             <button className="overview-weather-day-link" type="button" tabIndex={-1}>
               {t('weatherDay.viewFullDay')}
             </button>
+            )}
           </>
         ) : hasWeatherDetails ? (
           <>
             <span>{formatWeatherValue(weather.temperatureC, '°C')}</span>
             <span><OverviewIcon name="wind" /> {formatWeatherValue(weather.windSpeedMs, ' m/s')}</span>
             <span><OverviewIcon name="drop" /> {formatWeatherValue(weather.precipitationRiskPercent, ' %')}</span>
+            {isAdmin && (
             <button className="overview-weather-day-link" type="button" onClick={onOpenWeatherDay}>
               {t('weatherDay.viewFullDay')}
             </button>
+            )}
           </>
         ) : (
           <>
@@ -1369,6 +1377,8 @@ function OverviewDashboard({
   const [bodyCaptureOpen, setBodyCaptureOpen] = useState(false)
   const [earPreviewOpen, setEarPreviewOpen] = useState(false)
   const [smartCameraOpen, setSmartCameraOpen] = useState(Boolean(initialSmartCameraMode))
+  // Photo taken from Discover; handed to Nature scan once and cleared on close.
+  const [naturePhoto, setNaturePhoto] = useState(null)
   const [smartCameraInitialMode, setSmartCameraInitialMode] = useState(initialSmartCameraMode)
   const [coachOpen, setCoachOpen] = useState(false)
   const [socialOpen, setSocialOpen] = useState(false)
@@ -1524,6 +1534,7 @@ function OverviewDashboard({
       <header className="overview-app-header">
         <h1 className="sr-only">{t('home:labels.home')}</h1>
         <OverviewLiveMeta
+          isAdmin={isAdmin}
           liveContext={liveContext}
           onConnectWeather={connectWeather}
           onOpenWeatherDay={() => setWeatherDayOpen(true)}
@@ -1534,9 +1545,11 @@ function OverviewDashboard({
         <div className="overview-header-weather-art" aria-hidden="true">
           <span className="overview-weather-hero-icon">{liveContext.weather?.icon || '☁'}</span>
         </div>
+        {isAdmin && (
         <div style={{ position: 'relative', zIndex: 2, marginTop: 12, marginBottom: 8, maxWidth: 420 }}>
           <GlobalSearch compact onNavigate={onSearchNavigate} />
         </div>
+        )}
         <div className={showHeaderActions ? 'overview-header-actions' : 'overview-header-actions sr-only'} inert={!showHeaderActions}>
           <button
             aria-label={t('home:showSmartNotices')}
@@ -1569,6 +1582,15 @@ function OverviewDashboard({
       </header>
 
       <section className="overview-home-section" aria-label={t('home:startAria')}>
+        <DiscoverCard
+          onPhoto={(file) => {
+            setBodyScanOpen(false)
+            setNaturePhoto(file)
+            setSmartCameraInitialMode('nature')
+            setSmartCameraOpen(true)
+          }}
+        />
+        {isAdmin && (
         <OverviewPrimaryActions
           featureFlags={flags}
           isAdmin={isAdmin}
@@ -1591,6 +1613,7 @@ function OverviewDashboard({
             setSmartCameraOpen(true)
           }}
           onOpenNature={() => {
+            setNaturePhoto(null)
             setBodyScanOpen(false)
             setSmartCameraInitialMode('nature')
             setSmartCameraOpen(true)
@@ -1603,6 +1626,7 @@ function OverviewDashboard({
           onScanFood={onScanFood}
           userId={userId}
         />
+        )}
       </section>
 
       {isAdmin && (
@@ -1846,6 +1870,7 @@ function OverviewDashboard({
               setSmartCameraInitialMode('')
               onScanFood?.()
             },
+            initialNaturePhoto: naturePhoto,
             weather,
           }}
           featureFlags={flags}
@@ -1869,6 +1894,7 @@ function OverviewDashboard({
             />
           )}
           onClose={() => {
+            setNaturePhoto(null)
             setSmartCameraOpen(false)
             setSmartCameraInitialMode('')
           }}

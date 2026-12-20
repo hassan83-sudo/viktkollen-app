@@ -94,3 +94,5 @@ begin
 end;
 $function$
 
+
+grant execute on function billing.commit_verified_sumup_renewal(text,text,timestamptz,text,timestamptz) to service_role;

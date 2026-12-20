@@ -718,6 +718,29 @@ describe('cancellation eligibility before SumUp charge', () => {
     expect(opened.transport.calls.processCheckout).toBe(0)
   })
 
+  it('keeps cancellation when SumUp finishes an already-started charge', async () => {
+    const opened = await boundWorld()
+    const originalCharge = opened.transport.processCheckout
+    opened.transport.processCheckout = async (...args) => {
+      await opened.local.lifecycle.scheduleCancellation({
+        subscription_id: opened.sumup.subscription_id,
+      })
+      return originalCharge(...args)
+    }
+    const recurring = createSumUpRecurring({
+      lifecycle: opened.local.lifecycle,
+      merchantCode: MERCHANT,
+      now: () => NOW,
+      state: opened.state,
+      transport: opened.transport,
+      readCurrentSubscription: async () => opened.sumup,
+    })
+    const result = await recurring.processDueRenewals({ subscriptions: [opened.sumup] })
+    expect(result.results[0].code).toBe('RENEWAL_SUCCEEDED')
+    const updated = await opened.local.subscriptions.getSubscription(opened.sumup.subscription_id)
+    expect(updated.cancel_at_period_end).toBe(true)
+  })
+
   it('fails closed if the fresh subscription lookup fails', async () => {
     const opened = await boundWorld()
     const recurring = createSumUpRecurring({

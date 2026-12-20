@@ -80,7 +80,8 @@ function MoreSection({
   const DataExportCenter = DataExportCenterComponent
   const DataImportCenter = DataImportCenterComponent
   const SyncHealthDashboard = SyncHealthDashboardComponent
-  const [activeFolder, setActiveFolder] = useState(null)
+  const [selectedFolder, setActiveFolder] = useState(null)
+  const activeFolder = selectedFolder ?? (isAdmin ? null : 'installningar')
   const [returnHomeFromMat, setReturnHomeFromMat] = useState(false)
   const [deleteConfirmation, setDeleteConfirmation] = useState('')
   const [deleteStatus, setDeleteStatus] = useState('')
@@ -177,7 +178,7 @@ function MoreSection({
   }
 
   function handleBackToHub() {
-    const goHome = activeFolder === 'mat' && returnHomeFromMat
+    const goHome = (!isAdmin && activeFolder === 'installningar') || (activeFolder === 'mat' && returnHomeFromMat)
     setReturnHomeFromMat(false)
     setActiveFolder(null)
     const hash = String(window.location.hash || '').replace(/^#/, '')

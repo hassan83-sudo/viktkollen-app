@@ -722,7 +722,8 @@ describe('cancellation eligibility before SumUp charge', () => {
     const opened = await boundWorld()
     const originalCharge = opened.transport.processCheckout
     opened.transport.processCheckout = async (...args) => {
-      await opened.local.lifecycle.scheduleCancellation({
+      await opened.local.lifecycle.scheduleCancelAtPeriodEnd({
+        external_event_id: 'test_cancel_during_charge',
         subscription_id: opened.sumup.subscription_id,
       })
       return originalCharge(...args)

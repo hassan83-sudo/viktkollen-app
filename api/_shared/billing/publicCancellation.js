@@ -1,6 +1,5 @@
 import { randomBytes, createHash } from 'node:crypto'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
-import { executeUserBillingIntent } from './userLifecycleIntent.js'
 
 const digest = (token) => createHash('sha256').update(token).digest('hex')
 const fail = (res, status, code) => res.status(status).json({ ok: false, code })
@@ -11,7 +10,6 @@ export async function handlePublicCancellation(req, res, {
   env = process.env,
   createClient = createSupabaseAdminClient,
   send = fetch,
-  cancel = executeUserBillingIntent,
 } = {}) {
   res.setHeader('Cache-Control', 'no-store')
   // Explicit staging-only opt-in. Never expose in production without a separate approval.
@@ -53,12 +51,12 @@ export async function handlePublicCancellation(req, res, {
   }
   if (action === 'confirm') {
     if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return fail(res, 400, 'INVALID_CODE')
-    const { data: userId, error } = await db.rpc('consume_public_cancellation_token', { p_token_hash: digest(token) })
-    if (error) return fail(res, 503, 'UNAVAILABLE')
-    if (!userId) return fail(res, 400, 'INVALID_OR_EXPIRED_CODE')
-    const result = await cancel({ action: 'schedule_cancel', body: {}, userId })
-    if (!result?.ok) return fail(res, 503, 'CANCELLATION_UNCONFIRMED')
-    return res.status(200).json({ ok: true, reference: randomBytes(12).toString('hex'), message: 'Solicitud de baja confirmada.' })
+    // The RPC schedules cancellation and consumes the code in one DB transaction.
+    // If scheduling fails, the token remains usable for a retry.
+    const { data: reference, error } = await db.rpc('consume_public_cancellation_token', { p_token_hash: digest(token) })
+    if (error) return fail(res, 503, 'CANCELLATION_UNCONFIRMED')
+    if (!reference) return fail(res, 400, 'INVALID_OR_EXPIRED_CODE')
+    return res.status(200).json({ ok: true, reference, message: 'Solicitud de baja confirmada.' })
   }
   return fail(res, 400, 'INVALID_ACTION')
 }

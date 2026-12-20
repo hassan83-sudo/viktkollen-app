@@ -7,6 +7,12 @@ import { checkAiRouteRateLimit } from './aiRateLimiter.js'
 import { createImageFingerprint, runDedupedAiRequest } from './aiRequestDeduper.js'
 import { verifySupabaseUser } from './verifySupabaseUser.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
+import { createAiNatureOperationId, executeAiNatureMeteredOperation, mapAiNatureBillingHttp, resolveAiNatureBillingRuntime } from './billing/aiNatureLiveBilling.js'
+import { withOwnerUnlimitedQuota } from './billing/foodScanOwnerExemption.js'
+import { isUnlimitedScanAccount } from './billing/scanOwnerAccounts.js'
+import { personBlockedProviderResult } from './personInImageCheck.js'
+import { DISPATCH_CAS_RESULT } from '../../src/services/billing/durableOperationStore.js'
+import { LIFECYCLE_OUTCOME } from '../../src/services/billing/meteredOperationLifecycle.js'
 import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
 
 const DEFAULT_MODEL = 'gpt-4.1-mini'
@@ -184,7 +190,7 @@ function validateImage(image) {
   return null
 }
 
-async function callOpenAi(image) {
+async function callOpenAi(image, userId, usageRepository) {
   if (!process.env.OPENAI_API_KEY) {
     const error = new Error('missing_configuration')
     error.code = 'serverConfiguration'
@@ -193,6 +199,9 @@ async function callOpenAi(image) {
   const imageUrl = `data:${image.contentType};base64,${image.data.toString('base64')}`
   const config = getAiGatewayConfig('photo')
   const result = await callOpenAiJson({
+    feature: 'ai.nature.identification',
+    userId,
+    usageRepository,
     input: [{
       content: [
         { text: NATURE_SCAN_PROMPT, type: 'input_text' },
@@ -212,6 +221,45 @@ async function callOpenAi(image) {
   }
   const raw = typeof result.value === 'string' ? result.value : JSON.stringify(result.value || {})
   return publicNatureScanResult(decisionFromModel(raw)).result
+}
+
+// Use the original Nature billing lifecycle (shared food.scan quota).
+// Deduplication wraps the complete metered operation, not just the provider.
+async function analyseMetered({ image, user, clientAttemptId, requestId, ownerUnlimited }) {
+  const runtime = await resolveAiNatureBillingRuntime()
+  if (!runtime?.ok || runtime.featureControl?.mode !== 'ENABLED' || !runtime.providerControls?.length) {
+    return { error: { code: aiRouteErrorCodes.FEATURE_LOCKED, status: 503, retryable: false } }
+  }
+  let analysis = null
+  let providerAttempted = false
+  let personBlocked = false
+  const { billing } = await executeAiNatureMeteredOperation({
+    operationId: createAiNatureOperationId({ clientAttemptId, userId: user.id }),
+    instanceKey: requestId,
+    runtime: ownerUnlimited ? { ...runtime, quota: withOwnerUnlimitedQuota(runtime.quota) } : runtime,
+    userId: user.id,
+    executeProvider: async ({ markDispatched }) => {
+      const claim = await markDispatched()
+      if (claim?.result !== DISPATCH_CAS_RESULT.FIRST_DISPATCH) {
+        return { ok: false, providerRequestStarted: false, code: 'alreadyDispatched' }
+      }
+      providerAttempted = true
+      analysis = await callOpenAi(image, user.id, runtime.usageRepository)
+      personBlocked = analysis?.state === 'blocked' && analysis.detail === 'People are not identified.'
+      if (personBlocked) return personBlockedProviderResult()
+      return { ok: true }
+    },
+  })
+  if (personBlocked && billing.outcome === LIFECYCLE_OUTCOME.PROVIDER_FAILED) return { result: analysis }
+  const mapped = mapAiNatureBillingHttp(billing, { analysisOk: Boolean(analysis), providerAttempted })
+  if (mapped.kind === 'success') return { result: analysis }
+  const exhausted = mapped.status === 429
+  return { error: {
+    code: mapped.code || aiRouteErrorCodes.PROVIDER_UNAVAILABLE,
+    status: mapped.status || 502,
+    retryable: exhausted ? false : mapped.retryable ?? true,
+    ...(exhausted ? { safeMessage: 'You have used all scans for this period.' } : {}),
+  } }
 }
 
 export default async function handler(request, response) {
@@ -242,7 +290,8 @@ export default async function handler(request, response) {
     return safeError(response, 415, 'invalidContentType', 'Send the image as multipart/form-data.', false, requestId)
   }
 
-  const rateLimit = checkAiRouteRateLimit({
+  const ownerUnlimited = isUnlimitedScanAccount(auth.user)
+  const rateLimit = ownerUnlimited ? { limited: false } : checkAiRouteRateLimit({
     limit: process.env.NATURE_SCAN_RATE_LIMIT_MAX,
     route: 'natureScan',
     userId: auth.user.id,
@@ -280,18 +329,21 @@ export default async function handler(request, response) {
       return safeError(response, 403, 'consentRequired', undefined, false, requestId)
     }
 
+    if (!process.env.OPENAI_API_KEY) return safeError(response, 503, 'serverConfiguration', undefined, false, requestId)
     const { promise: providerPromise } = runDedupedAiRequest({
       fingerprint: createImageFingerprint(image),
       route: 'natureScan',
       userId: auth.user.id,
-    }, () => callOpenAi(image))
-    console.info('[api/nature-scan-analysis] Provider request started', {
+    }, () => analyseMetered({ image, user: auth.user, clientAttemptId, requestId, ownerUnlimited }))
+    console.info('[api/nature-scan-analysis] Metered scan started', {
       clientAttemptId,
       modelName: getAiGatewayConfig('photo').model || DEFAULT_MODEL,
       requestId,
-      upstreamRequestStarted: true,
+      upstreamRequestStarted: false,
     })
-    const result = await providerPromise
+    const outcome = await providerPromise
+    if (outcome.error) return sendSafeAiError(response, { ...outcome.error, requestId })
+    const result = outcome.result
     console.info('[api/nature-scan-analysis] Analysis completed', {
       clientAttemptId,
       requestCompleted: true,

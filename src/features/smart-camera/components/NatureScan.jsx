@@ -11,6 +11,7 @@ const copy = {
   capture: 'Photograph',
   capturing: 'Preparing photo…',
   failed: 'The photo could not be identified. Nothing was saved.',
+  quotaExhausted: 'You have used all scans for this period.',
   identifying: 'Identifying…',
   photoUnavailable: 'The photo could not be read. Please try again.',
   preview: 'Your photo',
@@ -133,7 +134,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     setPreviewUrl('')
     if (!outcome.ok) {
       setDecision(null)
-      setNotice(copy.failed)
+      setNotice(outcome.reason === 'scan_quota_exhausted' ? copy.quotaExhausted : copy.failed)
       return
     }
     setDecision(outcome.result)

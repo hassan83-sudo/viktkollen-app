@@ -1,0 +1,28 @@
+name: Nature scan quota
+on:
+  pull_request:
+    paths:
+      - 'api/_shared/natureScanHttpHandler.js'
+      - 'api/_shared/billing/**'
+      - 'api/nature-scan-analysis/**'
+      - 'src/services/natureScanAnalysis*'
+      - 'src/features/smart-camera/components/NatureScan*'
+      - '.github/workflows/nature-scan-quota.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Quota and scan regression tests
+        run: npx vitest run api/nature-scan-analysis api/ai-nature-identification api/_shared/billing/aiNatureLiveBilling.test.js api/_shared/billing/aiNatureSharedQuota.test.js src/services/natureScanAnalysis.test.js
+      - name: Lint changed code
+        run: npx eslint api/_shared/natureScanHttpHandler.js api/nature-scan-analysis/sharedQuota.test.js src/services/natureScanAnalysis.js src/features/smart-camera/components/NatureScan.jsx
+      - run: npm run build

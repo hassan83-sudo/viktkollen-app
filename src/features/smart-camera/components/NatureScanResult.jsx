@@ -102,11 +102,8 @@ function ReferenceLightbox({ image, name, onClose }) {
 function ReferenceThumb({ name, reference }) {
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState(false)
+  // Remounted per photo (see key below), so these start fresh for each reference.
   const [src, setSrc] = useState(reference?.image?.url || '')
-  useEffect(() => {
-    setFailed(false)
-    setSrc(reference?.image?.url || '')
-  }, [reference])
   if (reference?.status === 'loading') {
     return (
       <div className="nature-ref-thumb is-loading" role="status" aria-label={natureResultCopy.referenceLoading}>
@@ -196,7 +193,7 @@ export function NatureResult({ decision, reference }) {
   return (
     <section className="nature-result" aria-live="polite">
       <div className="nature-result-head">
-        {!group ? <ReferenceThumb name={decision.name} reference={reference} /> : null}
+        {!group ? <ReferenceThumb key={reference?.image?.url || reference?.status || 'none'} name={decision.name} reference={reference} /> : null}
         <div className="nature-result-names">
           <h3 className="nature-result-name">{decision.name}</h3>
           {decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}

@@ -4,6 +4,7 @@ create table if not exists billing.public_cancellation_tokens (
   id uuid primary key default pg_catalog.gen_random_uuid(),
   user_id uuid not null,
   checkout_id text not null,
+  subscription_id text not null,
   token_hash text not null unique,
   expires_at timestamptz not null,
   consumed_at timestamptz,
@@ -25,11 +26,12 @@ create or replace function billing.issue_public_cancellation_token(
 language plpgsql security definer set search_path = ''
 as $$
 declare matched_user uuid;
+declare matched_subscription text;
 begin
   if p_token_hash !~ '^[0-9a-f]{64}$' or
      p_checkout_id !~ '^[A-Za-z0-9._:-]{1,80}$' or
      length(p_email) > 320 then return false; end if;
-  select u.id into matched_user
+  select u.id, s.subscription_id into matched_user, matched_subscription
   from auth.users u
   join billing.checkout_intents i on i.user_id = u.id
   join billing.subscriptions s on s.user_id = u.id
@@ -41,6 +43,7 @@ begin
     and u.email_confirmed_at is not null
     and s.status in ('TRIALING', 'ACTIVE')
     and s.cancel_at_period_end = false
+    and s.subscription_id = i.subscription_id
   limit 1;
   if matched_user is null then return false; end if;
   -- Throttle by verified account, independently of public IP throttling.
@@ -50,8 +53,8 @@ begin
       and t.created_at > pg_catalog.now() - interval '60 seconds'
   ) then return false; end if;
   insert into billing.public_cancellation_tokens
-    (user_id, checkout_id, token_hash, expires_at)
-  values (matched_user, p_checkout_id, p_token_hash,
+    (user_id, checkout_id, subscription_id, token_hash, expires_at)
+  values (matched_user, p_checkout_id, matched_subscription, p_token_hash,
           pg_catalog.now() + interval '15 minutes');
   return true;
 end
@@ -88,6 +91,7 @@ begin
   select s.* into target
   from billing.subscriptions s
   where s.user_id = challenge.user_id
+    and s.subscription_id = challenge.subscription_id
     and s.status in ('TRIALING', 'ACTIVE')
     and s.plan_id <> 'plan.trial.30days'
   for update;

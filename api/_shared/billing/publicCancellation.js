@@ -33,7 +33,7 @@ export async function handlePublicCancellation(req, res, {
     if (error) return fail(res, 503, 'UNAVAILABLE')
     if (issued === true) {
       try {
-        await send('https://api.resend.com/emails', {
+        const delivery = await send('https://api.resend.com/emails', {
           method: 'POST',
           headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -44,6 +44,7 @@ export async function handlePublicCancellation(req, res, {
           }),
           signal: AbortSignal.timeout(8000),
         })
+        if (!delivery.ok) return res.status(202).json(accepted)
       } catch {
         // Do not disclose whether the checkout or email matched.
       }

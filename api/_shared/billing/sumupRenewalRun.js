@@ -134,6 +134,12 @@ async function processDueRows({
     merchantCode: config.merchantCode,
     now: () => current,
     readInstrumentFingerprint: createServerSumUpInstrumentFingerprintReader(callRpc),
+    readCurrentSubscription: async (subscriptionId) => {
+      const { data, error } = await client.schema('billing').from('subscriptions')
+        .select(SUBSCRIPTION_COLUMNS).eq('subscription_id', subscriptionId).maybeSingle()
+      if (error) throw new Error('subscription_read_failed')
+      return data
+    },
     reserveRenewalAttempt: createServerSumUpRenewalReserver(callRpc),
     transport: transport || createSumUpHttpTransport({ apiKey: config.apiKey }),
   })

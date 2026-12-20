@@ -49,6 +49,9 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const pendingCanvasRef = useRef(null)
   const initialPhotoRef = useRef(null)
   const referenceRunRef = useRef(null)
+  const scanRef = useRef(null)
+  const [times, setTimes] = useState({})
+  const showTimes = typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app')
   // Consent lives only in component state: it is asked once per opening of Nature scan
   // and is forgotten when the user leaves. Each photo still gets its own image-bound
   // consent token from the server before upload.
@@ -65,7 +68,10 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     if (previewUrl) URL.revokeObjectURL(previewUrl)
   }, [previewUrl])
 
-  useEffect(() => () => referenceRunRef.current?.abort(), [])
+  useEffect(() => () => {
+    scanRef.current = null
+    referenceRunRef.current?.abort()
+  }, [])
 
   function stopReference() {
     referenceRunRef.current?.abort()
@@ -73,7 +79,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     setReference(null)
   }
 
-  function loadReference(result) {
+  function loadReference(result, mark) {
     stopReference()
     // Only a species-level result gets a species reference photo and GBIF facts.
     if (result?.state !== 'identified' || result.kind !== 'species' || !result.latin) return
@@ -83,7 +89,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     lookupNatureReference(result.latin, { commonName: result.name, signal: controller?.signal }).then((outcome) => {
       if (referenceRunRef.current !== controller) return
       referenceRunRef.current = null
-      if (outcome.ok) setReference({ facts: outcome.facts || [], image: outcome.image, status: 'ready' })
+      if (outcome.ok) setReference({ facts: outcome.facts || [], image: outcome.image, status: 'ready', onLoad: () => mark('Image') })
       else setReference(outcome.reason === 'name_mismatch' ? { status: 'mismatch' } : null)
     })
   }
@@ -124,6 +130,22 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   }
 
   async function analyse(canvas) {
+    const scan = { start: performance.now(), referenceKey: '', marks: {} }
+    scanRef.current = scan
+    setTimes({})
+    function mark(label) {
+      if (scanRef.current !== scan || label in scan.marks) return
+      scan.marks[label] = ((performance.now() - scan.start) / 1000).toFixed(2)
+      if (showTimes) setTimes({ ...scan.marks })
+    }
+    function syncReference(result) {
+      const id = result.kind === 'species' && result.state === 'identified' && result.latin
+        ? JSON.stringify([result.latin, result.name]) : ''
+      if (id === scan.referenceKey) return
+      scan.referenceKey = id
+      delete scan.marks.Image
+      loadReference(result, mark)
+    }
     const key = createAnalysisApprovalKey([{ label: 'nature-scan', source: canvas }])
     const approval = createOneShotAnalysisApproval()
     approval.approve(key)
@@ -131,13 +153,26 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     setNotice(copy.identifying)
     const outcome = await analyzeNatureScanPhoto({
       canvas, consentApproved,
+      onPreview: (result) => {
+        if (scanRef.current !== scan) return
+        mark('Name')
+        setPreviewUrl('')
+        setDecision({ ...result, provisional: true })
+        setNotice('Loading details…')
+        syncReference(result)
+      },
       onName: (name) => {
+        if (scanRef.current !== scan) return
+        mark('Name')
         setPreviewUrl('')
         setNotice(`Possible match: ${name} · Loading details…`)
       },
     })
+    if (scanRef.current !== scan) return
     setPreviewUrl('')
     if (!outcome.ok) {
+      stopReference()
+      setTimes({})
       setDecision(null)
       if (outcome.reason === 'rate_limited') {
         const seconds = outcome.retryAfterSeconds
@@ -146,9 +181,11 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       } else setNotice(copy.failed)
       return
     }
+    if (outcome.result.state === 'identified') mark('Name')
+    syncReference(outcome.result)
+    mark('Full response')
     setDecision(outcome.result)
     setNotice('')
-    loadReference(outcome.result)
   }
 
   // Discover: the photo is shown at once, but nothing is sent until the user agrees.
@@ -226,6 +263,9 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} style={{ display: 'block', maxHeight: '45vh', maxWidth: '100%', objectFit: 'contain' }} /> : null}
       <NatureResult decision={decision} reference={reference} />
       {notice && <p className="smart-camera-note" role="status">{notice}</p>}
+      {showTimes && decision?.state === 'identified' && (
+        <small className="smart-camera-note">{Object.entries(times).map(([label, time]) => `${label} ${time}s`).join(' · ')}</small>
+      )}
       {askingConsent ? (
         <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />
       ) : (

@@ -129,6 +129,7 @@ function ReferenceThumb({ name, reference }) {
           referrerPolicy="no-referrer"
           src={src}
           width="100"
+          onLoad={reference?.onLoad}
           onError={() => {
             if (image.fallbackUrl && src !== image.fallbackUrl) setSrc(image.fallbackUrl)
             else setFailed(true)
@@ -201,7 +202,7 @@ export function NatureResult({ decision, reference }) {
       <div className="nature-result-head">
         {!group ? <ReferenceThumb key={reference?.image?.url || reference?.status || 'none'} name={decision.name} reference={reference} /> : null}
         <div className="nature-result-names">
-          <h3 className="nature-result-name">{decision.name}</h3>
+          <h3 className="nature-result-name">{decision.provisional ? 'Possible match: ' : ''}{decision.name}</h3>
           {decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}
         </div>
       </div>

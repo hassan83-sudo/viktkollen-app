@@ -27,7 +27,7 @@ export const NATURE_SCAN_PROMPT = [
   'about is up to three sentences with description and key features. Each fact is up to two sentences.',
   'For flag: fill iso and flagFacts with one or two well-established, not time-sensitive facts about the country; leave everything else empty.',
   'For blocked: fill reason only. For uncertain: leave all text empty.',
-  'Reply with JSON on one line only, no markdown:',
+  'Reply with JSON on one line only, in exactly this key order, no markdown:',
   '{"status":"identified|blocked|uncertain|flag","reason":"human|fungus|food|","iso":"","category":"animal|plant|produce","rank":"species|group","name":"","latin":"","about":"","facts":{"habitat":"","distribution":"","size":"","lifespan":"","diet":"","floweringSeason":"","toxicity":"","origin":"","growingSeason":"","appearance":"","safety":"","interestingFacts":""},"flagFacts":""}',
 ].join(' ')
 
@@ -126,13 +126,29 @@ export function flagDecision(iso, flagFacts = '') {
   }
 }
 
-// Parse only complete fields before the description. Never forward raw deltas.
-export function earlySpeciesName(text) {
-  const end = text.search(/,\s*"about"\s*:/)
-  if (end < 0) return ''
-  const prefix = text.slice(0, end) + '}'
-  const decision = decisionFromModel(prefix)
-  return decision.state === 'identified' && decision.kind === 'species' ? decision.name : ''
+// Only complete JSON strings can enter the same validation as the final result.
+export function natureProgress(text) {
+  const start = text.indexOf('{')
+  if (start < 0) return null
+  const prefix = text.slice(start)
+  const fields = /"([a-zA-Z]+)"\s*:\s*"(?:[^"\\]|\\.)*"/g
+  let end = 0
+  let nested = false
+  for (const match of prefix.matchAll(fields)) {
+    if (match[1] === 'flagFacts') break
+    if (prefix.slice(end, match.index).includes('{') && end) nested = true
+    end = match.index + match[0].length
+  }
+  if (!end) return null
+  const json = prefix.slice(0, end) + (nested ? '}}' : '}')
+  let parsed
+  try { parsed = JSON.parse(json) } catch { return null }
+  if (parsed.rank !== 'species' || parsed.status !== 'identified' || parsed.reason ||
+      typeof parsed.name !== 'string' || !parsed.name.trim()) return null
+  const decision = decisionFromModel(json)
+  if (decision.state !== 'identified') return null
+  if (decision.kind !== 'species') return parsed.latin === undefined ? { previewName: decision.name } : null
+  return { preview: publicNatureScanResult(decision).result }
 }
 
 export function decisionFromModel(text) {

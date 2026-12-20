@@ -107,7 +107,7 @@ function normalizeResult(payload) {
   }
 }
 
-async function readAnalysis(response, onName) {
+async function readAnalysis(response, onName, onPreview) {
   if (!response.headers?.get?.('content-type')?.includes('application/x-ndjson')) return response.json()
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -122,7 +122,10 @@ async function readAnalysis(response, onName) {
         if (!line.trim()) continue
         const data = JSON.parse(line)
         if (typeof data.previewName === 'string') onName?.(data.previewName)
-        else return data
+        else if (data.preview) {
+          const preview = normalizeResult({ result: data.preview })
+          if (preview?.state === 'identified' && preview.kind === 'species' && preview.latin) onPreview?.(preview)
+        } else return data
       }
       if (done) throw new Error('incomplete_response')
     }
@@ -131,7 +134,7 @@ async function readAnalysis(response, onName) {
   }
 }
 
-export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, onName } = {}) {
+export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, onName, onPreview } = {}) {
   if (consentApproved !== true) {
     return { ok: false, reason: 'consent_not_approved' }
   }
@@ -190,7 +193,7 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, 
     }
     let payload
     try {
-      payload = await readAnalysis(response, onName)
+      payload = await readAnalysis(response, onName, onPreview)
       if (onName && !await hasSameAiAuthUser(auth.userScope)) return { ok: false, reason: 'auth_stale' }
     } catch {
       return { ok: false, reason: 'invalid_response' }

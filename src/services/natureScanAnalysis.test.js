@@ -64,6 +64,24 @@ describe('natureScanAnalysis (client)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(step === 'consent' ? 0 : 1)
   })
 
+  it('forwards partial species details before the final response, including split UTF-8 bytes', async () => {
+    const onPreview = vi.fn()
+    const result = { state: 'identified', category: 'animal', kind: 'species', name: 'Robin', latin: 'Erithacus rubecula', detail: 'A bird – common.' }
+    let stream
+    vi.stubGlobal('fetch', async () => new Response(new ReadableStream({
+      start(controller) { stream = controller },
+    }), { headers: { 'Content-Type': 'application/x-ndjson' } }))
+    const pending = analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true, onName: vi.fn(), onPreview })
+    await vi.waitFor(() => expect(stream).toBeTruthy())
+    const encoder = new TextEncoder()
+    const bytes = encoder.encode(JSON.stringify({ preview: result }) + '\n')
+    for (const byte of bytes) stream.enqueue(Uint8Array.of(byte))
+    await vi.waitFor(() => expect(onPreview).toHaveBeenCalledWith(expect.objectContaining(result)))
+    stream.enqueue(encoder.encode(JSON.stringify({ ok: true, result }) + '\n'))
+    stream.close()
+    expect((await pending).ok).toBe(true)
+  })
+
   it.each([true, false])('delivers the name before completion and rejects truncated streams (%s)', async (complete) => {
     const onName = vi.fn()
     let stream

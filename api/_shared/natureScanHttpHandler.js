@@ -7,7 +7,7 @@ import { checkAiRouteRateLimit } from './aiRateLimiter.js'
 import { createImageFingerprint, runDedupedAiRequest } from './aiRequestDeduper.js'
 import { verifySupabaseUser } from './verifySupabaseUser.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
-import { NATURE_SCAN_PROMPT, earlySpeciesName, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
+import { NATURE_SCAN_PROMPT, natureProgress, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
 
 const DEFAULT_MODEL = 'gpt-4.1-mini'
 export const NATURE_SCAN_ANALYSIS_TIMEOUT_MS = 30000
@@ -281,13 +281,23 @@ export default async function handler(request, response) {
       return safeError(response, 403, 'consentRequired', undefined, false, requestId)
     }
 
+    let previous = ''
+    const started = Date.now()
     const progress = request.headers?.accept === 'application/x-ndjson' && typeof response.write === 'function'
       ? (text) => {
-        if (response.headersSent || response.destroyed) return
-        const name = earlySpeciesName(text)
-        if (!name) return
-        response.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
-        response.write(JSON.stringify({ previewName: name }) + '\n')
+        if (response.destroyed || response.writableEnded) return
+        const update = natureProgress(text)
+        if (!update) return
+        const line = JSON.stringify(update)
+        if (line === previous) return
+        if (!previous) {
+          response.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
+          response.setHeader('Cache-Control', 'private, no-store, no-transform')
+          console.info('[nature-scan] First name ready', { requestId, elapsedMs: Date.now() - started })
+        }
+        previous = line
+        response.write(line + '\n')
+        response.flush?.()
       }
       : undefined
     const { promise: providerPromise } = runDedupedAiRequest({

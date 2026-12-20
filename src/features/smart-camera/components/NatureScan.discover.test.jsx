@@ -7,6 +7,7 @@ const analyzeNatureScanPhoto = vi.fn(async () => ({ ok: true, result: { state: '
 vi.mock('../../../services/natureScanAnalysis.js', () => ({ analyzeNatureScanPhoto }))
 vi.mock('../../../services/natureScanReference.js', () => ({ lookupNatureReference: vi.fn(async () => ({ ok: false })) }))
 
+const { lookupNatureReference } = await import('../../../services/natureScanReference.js')
 const { default: NatureScan } = await import('./NatureScan.jsx')
 
 class LoadingImage {
@@ -45,6 +46,29 @@ describe('Nature scan with a photo from Discover', () => {
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
     expect(analyzeNatureScanPhoto).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['same', 'changed', 'failed'])('starts one early lookup and reconciles %s results', async (mode) => {
+    lookupNatureReference.mockClear()
+    let finish
+    const robin = { state: 'identified', category: 'animal', kind: 'species', name: 'Robin', latin: 'Erithacus rubecula' }
+    analyzeNatureScanPhoto.mockImplementationOnce(({ onName, onPreview }) => {
+      onName(robin.name)
+      onPreview(robin)
+      onPreview({ ...robin, detail: 'Early description' })
+      return new Promise(resolve => { finish = resolve })
+    })
+    await act(async () => { render(<NatureScan initialPhoto={new File(['x'], 'bird.jpg')} />) })
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Agree and identify' })) })
+    expect(screen.getByText('Possible match: Robin')).toBeTruthy()
+    expect(screen.getByText('Early description')).toBeTruthy()
+    expect(lookupNatureReference).toHaveBeenCalledTimes(1)
+    const result = mode === 'same' ? robin : { ...robin, name: 'Kingfisher', latin: 'Alcedo atthis' }
+    await act(async () => finish({ ok: mode !== 'failed', result }))
+    expect(screen.queryByText('Possible match: Robin')).toBeNull()
+    expect(lookupNatureReference).toHaveBeenCalledTimes(mode === 'changed' ? 2 : 1)
+    if (mode !== 'failed') expect(screen.getByText(result.name)).toBeTruthy()
+    else expect(screen.queryByText(/Robin/)).toBeNull()
   })
 
   it('discards the photo without analysis when the user cancels', async () => {

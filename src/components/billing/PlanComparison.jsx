@@ -11,6 +11,7 @@ import {
   suggestedBillingCountry,
 } from '../../services/billing/billingCountries.js'
 import BillingCountryPicker from './BillingCountryPicker.jsx'
+import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
 
@@ -196,6 +197,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
             <a href="#contract-withdrawal">Botón de Arrepentimiento</a>
           </div>
         ) : null}
+        {isAuthenticated && billingCountry ? <CountryPurchaseNotice country={billingCountry} /> : null}
         {isAuthenticated ? (
           <BillingCountryPicker
             language={language}

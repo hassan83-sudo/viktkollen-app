@@ -95,6 +95,12 @@ function HomeSection({
       id="home"
       label={t('sectionLabel')}
     >
+      <a href="#contract-withdrawal" onClick={(event) => {
+        event.preventDefault()
+        onNavigateSection?.('abonnemang')
+      }}>
+        Botón de Arrepentimiento
+      </a>
       <AppErrorBoundary
         area="dashboard"
         resetKey={healthSnapshot.date}

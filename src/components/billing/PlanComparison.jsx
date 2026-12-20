@@ -183,12 +183,18 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
       {returnedCheckoutId && isAuthenticated ? (
         <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => setReloadKey((value) => value + 1)} />
       ) : null}
-      <details>
+      <details open={billingCountry === 'AR' || undefined}>
         <summary id="plan-compare-title">{t('billing.compareTitle')}</summary>
         {isAuthenticated && <TrialOffer onStarted={() => setReloadKey((value) => value + 1)} />}
         <p>{t('billing.freePlanIntro')}</p>
         {billingCountry === 'US' && billingRegion === 'US-FL' ? (
           <p role="note"><strong>Florida consumer cancellation rights:</strong> You may cancel your purchase without penalty or obligation within 3 business days of the purchase date and receive a full refund. You may also cancel if, on a doctor's order, you cannot physically receive the services or if the services cease to be offered as stated. For these additional reasons, a proportionate charge for services already used may apply. To request cancellation, email support@appsonthego.se with the subject Florida cancellation and include your purchase reference and purchase date. We handle eligible refunds manually. Any refund required under Florida law will be issued within 20 days after receiving your cancellation notice.</p>
+        ) : null}
+        {billingCountry === 'AR' ? (
+          <div className="billing-country-disclosure" lang="es">
+            <p>Información para consumidores en Argentina: podés solicitar la revocación de una compra dentro del plazo legal. Para hacerlo sin iniciar sesión, usá el botón “Botón de Arrepentimiento” y recibí un número de identificación del trámite.</p>
+            <a href="#contract-withdrawal">Botón de Arrepentimiento</a>
+          </div>
         ) : null}
         {isAuthenticated ? (
           <BillingCountryPicker

@@ -86,7 +86,7 @@ export default function ContractWithdrawal({ isAuthenticated }) {
   if (!uiEnabled) return null
 
   return (
-    <section className="app-information" aria-label={t.title}>
+    <section className="app-information" id="contract-withdrawal" aria-label={t.title}>
       <h3>{t.title}</h3>
       <p>{t.explainer}</p>
       {!isAuthenticated && !result && <p>This withdrawal form is available without signing in. Argentina customers may use this as the required “Botón de Arrepentimiento”.</p>}

@@ -65,9 +65,9 @@ grant execute on function billing.issue_public_cancellation_token(text,text,text
 -- Replays return the original reference only after a successful cancellation.
 create or replace function billing.consume_public_cancellation_token(
   p_token_hash text
-) returns uuid
+) returns table(reference uuid, receipt_email text)
 language plpgsql security definer set search_path = ''
-as $$
+as $
 declare
   challenge billing.public_cancellation_tokens%rowtype;
   target billing.subscriptions%rowtype;
@@ -81,7 +81,8 @@ begin
   if not found then return null; end if;
   if challenge.consumed_at is not null then
     -- A consumed token can only exist after the cancellation committed.
-    return challenge.id;
+    return query select challenge.id, u.email::text from auth.users u where u.id = challenge.user_id;
+    return;
   end if;
   if challenge.expires_at <= pg_catalog.now() then return null; end if;
   select s.* into target
@@ -98,9 +99,10 @@ begin
   update billing.public_cancellation_tokens t
   set consumed_at = pg_catalog.now()
   where t.id = challenge.id;
-  return challenge.id;
+  return query select challenge.id, u.email::text from auth.users u where u.id = challenge.user_id;
+  return;
 end
-$$;
+$;
 revoke all on function billing.consume_public_cancellation_token(text)
   from public, anon, authenticated, service_role;
 grant execute on function billing.consume_public_cancellation_token(text) to service_role;

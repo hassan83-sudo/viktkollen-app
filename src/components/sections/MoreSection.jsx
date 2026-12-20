@@ -380,7 +380,7 @@ function MoreSection({
               </div>
             </div>
             <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
-            <PlanComparison authLoading={authLoading} isAuthenticated={isAuthenticated} />
+            <PlanComparison key={userId} authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
             <ContractWithdrawal key={userId} isAuthenticated={isAuthenticated} />
             <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
           </article>

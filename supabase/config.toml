@@ -1,5 +1,9 @@
-# Only the confirmation mail is declared so config push leaves other Production auth settings unchanged.
+# Only the confirmation mail and required current-password verification are declared.
 project_id = "bxmdlckrlwzdtcxnsqqr"
+
+# Enable on Staging before deployment; Production requires separate approval.
+[auth.email]
+require_current_password = true
 
 [auth.email.template.confirmation]
 content_path = "./supabase/templates/confirmation.html"

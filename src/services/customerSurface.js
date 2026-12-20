@@ -46,7 +46,6 @@ export function isCustomerVisibleSmartCameraMode(modeId, isAdmin = false) {
 
 /** Usage meters ordinary customers see. Other meters stay in the snapshot for admins. */
 export const CUSTOMER_QUOTA_METER_KEYS = Object.freeze([
-  'food_scan',
   'ai_nature',
 ])
 

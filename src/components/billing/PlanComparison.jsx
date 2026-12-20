@@ -14,6 +14,9 @@ import BillingCountryPicker from './BillingCountryPicker.jsx'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
+import { PUBLIC_PAID_PLAN_ID, TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
+import { confirmAiAction } from '../../features/aiHelp/aiHelpClient.js'
+import { getCurrentAiAuthorization, hasSameAiAuthUser } from '../../services/ai/aiAuthTransport.js'
 
 
 
@@ -37,7 +40,7 @@ function localizePlanValue(value, language, t) {
   return text
 }
 
-function presentPlan(plan, t, language) {
+function presentPlan(plan, t, language, isAdmin) {
   if (!plan || typeof plan.priceText !== 'string' || typeof plan.name !== 'string') return null
   const quotas = Array.isArray(plan.quotas)
     ? plan.quotas.map((row) => {
@@ -60,19 +63,21 @@ function presentPlan(plan, t, language) {
     availability,
     complete,
     current: plan.current === true,
+    complimentary: plan.complimentary === true,
     name: localizePlanValue(plan.name, language, t),
     forSale: plan.forSale === true,
     offerKey: typeof plan.offerKey === 'string' ? plan.offerKey : '',
     priceText: localizePlanValue(plan.priceText, language, t),
-    quotas: complete ? quotas.filter(Boolean) : [],
-    unlimited: complete ? unlimited : [],
+    quotas: complete ? (isAdmin ? quotas.filter(Boolean) : quotas.filter((row) => row?.key === 'food_scan').map((row) => ({ ...row, key: 'ai_nature', label: t('billing.features.ai_nature') }))) : [],
+    unlimited: complete && isAdmin ? unlimited : [],
   }
 }
 
-function PlanComparison({ authLoading = false, isAuthenticated = false }) {
+function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin = false }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
   const [remote, setRemote] = useState({ authKey, comparison: null, status: 'idle' })
   const [checkout, setCheckout] = useState({ pending: null, error: '' })
+  const [change, setChange] = useState({ target: null, busy: false, notice: '' })
   const { t, i18n } = useTranslation('settings')
   const language = i18n?.resolvedLanguage || i18n?.language || 'sv'
   // Sverige föreslås för svenska kunder; kunden kan alltid byta land.
@@ -84,7 +89,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
   const countryReady = isPaymentMarketEnabled(billingCountry, billingRegion)
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
   const [reloadKey, setReloadKey] = useState(0)
-  useAppUpdateBlock('payment', Boolean(checkout.pending))
+  useAppUpdateBlock('payment', Boolean(checkout.pending) || change.busy)
 
   async function buyOnce(offerKey) {
     if (!supabase || checkout.pending) return
@@ -151,7 +156,18 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
         })
         return
       }
-      setRemote({ authKey: 'in', comparison: payload.comparison, status: 'ready' })
+      // Read the authenticated subscription separately: comparison cards alone
+      // cannot distinguish an active paid period from a trial or free account.
+      const subscriptionResponse = await fetch('/api/billing/subscription', {
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => null)
+      const subscriptionPayload = await subscriptionResponse?.json().catch(() => null)
+      if (cancelled) return
+      setRemote({ authKey: 'in', comparison: payload.comparison, status: 'ready',
+        subscription: subscriptionResponse?.ok && subscriptionPayload?.ok === true && subscriptionPayload.accessGranted === true
+          ? subscriptionPayload.subscription : null,
+        userScope: data?.session?.user?.id || '',
+      })
     }
     load().catch(() => {
       if (!cancelled) setRemote({ authKey: 'in', comparison: null, status: 'unavailable' })
@@ -162,6 +178,34 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
   }, [authLoading, isAuthenticated, reloadKey])
 
   const comparison = remote.authKey === authKey ? remote.comparison : null
+  const subscription = remote.authKey === authKey ? remote.subscription : null
+  const paid = subscription?.status === 'ACTIVE' && Boolean(subscription?.plan_id)
+    && !['plan.free', TRIAL_PLAN_ID].includes(subscription.plan_id)
+  // subscriptionRead only extends access past the period end when the existing
+  // SumUp renewal is verified. Don't promise a paid switch on one-time access.
+  const renewable = paid && !subscription.cancel_at_period_end
+    && Date.parse(subscription.access_until) > Date.parse(subscription.current_period_end)
+  async function confirmChange() {
+    if (!change.target || change.busy || !paid || !remote.userScope) return
+    const target = change.target
+    if (target !== 'plan.free' && (!renewable || !countryReady || target !== PUBLIC_PAID_PLAN_ID)) return
+    setChange({ target, busy: true, notice: '' })
+    try {
+      const auth = await getCurrentAiAuthorization()
+      if (!auth.ok || auth.userScope !== remote.userScope) throw new Error('stale account')
+      const result = await confirmAiAction(auth.userScope, target === 'plan.free'
+        ? { action: 'schedule_cancel' }
+        : { action: 'plan_change', planId: target })
+      if (!await hasSameAiAuthUser(auth.userScope)) return
+      if (!result.ok || result.resolved !== true || result.outcome !== 'verified') throw new Error('not verified')
+      setChange({ target: null, busy: false, notice: t(target === 'plan.free' ? 'billing.switchFreeSuccess' : 'billing.switchPaidSuccess') })
+      setReloadKey((value) => value + 1)
+    } catch {
+      setChange({ target: null, busy: false, notice: t('billing.switchFailed') })
+    } finally {
+      setChange((value) => ({ ...value, busy: false }))
+    }
+  }
   const state = authLoading
     ? 'loading'
     : !isAuthenticated
@@ -170,7 +214,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
         ? remote.status
         : 'loading'
   const plans = Array.isArray(comparison?.plans)
-    ? comparison.plans.map((plan) => presentPlan(plan, t, language)).filter(Boolean)
+    ? comparison.plans.map((plan) => presentPlan(plan, t, language, isAdmin)).filter(Boolean)
     : []
   const unlimited = []
   for (const plan of plans) {
@@ -185,9 +229,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
         <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => setReloadKey((value) => value + 1)} />
       ) : null}
       <details open={billingCountry === 'AR' || undefined}>
-        <summary id="plan-compare-title">{t('billing.compareTitle')}</summary>
-        {isAuthenticated && <TrialOffer onStarted={() => setReloadKey((value) => value + 1)} />}
-        <p>{t('billing.freePlanIntro')}</p>
+        <summary id="plan-compare-title">{t(paid ? 'billing.changeSubscription' : 'billing.compareTitle')}</summary>
+        {isAuthenticated && !paid && <TrialOffer onStarted={() => setReloadKey((value) => value + 1)} />}
+        <p>{t(isAdmin ? 'billing.freePlanIntro' : 'billing.customerPlanIntro')}</p>
         {billingCountry === 'US' && billingRegion === 'US-FL' ? (
           <p role="note"><strong>Florida consumer cancellation rights:</strong> You may cancel your purchase without penalty or obligation within 3 business days of the purchase date and receive a full refund. You may also cancel if, on a doctor's order, you cannot physically receive the services or if the services cease to be offered as stated. For these additional reasons, a proportionate charge for services already used may apply. To request cancellation, email support@appsonthego.se with the subject Florida cancellation and include your purchase reference and purchase date. We handle eligible refunds manually. Any refund required under Florida law will be issued within 20 days after receiving your cancellation notice.</p>
         ) : null}
@@ -230,7 +274,17 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
                   >
                     <p className="plan-compare-price">{plan.priceText}</p>
                     <p className="plan-compare-state">{plan.availability}</p>
-                    {plan.forSale && !plan.current && plan.offerKey ? (
+                    {paid && plan.complimentary ? (
+                      subscription.cancel_at_period_end ? <p>{t('billing.switchFreeScheduled')}</p> : (
+                        <button type="button" disabled={change.busy} onClick={() => setChange({ target: 'plan.free', busy: false, notice: '' })}>{t('billing.switchFree')}</button>
+                      )
+                    ) : null}
+                    {paid && renewable && plan.forSale && !plan.current && plan.offerKey && subscription.plan_id !== PUBLIC_PAID_PLAN_ID ? (
+                      subscription.pending_plan_id === PUBLIC_PAID_PLAN_ID ? <p>{t('billing.switchPaidSuccess')}</p> : (
+                        <button type="button" disabled={!countryReady || change.busy} onClick={() => setChange({ target: PUBLIC_PAID_PLAN_ID, busy: false, notice: '' })}>{t('billing.changeSubscription')}</button>
+                      )
+                    ) : null}
+                    {!paid && plan.forSale && !plan.current && plan.offerKey ? (
                       <button type="button" disabled={checkout.pending !== null || !countryReady} onClick={() => buyOnce(plan.offerKey)}>
                         {checkout.pending === plan.offerKey ? t('billing.openingSumUp') : t('billing.oneTime30Days')}
                       </button>
@@ -251,6 +305,13 @@ function PlanComparison({ authLoading = false, isAuthenticated = false }) {
                 )
               })}
             </ul>
+            {paid && plans.every((plan) => plan.current || plan.complimentary || !plan.forSale) && <p>{t('billing.noOtherPaidPlans')}</p>}
+            {change.target && paid && <div className="app-information">
+              <p>{change.target === 'plan.free' ? t('billing.switchFreeConfirm') : t('billing.switchPaidConfirm', { price: plans.find((plan) => !plan.complimentary && plan.forSale)?.priceText })}</p>
+              <button type="button" disabled={change.busy} onClick={confirmChange}>{change.busy ? t('billing.processing') : t('billing.confirmPlanChange')}</button>{' '}
+              <button type="button" disabled={change.busy} onClick={() => setChange({ target: null, busy: false, notice: '' })}>{t('billing.keepSubscription')}</button>
+            </div>}
+            {change.notice && <p role="status">{change.notice}</p>}
             {checkout.error ? <p role="alert">{checkout.error}</p> : null}
             {unlimited.length ? (
               <>

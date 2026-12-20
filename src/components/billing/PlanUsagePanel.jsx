@@ -33,6 +33,12 @@ function localizePlanValue(value, language, t) {
   return text
 }
 
+function quotaLabel(key, t) {
+  const translationKey = `billing.features.${key}`
+  const label = t(translationKey)
+  return label === translationKey ? '' : label
+}
+
 function presentQuota(row, t) {
   // Satt endast av servern efter verifierad ägarbehörighet.
   if (OWNER_UNLIMITED_NOUN_KEYS.includes(row?.key) && row.owner_unlimited === true) {
@@ -42,8 +48,8 @@ function presentQuota(row, t) {
     return {
       dailyCap,
       key: row.key,
-      label: t(`billing.features.${row.key}`),
-      noun: t(`billing.features.${row.key}`),
+      label: quotaLabel(row.key, t),
+      noun: quotaLabel(row.key, t),
       ownerUnlimited: true,
       usedLast24h: Number.isInteger(usedLast24h) && usedLast24h >= 0 ? usedLast24h : null,
     }
@@ -57,7 +63,7 @@ function presentQuota(row, t) {
     : Math.max(0, limit - safeUsed)
   return {
     key: row.key,
-    label: t(`billing.features.${row.key}`),
+    label: quotaLabel(row.key, t),
     limit,
     remaining,
     used: safeUsed,
@@ -129,6 +135,10 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
         ? remote.status
         : 'loading'
 
+  const planName = localizePlanValue(snapshot?.plan?.name, language, t)
+  const priceLabel = localizePlanValue(snapshot?.plan?.priceText, language, t)
+  // Paid plan names are generated from the same amount as the monthly price.
+  const displayName = !/^\d+(?:[.,]\d+)?\s*kr$/.test(snapshot?.plan?.name || '') && planName !== priceLabel
   const resetLabel = snapshot?.period?.end ? formatQuotaReset(snapshot.period.end, language) : ''
   const accessLabel = snapshot?.access?.end ? formatQuotaReset(snapshot.access.end, language) : ''
   const quotas = Array.isArray(snapshot?.quotas)
@@ -136,7 +146,7 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
       .filter((row) => isCustomerVisibleQuotaMeter(row.key, isAdmin))
     : []
   const unlimited = isAdmin && Array.isArray(snapshot?.unlimited)
-    ? snapshot.unlimited.map((row) => row?.key ? t(`billing.features.${row.key}`) : '').filter(Boolean)
+    ? snapshot.unlimited.map((row) => row?.key ? quotaLabel(row.key, t) : '').filter(Boolean)
     : []
 
   return (
@@ -147,10 +157,8 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
       {state === 'unavailable' ? <p role="status">{t('billing.unavailable')}</p> : null}
       {state === 'ready' && snapshot ? (
         <>
-          <p aria-label={`${t('billing.currentPlan')}: ${localizePlanValue(snapshot.plan.name, language, t)}, ${snapshot.plan.priceText}`}>
-            {snapshot.plan.name}
-          </p>
-          <p>{localizePlanValue(snapshot.plan.priceText, language, t)}</p>
+          {displayName && <p>{planName}</p>}
+          <p aria-label={`${t('billing.currentPlan')}: ${priceLabel}`}>{priceLabel}</p>
           {resetLabel ? (
             <p aria-label={t('billing.quotaResets', { date: resetLabel })}>{t('billing.quotaResets', { date: resetLabel })}</p>
           ) : null}

@@ -6,6 +6,10 @@ const digest = (token) => createHash('sha256').update(token).digest('hex')
 const fail = (res, status, code) => res.status(status).json({ ok: false, code })
 const emailValid = (email) => typeof email === 'string' && email.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 const checkoutValid = (id) => typeof id === 'string' && /^[A-Za-z0-9._:-]{1,80}$/.test(id)
+const publicRateKey = (req) => {
+  const forwarded = req.headers?.['x-forwarded-for'] || req.headers?.['X-Forwarded-For'] || 'unknown'
+  return `public-cancel:${String(forwarded).split(',')[0].trim().slice(0, 80) || 'unknown'}`
+}
 
 export async function handlePublicCancellation(req, res, {
   env = process.env,
@@ -21,6 +25,11 @@ export async function handlePublicCancellation(req, res, {
   if (!db) return fail(res, 503, 'UNAVAILABLE')
   const input = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {}
   const { action, checkoutId, email, token } = input
+  if (action === 'request' || action === 'confirm') {
+    // Reuse existing persistent 15-minute public-request limiter.
+    const { data: allowed, error: rateError } = await db.rpc('allow_public_withdrawal_attempt', { p_key: publicRateKey(req) })
+    if (rateError || allowed !== true) return fail(res, 429, 'REQUEST_LIMITED')
+  }
   if (action === 'request') {
     if (!checkoutValid(checkoutId) || !emailValid(email)) return fail(res, 400, 'INVALID_REQUEST')
     // Always return the same response, regardless of account existence.

@@ -1,5 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
+import { withdrawalEnabled } from './contractWithdrawal.js'
 
 const digest = (token) => createHash('sha256').update(token).digest('hex')
 const fail = (res, status, code) => res.status(status).json({ ok: false, code })
@@ -14,11 +15,12 @@ export async function handlePublicCancellation(req, res, {
   res.setHeader('Cache-Control', 'no-store')
   // Explicit staging-only opt-in. Never expose in production without a separate approval.
   if (env.VERCEL_ENV === 'production' || env.BILLING_PUBLIC_CANCEL_STAGING_ENABLED !== 'true'
-      || env.BILLING_WITHDRAWAL_STAGING_ENABLED !== 'true') return fail(res, 404, 'NOT_ENABLED')
+      || !withdrawalEnabled(env)) return fail(res, 404, 'NOT_ENABLED')
   if (req.method !== 'POST') return fail(res, 405, 'METHOD_NOT_ALLOWED')
   const db = createClient(env)?.schema('billing')
   if (!db) return fail(res, 503, 'UNAVAILABLE')
-  const { action, checkoutId, email, token } = req.body ?? {}
+  const input = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {}
+  const { action, checkoutId, email, token } = input
   if (action === 'request') {
     if (!checkoutValid(checkoutId) || !emailValid(email)) return fail(res, 400, 'INVALID_REQUEST')
     // Always return the same response, regardless of account existence.

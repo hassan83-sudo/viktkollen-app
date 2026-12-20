@@ -58,22 +58,45 @@ revoke all on function billing.issue_public_cancellation_token(text,text,text)
   from public, anon, authenticated, service_role;
 grant execute on function billing.issue_public_cancellation_token(text,text,text) to service_role;
 
--- Atomic, single-use verification; returns owner only after matching an unexpired token.
+-- Atomic cancellation: lock token, schedule the verified owner's subscription,
+-- then consume token. Any error rolls back all three operations.
+-- Replays return the original reference only after a successful cancellation.
 create or replace function billing.consume_public_cancellation_token(
   p_token_hash text
 ) returns uuid
 language plpgsql security definer set search_path = ''
 as $$
-declare matched_user uuid;
+declare
+  challenge billing.public_cancellation_tokens%rowtype;
+  target billing.subscriptions%rowtype;
+  event_key text;
 begin
   if p_token_hash !~ '^[0-9a-f]{64}$' then return null; end if;
+  select t.* into challenge
+  from billing.public_cancellation_tokens t
+  where t.token_hash = p_token_hash
+  for update;
+  if not found then return null; end if;
+  if challenge.consumed_at is not null then
+    -- A consumed token can only exist after the cancellation committed.
+    return challenge.id;
+  end if;
+  if challenge.expires_at <= pg_catalog.now() then return null; end if;
+  select s.* into target
+  from billing.subscriptions s
+  where s.user_id = challenge.user_id
+    and s.status in ('TRIALING', 'ACTIVE')
+    and s.plan_id <> 'plan.trial.30days'
+  for update;
+  if not found then return null; end if;
+  if target.cancel_at_period_end is not true then
+    event_key := 'public.cancel.' || challenge.id::text;
+    perform billing.schedule_cancel_at_period_end(target.subscription_id, event_key);
+  end if;
   update billing.public_cancellation_tokens t
   set consumed_at = pg_catalog.now()
-  where t.token_hash = p_token_hash
-    and t.consumed_at is null
-    and t.expires_at > pg_catalog.now()
-  returning t.user_id into matched_user;
-  return matched_user;
+  where t.id = challenge.id;
+  return challenge.id;
 end
 $$;
 revoke all on function billing.consume_public_cancellation_token(text)

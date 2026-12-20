@@ -1,8 +1,9 @@
 const fallbackCity = 'Vald stad'
 
+// Weather panel date in English, as in the approved Discover design ("Sun 20 Dec").
 function formatDateParts(date) {
-  const weekday = new Intl.DateTimeFormat('sv-SE', { weekday: 'long' }).format(date)
-  const dateLabel = new Intl.DateTimeFormat('sv-SE', {
+  const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long' }).format(date)
+  const dateLabel = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'short',
   }).format(date)

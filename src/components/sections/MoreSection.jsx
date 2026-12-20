@@ -594,7 +594,7 @@ function AccountInformation({ isAdmin, t }) {
         {terms}
       </details>
 
-      <details>
+      <details id="privacy-policy">
         <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('legal.privacy')}</summary>
         {privacy}
       </details>

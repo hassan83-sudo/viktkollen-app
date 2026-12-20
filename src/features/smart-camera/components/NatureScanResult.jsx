@@ -38,7 +38,7 @@ function formatCount(value) {
   return new Intl.NumberFormat('en-US').format(value)
 }
 
-export function NatureConsent({ busy = false, hasPendingPhoto = false, onAgree, onCancel }) {
+export function NatureConsent({ busy = false, hasPendingPhoto = false, onAgree, onCancel, onOpenPrivacy }) {
   return (
     <div className="nature-consent">
       <p className="nature-consent-lead">Your photo is sent to OpenAI for identification.</p>
@@ -53,7 +53,21 @@ export function NatureConsent({ busy = false, hasPendingPhoto = false, onAgree, 
         <h4>Reference photos and facts (GBIF)</h4>
         <p>When a species is identified, only its scientific name is looked up in GBIF (gbif.org) in Denmark to find a reference photo and facts. Your photo is never sent to GBIF. The reference photo loads from the website where it was published, so GBIF and that website receive your IP address.</p>
         <h4>Full privacy information</h4>
-        <p>Read the full privacy information under Settings → Purchase Terms &amp; Privacy.</p>
+        <p>
+          {'Read our '}
+          <a
+            className="nature-privacy-link"
+            href="#privacy-policy"
+            onClick={(event) => {
+              if (!onOpenPrivacy) return
+              event.preventDefault()
+              onOpenPrivacy()
+            }}
+          >
+            Privacy policy
+          </a>
+          {' in Settings.'}
+        </p>
       </details>
       <div className="nature-actions">
         <button className="nature-primary-button" disabled={busy} type="button" onClick={onAgree}>

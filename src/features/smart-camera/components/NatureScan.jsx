@@ -43,7 +43,7 @@ function loadPhotoToCanvas(file) {
   })
 }
 
-export default function NatureScan({ initialPhoto = null } = {}) {
+export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } = {}) {
   const fileInputRef = useRef(null)
   // A photo taken from Discover on Home waits here until consent is given.
   const pendingCanvasRef = useRef(null)
@@ -217,7 +217,7 @@ export default function NatureScan({ initialPhoto = null } = {}) {
       <NatureResult decision={decision} reference={reference} />
       {notice && <p className="smart-camera-note" role="status">{notice}</p>}
       {askingConsent ? (
-        <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} />
+        <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />
       ) : (
         <div className="nature-actions">
           <button className="nature-primary-button" disabled={busy} type="button" onClick={startPhotograph}>

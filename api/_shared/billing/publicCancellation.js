@@ -1,0 +1,63 @@
+import { randomBytes, createHash } from 'node:crypto'
+import { createSupabaseAdminClient } from '../supabaseServer.js'
+import { executeUserBillingIntent } from './userLifecycleIntent.js'
+
+const digest = (token) => createHash('sha256').update(token).digest('hex')
+const fail = (res, status, code) => res.status(status).json({ ok: false, code })
+const emailValid = (email) => typeof email === 'string' && email.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+const checkoutValid = (id) => typeof id === 'string' && /^[A-Za-z0-9._:-]{1,80}$/.test(id)
+
+export async function handlePublicCancellation(req, res, {
+  env = process.env,
+  createClient = createSupabaseAdminClient,
+  send = fetch,
+  cancel = executeUserBillingIntent,
+} = {}) {
+  res.setHeader('Cache-Control', 'no-store')
+  // Explicit staging-only opt-in. Never expose in production without a separate approval.
+  if (env.VERCEL_ENV === 'production' || env.BILLING_PUBLIC_CANCEL_STAGING_ENABLED !== 'true'
+      || env.BILLING_WITHDRAWAL_STAGING_ENABLED !== 'true') return fail(res, 404, 'NOT_ENABLED')
+  if (req.method !== 'POST') return fail(res, 405, 'METHOD_NOT_ALLOWED')
+  const db = createClient(env)?.schema('billing')
+  if (!db) return fail(res, 503, 'UNAVAILABLE')
+  const { action, checkoutId, email, token } = req.body ?? {}
+  if (action === 'request') {
+    if (!checkoutValid(checkoutId) || !emailValid(email)) return fail(res, 400, 'INVALID_REQUEST')
+    // Always return the same response, regardless of account existence.
+    const accepted = { ok: true, message: 'If your details match an active subscription, an email will be sent.' }
+    if (!env.RESEND_API_KEY || !env.BILLING_WITHDRAWAL_FROM) return fail(res, 503, 'EMAIL_NOT_CONFIGURED')
+    const secret = randomBytes(32).toString('hex')
+    const { data: issued, error } = await db.rpc('issue_public_cancellation_token', {
+      p_checkout_id: checkoutId, p_email: email.trim().toLowerCase(), p_token_hash: digest(secret),
+    })
+    if (error) return fail(res, 503, 'UNAVAILABLE')
+    if (issued === true) {
+      try {
+        await send('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from: env.BILLING_WITHDRAWAL_FROM,
+            to: [email.trim().toLowerCase()],
+            subject: 'Viktkollen: confirma tu solicitud de baja',
+            text: `Tu código de verificación para solicitar la baja es: ${secret}\nCaduca en 15 minutos. Si no solicitaste esto, ignora el mensaje.`,
+          }),
+          signal: AbortSignal.timeout(8000),
+        })
+      } catch {
+        // Do not disclose whether the checkout or email matched.
+      }
+    }
+    return res.status(202).json(accepted)
+  }
+  if (action === 'confirm') {
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return fail(res, 400, 'INVALID_CODE')
+    const { data: userId, error } = await db.rpc('consume_public_cancellation_token', { p_token_hash: digest(token) })
+    if (error) return fail(res, 503, 'UNAVAILABLE')
+    if (!userId) return fail(res, 400, 'INVALID_OR_EXPIRED_CODE')
+    const result = await cancel({ action: 'schedule_cancel', body: {}, userId })
+    if (!result?.ok) return fail(res, 503, 'CANCELLATION_UNCONFIRMED')
+    return res.status(200).json({ ok: true, reference: randomBytes(12).toString('hex'), message: 'Solicitud de baja confirmada.' })
+  }
+  return fail(res, 400, 'INVALID_ACTION')
+}

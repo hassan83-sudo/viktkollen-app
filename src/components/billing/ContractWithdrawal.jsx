@@ -12,6 +12,7 @@ export default function ContractWithdrawal({ isAuthenticated }) {
   const [form, setForm] = useState(null)
   const [name, setName] = useState('')
   const [checkoutId, setCheckoutId] = useState('')
+  const [email, setEmail] = useState('')
   const [result, setResult] = useState(null)
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
@@ -50,7 +51,17 @@ export default function ContractWithdrawal({ isAuthenticated }) {
     setBusy(true)
     setStatus('')
     try {
-      setResult(await invoke({ checkoutId, name, confirm: true, locale: language, receiptMethod: 'email' }, form.scope))
+      if (isAuthenticated) {
+        setResult(await invoke({ checkoutId, name, confirm: true, locale: language, receiptMethod: 'email' }, form.scope))
+      } else {
+        const response = await fetch(endpoint, {
+          method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ checkoutId, email, name, confirm: true, locale: 'en', receiptMethod: 'email' }),
+        })
+        const payload = await response.json()
+        if (!response.ok || !payload.ok) throw new Error('withdrawal')
+        setResult(payload)
+      }
       setConfirming(false)
     } catch {
       setStatus(t.unavailable)
@@ -70,13 +81,26 @@ export default function ContractWithdrawal({ isAuthenticated }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  if (!isAuthenticated || import.meta.env.VITE_BILLING_WITHDRAWAL_STAGING_ENABLED !== 'true') return null
+  const uiEnabled = import.meta.env.VITE_BILLING_WITHDRAWAL_STAGING_ENABLED === 'true'
+    || import.meta.env.VITE_BILLING_WITHDRAWAL_PRODUCTION_ENABLED === 'true'
+  if (!uiEnabled) return null
 
   return (
     <section className="app-information" aria-label={t.title}>
       <h3>{t.title}</h3>
       <p>{t.explainer}</p>
-      {!form && <button type="button" disabled={busy} onClick={open}>{t.title}</button>}
+      {!isAuthenticated && !result && <p>This withdrawal form is available without signing in. Argentina customers may use this as the required “Botón de Arrepentimiento”.</p>}
+      {!form && isAuthenticated && <button type="button" disabled={busy} onClick={open}>{t.title}</button>}
+      {!isAuthenticated && !result && (
+        <form onSubmit={(event) => { event.preventDefault(); if (!busy && !confirming) setConfirming(true) }}>
+          <label>{t.email}<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={confirming || busy} autoComplete="email" /></label>
+          <label>{t.contract}<input value={checkoutId} onChange={(event) => setCheckoutId(event.target.value)} required disabled={confirming || busy} autoComplete="off" /></label>
+          <label>{t.name}<input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required disabled={confirming || busy} autoComplete="name" /></label>
+          {!confirming ? <button type="submit" disabled={busy || !name.trim() || !email.trim() || !checkoutId.trim()}>{t.review}</button> : (
+            <><p>{t.confirmQuestion}</p><button type="button" disabled={busy} onClick={submit}>{t.confirm}</button>{' '}<button type="button" disabled={busy} onClick={() => setConfirming(false)}>{t.back}</button></>
+          )}
+        </form>
+      )}
       {form && !form.contracts.length && <p role="status">{t.noContracts}</p>}
       {form?.contracts.length > 0 && !result && (
         <form onSubmit={(event) => {

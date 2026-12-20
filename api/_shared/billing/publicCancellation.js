@@ -64,10 +64,34 @@ export async function handlePublicCancellation(req, res, {
     if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return fail(res, 400, 'INVALID_CODE')
     // The RPC schedules cancellation and consumes the code in one DB transaction.
     // If scheduling fails, the token remains usable for a retry.
-    const { data: reference, error } = await db.rpc('consume_public_cancellation_token', { p_token_hash: digest(token) })
+    const { data: rows, error } = await db.rpc('consume_public_cancellation_token', { p_token_hash: digest(token) })
     if (error) return fail(res, 503, 'CANCELLATION_UNCONFIRMED')
-    if (!reference) return fail(res, 400, 'INVALID_OR_EXPIRED_CODE')
-    return res.status(200).json({ ok: true, reference, message: 'Solicitud de baja confirmada.' })
+    const receipt = rows?.[0]
+    if (!receipt?.reference || !emailValid(receipt.receipt_email)) return fail(res, 400, 'INVALID_OR_EXPIRED_CODE')
+    let emailAccepted = false
+    if (env.RESEND_API_KEY && env.BILLING_WITHDRAWAL_FROM) {
+      try {
+        const delivery = await send('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${env.RESEND_API_KEY}`,
+            'Content-Type': 'application/json',
+            'Idempotency-Key': `public-cancellation-${receipt.reference}`,
+          },
+          body: JSON.stringify({
+            from: env.BILLING_WITHDRAWAL_FROM,
+            to: [receipt.receipt_email],
+            subject: 'Viktkollen: confirmación de baja',
+            text: `Tu solicitud de baja se ha registrado. La suscripción no se renovará al finalizar el período actual.\nReferencia: ${receipt.reference}\nEste mensaje no confirma un reembolso.`,
+          }),
+          signal: AbortSignal.timeout(8000),
+        })
+        emailAccepted = delivery.ok === true
+      } catch {
+        // Cancellation is durable even when the acknowledgement email fails.
+      }
+    }
+    return res.status(200).json({ ok: true, reference: receipt.reference, emailAccepted, message: 'Solicitud de baja confirmada.' })
   }
   return fail(res, 400, 'INVALID_ACTION')
 }

@@ -95,6 +95,10 @@ function displayImageUrl(value) {
  * of exactly that verified species are used.
  */
 export function pickReferencePhoto(occurrences = [], taxonKey = 0) {
+  return eligiblePhotos(occurrences, taxonKey).next().value ?? null
+}
+
+function* eligiblePhotos(occurrences, taxonKey) {
   const wanted = Number(taxonKey) || 0
   for (const occurrence of Array.isArray(occurrences) ? occurrences : []) {
     if (wanted && Number(occurrence?.speciesKey) !== wanted && Number(occurrence?.taxonKey) !== wanted) continue
@@ -108,7 +112,7 @@ export function pickReferencePhoto(occurrences = [], taxonKey = 0) {
       if (!creator && license.id !== 'CC0_1_0') continue
       const sourceUrl = httpsUrl(occurrence?.references)
         || (occurrence?.key ? `https://www.gbif.org/occurrence/${encodeURIComponent(occurrence.key)}` : '')
-      return {
+      yield {
         creator: creator || 'Unknown photographer',
         fallbackUrl: httpsUrl(media?.identifier),
         licenseId: license.id,
@@ -119,7 +123,83 @@ export function pickReferencePhoto(occurrences = [], taxonKey = 0) {
       }
     }
   }
-  return null
+}
+
+// Estimate how well the central subject stands out from the surroundings.
+// This ranks thumbnails only, after the species and licence checks.
+export function thumbnailScore(data) {
+  const centre = []
+  const border = []
+  for (let y = 0; y < 48; y += 2) {
+    for (let x = 0; x < 48; x += 2) {
+      const i = (y * 48 + x) * 4
+      const radius = Math.hypot(x - 24, y - 24)
+      if (radius <= 12) centre.push(i)
+      if (radius >= 18) border.push(i)
+    }
+  }
+  let score = 0
+  for (const i of centre) {
+    let nearest = 100
+    for (const j of border) {
+      const distance = Math.abs(data[i] - data[j]) + Math.abs(data[i+1] - data[j+1]) + Math.abs(data[i+2] - data[j+2])
+      nearest = Math.min(nearest, distance)
+    }
+    score += nearest
+  }
+  return score / centre.length
+}
+
+async function selectPhoto(records, key, signal) {
+  const first = pickReferencePhoto(records, key)
+  if (!first || typeof Image === 'undefined' || typeof document === 'undefined') return first
+  const candidates = new Map()
+  for (const photo of eligiblePhotos(records, key)) {
+    if (!/^https:\/\/inaturalist-open-data\.s3\.amazonaws\.com\/photos\/\d+\/medium\.(jpe?g|png)$/i.test(photo.url)) continue
+    candidates.set(photo.url, photo)
+    if (candidates.size === 3) break
+  }
+  if (candidates.size < 2 || !candidates.has(first.url) || signal?.aborted) return first
+  // Only request tiny square previews. Never wait for a slow or blocked CDN.
+  return new Promise((resolve) => {
+    const images = []
+    let best = first
+    let highest = 0
+    let pending = candidates.size
+    const finish = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', finish)
+      for (const img of images) img.onload = img.onerror = null
+      resolve(best)
+    }
+    const timer = setTimeout(finish, 450)
+    signal?.addEventListener('abort', finish, { once: true })
+    for (const photo of candidates.values()) {
+      const img = new Image()
+      images.push(img)
+      img.crossOrigin = 'anonymous'
+      img.referrerPolicy = 'no-referrer'
+      img.onload = img.onerror = () => {
+        try {
+          if (!img.naturalWidth) return
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 48
+          const ctx = canvas.getContext('2d')
+          ctx.drawImage(img, 0, 0, 48, 48)
+          const score = thumbnailScore(ctx.getImageData(0, 0, 48, 48).data)
+          if (score > highest) {
+            highest = score
+            best = photo
+          }
+        } catch {
+          // A blocked canvas must never hide an otherwise valid reference.
+        } finally {
+          if (--pending === 0) finish()
+        }
+      }
+      img.src = photo.url.replace('/medium.', '/square.')
+    }
+  })
 }
 
 export function factsFromMatch(match, iucn) {
@@ -236,7 +316,7 @@ async function lookupReference(scientificName, { fetchImpl, signal } = {}) {
     const outcome = {
       englishNames: englishNamesFrom(vernacular),
       facts: factsFromMatch(match, iucn),
-      image: pickReferencePhoto(preferred?.results, taxonKey) || pickReferencePhoto(occurrences?.results, taxonKey),
+      image: (await selectPhoto(preferred?.results, taxonKey, requestSignal)) || pickReferencePhoto(occurrences?.results, taxonKey),
       ok: true,
       taxonKey: Number(taxonKey),
     }

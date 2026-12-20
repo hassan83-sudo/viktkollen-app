@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  thumbnailScore,
   clearNatureReferenceCache,
   commonNameMatches,
   exactSpeciesKey,
@@ -183,4 +184,17 @@ describe('natureScanReference', () => {
       expect(fetchImpl).not.toHaveBeenCalled()
     })
   })
+})
+
+it('prefers a prominent subject over a tiny subject against the same background', () => {
+  function sample(radius) {
+    const data = new Uint8ClampedArray(48 * 48 * 4)
+    for (let y = 0; y < 48; y++) {
+      for (let x = 0; x < 48; x++) {
+        if (Math.hypot(x - 24, y - 24) <= radius) data[(y * 48 + x) * 4] = 180
+      }
+    }
+    return thumbnailScore(data)
+  }
+  expect(sample(10)).toBeGreaterThan(sample(2))
 })

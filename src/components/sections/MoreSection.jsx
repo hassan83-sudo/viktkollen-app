@@ -205,6 +205,16 @@ function MoreSection({
       id="more"
       label={t('sectionLabel')}
     >
+      <a
+        href="#contract-withdrawal"
+        onClick={(event) => {
+          event.preventDefault()
+          setActiveFolder('abonnemang')
+          window.setTimeout(() => document.getElementById('contract-withdrawal')?.scrollIntoView({ block: 'start' }), 0)
+        }}
+      >
+        Botón de Arrepentimiento
+      </a>
       <MoreHub
         activeFolder={activeFolder}
         folders={visibleMoreHubFolders(isAdmin)}

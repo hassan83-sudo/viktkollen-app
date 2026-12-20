@@ -5,6 +5,11 @@
 // and licence are always returned so the UI can credit them.
 
 const GBIF_API = 'https://api.gbif.org/v1'
+// iNaturalist Research-grade Observations on GBIF: preferred source of reference photos.
+export const INATURALIST_DATASET_KEY = '50c9509d-22c7-4a22-a47d-8c48425ef4a7'
+// Photos carry their own licence, so look a little further than the first hits.
+const INATURALIST_LIMIT = 20
+const FALLBACK_LIMIT = 50
 export const natureReferenceTimeoutMs = 8000
 const CACHE_LIMIT = 50
 const cache = new Map()
@@ -84,11 +89,18 @@ function displayImageUrl(value) {
   return url
 }
 
-export function pickReferencePhoto(occurrences = []) {
+/**
+ * Picks the first photo whose own licence is CC0 1.0 or CC BY 4.0. The licence of
+ * the observation record is never used for the photo. With taxonKey, only records
+ * of exactly that verified species are used.
+ */
+export function pickReferencePhoto(occurrences = [], taxonKey = 0) {
+  const wanted = Number(taxonKey) || 0
   for (const occurrence of Array.isArray(occurrences) ? occurrences : []) {
+    if (wanted && Number(occurrence?.speciesKey) !== wanted && Number(occurrence?.taxonKey) !== wanted) continue
     for (const media of Array.isArray(occurrence?.media) ? occurrence.media : []) {
       if (media?.type && media.type !== 'StillImage') continue
-      const license = licenseFor(media?.license) || (!media?.license ? licenseFor(occurrence?.license) : null)
+      const license = licenseFor(media?.license)
       if (!license) continue
       const url = displayImageUrl(media?.identifier)
       if (!url) continue
@@ -212,16 +224,19 @@ async function lookupReference(scientificName, { fetchImpl, signal } = {}) {
       return outcome
     }
     const key = encodeURIComponent(taxonKey)
-    const occurrenceQuery = `/occurrence/search?taxonKey=${key}&mediaType=StillImage&basisOfRecord=HUMAN_OBSERVATION&license=CC0_1_0&license=CC_BY_4_0&limit=10`
-    const [occurrences, iucn, vernacular] = await Promise.all([
-      getJson(doFetch, occurrenceQuery, requestSignal).catch(() => null),
+    const photoQuery = `/occurrence/search?taxonKey=${key}&mediaType=StillImage&basisOfRecord=HUMAN_OBSERVATION&license=CC0_1_0&license=CC_BY_4_0`
+    // iNaturalist first, the general search as reserve; both run at once so the
+    // reserve adds no waiting time.
+    const [preferred, occurrences, iucn, vernacular] = await Promise.all([
+      getJson(doFetch, `${photoQuery}&datasetKey=${INATURALIST_DATASET_KEY}&limit=${INATURALIST_LIMIT}`, requestSignal).catch(() => null),
+      getJson(doFetch, `${photoQuery}&limit=${FALLBACK_LIMIT}`, requestSignal).catch(() => null),
       getJson(doFetch, `/species/${key}/iucnRedListCategory`, requestSignal).catch(() => null),
       getJson(doFetch, `/species/${key}/vernacularNames?limit=300`, requestSignal).catch(() => null),
     ])
     const outcome = {
       englishNames: englishNamesFrom(vernacular),
       facts: factsFromMatch(match, iucn),
-      image: pickReferencePhoto(occurrences?.results),
+      image: pickReferencePhoto(preferred?.results, taxonKey) || pickReferencePhoto(occurrences?.results, taxonKey),
       ok: true,
       taxonKey: Number(taxonKey),
     }

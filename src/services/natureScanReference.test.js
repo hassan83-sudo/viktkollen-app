@@ -8,6 +8,7 @@ import {
   lookupNatureReference,
   normalizeScientificName,
   pickReferencePhoto,
+  INATURALIST_DATASET_KEY,
 } from './natureScanReference.js'
 
 const match = {
@@ -27,9 +28,10 @@ const match = {
 
 const occurrences = {
   results: [
-    { key: 1, media: [{ creator: 'nc', identifier: 'https://example.org/nc.jpg', license: 'http://creativecommons.org/licenses/by-nc/4.0/', type: 'StillImage' }] },
+    { key: 1, speciesKey: 3001244, media: [{ creator: 'nc', identifier: 'https://example.org/nc.jpg', license: 'http://creativecommons.org/licenses/by-nc/4.0/', type: 'StillImage' }] },
     {
       key: 2,
+      speciesKey: 3001244,
       media: [{ creator: 'n_armstrong', identifier: 'https://inaturalist-open-data.s3.amazonaws.com/photos/607859823/original.jpg', license: 'http://creativecommons.org/publicdomain/zero/1.0/', type: 'StillImage' }],
       references: 'https://www.inaturalist.org/observations/334696073',
     },
@@ -39,7 +41,8 @@ const occurrences = {
 function gbifFetch(overrides = {}) {
   return vi.fn(async (url) => {
     const body = url.includes('/species/match') ? (overrides.match ?? match)
-      : url.includes('/occurrence/search') ? (overrides.occurrences ?? occurrences)
+      : url.includes('/occurrence/search') && url.includes('datasetKey=') ? (overrides.inaturalist ?? { results: [] })
+        : url.includes('/occurrence/search') ? (overrides.occurrences ?? occurrences)
         : url.includes('/vernacularNames') ? (overrides.vernacular ?? { results: [{ language: 'eng', vernacularName: 'Apple' }, { language: 'swe', vernacularName: 'Äpple' }] })
           : (overrides.iucn ?? { code: 'LC' })
     return { json: async () => body, ok: true }
@@ -48,6 +51,31 @@ function gbifFetch(overrides = {}) {
 
 describe('natureScanReference', () => {
   beforeEach(() => clearNatureReferenceCache())
+
+  it('prefers an iNaturalist photo and uses the general search as reserve', async () => {
+    const inaturalist = { results: [{ key: 9, speciesKey: 3001244, media: [{ creator: 'Inat Person', identifier: 'https://inaturalist-open-data.s3.amazonaws.com/photos/1/original.jpg', license: 'http://creativecommons.org/licenses/by/4.0/', type: 'StillImage' }] }] }
+    const fetchImpl = gbifFetch({ inaturalist })
+    const preferred = await lookupNatureReference('Malus domestica', { fetchImpl })
+    expect(preferred.image.creator).toBe('Inat Person')
+    expect(fetchImpl.mock.calls.some(([url]) => url.includes(`datasetKey=${INATURALIST_DATASET_KEY}`) && url.includes('limit=20'))).toBe(true)
+    expect(fetchImpl.mock.calls.some(([url]) => url.includes('/occurrence/search') && !url.includes('datasetKey=') && url.includes('limit=50'))).toBe(true)
+
+    clearNatureReferenceCache()
+    const reserve = await lookupNatureReference('Malus domestica', { fetchImpl: gbifFetch() })
+    expect(reserve.image.creator).toBe('n_armstrong')
+  })
+
+  it('checks the licence of each photo and never uses the record licence or another species', () => {
+    const recordOnly = [{ speciesKey: 3001244, license: 'http://creativecommons.org/licenses/by/4.0/legalcode', media: [{ creator: 'x', identifier: 'https://a/b.jpg', license: 'Copyright by the creator.' }] }]
+    expect(pickReferencePhoto(recordOnly, 3001244)).toBeNull()
+    const noMediaLicence = [{ speciesKey: 3001244, license: 'http://creativecommons.org/licenses/by/4.0/legalcode', media: [{ creator: 'x', identifier: 'https://a/b.jpg' }] }]
+    expect(pickReferencePhoto(noMediaLicence, 3001244)).toBeNull()
+    const shareAlike = [{ speciesKey: 3001244, media: [{ creator: 'x', identifier: 'https://a/b.jpg', license: 'http://creativecommons.org/licenses/by-sa/4.0/' }] }]
+    expect(pickReferencePhoto(shareAlike, 3001244)).toBeNull()
+    const otherSpecies = [{ speciesKey: 42, media: [{ creator: 'x', identifier: 'https://a/b.jpg', license: 'http://creativecommons.org/licenses/by/4.0/' }] }]
+    expect(pickReferencePhoto(otherSpecies, 3001244)).toBeNull()
+    expect(pickReferencePhoto([{ ...otherSpecies[0], speciesKey: 3001244 }], 3001244)).toMatchObject({ creator: 'x', licenseLabel: 'CC BY 4.0' })
+  })
 
   it('shows no reference when the common name does not belong to the scientific name', async () => {
     const fetchImpl = gbifFetch({ vernacular: { results: [{ language: 'eng', vernacularName: 'Atlantic salmon' }] } })
@@ -74,7 +102,7 @@ describe('natureScanReference', () => {
     const fetchImpl = gbifFetch()
     const outcome = await lookupNatureReference('Malus domestica', { fetchImpl })
 
-    expect(fetchImpl).toHaveBeenCalledTimes(4)
+    expect(fetchImpl).toHaveBeenCalledTimes(5)
     fetchImpl.mock.calls.forEach(([url, init]) => {
       expect(url.startsWith('https://api.gbif.org/v1/')).toBe(true)
       expect(init.credentials).toBe('omit')
@@ -97,7 +125,7 @@ describe('natureScanReference', () => {
     const fetchImpl = gbifFetch()
     await lookupNatureReference('Malus domestica', { fetchImpl })
     await lookupNatureReference('Malus domestica Borkh.', { fetchImpl })
-    expect(fetchImpl).toHaveBeenCalledTimes(4)
+    expect(fetchImpl).toHaveBeenCalledTimes(5)
   })
 
   it('never uses non-commercial or uncredited CC BY photos', () => {

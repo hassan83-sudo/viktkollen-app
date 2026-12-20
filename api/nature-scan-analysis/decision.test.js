@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decisionFromModel, flagDecision } from '../_shared/natureScanDecision.js'
+import { decisionFromModel, flagDecision, withoutSafetyClaims } from '../_shared/natureScanDecision.js'
 
 describe('nature scan decisions', () => {
   it('names a species and keeps people, fungi and processed food blocked', () => {
@@ -97,5 +97,28 @@ describe('nature scan decisions', () => {
     const sweden = decisionFromModel('{"status":"flag","iso":"SE","flagFacts":"The flag shows a yellow Nordic cross."}')
     expect(sweden).toMatchObject({ kind: 'flag', name: 'Sweden', continent: 'Europe', currency: 'Swedish Krona (SEK)', facts: 'The flag shows a yellow Nordic cross.' })
     expect(decisionFromModel('{"status":"flag","iso":"XX"}').state).toBe('uncertain')
+  })
+
+  it('removes safety claims and keeps concrete warnings', () => {
+    for (const claim of [
+      'Not known to be dangerous or venomous.',
+      'Not known to be venomous.',
+      'Not known to be toxic.',
+      'Generally harmless to humans.',
+      'Safe to eat when ripe.',
+      'Safe to touch.',
+      'Pineapple is safe to eat.',
+      'Poses no threat to humans.',
+      'No known toxicity.',
+    ]) expect(withoutSafetyClaims(claim)).toBe('')
+    expect(withoutSafetyClaims('Not venomous, but can bite if handled.')).toBe('Can bite if handled.')
+    expect(withoutSafetyClaims('Non-toxic to humans. The seeds are poisonous to dogs.')).toBe('The seeds are poisonous to dogs.')
+    expect(withoutSafetyClaims('Considered safe for pets, although the sap can irritate skin.')).toBe('The sap can irritate skin.')
+    expect(withoutSafetyClaims('Can cause severe allergic reactions in sensitive individuals.')).toBe('Can cause severe allergic reactions in sensitive individuals.')
+    expect(withoutSafetyClaims('The berries are highly toxic; never eat them.')).toBe('The berries are highly toxic; never eat them.')
+
+    const robin = decisionFromModel('{"status":"identified","category":"animal","rank":"species","name":"European robin","latin":"Erithacus rubecula","facts":{"safety":"Not known to be dangerous or venomous.","habitat":"Gardens."}}')
+    expect(robin.facts.safety).toBeUndefined()
+    expect(robin.facts.habitat).toBe('Gardens.')
   })
 })

@@ -39,13 +39,48 @@ export const NATURE_FACT_KEYS = Object.freeze({
 
 const SAFETY_KEYS = new Set(['safety', 'toxicity'])
 // A claim that something is safe is never shown; the app shows its own caution instead.
-const SAFETY_CLAIM = /\b(safe to (eat|consume|touch|handle)|completely safe|perfectly safe|totally safe|is safe|are safe|harmless|non-?toxic|not (poisonous|toxic|venomous|dangerous)|no known (toxicity|danger|risk))\b/i
+// Matched per sentence and clause, so a concrete warning next to such a claim is kept.
+const SAFETY_CLAIM = new RegExp([
+  String.raw`\bsafe (?:to|for) (?:eat|eating|consume|consumption|touch|touching|handle|handling|pick|people|humans|pets|children)\b`,
+  String.raw`\b(?:completely|perfectly|totally|entirely|generally|usually|mostly|largely|considered|is|are)\s+(?:safe|harmless|non-?toxic|non-?poisonous|non-?venomous)\b`,
+  String.raw`\bharmless\b`,
+  String.raw`\bnon-?(?:toxic|poisonous|venomous)\b`,
+  String.raw`\bnot (?:known|considered|thought|believed|reported) (?:to be )?(?:dangerous|venomous|toxic|poisonous|harmful|a (?:danger|threat|risk))\b`,
+  String.raw`\b(?:is|are) not (?:dangerous|venomous|toxic|poisonous|harmful)\b`,
+  String.raw`\bnot (?:dangerous|venomous|toxic|poisonous|harmful)\b`,
+  String.raw`\bno known (?:toxicity|toxins?|danger|dangers|risk|risks|hazard|hazards|health risks?)\b`,
+  String.raw`\b(?:poses?|posing) (?:no|little|minimal) (?:threat|danger|risk|hazard)\b`,
+  String.raw`\bno (?:threat|danger|risk) to (?:humans|people|pets)\b`,
+].join('|'), 'i')
+
+function sentenceCase(text) {
+  const trimmed = text.trim().replace(/^[,;:\s]+/, '')
+  if (!trimmed) return ''
+  const capital = trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+  return /[.!?]$/.test(capital) ? capital : `${capital}.`
+}
+
+/** Removes safety claims and keeps the rest of the text, such as a concrete warning. */
+export function withoutSafetyClaims(text) {
+  const kept = []
+  for (const sentence of String(text || '').split(/(?<=[.!?])\s+/)) {
+    if (!SAFETY_CLAIM.test(sentence)) {
+      if (sentence.trim()) kept.push(sentence.trim())
+      continue
+    }
+    for (const clause of sentence.split(/[,;]?\s*\b(?:but|however|although|though|yet|except)\b\s*/i)) {
+      if (clause.trim().length > 3 && !SAFETY_CLAIM.test(clause)) kept.push(sentenceCase(clause))
+    }
+  }
+  return kept.join(' ')
+}
+
 const BINOMIAL = /^[A-Z][a-z]+ [a-z][a-z-]+$/
 
 function cleanFact(key, value) {
   const text = textOf(value, key === 'about' ? 600 : 320)
   if (!text) return ''
-  if (SAFETY_KEYS.has(key) && SAFETY_CLAIM.test(text)) return ''
+  if (SAFETY_KEYS.has(key)) return withoutSafetyClaims(text)
   return text
 }
 

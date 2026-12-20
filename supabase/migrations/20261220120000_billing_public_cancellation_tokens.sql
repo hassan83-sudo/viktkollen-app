@@ -77,18 +77,18 @@ declare
   target billing.subscriptions%rowtype;
   event_key text;
 begin
-  if p_token_hash !~ '^[0-9a-f]{64}$' then return null; end if;
+  if p_token_hash !~ '^[0-9a-f]{64}$' then return; end if;
   select t.* into challenge
   from billing.public_cancellation_tokens t
   where t.token_hash = p_token_hash
   for update;
-  if not found then return null; end if;
+  if not found then return; end if;
   if challenge.consumed_at is not null then
     -- A consumed token can only exist after the cancellation committed.
     return query select challenge.id, u.email::text from auth.users u where u.id = challenge.user_id;
     return;
   end if;
-  if challenge.expires_at <= pg_catalog.now() then return null; end if;
+  if challenge.expires_at <= pg_catalog.now() then return; end if;
   select s.* into target
   from billing.subscriptions s
   where s.user_id = challenge.user_id
@@ -96,7 +96,7 @@ begin
     and s.status in ('TRIALING', 'ACTIVE')
     and s.plan_id <> 'plan.trial.30days'
   for update;
-  if not found then return null; end if;
+  if not found then return; end if;
   if target.cancel_at_period_end is not true then
     event_key := 'public.cancel.' || challenge.id::text;
     perform billing.schedule_cancel_at_period_end(target.subscription_id, event_key);

@@ -43,7 +43,7 @@ const EU_OTHER_SET = new Set(EU_OTHER_COUNTRY_CODES)
  * är verifierade.
  */
 export const PAYMENT_COUNTRY_CODES = Object.freeze([
-  'ES', 'PT', 'IT', 'FR', 'GR', 'CY', 'HR', 'BG', 'US',
+  'ES', 'PT', 'IT', 'FR', 'GR', 'CY', 'HR', 'BG', 'US', 'AU', 'NZ', 'AR',
 ])
 const PAYMENT_COUNTRY_SET = new Set(PAYMENT_COUNTRY_CODES)
 

@@ -5,6 +5,8 @@ import SecurityCenterPanel from './SecurityCenterPanel.jsx'
 import SupportPanel from '../../features/aiHelp/SupportPanel.jsx'
 import { requestSupport } from '../../features/aiHelp/supportClient.js'
 import TestFeedbackAdminPanel from '../../features/testFeedback/TestFeedbackAdminPanel.jsx'
+import { listTestFeedback } from '../../features/testFeedback/testFeedbackClient.js'
+import { isNatureFeedback } from '../../features/testFeedback/testFeedbackOptions.js'
 import PlanCommercialAdmin from './PlanCommercialAdmin.jsx'
 import SumUpCheckoutInspectAdmin from './SumUpCheckoutInspectAdmin.jsx'
 import SalesSummaryAdmin from './SalesSummaryAdmin.jsx'
@@ -32,6 +34,8 @@ export default function BugMonitorAdminEntry(){
  const[token,setToken]=useState('')
  const[activePanel,setActivePanel]=useState('overview')
  const[supportData,setSupportData]=useState(null)
+ const[natureFeedback,setNatureFeedback]=useState(null)
+ const[natureFeedbackFailed,setNatureFeedbackFailed]=useState(false)
  const[historyData,setHistoryData]=useState(null)
  const[queueFilter,setQueueFilter]=useState('all')
  const[focusedTicket,setFocusedTicket]=useState(null)
@@ -45,6 +49,25 @@ export default function BugMonitorAdminEntry(){
 
  const loadSupport=useCallback(async()=>{if(!token)return;const[result,history]=await Promise.all([requestSupport({admin:true,query:{pagePaid:1,pageFree:1}}),requestSupport({admin:true,query:{history:1,historyPage:1}})]);if(result.ok)setSupportData(result);if(history.ok)setHistoryData(history)},[token])
  useEffect(()=>{void loadSupport()},[loadSupport])
+ useEffect(()=>{
+  if(!token||activePanel!=='overview')return
+  let cancelled=false,loading=false
+  async function load(){
+   if(loading)return
+   loading=true
+   try{
+    const result=await listTestFeedback()
+    if(cancelled)return
+    if(!result.ok){setNatureFeedbackFailed(true);return}
+    const reports=result.reports||[]
+    setNatureFeedback({count:reports.filter(report=>isNatureFeedback(report)&&['open','in_progress'].includes(report.status)).length,limited:reports.length>=500})
+    setNatureFeedbackFailed(false)
+   }catch{if(!cancelled)setNatureFeedbackFailed(true)}finally{loading=false}
+  }
+  void load()
+  const interval=setInterval(load,30000)
+  return()=>{cancelled=true;clearInterval(interval)}
+ },[token,activePanel])
 
  const openTickets=useMemo(()=>ticketsWithLane(supportData).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))),[supportData])
  const historyTickets=useMemo(()=>(historyData?.tickets||[]).map(ticket=>({...ticket,lane:'history'})).sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at))),[historyData])
@@ -91,6 +114,7 @@ export default function BugMonitorAdminEntry(){
   {activePanel==='overview'?<>
    <div className="admin-panel__metrics admin-panel__metrics--five" role="group" aria-label="Administratörsöversikt">{metrics.map(metric=><button type="button" className="admin-panel__metric" key={metric.id} onClick={()=>openQueue(metric.id)} aria-label={`Öppna ${metric.label.toLowerCase()}: ${metric.value}`}><small>{metric.label}</small><strong>{metric.value}</strong></button>)}</div>
    <nav className="admin-panel__grid" aria-label="Adminområden">{ADMIN_SECTIONS.map(section=><button key={section.id} type="button" className="admin-panel__card" onClick={()=>setActivePanel(section.id)}><span className="admin-panel__card-symbol" aria-hidden="true">{section.symbol}</span><span><strong>{section.title}</strong><small>{section.description}</small></span><span className="admin-panel__chevron" aria-hidden="true">›</span></button>)}</nav>
+   <button type="button" className="admin-panel__card" style={{width:'100%'}} onClick={()=>setActivePanel('nature-feedback')}><span className="admin-panel__card-symbol" aria-hidden="true">⌁</span><span><strong>Naturfeedback</strong><small>{natureFeedbackFailed?'Kunde inte hämta antal':natureFeedback?`${natureFeedback.count} öppna${natureFeedback.limited?' (senaste 500 rapporterna)':''}`:'Hämtar antal…'}</small></span><span className="admin-panel__chevron" aria-hidden="true">›</span></button>
    <TicketList title="Senaste supportärenden" tickets={tickets.slice(0,3)} onReply={openTicket}/>
   </>:null}
 
@@ -112,6 +136,7 @@ export default function BugMonitorAdminEntry(){
    {activePanel==='support'?<><div className="admin-panel__section-heading"><h3>Kundtjänst</h3><p>Alla köverktyg och massmeddelanden.</p></div><SupportPanel admin/></>:null}
    {activePanel==='payments'?<><div className="admin-panel__section-heading"><h3>Betalningar och abonnemang</h3></div><SumUpCheckoutInspectAdmin/><SalesSummaryAdmin token={token}/></>:null}
    {activePanel==='users'?<><div className="admin-panel__section-heading"><h3>Användare och behörigheter</h3></div><PlanCommercialAdmin/></>:null}
+   {activePanel==='nature-feedback'?<TestFeedbackAdminPanel natureOnly/>:null}
    {activePanel==='system'?<><div className="admin-panel__section-heading"><h3>Systemstatus</h3></div><BugMonitorPanel token={token}/><SecurityCenterPanel token={token}/><TestFeedbackAdminPanel/></>:null}
   </div>
  </section>

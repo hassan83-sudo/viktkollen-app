@@ -44,7 +44,7 @@ const EU_OTHER_SET = new Set(EU_OTHER_COUNTRY_CODES)
  */
 export const PAYMENT_COUNTRY_CODES = Object.freeze([
   'SE', ...EU_OTHER_COUNTRY_CODES, 'NO', 'CH',
-  'IS', 'LI', 'UA', 'AR', 'QA', 'KW', 'SG', 'MY', 'PH', 'TW', 'HK', 'ZA', 'BW', 'AU', 'NZ', 'US', 'CA',
+  'IS', 'LI', 'UA', 'AR', 'QA', 'KW', 'SG', 'MY', 'PH', 'TW', 'HK', 'ZA', 'BW', 'AU', 'NZ', 'US', 'CA', 'CR',
 ])
 const PAYMENT_COUNTRY_SET = new Set(PAYMENT_COUNTRY_CODES)
 
@@ -55,19 +55,19 @@ const PAYMENT_COUNTRY_SET = new Set(PAYMENT_COUNTRY_CODES)
  */
 export const BILLING_REGIONS = Object.freeze({
   US: Object.freeze([
-    ['AL', 'Alabama', true], ['AK', 'Alaska', true], ['AZ', 'Arizona', true], ['AR', 'Arkansas', false],
-    ['CA', 'California', true], ['CO', 'Colorado', true], ['CT', 'Connecticut', false], ['DE', 'Delaware', true],
+    ['AL', 'Alabama', false], ['AK', 'Alaska', false], ['AZ', 'Arizona', false], ['AR', 'Arkansas', false],
+    ['CA', 'California', true], ['CO', 'Colorado', false], ['CT', 'Connecticut', false], ['DE', 'Delaware', true],
     ['DC', 'District of Columbia', false], ['FL', 'Florida', true], ['GA', 'Georgia', false], ['HI', 'Hawaii', false],
-    ['ID', 'Idaho', true], ['IL', 'Illinois', true], ['IN', 'Indiana', true], ['IA', 'Iowa', true],
-    ['KS', 'Kansas', true], ['KY', 'Kentucky', true], ['LA', 'Louisiana', true], ['ME', 'Maine', true],
-    ['MD', 'Maryland', false], ['MA', 'Massachusetts', true], ['MI', 'Michigan', false], ['MN', 'Minnesota', false],
-    ['MS', 'Mississippi', true], ['MO', 'Missouri', true], ['MT', 'Montana', true], ['NE', 'Nebraska', false],
-    ['NV', 'Nevada', false], ['NH', 'New Hampshire', true], ['NJ', 'New Jersey', false], ['NM', 'New Mexico', true],
-    ['NY', 'New York', false], ['NC', 'North Carolina', true], ['ND', 'North Dakota', true], ['OH', 'Ohio', false],
-    ['OK', 'Oklahoma', true], ['OR', 'Oregon', true], ['PA', 'Pennsylvania', true], ['RI', 'Rhode Island', false],
-    ['SC', 'South Carolina', true], ['SD', 'South Dakota', true], ['TN', 'Tennessee', true], ['TX', 'Texas', true],
-    ['UT', 'Utah', true], ['VT', 'Vermont', false], ['VA', 'Virginia', false], ['WA', 'Washington', true],
-    ['WV', 'West Virginia', false], ['WI', 'Wisconsin', true], ['WY', 'Wyoming', true],
+    ['ID', 'Idaho', false], ['IL', 'Illinois', false], ['IN', 'Indiana', false], ['IA', 'Iowa', false],
+    ['KS', 'Kansas', false], ['KY', 'Kentucky', false], ['LA', 'Louisiana', false], ['ME', 'Maine', false],
+    ['MD', 'Maryland', false], ['MA', 'Massachusetts', false], ['MI', 'Michigan', false], ['MN', 'Minnesota', false],
+    ['MS', 'Mississippi', false], ['MO', 'Missouri', false], ['MT', 'Montana', false], ['NE', 'Nebraska', false],
+    ['NV', 'Nevada', false], ['NH', 'New Hampshire', false], ['NJ', 'New Jersey', false], ['NM', 'New Mexico', false],
+    ['NY', 'New York', false], ['NC', 'North Carolina', false], ['ND', 'North Dakota', false], ['OH', 'Ohio', false],
+    ['OK', 'Oklahoma', false], ['OR', 'Oregon', false], ['PA', 'Pennsylvania', false], ['RI', 'Rhode Island', false],
+    ['SC', 'South Carolina', false], ['SD', 'South Dakota', false], ['TN', 'Tennessee', false], ['TX', 'Texas', true],
+    ['UT', 'Utah', false], ['VT', 'Vermont', false], ['VA', 'Virginia', false], ['WA', 'Washington', false],
+    ['WV', 'West Virginia', false], ['WI', 'Wisconsin', false], ['WY', 'Wyoming', false],
     ['AS', 'American Samoa', false], ['GU', 'Guam', false], ['MP', 'Northern Mariana Islands', false],
     ['PR', 'Puerto Rico', false], ['UM', 'U.S. Minor Outlying Islands', false], ['VI', 'U.S. Virgin Islands', false],
   ].map(([code, name, enabled]) => Object.freeze({ code: `US-${code}`, name, enabled }))),

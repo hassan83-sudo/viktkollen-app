@@ -1,4 +1,5 @@
 import { handleContractWithdrawal } from '../../_shared/billing/contractWithdrawal.js'
+import { handlePublicCancellation } from '../../_shared/billing/publicCancellation.js'
 import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../../_shared/aiRouteErrors.js'
 import { readDurableQuota } from '../../_shared/billing/quotaRead.js'
 import { readDurableUserSubscription } from '../../_shared/billing/subscriptionRead.js'
@@ -58,6 +59,7 @@ const POST_OPS = Object.freeze({
   '/api/billing/checkout/status': 'checkout_status',
   '/api/billing/sumup-sandbox': 'sumup_sandbox',
   '/api/billing/withdrawal': 'withdrawal',
+  '/api/billing/public-cancel': 'public_cancel',
   '/api/billing/cancel': 'schedule_cancel',
   '/api/billing/cancel-undo': 'undo_cancel',
 })
@@ -419,6 +421,7 @@ export default async function handler(request, response) {
     })
   }
   if (postOperation === 'withdrawal') return handleContractWithdrawal(request, response)
+  if (postOperation === 'public_cancel') return handlePublicCancellation(request, response)
   if (postOperation === 'webhook') return handleWebhookRequest(request, response)
   if (postOperation === 'checkout') return handleCheckoutRequest(request, response)
   if (postOperation === 'checkout_status') return handleCheckoutStatusRequest(request, response)

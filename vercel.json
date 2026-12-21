@@ -167,6 +167,14 @@
       "destination": "/api/billing/user?__vk_route=webhook"
     },
     {
+      "source": "/api/billing/public-cancel",
+      "destination": "/api/billing/user?__vk_route=public_cancel"
+    },
+    {
+      "source": "/api/billing/public-cancel/",
+      "destination": "/api/billing/user?__vk_route=public_cancel"
+    },
+    {
       "source": "/api/billing/withdrawal",
       "destination": "/api/billing/user?__vk_route=withdrawal"
     },

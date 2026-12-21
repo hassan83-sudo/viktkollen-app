@@ -8,6 +8,8 @@ import {
   signUpWithEmail,
 } from '../services/authService.js'
 import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
+import BillingCountryPicker from './billing/BillingCountryPicker.jsx'
+import PublicCancellation from './billing/PublicCancellation.jsx'
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
 const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the USA. You can read the full Purchase Terms & Privacy under Settings after signing in.'
@@ -46,6 +48,7 @@ function AuthPanel({
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showWithdrawal, setShowWithdrawal] = useState(false)
+  const [publicCountry, setPublicCountry] = useState('')
   const [resetLoading, setResetLoading] = useState(false)
   const [resetCooldown, setResetCooldown] = useState(0)
   const isConfigured = Boolean(authStatus?.authEnabled)
@@ -326,7 +329,8 @@ function AuthPanel({
           {mode === 'sign-in' && (
             <>
               <button className="secondary-button" type="button" onClick={() => changeMode('reset-password')} disabled={!isConfigured || isBusy}>Forgot your password?</button>
-              <button className="secondary-button" type="button" onClick={() => setShowWithdrawal(true)} disabled={isBusy}>Botón de Arrepentimiento</button>
+              <BillingCountryPicker language="en" value={publicCountry} onChange={(country) => { setPublicCountry(country); setShowWithdrawal(false) }} />
+              {publicCountry === 'AR' && <button className="secondary-button" type="button" onClick={() => setShowWithdrawal(true)} disabled={isBusy}>Botón de Arrepentimiento</button>}
             </>
           )}
 
@@ -336,7 +340,8 @@ function AuthPanel({
           )}
         </form>
 
-        {showWithdrawal && <ContractWithdrawal isAuthenticated={false} />}
+        {publicCountry === 'AR' && showWithdrawal && <ContractWithdrawal isAuthenticated={false} />}
+        {publicCountry === 'AR' && mode === 'sign-in' && <PublicCancellation />}
 
         {!isConfigured && <p className="welcome-note">Sign-in is not available right now.</p>}
         {(formNotice || authNotice) && (

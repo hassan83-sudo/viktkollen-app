@@ -78,6 +78,20 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()
   })
 
+  it('shows elapsed scan time below the result header only after analysis', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
+    analyzeNatureScanPhoto.mockImplementationOnce(async () => {
+      clock.mockReturnValue(11200)
+      return { ok: true, result: { state: 'identified', kind: 'species', category: 'animal', name: 'European robin', latin: 'Erithacus rubecula' } }
+    })
+    await act(async () => { render(<NatureScan initialPhoto={new File(['x'], 'robin.jpg', { type: 'image/jpeg' })} />) })
+    expect(screen.queryByText(/Scan time:/)).toBeNull()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
+    const time = screen.getByText('Scan time: 10.2 s')
+    expect(time.previousElementSibling.className).toBe('nature-result-head')
+    expect(time.previousElementSibling.textContent).toContain('European robin')
+  })
+
   it('discards the photo without analysis when the user cancels', async () => {
     const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
     await act(async () => { render(<NatureScan initialPhoto={photo} />) })

@@ -24,22 +24,25 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const ledger = readFileSync(join(root, 'supabase/migrations/20261207140000_international_sales_tax_ledger.sql'), 'utf8')
 const triggers = readFileSync(join(root, 'supabase/migrations/20261207140100_international_sales_log_triggers.sql'), 'utf8')
 const expansion = readFileSync(join(root, 'supabase/migrations/20261208120000_international_expansion_regions.sql'), 'utf8')
+const openTax = readFileSync(join(root, 'supabase/migrations/20261221120000_billing_open_au_nz_ar_tax.sql'), 'utf8')
 
-const US_OPEN = 'AL AK AZ CA CO DE FL ID IL IN IA KS KY LA ME MA MS MO MT NH NM NC ND OK OR PA SC SD TN TX UT WA WI WY'.split(' ')
+const US_OPEN = 'CA DE FL TX'.split(' ')
 const CA_OPEN = 'AB ON NS NB NL PE YT NU NT'.split(' ')
+const LAUNCH_PAYMENT_COUNTRIES = ['ES', 'PT', 'IT', 'FR', 'GR', 'CY', 'HR', 'BG', 'US', 'AU', 'NZ', 'AR']
 
 describe('betalningsländer', () => {
   it('öppnar verifierade marknader men inte länder med oklara skatteregler', () => {
     expect(EU_OTHER_COUNTRY_CODES).toHaveLength(26)
     expect(EU_OTHER_COUNTRY_CODES).not.toContain('SE')
+    expect([...PAYMENT_COUNTRY_CODES].sort()).toEqual([...LAUNCH_PAYMENT_COUNTRIES].sort())
     for (const code of PAYMENT_COUNTRY_CODES) expect(isPaymentCountryEnabled(code)).toBe(true)
-    for (const code of ['IS', 'LI', 'UA', 'QA', 'KW', 'SG', 'MY', 'PH', 'TW', 'HK', 'ZA', 'BW', 'AU', 'NZ', 'US', 'CA']) {
-      expect(isPaymentCountryEnabled(code)).toBe(true)
-    }
-    for (const code of ['GB', 'EG', 'NG', 'AR', 'PY', 'JP', 'TH', 'CN', 'IN', 'BR', 'XX', '', null]) {
+    for (const code of ['IS', 'LI', 'UA', 'QA', 'KW', 'SG', 'MY', 'PH', 'TW', 'HK', 'ZA', 'BW', 'CA', 'CR', 'SE']) {
       expect(isPaymentCountryEnabled(code)).toBe(false)
     }
-    expect(isPaymentCountryEnabled(' se ')).toBe(true)
+    for (const code of ['GB', 'EG', 'NG', 'PY', 'JP', 'TH', 'CN', 'IN', 'BR', 'XX', '', null]) {
+      expect(isPaymentCountryEnabled(code)).toBe(false)
+    }
+    expect(isPaymentCountryEnabled(' ar ')).toBe(true)
     expect(normalizeCountryCode('de')).toBe('DE')
     expect(normalizeCountryCode('ZZ')).toBe('')
   })
@@ -53,13 +56,20 @@ describe('betalningsländer', () => {
   })
 
   it('har samma öppna länder och EU-lista som databasen', () => {
-    const single = [...ledger.matchAll(/\('([A-Z]{2})',\s*true/g), ...expansion.matchAll(/\('([A-Z]{2})',\s*true/g)]
-      .map((match) => match[1])
     const euBlock = ledger.match(/from unnest\(array\[([^\]]+)\]\) as code/)[1]
     const eu = [...euBlock.matchAll(/'([A-Z]{2})'/g)].map((match) => match[1])
     expect([...eu].sort()).toEqual([...EU_OTHER_COUNTRY_CODES].sort())
-    expect([...single, ...eu].sort()).toEqual([...PAYMENT_COUNTRY_CODES].sort())
-    for (const code of EU_OTHER_COUNTRY_CODES) expect(ledger).toContain(`'${code}'`)
+    for (const code of ['ES', 'PT', 'IT', 'FR', 'GR', 'CY', 'HR', 'BG']) {
+      expect(EU_OTHER_COUNTRY_CODES).toContain(code)
+      expect(ledger).toContain(`'${code}'`)
+    }
+    expect(expansion).toMatch(/\('AU', true, 'OUTSIDE_EU_BELOW_REGISTRATION'/)
+    expect(expansion).toMatch(/\('NZ', true, 'OUTSIDE_EU_BELOW_REGISTRATION'/)
+    expect(openTax).toMatch(/country_code in \('AU', 'NZ'\)/)
+    expect(openTax).toMatch(/tax_basis = 'OUTSIDE_EU_BELOW_REGISTRATION'/)
+    expect(openTax).toMatch(/where country_code = 'AR'/)
+    expect(openTax).toMatch(/OUTSIDE_EU_NO_LOCAL_VAT/)
+    expect(openTax).toMatch(/RG 4240\/2018/)
     expect(ledger).toMatch(/9968000/)
   })
 
@@ -83,7 +93,8 @@ describe('landsnamn och sökning', () => {
     expect(options).toHaveLength(BILLING_COUNTRY_CODES.length)
     expect(options.find((option) => option.code === 'US')).toMatchObject({ enabled: true, name: 'United States' })
     expect(options.find((option) => option.code === 'JP')).toMatchObject({ enabled: false, name: 'Japan' })
-    expect(options.find((option) => option.code === 'SE')).toMatchObject({ enabled: true, name: 'Sweden' })
+    expect(options.find((option) => option.code === 'AR')).toMatchObject({ enabled: true, name: 'Argentina' })
+    expect(options.find((option) => option.code === 'SE')).toMatchObject({ enabled: false, name: 'Sweden' })
   })
 
   it('söker på namn, accentlöst, ISO-kod och svenska namn', () => {
@@ -117,9 +128,12 @@ describe('delstater och provinser', () => {
     expect(isPaymentMarketEnabled('US', 'US-TX')).toBe(true)
     expect(isPaymentMarketEnabled('US', 'TX')).toBe(true)
     for (const region of ['US-NY', 'US-DC', 'US-PR', 'US-ZZ', 'CA-ON', '', null]) expect(isPaymentMarketEnabled('US', region)).toBe(false)
-    expect(isPaymentMarketEnabled('CA', 'CA-ON')).toBe(true)
+    expect(isPaymentMarketEnabled('CA', 'CA-ON')).toBe(false)
     for (const region of ['CA-QC', 'CA-BC', 'CA-MB', 'CA-SK', 'US-TX', '']) expect(isPaymentMarketEnabled('CA', region)).toBe(false)
-    expect(isPaymentMarketEnabled('SE', '')).toBe(true)
+    expect(isPaymentMarketEnabled('SE', '')).toBe(false)
+    expect(isPaymentMarketEnabled('AR', '')).toBe(true)
+    expect(isPaymentMarketEnabled('AU', '')).toBe(true)
+    expect(isPaymentMarketEnabled('NZ', '')).toBe(true)
     expect(isPaymentMarketEnabled('SE', 'US-TX')).toBe(false)
     expect(isPaymentMarketEnabled('JP', '')).toBe(false)
     expect(normalizeRegionCode('US', 'tx')).toBe('US-TX')

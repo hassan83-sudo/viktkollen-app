@@ -1,20 +1,75 @@
 import React from 'react'
 
 /**
- * Informational purchase summary in the customer's market language.
- * This is not a substitute for the complete statutory consumer disclosures.
- * Keep payment eligibility controlled by billingCountries and the server.
+ * Mandatory pre-purchase facts for the 12 payment countries:
+ * price, currency, period, renewal, cancellation.
+ * Payment eligibility stays in billingCountries and the server.
  */
+const PRICE = 'SEK 12'
+const PERIOD = '30 days'
+const CURRENCY = 'SEK'
+
 const notices = {
-  ES: { lang: 'es', title: 'Información antes de comprar', body: 'Consulta el precio, la duración, la renovación y las condiciones de cancelación antes de confirmar el pago. El pago se procesa en coronas suecas (SEK).' },
-  PT: { lang: 'pt', title: 'Informações antes da compra', body: 'Consulte o preço, a duração, a renovação e as condições de cancelamento antes de confirmar o pagamento. O pagamento é processado em coroas suecas (SEK).' },
-  IT: { lang: 'it', title: 'Informazioni prima dell’acquisto', body: 'Verifica prezzo, durata, rinnovo e condizioni di annullamento prima di confermare il pagamento. Il pagamento viene elaborato in corone svedesi (SEK).' },
-  FR: { lang: 'fr', title: 'Informations avant l’achat', body: 'Vérifiez le prix, la durée, le renouvellement et les conditions de résiliation avant de confirmer le paiement. Le paiement est traité en couronnes suédoises (SEK).' },
-  GR: { lang: 'el', title: 'Πληροφορίες πριν από την αγορά', body: 'Ελέγξτε την τιμή, τη διάρκεια, την ανανέωση και τους όρους ακύρωσης πριν επιβεβαιώσετε την πληρωμή. Η πληρωμή γίνεται σε σουηδικές κορώνες (SEK).' },
-  CY: { lang: 'el', title: 'Πληροφορίες πριν από την αγορά', body: 'Ελέγξτε την τιμή, τη διάρκεια, την ανανέωση και τους όρους ακύρωσης πριν επιβεβαιώσετε την πληρωμή. Η πληρωμή γίνεται σε σουηδικές κορώνες (SEK).' },
-  HR: { lang: 'hr', title: 'Informacije prije kupnje', body: 'Prije potvrde plaćanja provjerite cijenu, trajanje, obnovu i uvjete otkazivanja. Plaćanje se obrađuje u švedskim krunama (SEK).' },
-  BG: { lang: 'bg', title: 'Информация преди покупка', body: 'Проверете цената, срока, подновяването и условията за отказ преди потвърждаване на плащането. Плащането се обработва в шведски крони (SEK).' },
-  CR: { lang: 'es', title: 'Información antes de comprar', body: 'Revise el precio, la duración, la renovación y las condiciones de cancelación antes de confirmar el pago. El pago se procesa en coronas suecas (SEK).' },
+  ES: {
+    lang: 'es',
+    title: 'Información de compra',
+    body: `Precio: ${PRICE} por ${PERIOD}. Cobro en coronas suecas (${CURRENCY}); el precio incluye IVA sueco. Compra única, sin renovación automática. Puedes cancelar en la app en cualquier momento, sin permanencia ni preaviso; el acceso continúa hasta el final del periodo pagado y no hay más cobros.`,
+  },
+  PT: {
+    lang: 'pt',
+    title: 'Informações de compra',
+    body: `Preço: ${PRICE} por ${PERIOD}. Cobrança em coroas suecas (${CURRENCY}); o preço inclui IVA sueco. Compra única, sem renovação automática. Pode cancelar na app a qualquer momento, sem fidelização nem pré-aviso; o acesso continua até ao fim do período pago e não há novas cobranças.`,
+  },
+  IT: {
+    lang: 'it',
+    title: 'Informazioni di acquisto',
+    body: `Prezzo: ${PRICE} per ${PERIOD}. Addebito in corone svedesi (${CURRENCY}); il prezzo include IVA svedese. Acquisto una tantum, senza rinnovo automatico. Puoi disdire nell’app in qualsiasi momento, senza vincoli né preavviso; l’accesso resta fino alla fine del periodo pagato e non ci sono ulteriori addebiti.`,
+  },
+  FR: {
+    lang: 'fr',
+    title: 'Informations d’achat',
+    body: `Prix : ${PRICE} pour ${PERIOD}. Paiement en couronnes suédoises (${CURRENCY}) ; le prix inclut la TVA suédoise. Achat unique, sans renouvellement automatique. Vous pouvez résilier dans l’application à tout moment, sans engagement ni préavis ; l’accès continue jusqu’à la fin de la période payée, sans nouvel prélèvement.`,
+  },
+  GR: {
+    lang: 'el',
+    title: 'Πληροφορίες αγοράς',
+    body: `Τιμή: ${PRICE} για ${PERIOD}. Χρέωση σε σουηδικές κορώνες (${CURRENCY})· η τιμή περιλαμβάνει σουηδικό ΦΠΑ. Εφάπαξ αγορά, χωρίς αυτόματη ανανέωση. Μπορείτε να ακυρώσετε στην εφαρμογή οποιαδήποτε στιγμή, χωρίς δέσμευση ή προειδοποίηση· η πρόσβαση συνεχίζεται μέχρι το τέλος της πληρωμένης περιόδου χωρίς νέα χρέωση.`,
+  },
+  CY: {
+    lang: 'el',
+    title: 'Πληροφορίες αγοράς',
+    body: `Τιμή: ${PRICE} για ${PERIOD}. Χρέωση σε σουηδικές κορώνες (${CURRENCY})· η τιμή περιλαμβάνει σουηδικό ΦΠΑ. Εφάπαξ αγορά, χωρίς αυτόματη ανανέωση. Μπορείτε να ακυρώσετε στην εφαρμογή οποιαδήποτε στιγμή, χωρίς δέσμευση ή προειδοποίηση· η πρόσβαση συνεχίζεται μέχρι το τέλος της πληρωμένης περιόδου χωρίς νέα χρέωση.`,
+  },
+  HR: {
+    lang: 'hr',
+    title: 'Podaci o kupnji',
+    body: `Cijena: ${PRICE} za ${PERIOD}. Naplata u švedskim krunama (${CURRENCY}); cijena uključuje švedski PDV. Jednokratna kupnja, bez automatskog obnavljanja. Možete otkazati u aplikaciji u bilo koj trenutku, bez obveze i otkaznog roka; pristup traje do kraja plaćenog razdoblja bez daljnje naplate.`,
+  },
+  BG: {
+    lang: 'bg',
+    title: 'Информация за покупка',
+    body: `Цена: ${PRICE} за ${PERIOD}. Плащане в шведски крони (${CURRENCY}); цената включва шведско ДДС. Еднократно плащане, без автоматично подновяване. Можете да откажете в приложението по всяко време, без обвързаност и предизвестие; достъпът продължава до края на платения период без допълнително таксуване.`,
+  },
+  US: {
+    lang: 'en',
+    title: 'Purchase information',
+    body: `Price: ${PRICE} for ${PERIOD}. Charged in Swedish kronor (${CURRENCY}). One-time purchase, no automatic renewal. Cancel in the app at any time with no contract or notice period; access continues until the paid period ends and there is no further charge.`,
+  },
+  AU: {
+    lang: 'en',
+    title: 'Purchase information',
+    body: `Price: ${PRICE} for ${PERIOD}. Charged in Swedish kronor (${CURRENCY}). Australian GST is not added at checkout while sales stay below the existing GST registration threshold. One-time purchase, no automatic renewal. Cancel in the app at any time with no contract or notice period; access continues until the paid period ends and there is no further charge.`,
+  },
+  NZ: {
+    lang: 'en',
+    title: 'Purchase information',
+    body: `Price: ${PRICE} for ${PERIOD}. Charged in Swedish kronor (${CURRENCY}). New Zealand GST is not added at checkout while sales stay below the existing GST registration threshold. One-time purchase, no automatic renewal. Cancel in the app at any time with no contract or notice period; access continues until the paid period ends and there is no further charge.`,
+  },
+  AR: {
+    lang: 'es',
+    title: 'Información de compra',
+    body: `Precio: ${PRICE} por ${PERIOD}. Cobro en coronas suecas (${CURRENCY}). Viktkollen no agrega IVA argentino en el pago; las entidades financieras argentinas pueden percibir IVA del 21 % según RG 4240/2018 (ARCA). Compra única, sin renovación automática. Podés cancelar en la app en cualquier momento, sin permanencia ni preaviso; el acceso sigue hasta el final del periodo pagado y no hay más cobros.`,
+  },
 }
 
 export default function CountryPurchaseNotice({ country }) {
@@ -27,3 +82,5 @@ export default function CountryPurchaseNotice({ country }) {
     </aside>
   )
 }
+
+export const PURCHASE_NOTICE_COUNTRIES = Object.freeze(Object.keys(notices))

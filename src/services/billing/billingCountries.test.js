@@ -24,22 +24,20 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const ledger = readFileSync(join(root, 'supabase/migrations/20261207140000_international_sales_tax_ledger.sql'), 'utf8')
 const triggers = readFileSync(join(root, 'supabase/migrations/20261207140100_international_sales_log_triggers.sql'), 'utf8')
 const expansion = readFileSync(join(root, 'supabase/migrations/20261208120000_international_expansion_regions.sql'), 'utf8')
+const twelve = readFileSync(join(root, 'supabase/migrations/20261221120000_billing_payment_markets_twelve.sql'), 'utf8')
+const APPROVED = ['ES', 'PT', 'IT', 'FR', 'GR', 'CY', 'HR', 'BG', 'US', 'AU', 'NZ', 'AR']
 
-const US_OPEN = 'AL AK AZ CA CO DE FL ID IL IN IA KS KY LA ME MA MS MO MT NH NM NC ND OK OR PA SC SD TN TX UT WA WI WY'.split(' ')
+const US_OPEN = ['CA', 'DE', 'FL', 'TX']
 const CA_OPEN = 'AB ON NS NB NL PE YT NU NT'.split(' ')
 
 describe('betalningsländer', () => {
-  it('öppnar verifierade marknader men inte länder med oklara skatteregler', () => {
+  it('öppnar exakt de tolv godkända länderna och spärrar alla andra', () => {
     expect(EU_OTHER_COUNTRY_CODES).toHaveLength(26)
     expect(EU_OTHER_COUNTRY_CODES).not.toContain('SE')
-    for (const code of PAYMENT_COUNTRY_CODES) expect(isPaymentCountryEnabled(code)).toBe(true)
-    for (const code of ['IS', 'LI', 'UA', 'QA', 'KW', 'SG', 'MY', 'PH', 'TW', 'HK', 'ZA', 'BW', 'AU', 'NZ', 'US', 'CA']) {
-      expect(isPaymentCountryEnabled(code)).toBe(true)
-    }
-    for (const code of ['GB', 'EG', 'NG', 'AR', 'PY', 'JP', 'TH', 'CN', 'IN', 'BR', 'XX', '', null]) {
-      expect(isPaymentCountryEnabled(code)).toBe(false)
-    }
-    expect(isPaymentCountryEnabled(' se ')).toBe(true)
+    expect([...PAYMENT_COUNTRY_CODES].sort()).toEqual([...APPROVED].sort())
+    for (const code of BILLING_COUNTRY_CODES) expect(isPaymentCountryEnabled(code)).toBe(APPROVED.includes(code))
+    for (const code of ['SE', 'NO', 'CH', 'CA', 'CR', 'GB', 'DE', 'XX', '', null]) expect(isPaymentCountryEnabled(code)).toBe(false)
+    expect(isPaymentCountryEnabled(' au ')).toBe(true)
     expect(normalizeCountryCode('de')).toBe('DE')
     expect(normalizeCountryCode('ZZ')).toBe('')
   })
@@ -52,13 +50,16 @@ describe('betalningsländer', () => {
     expect(salesRegion('')).toBeNull()
   })
 
-  it('har samma öppna länder och EU-lista som databasen', () => {
-    const single = [...ledger.matchAll(/\('([A-Z]{2})',\s*true/g), ...expansion.matchAll(/\('([A-Z]{2})',\s*true/g)]
-      .map((match) => match[1])
+  it('har samma öppna länder, delstater och EU-lista som databasen', () => {
     const euBlock = ledger.match(/from unnest\(array\[([^\]]+)\]\) as code/)[1]
     const eu = [...euBlock.matchAll(/'([A-Z]{2})'/g)].map((match) => match[1])
     expect([...eu].sort()).toEqual([...EU_OTHER_COUNTRY_CODES].sort())
-    expect([...single, ...eu].sort()).toEqual([...PAYMENT_COUNTRY_CODES].sort())
+    const countryBlock = twelve.match(/set enabled = \(country_code = any \(array\[([^\]]+)\]/)[1]
+    expect([...countryBlock.matchAll(/'([A-Z]{2})'/g)].map((match) => match[1]).sort()).toEqual([...PAYMENT_COUNTRY_CODES].sort())
+    const regionBlock = twelve.match(/set enabled = \(region_code = any \(array\[([^\]]+)\]/)[1]
+    expect([...regionBlock.matchAll(/'US-([A-Z]{2})'/g)].map((match) => match[1]).sort()).toEqual([...US_OPEN].sort())
+    expect(twelve).toMatch(/where country_code = 'AR'/)
+    expect(expansion).toMatch(/\('AU', true/)
     for (const code of EU_OTHER_COUNTRY_CODES) expect(ledger).toContain(`'${code}'`)
     expect(ledger).toMatch(/9968000/)
   })
@@ -83,7 +84,8 @@ describe('landsnamn och sökning', () => {
     expect(options).toHaveLength(BILLING_COUNTRY_CODES.length)
     expect(options.find((option) => option.code === 'US')).toMatchObject({ enabled: true, name: 'United States' })
     expect(options.find((option) => option.code === 'JP')).toMatchObject({ enabled: false, name: 'Japan' })
-    expect(options.find((option) => option.code === 'SE')).toMatchObject({ enabled: true, name: 'Sweden' })
+    expect(options.find((option) => option.code === 'SE')).toMatchObject({ enabled: false, name: 'Sweden' })
+    expect(options.find((option) => option.code === 'AR')).toMatchObject({ enabled: true, name: 'Argentina' })
   })
 
   it('söker på namn, accentlöst, ISO-kod och svenska namn', () => {
@@ -117,9 +119,11 @@ describe('delstater och provinser', () => {
     expect(isPaymentMarketEnabled('US', 'US-TX')).toBe(true)
     expect(isPaymentMarketEnabled('US', 'TX')).toBe(true)
     for (const region of ['US-NY', 'US-DC', 'US-PR', 'US-ZZ', 'CA-ON', '', null]) expect(isPaymentMarketEnabled('US', region)).toBe(false)
-    expect(isPaymentMarketEnabled('CA', 'CA-ON')).toBe(true)
-    for (const region of ['CA-QC', 'CA-BC', 'CA-MB', 'CA-SK', 'US-TX', '']) expect(isPaymentMarketEnabled('CA', region)).toBe(false)
-    expect(isPaymentMarketEnabled('SE', '')).toBe(true)
+    // Kanada är spärrat som land, så inga provinser öppnas.
+    for (const region of ['CA-ON', 'CA-QC', 'CA-BC', 'CA-MB', 'CA-SK', 'US-TX', '']) expect(isPaymentMarketEnabled('CA', region)).toBe(false)
+    for (const country of ['AU', 'NZ', 'AR', 'ES']) expect(isPaymentMarketEnabled(country, '')).toBe(true)
+    expect(isPaymentMarketEnabled('AU', 'US-TX')).toBe(false)
+    expect(isPaymentMarketEnabled('SE', '')).toBe(false)
     expect(isPaymentMarketEnabled('SE', 'US-TX')).toBe(false)
     expect(isPaymentMarketEnabled('JP', '')).toBe(false)
     expect(normalizeRegionCode('US', 'tx')).toBe('US-TX')

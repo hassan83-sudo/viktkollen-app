@@ -38,12 +38,14 @@ const EU_OTHER_SET = new Set(EU_OTHER_COUNTRY_CODES)
 /**
  * Länder där betalning är öppen: betalningsstöd och skattekrav är klarlagda.
  * Samma lista finns i billing.payment_countries, som servern och databasen
- * kontrollerar. Utanför EU gäller individuella omsättningsspärrar med
+ * kontrollerar. Exakt tolv: ES PT IT FR GR CY HR BG US AU NZ AR.
+ * AU/NZ återanvänder GST-trösklar. AR: IVA via kortutgivare (RG 4240/2018).
+ * Utanför EU gäller individuella omsättningsspärrar med
  * marginal (se migrationerna). Övriga länder öppnas först när reglerna där
  * är verifierade.
  */
 export const PAYMENT_COUNTRY_CODES = Object.freeze([
-  'ES', 'PT', 'IT', 'FR', 'GR', 'CY', 'HR', 'BG', 'US',
+  'ES', 'PT', 'IT', 'FR', 'GR', 'CY', 'HR', 'BG', 'US', 'AU', 'NZ', 'AR',
 ])
 const PAYMENT_COUNTRY_SET = new Set(PAYMENT_COUNTRY_CODES)
 

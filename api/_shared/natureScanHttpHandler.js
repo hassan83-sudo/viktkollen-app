@@ -316,7 +316,15 @@ function validateImage(image) {
   return null
 }
 
-async function callOpenAi(image) {
+// The strict response schema orders the identity fields before the longer facts.
+export function natureScanStreamIdentity(text) {
+  const match = /^\s*(\{\s*"status"\s*:\s*"identified"\s*,\s*"reason"\s*:\s*""\s*,\s*"iso"\s*:\s*""\s*,\s*"category"\s*:\s*"(?:animal|plant|produce)"\s*,\s*"rank"\s*:\s*"(?:species|group)"\s*,\s*"name"\s*:\s*"(?:[^"\\]|\\.)*"\s*,\s*"latin"\s*:\s*"(?:[^"\\]|\\.)*")\s*,/.exec(text)
+  if (!match) return null
+  const result = publicNatureScanResult(decisionFromModel(match[1] + '}')).result
+  return result.state === 'identified' ? result : null
+}
+
+async function callOpenAi(image, onTextDelta) {
   if (!process.env.OPENAI_API_KEY) {
     const error = new Error('missing_configuration')
     error.code = 'serverConfiguration'
@@ -334,6 +342,7 @@ async function callOpenAi(image) {
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     model: natureModel(),
     ...(lunaPreview ? { reasoningEffort: 'none', responseFormat: LUNA_RESPONSE_FORMAT } : {}),
+    ...(onTextDelta ? { onTextDelta } : {}),
     timeoutMs: REQUEST_TIMEOUT_MS,
     type: 'photo',
   })
@@ -356,6 +365,19 @@ async function callOpenAi(image) {
 export default async function handler(request, response) {
   const requestId = `nature-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   setNoStoreHeaders(response)
+  const wantsStream = lunaPreview && String(getHeader(request, 'accept')).includes('text/event-stream')
+  let streamStarted = false
+  function sendEvent(payload) {
+    if (response.destroyed || response.writableEnded) return
+    if (!streamStarted) {
+      response.statusCode = 200
+      response.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
+      response.setHeader('Cache-Control', 'no-store, no-transform')
+      response.flushHeaders?.()
+      streamStarted = true
+    }
+    response.write(`data: ${JSON.stringify(payload)}\n\n`)
+  }
   const clientAttemptId = safeText(getHeader(request, 'x-viktkollen-request-id'), '', 80)
 
   if (request.method !== 'POST') {
@@ -419,11 +441,20 @@ export default async function handler(request, response) {
       return safeError(response, 403, 'consentRequired', undefined, false, requestId)
     }
 
+    let identitySent = false
+    const onTextDelta = wantsStream ? (text) => {
+      if (identitySent) return
+      const result = natureScanStreamIdentity(text)
+      if (result) {
+        identitySent = true
+        sendEvent({ type: 'progress', result })
+      }
+    } : undefined
     const { promise: providerPromise } = runDedupedAiRequest({
       fingerprint: createImageFingerprint(image),
       route: 'natureScan',
       userId: auth.user.id,
-    }, () => callOpenAi(image))
+    }, () => callOpenAi(image, onTextDelta))
     console.info('[api/nature-scan-analysis] Provider request started', {
       clientAttemptId,
       modelName: natureModel(),
@@ -438,6 +469,10 @@ export default async function handler(request, response) {
       requestId,
       source: 'remote',
     })
+    if (wantsStream) {
+      sendEvent({ type: 'result', ok: true, requestId, result, source: 'remote' })
+      return response.end()
+    }
     return response.status(200).json({
       ok: true,
       requestId,
@@ -470,6 +505,10 @@ export default async function handler(request, response) {
       requestId,
       source: 'remote',
     })
+    if (streamStarted) {
+      sendEvent({ type: 'error', ok: false, error: { code }, requestId })
+      return response.end()
+    }
     return sendSafeAiError(response, {
       code,
       requestId,

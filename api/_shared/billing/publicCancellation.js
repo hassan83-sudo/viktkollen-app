@@ -82,7 +82,7 @@ export async function handlePublicCancellation(req, res, {
             from: env.BILLING_WITHDRAWAL_FROM,
             to: [receipt.receipt_email],
             subject: 'Viktkollen: confirmación de baja',
-            text: `Tu solicitud de baja se ha registrado. La suscripción no se renovará al finalizar el período actual.\nReferencia: ${receipt.reference}\nEste mensaje no confirma un reembolso.`,
+            text: `Tu solicitud de baja se ha registrado. No se iniciarán nuevas renovaciones después de esta baja. Si un cobro ya estaba en curso, podría completarse y será revisado por soporte.\nReferencia: ${receipt.reference}\nEste mensaje no confirma un reembolso.`,
           }),
           signal: AbortSignal.timeout(8000),
         })

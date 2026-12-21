@@ -64,7 +64,8 @@ const POST_OPS = Object.freeze({
   '/api/billing/cancel-undo': 'undo_cancel',
 })
 
-const INTERNAL_OPS = Object.freeze(['quota', 'subscription', 'entitlements', 'plans', 'usage', 'capability', 'sumup_live_check', 'trial'])
+const INTERNAL_OPS = Object.freeze(['quota', 'subscription', 'entitlements', 'plans', 'usage', 'capability', 'sumup_live_check', 'sumup_sandbox_check', 'trial'])
+const SUMUP_SANDBOX_MERCHANT = 'M8JNKD73'
 
 function header(request, name) {
   const headers = request?.headers || {}
@@ -322,6 +323,78 @@ async function handleSumUpLiveCheck(request, response, requestId) {
   }
 }
 
+async function sumUpReadOnlyGet(path, apiKey) {
+  const response = await fetch(`https://api.sumup.com${path}`, {
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    method: 'GET',
+  })
+  let body = null
+  try { body = await response.json() } catch { body = null }
+  return { body, ok: response.ok, status: response.status }
+}
+
+function sumUpCodeOf(payload) {
+  const value = payload?.merchant_code || payload?.merchantCode || payload?.code
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+async function handleSumUpSandboxCheck(request, response, requestId) {
+  const admin = await requireBillingAdmin(request, { requestId })
+  if (!admin.ok) return response.status(admin.status).json({ ok: false, error: admin.error, requestId })
+  if (process.env.VERCEL_ENV === 'production') {
+    return response.status(403).json({ ok: false, code: 'PREVIEW_ONLY', requestId })
+  }
+  if (process.env.VERCEL_ENV !== 'preview') {
+    return response.status(403).json({ ok: false, code: 'PREVIEW_ONLY', requestId })
+  }
+  const key = typeof process.env.SUMUP_API_KEY === 'string' ? process.env.SUMUP_API_KEY.trim() : ''
+  const configured = typeof process.env.SUMUP_MERCHANT_CODE === 'string' ? process.env.SUMUP_MERCHANT_CODE.trim() : ''
+  if (!key || !configured) {
+    return response.status(503).json({ ok: false, code: 'SUMUP_NOT_CONFIGURED', requestId })
+  }
+  if (configured !== SUMUP_SANDBOX_MERCHANT) {
+    return response.status(409).json({
+      ok: false,
+      code: 'SANDBOX_MERCHANT_CONFIG_MISMATCH',
+      merchants_status: null,
+      me_status: null,
+      requestId,
+    })
+  }
+  try {
+    const merchant = await sumUpReadOnlyGet(`/v1/merchants/${SUMUP_SANDBOX_MERCHANT}`, key)
+    let me = { body: null, ok: false, status: null }
+    if (merchant.ok) {
+      me = await sumUpReadOnlyGet('/v0.1/me', key)
+    }
+    const merchantCode = sumUpCodeOf(merchant.body)
+    const meCode = sumUpCodeOf(me.body)
+    const keyAccepted = merchant.status !== 401 && merchant.status !== 403
+    const merchantMatches = merchant.ok && (!merchantCode || merchantCode === SUMUP_SANDBOX_MERCHANT)
+    const meMatches = me.status == null || !me.ok || !meCode || meCode === SUMUP_SANDBOX_MERCHANT
+    const ok = Boolean(merchant.ok && keyAccepted && merchantMatches && meMatches)
+    const code = !keyAccepted
+      ? 'SANDBOX_KEY_REJECTED'
+      : !merchant.ok
+        ? 'SANDBOX_MERCHANT_UNVERIFIED'
+        : !merchantMatches || !meMatches
+          ? 'SANDBOX_MERCHANT_MISMATCH'
+          : 'SANDBOX_MERCHANT_OK'
+    return response.status(ok ? 200 : (merchant.status === 401 || merchant.status === 403 ? 502 : 409)).json({
+      ok,
+      code,
+      merchants_status: merchant.status,
+      me_status: me.status,
+      requestId,
+    })
+  } catch {
+    return response.status(502).json({ ok: false, code: 'SANDBOX_MERCHANT_UNVERIFIED', requestId })
+  }
+}
+
 async function handleCapability(request, response, auth, requestId) {
   void request.query?.billing_admin
   void request.query?.isAdmin
@@ -471,6 +544,11 @@ export default async function handler(request, response) {
       safeMessage: 'Okänd sökväg.',
       status: 404,
     })
+  }
+
+  if (operation === 'sumup_sandbox_check') {
+    if (request.method !== 'GET') return response.status(405).json({ ok: false, code: 'METHOD_NOT_ALLOWED', requestId })
+    return handleSumUpSandboxCheck(request, response, requestId)
   }
 
   if (operation === 'sumup_live_check') {

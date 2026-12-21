@@ -19,30 +19,30 @@ test.describe('keyboard: navigation', () => {
     await page.keyboard.press('Enter')
     const homeHeading = page.locator('#app-section-home').getByRole('heading', { level: 1, name: 'Hem' })
     await expect(homeHeading).toBeFocused()
-    await expect(page).toHaveTitle('Hem – Viktkollen')
+    await expect(page).toHaveTitle('Hem – InfoOnTheGo')
   })
 
   test('bottom navigation moves focus to each new view heading and updates the title', async ({ page }) => {
     await openApp(page)
     await goToSection(page, 'Mer', 'more')
     await expect(page.locator('#app-section-more').getByRole('heading', { level: 1 }).first()).toBeFocused()
-    await expect(page).toHaveTitle('Inställningar – Viktkollen')
+    await expect(page).toHaveTitle('Inställningar – InfoOnTheGo')
 
     const folder = page.locator('#app-section-more').getByRole('button', { name: /^Tillgänglighet & hjälpmedel/ })
     await folder.focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: 'Tillgänglighet & hjälpmedel' })).toBeFocused()
-    await expect(page).toHaveTitle('Tillgänglighet & hjälpmedel – Viktkollen')
+    await expect(page).toHaveTitle('Tillgänglighet & hjälpmedel – InfoOnTheGo')
 
     await page.locator('#app-section-more').getByRole('button', { name: /Tillbaka/ }).first().focus()
     await page.keyboard.press('Enter')
     await expect(folder).toBeFocused()
-    await expect(page).toHaveTitle('Inställningar – Viktkollen')
+    await expect(page).toHaveTitle('Inställningar – InfoOnTheGo')
 
     await bottomNavLink(page, 'Hem').focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('#app-section-home').getByRole('heading', { level: 1, name: 'Hem' })).toBeFocused()
-    await expect(page).toHaveTitle('Hem – Viktkollen')
+    await expect(page).toHaveTitle('Hem – InfoOnTheGo')
   })
 })
 
@@ -171,7 +171,7 @@ test.describe('keyboard: GlobalSearch dialog', () => {
   test('named modal: focus in the search field, background blocked, Tab/Shift+Tab trapped', async ({ page }) => {
     const { dialog } = await openSearch(page)
     await expect(dialog).toHaveAttribute('aria-modal', 'true')
-    await expect(dialog.getByRole('combobox', { name: 'Sök i Viktkollen' })).toBeFocused()
+    await expect(dialog.getByRole('combobox', { name: 'Sök i InfoOnTheGo' })).toBeFocused()
 
     // Background: inert, and cannot be focused programmatically either.
     const background = bottomNavLink(page, 'Hem')
@@ -211,7 +211,7 @@ test.describe('keyboard: GlobalSearch dialog', () => {
 
   test('search keyboard behaviour is unchanged: arrows move the selection, Enter navigates', async ({ page }) => {
     const { dialog } = await openSearch(page)
-    const field = dialog.getByRole('combobox', { name: 'Sök i Viktkollen' })
+    const field = dialog.getByRole('combobox', { name: 'Sök i InfoOnTheGo' })
     await page.keyboard.type('vikt')
     const first = await field.getAttribute('aria-activedescendant')
     await page.keyboard.press('ArrowDown')

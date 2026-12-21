@@ -151,7 +151,7 @@ function DebtCaseSection({ type = 'inkasso' }) {
       </article>
 
       <article className="panel">
-        <p className="muted-copy">Detta är din egen översikt i Viktkollen och är inte en koppling till ett inkassobolag, Kronofogden eller en myndighet.</p>
+        <p className="muted-copy">Detta är din egen översikt i InfoOnTheGo och är inte en koppling till ett inkassobolag, Kronofogden eller en myndighet.</p>
       </article>
     </div>
   )

@@ -10,7 +10,7 @@ const formatLabels = {
   csvWeight: 'CSV vikt',
   jsonSelected: 'Valda sektioner JSON',
   textSummary: 'Textsammanfattning',
-  viktkollenBackup: 'Full Viktkollen-backup',
+  viktkollenBackup: 'Full InfoOnTheGo-backup',
 }
 
 function formatBytes(value) {

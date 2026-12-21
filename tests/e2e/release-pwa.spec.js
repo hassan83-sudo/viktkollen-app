@@ -19,8 +19,8 @@ test.describe('release PWA contract', () => {
     expect(manifest).toMatchObject({
       display: 'standalone',
       lang: 'sv',
-      name: 'Viktkollen',
-      short_name: 'Viktkollen',
+      name: 'InfoOnTheGo',
+      short_name: 'InfoOnTheGo',
       start_url: '/',
     })
     expect(manifest.icons?.some((icon) => icon.sizes === '192x192')).toBe(true)

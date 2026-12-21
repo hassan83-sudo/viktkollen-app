@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test'
 import { goToSection, openAccessibilityFolder, openApp } from './support/app.js'
 
 // A11Y-8F: reduced motion, from the OS setting (prefers-reduced-motion) and
-// from Viktkollen's own "Minska rörelse" preference.
+// from InfoOnTheGo's own "Minska rörelse" preference.
 
 const sources = {
   'OS prefers-reduced-motion': { preferences: null, reducedMotion: 'reduce' },
-  'Viktkollen setting': { preferences: { reduceMotion: true }, reducedMotion: 'no-preference' },
+  'InfoOnTheGo setting': { preferences: { reduceMotion: true }, reducedMotion: 'no-preference' },
 }
 
 // Infinite (decorative, looping) animations that are still running.

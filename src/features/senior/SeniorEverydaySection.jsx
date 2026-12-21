@@ -51,7 +51,7 @@ function SeniorEverydaySection({ onOpenEye }) {
 
       <article className="panel">
         <h3>💊 Medicin</h3>
-        <p>Lägg in den tid du själv har fått eller valt för din medicin. Viktkollen bestämmer inte dos eller behandling.</p>
+        <p>Lägg in den tid du själv har fått eller valt för din medicin. InfoOnTheGo bestämmer inte dos eller behandling.</p>
         <form onSubmit={addMedicine} className="form-grid">
           <label>
             Medicin

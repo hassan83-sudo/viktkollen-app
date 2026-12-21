@@ -87,7 +87,7 @@ export default function TestFeedbackPage({ isAuthenticated = false }) {
       setRating('')
       setComment('')
       requestId.current = ''
-      setSuccess('Tack! Din feedback är sparad och går direkt till Viktkollen-teamet.')
+      setSuccess('Tack! Din feedback är sparad och går direkt till InfoOnTheGo-teamet.')
     } finally {
       inFlight.current = false
       if (mounted.current) setBusy(false)
@@ -99,7 +99,7 @@ export default function TestFeedbackPage({ isAuthenticated = false }) {
       <div className="panel-heading">
         <div>
           <p className="eyebrow">Inför lanseringen</p>
-          <h2 id="test-feedback-title">Testa Viktkollen</h2>
+          <h2 id="test-feedback-title">Testa InfoOnTheGo</h2>
         </div>
       </div>
       <p className="test-feedback-intro">

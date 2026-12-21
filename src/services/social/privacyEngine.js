@@ -35,7 +35,7 @@ export function normalizePrivacySettings(settings = {}) {
     achievementSharing: normalizeVisibility(source.achievementSharing, 'shared'),
     leaderboardOptIn: source.leaderboardOptIn === true,
     progressSharing: normalizeVisibility(source.progressSharing, 'private'),
-    shareDisplayName: safeText(source.shareDisplayName, 'Viktkollen-användare', 80),
+    shareDisplayName: safeText(source.shareDisplayName, 'InfoOnTheGo-användare', 80),
     sharedGoalVisibility: normalizeVisibility(source.sharedGoalVisibility, 'shared'),
     weeklySummarySharing: normalizeVisibility(source.weeklySummarySharing, 'private'),
   }

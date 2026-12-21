@@ -149,7 +149,7 @@ export function buildCoachPersonalContext(source = {}, { today = '2026-09-30' } 
   })
 }
 
-export function createViktkollenCoachContext(source, options) {
+export function createInfoOnTheGoCoachContext(source, options) {
   const data = buildCoachPersonalContext(source, options)
   return () => data
 }

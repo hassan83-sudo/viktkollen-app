@@ -1,6 +1,6 @@
 import { getActiveLanguageCode } from '../../i18n/index.js'
 import { explainCoachRoute } from './coachRouter.js'
-import { createViktkollenCoachContext } from './coachDataProvider.js'
+import { createInfoOnTheGoCoachContext } from './coachDataProvider.js'
 import { requestCoachModelReply } from './coachModelClient.js'
 import { coachDomain } from '../sharedAi/coachDomain.js'
 
@@ -82,7 +82,7 @@ export async function answerCoachPanelQuestion({
   onStatus = null,
 } = {}) {
   const source = narrowCoachPanelSource(appData)
-  const personal = coachDomain.context(createViktkollenCoachContext(source, { today: source.today }))
+  const personal = coachDomain.context(createInfoOnTheGoCoachContext(source, { today: source.today }))
   const context = personal.ok ? personal.data : null
   const history = panelMessages(messages)
   const language = languageCode || 'sv'

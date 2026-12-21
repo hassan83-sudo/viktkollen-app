@@ -73,7 +73,7 @@ describe('globalSearchIndex', () => {
     expect(groups.map((group) => group.title)).toContain('Snabbåtgärder')
     expect(groupedTitles).toContain('AI Coach')
     expect(groupedTitles).toContain('Logga vikt')
-    expect(groupedTitles).toContain('Viktkollen Live')
+    expect(groupedTitles).toContain('InfoOnTheGo Live')
   })
 
   it('matches typed app terms, synonyms and related words', () => {

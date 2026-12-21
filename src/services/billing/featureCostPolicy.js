@@ -28,7 +28,7 @@ export const FEATURE_COST_CLASS = Object.freeze({
 
 // `enforcement`: where the pre-provider gate lives today (for the audit).
 export const FEATURE_COST_POLICY = Object.freeze({
-  // AI Örat Ljudigenkänning + Fågelljud: Viktkollen's own Cloud Run
+  // AI Örat Ljudigenkänning + Fågelljud: InfoOnTheGo's own Cloud Run
   // (Perch + YAMNet), scale to zero; estimated well under 1 SEK per 1,000
   // analyses. Billing already keeps it free and unmetered at launch.
   'ai.ear.interpret': Object.freeze({ costClass: FEATURE_COST_CLASS.FREE_NEGLIGIBLE, enforcement: 'route_auth_rate_limit', premiumOnly: false, status: 'live' }),
@@ -47,7 +47,7 @@ export const FEATURE_COST_POLICY = Object.freeze({
   // OpenAI Realtime voice: disabled in the client, cost per minute not
   // configured. Blocked on the server until priced and gated.
   'ai.voice.session': Object.freeze({ costClass: FEATURE_COST_CLASS.BLOCK_UNTIL_VERIFIED, enforcement: 'feature_cost_gate', premiumOnly: true, status: 'disabled' }),
-  // Browser speechSynthesis / SpeechRecognition: no Viktkollen server call.
+  // Browser speechSynthesis / SpeechRecognition: no InfoOnTheGo server call.
   'tts.request': Object.freeze({ costClass: FEATURE_COST_CLASS.FREE_NEGLIGIBLE, enforcement: 'local_browser', premiumOnly: false, status: 'live' }),
 })
 

@@ -263,7 +263,7 @@
 
 /* --------------------------------------------------------------------------
    Reduced motion
-   Two sources, one policy: Viktkollen's own setting (attribute) and the
+   Two sources, one policy: InfoOnTheGo's own setting (attribute) and the
    operating system (media query). Both use the same declarations:
    - animations finish immediately and run exactly once, so infinite
      decorative loops stop (a tiny duration alone would still loop);
@@ -434,8 +434,8 @@
   background-color: #7c3aed;
 }
 
-/* A11Y-8G: the Viktkollen Live play/pause glyph is decorative (the button
-   is named "Pausa/Spela upp Viktkollen Live"), so it is drawn as CSS
+/* A11Y-8G: the InfoOnTheGo Live play/pause glyph is decorative (the button
+   is named "Pausa/Spela upp InfoOnTheGo Live"), so it is drawn as CSS
    content instead of DOM text that would not match the name. */
 .smart-feed-playback-glyph::before {
   content: attr(data-glyph);

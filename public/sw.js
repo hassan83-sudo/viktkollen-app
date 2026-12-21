@@ -192,11 +192,11 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data ? event.data.json() : {}
   } catch {
-    payload = { title: 'Viktkollen', body: event.data ? event.data.text() : '' }
+    payload = { title: 'InfoOnTheGo', body: event.data ? event.data.text() : '' }
   }
 
   const isReminder = payload.data?.type === 'reminder'
-  const title = payload.title || 'Viktkollen'
+  const title = payload.title || 'InfoOnTheGo'
   const reminderActions = isReminder && payload.data?.actionToken
     ? [
         { action: 'snooze-5', title: 'Snooze 5 min' },

@@ -16,7 +16,7 @@ describe('Vercel security headers', () => {
     expect(JSON.stringify(config)).not.toMatch(/Content-Security-Policy/i)
   })
 
-  it('sets Permissions-Policy so Viktkollen can use camera, microphone and geolocation', () => {
+  it('sets Permissions-Policy so InfoOnTheGo can use camera, microphone and geolocation', () => {
     const policy = headers['Permissions-Policy']
 
     expect(policy).toContain('camera=(self)')

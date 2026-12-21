@@ -175,7 +175,7 @@ function SmartFeedCard({ liveContext }) {
   const [favoriteIds, setFavoriteIds] = useState(() => new Set())
   const [isPaused, setIsPaused] = useState(false)
   // A11Y-8J: automatic rotation stops when motion is reduced by EITHER the
-  // operating system or Viktkollen's own reduce-motion setting (the same
+  // operating system or InfoOnTheGo's own reduce-motion setting (the same
   // effective accessibility state that 8B applies to the document). Both are
   // reactive, so changing the setting during the session starts or stops
   // the single rotation timer.
@@ -1717,7 +1717,7 @@ function OverviewDashboard({
       </section>
       )}
 
-      {/* A11Y-8G: SmartFeedCard is the named "Viktkollen Live" region; this
+      {/* A11Y-8G: SmartFeedCard is the named "InfoOnTheGo Live" region; this
           wrapper stays unnamed so the name is not duplicated. */}
       {isAdmin && (
       <section className="overview-home-section">

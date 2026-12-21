@@ -102,7 +102,7 @@ export function sanitizeCoachRecommendations(value = []) {
       const source = recommendation && typeof recommendation === 'object' ? recommendation : {}
       const title = clampText(source.title, '', 72)
       const action = clampText(source.action, '', 180)
-      const reasoningSummary = clampText(source.reasoningSummary, 'Bygger på aktuell Viktkollen-data.', 180)
+      const reasoningSummary = clampText(source.reasoningSummary, 'Bygger på aktuell InfoOnTheGo-data.', 180)
 
       if (!title || !action || unsafeCoachPattern.test(`${title} ${action} ${reasoningSummary}`)) return null
 
@@ -385,7 +385,7 @@ async function handleDailyCoach(data, response, meter) {
       maxOutputTokens: 500,
       meter,
       prompt:
-        'Du är Viktkollens dagliga coach. Svara endast med JSON: {"summary":"..."} på svenska. Ge kort, trygg allmän wellness-coaching, inte medicinsk rådgivning.',
+        'Du är InfoOnTheGos dagliga coach. Svara endast med JSON: {"summary":"..."} på svenska. Ge kort, trygg allmän wellness-coaching, inte medicinsk rådgivning.',
       userData: data,
     })
 
@@ -588,7 +588,7 @@ async function handleWeeklyReport(data, response, meter) {
       maxOutputTokens: 800,
       meter,
       prompt:
-        'Du skriver en svensk AI-veckorapport för Viktkollen. Svara endast med JSON med fälten summary, weightTrend, mealPattern, nutritionStatus, movement, recovery, biggestProgress, biggestRisk, focusNextWeek och nextSteps (array med exakt 3 korta steg). Ge bara allmän wellness-coaching, inte medicinsk rådgivning.',
+        'Du skriver en svensk AI-veckorapport för InfoOnTheGo. Svara endast med JSON med fälten summary, weightTrend, mealPattern, nutritionStatus, movement, recovery, biggestProgress, biggestRisk, focusNextWeek och nextSteps (array med exakt 3 korta steg). Ge bara allmän wellness-coaching, inte medicinsk rådgivning.',
       userData: {
         bodyAnalysisCount: Array.isArray(data.bodyAnalysisHistory)
           ? data.bodyAnalysisHistory.length

@@ -173,8 +173,8 @@ export function normalizeNotificationsV3(value = {}, options = {}) {
 }
 
 export function sanitizeNotificationTitle(value) {
-  const title = safeText(value, 'Viktkollen', 90)
-  if (/(token|session|apikey|api key|base64|data:image|supabase)/i.test(title)) return 'Viktkollen'
+  const title = safeText(value, 'InfoOnTheGo', 90)
+  if (/(token|session|apikey|api key|base64|data:image|supabase)/i.test(title)) return 'InfoOnTheGo'
   return title
 }
 
@@ -232,7 +232,7 @@ export function buildAdaptiveDeliveryProfile(reminderState = {}) {
 function createReminderCandidate(reminder, options = {}) {
   const scheduledAt = safeIso(options.scheduledAt || getNextReminderAt(reminder, options), options.now)
   return {
-    body: 'Du har en frivillig påminnelse i Viktkollen.',
+    body: 'Du har en frivillig påminnelse i InfoOnTheGo.',
     id: `notification-${hashText(`reminder|${reminder.id}|${scheduledAt}`)}`,
     priority: reminder.type === 'check_in' || reminder.type === 'meal_log' ? 70 : 55,
     scheduledAt,
@@ -307,7 +307,7 @@ function createSmartCandidate(source = {}, options = {}) {
   const sourceId = `smart-${group}`
 
   return {
-    body: safeText(source.body, 'En smart rekommendation finns i Viktkollen.', 180),
+    body: safeText(source.body, 'En smart rekommendation finns i InfoOnTheGo.', 180),
     group,
     id: `notification-${hashText(`smart|${group}|${source.title}|${options.now}`)}`,
     scheduledAt: options.now,
@@ -565,7 +565,7 @@ export function batchNotificationCandidates(candidates = [], options = {}) {
     if (existing) {
       existing.items.push(candidate)
       existing.priority = Math.max(existing.priority, candidate.priority)
-      existing.title = `${existing.items.length} påminnelser från Viktkollen`
+      existing.title = `${existing.items.length} påminnelser från InfoOnTheGo`
       existing.body = 'Flera saker ligger nära varandra. Du kan ta dem i lugn takt.'
       return
     }
@@ -719,7 +719,7 @@ export function showNotificationDelivery(delivery) {
   if (window.Notification.permission !== 'granted') return false
 
   new window.Notification(sanitizeNotificationTitle(delivery.title), {
-    body: safeText(delivery.body, 'Du har en frivillig påminnelse i Viktkollen.', 160),
+    body: safeText(delivery.body, 'Du har en frivillig påminnelse i InfoOnTheGo.', 160),
     tag: safeText(delivery.tag || delivery.id, 'viktkollen-notification', 80),
   })
 

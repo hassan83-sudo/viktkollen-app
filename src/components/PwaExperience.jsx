@@ -84,7 +84,7 @@ function PwaExperience({ showDiagnostics = false }) {
     function handleInstalled() {
       setDeferredPrompt(null)
       setInstalled(true)
-      setInstallStatus('Viktkollen är installerad.')
+      setInstallStatus('InfoOnTheGo är installerad.')
     }
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
@@ -242,7 +242,7 @@ function PwaExperience({ showDiagnostics = false }) {
         <div className="pwa-banner is-update" role="status" aria-live="polite">
           <div>
             <strong>Ny version hämtas</strong>
-            <span>Viktkollen uppdateras automatiskt. Lokal data sparas kvar.</span>
+            <span>InfoOnTheGo uppdateras automatiskt. Lokal data sparas kvar.</span>
           </div>
           <button type="button" onClick={updateNow}>
             Uppdatera nu
@@ -252,7 +252,7 @@ function PwaExperience({ showDiagnostics = false }) {
 
       {showInstallButton && (
         <div className="pwa-install-card" role="status" aria-live="polite">
-          <span>Installera Viktkollen för snabbare åtkomst.</span>
+          <span>Installera InfoOnTheGo för snabbare åtkomst.</span>
           <button type="button" onClick={installApp}>
             Installera appen
           </button>

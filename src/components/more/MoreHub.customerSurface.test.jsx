@@ -17,7 +17,7 @@ describe('More hub customer surface', () => {
     expect(html).not.toContain('Mat')
     expect(html).not.toContain('AI Coach')
     expect(html).not.toContain('Djurvärlden')
-    expect(html).not.toContain('Testa Viktkollen')
+    expect(html).not.toContain('Testa InfoOnTheGo')
     expect(html).not.toContain('Ekonomi')
   })
 
@@ -32,6 +32,6 @@ describe('More hub customer surface', () => {
     )
     expect(html).toContain('AI Coach')
     expect(html).toContain('Djurvärlden')
-    expect(html).toContain('Testa Viktkollen')
+    expect(html).toContain('Testa InfoOnTheGo')
   })
 })

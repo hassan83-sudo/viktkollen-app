@@ -252,7 +252,7 @@ export const globalSearchItems = [
     section: 'home',
     suggestionGroup: 'Förslag för dig',
     targetId: 'viktkollen-live',
-    title: 'Viktkollen Live',
+    title: 'InfoOnTheGo Live',
   }),
   createItem({
     description: 'Prognoser, trend och nästa steg',

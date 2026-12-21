@@ -91,14 +91,14 @@ describe('AI Help mocked chat chain', () => {
   it('shows a mocked Swedish answer and sends the follow-up with history', async () => {
     render(<AiHelpPanel />)
     fireEvent.click(screen.getByRole('button', { name: 'Öppna AI-Hjälp' }))
-    fireEvent.change(screen.getByLabelText('Fråga om Viktkollen'), {
+    fireEvent.change(screen.getByLabelText('Fråga om InfoOnTheGo'), {
       target: { value: 'Kan du förklara språket på ett annat sätt?' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Skicka' }))
 
     expect(await screen.findByText('Öppna Mer och sedan Inställningar.')).toBeTruthy()
 
-    fireEvent.change(screen.getByLabelText('Fråga om Viktkollen'), {
+    fireEvent.change(screen.getByLabelText('Fråga om InfoOnTheGo'), {
       target: { value: 'Och var klickar jag sedan?' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Skicka' }))

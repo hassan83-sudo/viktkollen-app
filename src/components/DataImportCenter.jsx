@@ -123,7 +123,7 @@ function DataImportCenter({ onDataImported, userId = '' }) {
           button, so it is not a Tab stop of its own. */}
       <input
         accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain"
-        aria-label="Välj Viktkollen-backup eller CSV-fil för säker import"
+        aria-label="Välj InfoOnTheGo-backup eller CSV-fil för säker import"
         className="sr-only"
         onChange={handleFileChange}
         ref={fileInputRef}

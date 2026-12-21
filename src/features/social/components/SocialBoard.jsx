@@ -76,7 +76,7 @@ function SocialBoard() {
 
   return (
     <article className="social-room-card is-wide social-board">
-      <p className="social-room-eyebrow">FRÅN VIKTKOLLEN</p>
+      <p className="social-room-eyebrow">Från InfoOnTheGo</p>
       <h2>Tavlan</h2>
       <p>Funktioner, instruktioner, säkerhet, integritet, driftinformation och frivilliga utmaningar visas här.</p>
 

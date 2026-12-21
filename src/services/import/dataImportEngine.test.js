@@ -64,7 +64,7 @@ describe('Data Import & Migration V2', () => {
     expect(parsed.ok).toBe(false)
   })
 
-  it('detects current Viktkollen backup JSON', () => {
+  it('detects current InfoOnTheGo backup JSON', () => {
     const text = JSON.stringify({
       app: 'Viktkollen',
       schemaVersion: 2,

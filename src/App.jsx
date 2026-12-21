@@ -2097,7 +2097,7 @@ function App() {
       {
         enabled: reminderSettings.weight,
         key: 'weight',
-        message: 'Dags att logga dagens vikt i Viktkollen.',
+        message: 'Dags att logga dagens vikt i InfoOnTheGo.',
         time: reminderSettings.weightTime,
         title: 'Viktpåminnelse',
       },
@@ -2507,7 +2507,7 @@ function App() {
         setPhotoAnalysisStatus('Mathistorik importerad.')
       } catch {
         setPhotoAnalysisStatus(
-          'Importen misslyckades. Kontrollera att filen är en exporterad JSON-fil från Viktkollen.',
+          'Importen misslyckades. Kontrollera att filen är en exporterad JSON-fil från InfoOnTheGo.',
         )
       } finally {
         event.target.value = ''

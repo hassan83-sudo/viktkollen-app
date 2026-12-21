@@ -6,7 +6,7 @@ describe('Smart kamera privacy card in AI-örat mode', () => {
   it('says that audio is sent on tap, is not saved, and that the camera is unused', () => {
     const layers = getSmartCameraPrivacyLayers({ audioToServer: true })
 
-    expect(layers.aiReceives.items.join(' ')).toMatch(/Ljudet du väljer att analysera skickas till Viktkollens server/)
+    expect(layers.aiReceives.items.join(' ')).toMatch(/Ljudet du väljer att analysera skickas till InfoOnTheGo server/)
     expect(layers.aiReceives.items.join(' ')).toMatch(/när du trycker Analysera/)
     expect(layers.aiReceives.localOnly).toBe(false)
     expect(layers.cameraSees.items).toEqual(['Kameran används inte i det här läget.'])

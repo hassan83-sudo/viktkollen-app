@@ -14,7 +14,7 @@ function fillForm() {
   fireEvent.change(screen.getByLabelText('Vad fungerar dåligt eller vad vill du förbättra?'), { target: { value: 'Analysen tar lång tid' } })
 }
 
-describe('Testa Viktkollen', () => {
+describe('Testa InfoOnTheGo', () => {
   afterEach(() => {
     cleanup()
     submitTestFeedback.mockReset()

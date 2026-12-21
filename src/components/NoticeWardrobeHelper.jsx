@@ -89,7 +89,7 @@ function NoticeWardrobeHelper({ onClose, onMessage }) {
         <h3 id="wardrobe-heading">Garderob – klädhjälp</h3>
         <button type="button" onClick={onClose}>Stäng</button>
       </div>
-      <p>Spara plagg och vad du använder. Då kan Viktkollen föreslå ett synligt plagg att byta nästa gång.</p>
+      <p>Spara plagg och vad du använder. Då kan InfoOnTheGo föreslå ett synligt plagg att byta nästa gång.</p>
 
       <div className="notice-form-grid">
         <label>Plagg<input value={name} placeholder="t.ex. blå tröja" onChange={(event) => setName(event.target.value)} /></label>

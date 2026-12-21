@@ -326,7 +326,7 @@ export function buildShareableReportCenterModel(input = {}, options = {}) {
 
 export function buildReportCenterExportText(model = {}) {
   const lines = [
-    `Viktkollen ${model.title || 'rapport'}`,
+    `InfoOnTheGo ${model.title || 'rapport'}`,
     `Period: ${model.period?.label || 'Saknas'}`,
     `Skapad: ${model.generatedAt || model.period?.end || 'Saknas'}`,
     '',

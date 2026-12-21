@@ -54,7 +54,7 @@ export function normalizeAppError(error, context = {}) {
     safeCategory = area === 'storage' ? 'storage' : 'import'
     safeUserMessage = area === 'storage'
       ? 'Sparad data kunde inte läsas helt just nu. Befintlig data raderas inte automatiskt.'
-      : 'Filen kunde inte läsas. Kontrollera att den är en giltig Viktkollen-fil.'
+      : 'Filen kunde inte läsas. Kontrollera att den är en giltig InfoOnTheGo-fil.'
     retryable = false
   } else if (lower.includes('network') || lower.includes('fetch') || lower.includes('offline')) {
     safeCategory = 'network'

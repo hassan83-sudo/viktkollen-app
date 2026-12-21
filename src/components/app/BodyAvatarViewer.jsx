@@ -54,7 +54,7 @@ function BodyAvatarViewer({
         role="img"
         aria-label={`Hälsokropp, ${availability.label}`}
       >
-        <img alt="Viktkollens hälsokropp" draggable={false} src={AVATAR_FRONT_SRC} />
+        <img alt="InfoOnTheGo hälsokropp" draggable={false} src={AVATAR_FRONT_SRC} />
         <BodyScanRings className="overview-body-scan-rings is-fullscreen" />
         <p className="body-avatar-viewer-hint">↔ Dra för att rotera</p>
       </div>

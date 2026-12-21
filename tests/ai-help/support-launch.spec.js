@@ -39,7 +39,7 @@ test('free accounts get AI help and no human support submission form', async ({ 
   const help = await openHelp(page)
   const support = await openSupportThroughHandoff(help, {
     handoff: 'Fortsätt med mänsklig support',
-    placeholder: 'Fråga om Viktkollen',
+    placeholder: 'Fråga om InfoOnTheGo',
     question: 'Betalningen fungerar inte',
     region: 'Mänsklig support',
     send: 'Skicka',
@@ -47,7 +47,7 @@ test('free accounts get AI help and no human support submission form', async ({ 
   await support.getByRole('button', { name: 'Kontrollera supportåtkomst' }).click()
   await expect(support.getByText('Inga ärenden.')).toBeVisible()
   await expect(support.getByRole('button', { name: 'Skicka supportärende' })).toHaveCount(0)
-  await expect(help.getByRole('textbox', { name: 'Fråga om Viktkollen' })).toBeVisible()
+  await expect(help.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' })).toBeVisible()
 })
 
 test('a paid request enters the admin queue, can be prioritized and receives a human reply', async ({ page }) => {
@@ -74,7 +74,7 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
   await expect(page.getByRole('region', { name: 'Säkerhetscentral' })).toContainText('0 senaste händelser.')
   const support = await openSupportThroughHandoff(help, {
     handoff: 'Fortsätt med mänsklig support',
-    placeholder: 'Fråga om Viktkollen',
+    placeholder: 'Fråga om InfoOnTheGo',
     question: 'Betalningen fungerar inte',
     region: 'Mänsklig support',
     send: 'Skicka',
@@ -107,7 +107,7 @@ test('english help opens human support through the same handoff', async ({ page 
   await expect(help).toHaveAttribute('lang', 'en')
   const support = await openSupportThroughHandoff(help, {
     handoff: 'Continue with human support',
-    placeholder: 'Ask about Viktkollen',
+    placeholder: 'Ask about InfoOnTheGo',
     question: 'The payment is not working',
     region: 'Human support',
     send: 'Send',
@@ -115,7 +115,7 @@ test('english help opens human support through the same handoff', async ({ page 
   await support.getByRole('button', { name: 'Check support access' }).click()
   await expect(support.getByText('No tickets.')).toBeVisible()
   await expect(support.getByRole('button', { name: 'Send support request' })).toHaveCount(0)
-  await expect(help.getByRole('textbox', { name: 'Ask about Viktkollen' })).toBeVisible()
+  await expect(help.getByRole('textbox', { name: 'Ask about InfoOnTheGo' })).toBeVisible()
 })
 
 test('explicit scanner navigation uses the real app intent; AI-Hjälp itself never requests the camera', async ({ page }) => {
@@ -133,7 +133,7 @@ test('explicit scanner navigation uses the real app intent; AI-Hjälp itself nev
     }
   })
   const help = await openHelp(page)
-  await help.getByRole('textbox', { name: 'Fråga om Viktkollen' }).fill('Ta mig till matscanningen')
+  await help.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' }).fill('Ta mig till matscanningen')
   await help.getByRole('button', { name: 'Skicka', exact: true }).click()
   await expect(page.locator('#nutrition-scanner-v2')).toBeVisible()
   expect(await page.evaluate(() => window.__cameraCallsBeforeScanner)).toBe(0)
@@ -149,17 +149,17 @@ test('the same help panel switches Swedish, English, Arabic and Spanish', async 
   })
   await openHelp(page)
   const languages = [
-    ['sv','AI-Hjälp','Fråga om Viktkollen','Skicka','ltr'],
-    ['en','AI Help','Ask about Viktkollen','Send','ltr'],
-    ['ar','مساعدة الذكاء الاصطناعي','اسأل عن Viktkollen','إرسال','rtl'],
-    ['es','Ayuda IA','Pregunta sobre Viktkollen','Enviar','ltr'],
+    ['sv','AI-Hjälp','Fråga om InfoOnTheGo','Skicka','ltr'],
+    ['en','AI Help','Ask about InfoOnTheGo','Send','ltr'],
+    ['ar','مساعدة الذكاء الاصطناعي','اسأل عن InfoOnTheGo','إرسال','rtl'],
+    ['es','Ayuda IA','Pregunta sobre InfoOnTheGo','Enviar','ltr'],
   ]
   for (const [code, title, placeholder, send, direction] of languages) {
     await page.locator('.profile-settings-panel select').selectOption(code)
     const help = page.getByRole('region', { name: title, exact: true })
     await expect(help).toHaveAttribute('lang', code)
     await expect(help).toHaveAttribute('dir', direction)
-    await help.getByRole('textbox', { name: placeholder }).fill('Viktkollen?')
+    await help.getByRole('textbox', { name: placeholder }).fill('InfoOnTheGo?')
     await help.getByRole('button', { name: send, exact: true }).click()
     await expect(help.getByRole('button', { name: send, exact: true })).toBeDisabled()
     await expect(help.getByRole('log')).toContainText(({ sv: 'Verifierat testsvar.', en: 'Verified test reply.', ar: 'رد اختباري موثق.', es: 'Respuesta de prueba verificada.' })[code])

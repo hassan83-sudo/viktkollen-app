@@ -575,7 +575,7 @@ export default function LocalBodyScan({
           <PrivacyNotice />
           <p className="local-body-scan-note">
             Modell: {localPoseModel.library} {localPoseModel.libraryVersion} (pose + silhuett, {localPoseModel.license}).
-            Modellfilerna laddas från Viktkollen, inte från någon extern tjänst.
+            Modellfilerna laddas från InfoOnTheGo, inte från någon extern tjänst.
           </p>
           <div className="local-body-scan-actions">
             <button className="primary-button" type="button" onClick={start}>Starta lokal analys</button>
@@ -583,7 +583,7 @@ export default function LocalBodyScan({
           </div>
           <p className="local-body-scan-note">
             Med kamera-appen tar du bilden själv. iPhone sparar inte sådana bilder i Bilder. Vissa Android-kameraappar
-            kan spara en kopia i galleriet – livekameran i Viktkollen sparar aldrig något.
+            kan spara en kopia i galleriet – livekameran i InfoOnTheGo sparar aldrig något.
           </p>
           {showLegacyCleanup && <LegacyImageCleanup scope={scope} />}
         </>

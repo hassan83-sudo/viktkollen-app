@@ -1,6 +1,6 @@
 // Skydd mot att kameran startas utan att användaren har gjort något.
 //
-// Alla kamerafunktioner i Viktkollen (matscanning, AI-ögat, kroppsscanning,
+// Alla kamerafunktioner i InfoOnTheGo (matscanning, AI-ögat, kroppsscanning,
 // streckkod, teckenspråk) nås via ett tryck. En videobegäran innan sidan
 // har fått någon användaraktivering är därför alltid oavsiktlig - t.ex. vid
 // uppstart på Hem - och nekas. Försöket loggas med anropsstack så att källan

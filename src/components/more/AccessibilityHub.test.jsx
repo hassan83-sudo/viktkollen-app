@@ -396,9 +396,9 @@ describe('AccessibilityHub', () => {
     expect(screen.getByText('Uppläsning stöds inte på den här enheten. Du kan fortsätta använda kontrollerna.').closest('[role="status"]')).toBeTruthy()
   })
 
-  it('opens the shared accessibility setup from a prominent Anpassa Viktkollen action and returns focus on back (A11Y-7C)', () => {
+  it('opens the shared accessibility setup from a prominent Anpassa InfoOnTheGo action and returns focus on back (A11Y-7C)', () => {
     renderAccessibilityHub()
-    const trigger = screen.getByRole('button', { name: 'Anpassa Viktkollen' })
+    const trigger = screen.getByRole('button', { name: 'Anpassa InfoOnTheGo' })
 
     fireEvent.click(trigger)
 
@@ -410,13 +410,13 @@ describe('AccessibilityHub', () => {
     expect(window.localStorage.getItem('viktkollen.accessibility.preferences.v1')).toContain('"textSize":"large"')
 
     fireEvent.click(screen.getByRole('button', { name: /Till Tillgänglighet & hjälpmedel/ }))
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Anpassa Viktkollen' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Anpassa InfoOnTheGo' }))
   })
 
   it('finishing the shared setup from the hub returns to the hub screen', () => {
     renderAccessibilityHub()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Anpassa Viktkollen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Anpassa InfoOnTheGo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Klart' }))
 
     expect(screen.getByRole('heading', { name: 'Tillgänglighet & hjälpmedel' })).toBeTruthy()
@@ -425,7 +425,7 @@ describe('AccessibilityHub', () => {
   it('keeps a change made in the shared setup when a hub setting changes afterwards (A11Y-8A regression)', () => {
     renderAccessibilityHub()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Anpassa Viktkollen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Anpassa InfoOnTheGo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Stor text' }))
     fireEvent.click(screen.getByRole('button', { name: 'Klart' }))
 
@@ -445,7 +445,7 @@ describe('AccessibilityHub', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Syn/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Minska animationer' }))
     fireEvent.click(screen.getByRole('button', { name: /Till Tillgänglighet & hjälpmedel/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Anpassa Viktkollen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Anpassa InfoOnTheGo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Extra stor text' }))
     fireEvent.click(screen.getByRole('button', { name: 'Klart' }))
     fireEvent.click(screen.getByRole('button', { name: /^Hörsel/ }))
@@ -497,7 +497,7 @@ describe('AccessibilityHub', () => {
     renderAccessibilityHub()
     expect(screen.getByRole('group', { name: 'Uppläsningshastighet' })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Anpassa Viktkollen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Anpassa InfoOnTheGo' }))
     expect(screen.getAllByRole('group', { name: 'Textstorlek' })).toHaveLength(1)
   })
 })

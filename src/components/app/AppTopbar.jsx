@@ -132,7 +132,7 @@ function AppTopbar({
         </div>
 
         <p className="disclaimer compact-disclaimer">
-          Viktkollen ger allmänt stöd och ersätter inte medicinsk rådgivning.
+          InfoOnTheGo ger allmänt stöd och ersätter inte medicinsk rådgivning.
         </p>
       </div>
     </header>

@@ -6,5 +6,5 @@ export const mouthFeature = Object.freeze({
   dependsOn: ['cameraSession', 'privacy', 'voice'],
   doesNotDependOn: ['weight', 'calories', 'body-scan-history'],
   requiresForVision: ['dedicated-vision-model'],
-  emptyState: 'Munfunktionen är förberedd i Viktkollen, men ingen visuell mun- eller tandanalys är kopplad ännu. Ingen diagnos visas.',
+  emptyState: 'Munfunktionen är förberedd i InfoOnTheGo, men ingen visuell mun- eller tandanalys är kopplad ännu. Ingen diagnos visas.',
 })

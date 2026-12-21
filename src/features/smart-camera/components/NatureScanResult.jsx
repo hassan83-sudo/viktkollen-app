@@ -50,8 +50,8 @@ export function NatureConsent({ busy = false, hasPendingPhoto = false, rememberC
         <p>The photo is re-encoded on your device, which removes location data stored in it, and is then sent once for identification as soon as you agree.</p>
         <h4>OpenAI</h4>
         <p>The photo is analysed by OpenAI in the USA and may be subject to external storage. We ask OpenAI not to store the result, but OpenAI may keep requests for up to 30 days to detect abuse. OpenAI does not use this data to train its models.</p>
-        <h4>What Viktkollen saves</h4>
-        <p>Viktkollen does not save your photo or the identification result.</p>
+        <h4>What InfoOnTheGo saves</h4>
+        <p>InfoOnTheGo does not save your photo or the identification result.</p>
         <h4>Reference photos and facts (GBIF)</h4>
         <p>When a species or group is identified, only its scientific name is looked up in GBIF (gbif.org) in Denmark to find a reference photo and, for species, facts. Your photo is never sent to GBIF. The reference photo loads from the website where it was published, so GBIF and that website receive your IP address.</p>
         <h4>Full privacy information</h4>

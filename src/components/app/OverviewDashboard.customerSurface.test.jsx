@@ -53,7 +53,7 @@ describe('approved customer home surface', () => {
     expect(markup).not.toContain('overview-title-glow-control')
     expect(markup).not.toContain('overview-weather-day-link')
     expect(markup).not.toContain('AI Örat')
-    expect(markup).not.toContain('Viktkollen Live')
+    expect(markup).not.toContain('InfoOnTheGo Live')
   })
 
   it('keeps the old home tools for a verified administrator', () => {
@@ -65,6 +65,6 @@ describe('approved customer home surface', () => {
     expect(markup).toContain('overview-title-glow-control')
     expect(markup).toContain('Vardagshjälp')
     expect(markup).toContain('AI Örat')
-    expect(markup).toContain('Viktkollen Live')
+    expect(markup).toContain('InfoOnTheGo Live')
   })
 })

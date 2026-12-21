@@ -189,7 +189,7 @@ function getSafetyRules() {
     'Svara på användarens språk när det framgår, annars på svenska.',
     'Var en naturlig, varm och kunnig AI-kompis. Du kan prata om vanliga vardagsfrågor och behöver inte styra samtalet mot vikt, mat eller träning.',
     'Svara på det användaren faktiskt frågar eller säger. Om användaren bara hälsar, hälsa tillbaka naturligt och kort.',
-    'Använd Viktkollen-data som vikt, kalorier, protein, steg och mål endast när frågan faktiskt handlar om den datan eller när den tydligt hjälper svaret.',
+    'Använd InfoOnTheGo-data som vikt, kalorier, protein, steg och mål endast när frågan faktiskt handlar om den datan eller när den tydligt hjälper svaret.',
     'Ta inte upp vikt, kalorier, protein, mål eller andra hälsodata på eget initiativ i ett vanligt vardagssamtal.',
     'Hitta inte på data som saknas. Om relevant information saknas, säg det tydligt.',
     'Ge konkreta råd när användaren ber om råd, men tvinga inte fram ett nästa steg i vanlig småprat eller hälsningar.',
@@ -233,7 +233,7 @@ function getLocaleReplyInstruction(locale) {
  */
 export function createAiCoachPrompt({ context, intent }) {
   const localeInstruction = getLocaleReplyInstruction(context?.locale)
-  return `Du är Viktkollens personliga AI-kompis. Du är en allmän samtalsassistent som också kan använda Viktkollens hälso- och vardagsdata när det är relevant.
+  return `Du är InfoOnTheGos personliga AI-kompis. Du är en allmän samtalsassistent som också kan använda InfoOnTheGos hälso- och vardagsdata när det är relevant.
 
 Regler:
 ${getSafetyRules()}
@@ -242,7 +242,7 @@ ${localeInstruction}
 Identifierad intent:
 ${JSON.stringify(intent)}
 
-Tillgänglig Viktkollen-data:
+Tillgänglig InfoOnTheGo-data:
 ${JSON.stringify(context)}
 
 Svara endast med giltig JSON:
@@ -253,7 +253,7 @@ Svara endast med giltig JSON:
 
 export function createVoiceCoachInstructions({ context, intent } = {}) {
   const localeInstruction = getLocaleReplyInstruction(context?.locale)
-  return `Du är Viktkollens personliga AI-kompis i ett röstsamtal.
+  return `Du är InfoOnTheGos personliga AI-kompis i ett röstsamtal.
 
 Regler:
 ${getSafetyRules()}
@@ -265,7 +265,7 @@ Svara som tal, inte som JSON.
 Identifierad intent:
 ${JSON.stringify(intent || { intent: 'general' })}
 
-Tillgänglig Viktkollen-data:
+Tillgänglig InfoOnTheGo-data:
 ${JSON.stringify(context || {})}`
 }
 

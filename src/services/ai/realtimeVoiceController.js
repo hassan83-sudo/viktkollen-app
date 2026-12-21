@@ -3,7 +3,7 @@ export const VOICE_PERMISSION_DENIED_MESSAGE =
   'Mikrofonbehörighet nekades. Tillåt mikrofon i webbläsaren och försök igen.'
 
 // Premium realtime voice stays wired for later, but must not touch the microphone
-// while Viktkollen is running the free local voice flow.
+// while InfoOnTheGo is running the free local voice flow.
 export const REALTIME_VOICE_ENABLED = false
 
 export const voicePhaseLabels = {

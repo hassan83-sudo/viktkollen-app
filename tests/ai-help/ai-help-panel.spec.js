@@ -13,7 +13,7 @@ test('AI Help renders, opens and closes on a phone-sized screen', async ({ page 
   await expect(panel).toHaveAttribute('dir', 'ltr')
 
   await panel.getByRole('button', { name: 'Öppna AI-Hjälp' }).click()
-  const question = panel.getByRole('textbox', { name: 'Fråga om Viktkollen' })
+  const question = panel.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' })
   await expect(question).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Skicka' })).toBeVisible()
   await expect(panel.getByText('Fråga om hur appen fungerar, eller om konto, abonnemang, plan, kvoter och betalningsstatus.')).toBeVisible()
@@ -35,7 +35,7 @@ test('a help question reaches the test API and does not reveal a server key', as
   await page.locator('#app-section-more').getByRole('button', { name: /Inställningar/ }).click()
   const panel = page.getByRole('region', { name: 'AI-Hjälp' })
   await panel.getByRole('button', { name: 'Öppna AI-Hjälp' }).click()
-  await panel.getByRole('textbox', { name: 'Fråga om Viktkollen' }).fill('Hur öppnar jag Mer?')
+  await panel.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' }).fill('Hur öppnar jag Mer?')
 
   const responsePromise = page.waitForResponse((response) => response.url().includes('/api/ai-help'))
   await panel.getByRole('button', { name: 'Skicka' }).click()

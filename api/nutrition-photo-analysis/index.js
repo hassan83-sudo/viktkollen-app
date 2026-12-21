@@ -216,7 +216,7 @@ function validateImage(image) {
 // matbank; modellens per100-värden används bara som märkt reserv.
 function createPrompt(mealType) {
   return [
-    'Viktkollen food photo analysis. Reply with compact JSON only, no markdown:',
+    'InfoOnTheGo food photo analysis. Reply with compact JSON only, no markdown:',
     'Determine dishShape from the PHOTO before estimating portions, but emit dishShape AFTER items in JSON so ingredient names stream first. For one triangular wedge of pizza on a plate (pointed tip and wide crust end), dishShape MUST be pizza_slice. For a complete circular pizza, dishShape MUST be whole_pizza. Do not call a single wedge whole_pizza. For pizza with unclear shape use unknown. For all other foods use unknown. This is a visual portion classification, independent of the ingredient names.',
     personPolicyInstruction,
     'If containsPerson is true, reply with only {"containsPerson":true} and nothing else.',

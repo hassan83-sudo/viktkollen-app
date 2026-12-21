@@ -69,7 +69,7 @@ export function validateImportSection(section) {
   const storageKey = section?.key || section?.storageKey
 
   if (!isAllowedSyncStorageKey(storageKey)) {
-    errors.push('Datanyckeln ingår inte i Viktkollens säkra importlista.')
+    errors.push('Datanyckeln ingår inte i InfoOnTheGo säkra importlista.')
   }
 
   if (hasUnsafeKey(section?.value)) {

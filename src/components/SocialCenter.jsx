@@ -80,7 +80,7 @@ export default function SocialCenter({
       achievementSharing: 'shared',
       leaderboardOptIn: false,
       progressSharing: 'private',
-      shareDisplayName: 'Viktkollen-användare',
+      shareDisplayName: 'InfoOnTheGo-användare',
       weeklySummarySharing: 'private',
     },
     sharedChallenges: [],

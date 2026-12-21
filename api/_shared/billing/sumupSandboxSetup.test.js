@@ -28,7 +28,7 @@ function checkoutBody(reference, amount = 12) {
     checkout_reference: reference,
     currency: 'SEK',
     customer_id: 'vk11111111111141118111111111111111',
-    description: 'Viktkollen',
+    description: 'InfoOnTheGo',
     merchant_code: 'MTEST01',
     purpose: 'SETUP_RECURRING_PAYMENT',
   }

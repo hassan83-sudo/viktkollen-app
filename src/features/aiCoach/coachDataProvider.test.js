@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { answerCoachQuestion } from '../../../api/_shared/aiCoach/service.js'
 import { explainCoachRoute, routeCoachQuestion } from './coachRouter.js'
-import { buildCoachPersonalContext, createViktkollenCoachContext } from './coachDataProvider.js'
+import { buildCoachPersonalContext, createInfoOnTheGoCoachContext } from './coachDataProvider.js'
 
 const today = '2026-09-30'
 
@@ -51,7 +51,7 @@ function ask(content, context) {
   return { explained: explainCoachRoute(route, context), route }
 }
 
-describe('Viktkollen coach context', () => {
+describe('InfoOnTheGo coach context', () => {
   it('projects measured weight, goal, meals, protein, activity, habits and preferences', () => {
     const context = buildCoachPersonalContext(source(), { today })
     expect(context.weightTrend).toMatchObject({
@@ -133,7 +133,7 @@ describe('Viktkollen coach context', () => {
     }))
     const local = await answerCoachQuestion({
       body: { language: 'sv', messages: [{ content: 'Hur har min vikt utvecklats?', role: 'user' }] },
-      contextProvider: createViktkollenCoachContext(source(), { today }),
+      contextProvider: createInfoOnTheGoCoachContext(source(), { today }),
       env: { AI_HELP_BUDGET_SEK: '0', OPENAI_API_KEY: 'test-key' },
       fetchImpl,
       userId: 'coach-user',
@@ -149,7 +149,7 @@ describe('Viktkollen coach context', () => {
     }))
     await answerCoachQuestion({
       body: { language: 'sv', messages: [{ content: 'Jämför protein och måltider för mig', role: 'user' }] },
-      contextProvider: createViktkollenCoachContext(source(), { today }),
+      contextProvider: createInfoOnTheGoCoachContext(source(), { today }),
       costStore: { reserve: async () => ({ ok: true, reservationId: 'r1' }), settle: async () => ({ ok: true }) },
       env: { AI_HELP_BUDGET_SEK: '10', OPENAI_API_KEY: 'test-key' },
       fetchImpl: modelFetch,

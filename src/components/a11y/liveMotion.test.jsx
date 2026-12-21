@@ -5,7 +5,7 @@ import i18n from '../../i18n/index.js'
 import { readAccessibilityPreferences, saveAccessibilityPreferences } from '../../services/accessibilityPreferences.js'
 import OverviewDashboard from '../app/OverviewDashboard.jsx'
 
-// A11Y-8J: Viktkollen Live timer hygiene and live-region semantics (jsdom).
+// A11Y-8J: InfoOnTheGo Live timer hygiene and live-region semantics (jsdom).
 // Rotation timing and real announcements are proven in Chromium
 // (tests/a11y/live-motion.spec.js).
 
@@ -67,7 +67,7 @@ function setReduceMotion(value) {
   })
 }
 
-describe('Viktkollen Live and reduced motion (A11Y-8J)', () => {
+describe('InfoOnTheGo Live and reduced motion (A11Y-8J)', () => {
   beforeEach(async () => {
     window.localStorage.clear()
     await i18n.changeLanguage('sv')
@@ -105,7 +105,7 @@ describe('Viktkollen Live and reduced motion (A11Y-8J)', () => {
     expect(active.size).toBe(1)
     setReduceMotion(true)
     expect(active.size).toBe(0)
-    expect(screen.getByRole('button', { name: 'Spela Viktkollen Live' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Spela InfoOnTheGo Live' })).toBeTruthy()
     setReduceMotion(false)
     expect(active.size).toBe(1)
     setReduceMotion(true)

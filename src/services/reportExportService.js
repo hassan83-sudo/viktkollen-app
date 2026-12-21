@@ -46,7 +46,7 @@ function appendList(lines, title, items, mapItem = (item) => item) {
 export function buildReportExportText(report = {}, options = {}) {
   const model = buildSharedReportUiModel(report, options)
   const lines = [
-    `Viktkollen ${model.reportType === 'weekly' ? 'veckorapport' : 'månadsrapport'}`,
+    `InfoOnTheGo ${model.reportType === 'weekly' ? 'veckorapport' : 'månadsrapport'}`,
     `Period: ${sanitizeReportExportText(model.periodLabel)}`,
     `Datum: ${sanitizeReportExportText(model.generatedAt || model.period?.end || '')}`,
     `Källa: registrerad data via Shared Analytics Engine`,

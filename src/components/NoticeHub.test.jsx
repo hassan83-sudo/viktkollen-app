@@ -126,7 +126,7 @@ describe('NoticeHub speech preview cleanup (A11Y-6B)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Spela förhandsvisning' }))
 
     expect(speechSynthesis.speak).toHaveBeenCalledTimes(1)
-    expect(speechSynthesis.speak.mock.calls[0][0]).toMatchObject({ text: 'Du har en påminnelse i Viktkollen.' })
+    expect(speechSynthesis.speak.mock.calls[0][0]).toMatchObject({ text: 'Du har en påminnelse i InfoOnTheGo.' })
   })
 
   it('cancels active preview speech on unmount', () => {

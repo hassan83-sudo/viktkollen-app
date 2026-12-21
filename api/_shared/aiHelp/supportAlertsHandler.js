@@ -30,8 +30,8 @@ export default async function handler(request, response) {
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': `support-${claim.ticket_id}-${claim.ticket_version}` },
         body: JSON.stringify({
           from, to: [to],
-          subject: 'Viktkollen: nytt kundtjänstärende',
-          text: 'Ett betalande kundtjänstärende väntar i adminpanelen. Logga in i Viktkollen för att hantera ärendet.',
+          subject: 'InfoOnTheGo: nytt kundtjänstärende',
+          text: 'Ett betalande kundtjänstärende väntar i adminpanelen. Logga in i InfoOnTheGo för att hantera ärendet.',
           // Provider-side idempotency reduces duplicate sends on transient failures.
         }),
         signal: AbortSignal.timeout(10000),

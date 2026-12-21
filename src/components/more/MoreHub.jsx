@@ -49,7 +49,7 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = f
   const previousFolderRef = useRef(activeFolder)
 
   // A11Y-8E: an open folder names the page ("Tillgänglighet & hjälpmedel –
-  // Viktkollen") while Mer is the active section.
+  // InfoOnTheGo") while Mer is the active section.
   useEffect(() => {
     setDocumentSectionDetail('more', folderTitle || null)
   }, [folderTitle])

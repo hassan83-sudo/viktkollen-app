@@ -135,7 +135,7 @@ test.describe('Dataimport (8M A-N4)', () => {
     await expect(button).toBeVisible()
     await expect(button).toHaveAccessibleDescription(/förhandsgranskning/)
     await expect(input).toHaveAttribute('tabindex', '-1')
-    await expect(input).toHaveAttribute('aria-label', 'Välj Viktkollen-backup eller CSV-fil för säker import')
+    await expect(input).toHaveAttribute('aria-label', 'Välj InfoOnTheGo-backup eller CSV-fil för säker import')
     await expect(input).toHaveAttribute('accept', '.json,.csv,.tsv,.txt,application/json,text/csv,text/plain')
 
     // 1-2: Tab reaches the visible button and its focus is visible.
@@ -262,7 +262,7 @@ test.describe('Mat → Importera mathistorik (8M A-N6)', () => {
     // 9: a mocked, empty export file goes through the existing import flow.
     const picked = page.waitForEvent('filechooser')
     await button.click()
-    await (await picked).setFiles({ buffer: Buffer.from('{"app":"Viktkollen","entries":[]}'), mimeType: 'application/json', name: 'mathistorik.json' })
+    await (await picked).setFiles({ buffer: Buffer.from('{"app":"InfoOnTheGo","entries":[]}'), mimeType: 'application/json', name: 'mathistorik.json' })
     await expect(tools.getByText(/Import klar: 0 importerade/)).toBeVisible()
   })
 })

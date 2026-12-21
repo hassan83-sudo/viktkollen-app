@@ -8,43 +8,43 @@ export const CONFIRMATION_URL_PLACEHOLDER = '{{ .ConfirmationURL }}'
 
 const COPY = Object.freeze({
   sv: {
-    subject: 'Bekräfta din e-post till Viktkollen',
-    heading: 'Välkommen till Viktkollen',
+    subject: 'Bekräfta din e-post till InfoOnTheGo',
+    heading: 'Välkommen till InfoOnTheGo',
     body: 'Klicka på knappen för att bekräfta din e-postadress och öppna appen.',
     button: 'Bekräfta e-post',
     footer: 'Om du inte skapade kontot kan du ignorera det här mejlet.',
   },
   en: {
-    subject: 'Confirm your email for Viktkollen',
-    heading: 'Welcome to Viktkollen',
+    subject: 'Confirm your email for InfoOnTheGo',
+    heading: 'Welcome to InfoOnTheGo',
     body: 'Tap the button to confirm your email address and open the app.',
     button: 'Confirm email',
     footer: 'If you did not create this account, you can ignore this email.',
   },
   ar: {
-    subject: 'أكد بريدك الإلكتروني في فيكتكولن',
-    heading: 'مرحبًا بك في فيكتكولن',
+    subject: 'أكد بريدك الإلكتروني في InfoOnTheGo',
+    heading: 'مرحبًا بك في InfoOnTheGo',
     body: 'اضغط على الزر لتأكيد بريدك الإلكتروني وفتح التطبيق.',
     button: 'تأكيد البريد الإلكتروني',
     footer: 'إذا لم تُنشئ هذا الحساب يمكنك تجاهل هذه الرسالة.',
   },
   es: {
-    subject: 'Confirma tu correo de Viktkollen',
-    heading: 'Bienvenido a Viktkollen',
+    subject: 'Confirma tu correo de InfoOnTheGo',
+    heading: 'Bienvenido a InfoOnTheGo',
     body: 'Pulsa el botón para confirmar tu correo electrónico y abrir la aplicación.',
     button: 'Confirmar correo',
     footer: 'Si no creaste esta cuenta, puedes ignorar este correo.',
   },
   'zh-CN': {
-    subject: '确认你的 Viktkollen 邮箱',
-    heading: '欢迎使用 Viktkollen',
+    subject: '确认你的 InfoOnTheGo 邮箱',
+    heading: '欢迎使用 InfoOnTheGo',
     body: '点击按钮确认你的电子邮箱并打开应用。',
     button: '确认邮箱',
     footer: '如果你没有创建此账户，可以忽略这封邮件。',
   },
   'zh-TW': {
-    subject: '確認你的 Viktkollen 電子郵件',
-    heading: '歡迎使用 Viktkollen',
+    subject: '確認你的 InfoOnTheGo 電子郵件',
+    heading: '歡迎使用 InfoOnTheGo',
     body: '點選按鈕確認你的電子郵件並開啟應用程式。',
     button: '確認電子郵件',
     footer: '如果你沒有建立此帳戶，可以忽略這封郵件。',
@@ -94,8 +94,8 @@ export function renderConfirmationEmailHtml({
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
           <tr>
             <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
-              <img src="${CONFIRMATION_EMAIL_LOGO_URL}" width="72" height="72" alt="Viktkollen" style="display:block;margin:0 auto 12px;border-radius:16px;" />
-              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:${CONFIRMATION_EMAIL_ACCENT};">VIKTKOLLEN</p>
+              <img src="${CONFIRMATION_EMAIL_LOGO_URL}" width="72" height="72" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;border-radius:16px;" />
+              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:${CONFIRMATION_EMAIL_ACCENT};">InfoOnTheGo</p>
             </td>
           </tr>
           <tr>

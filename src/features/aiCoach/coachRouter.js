@@ -9,7 +9,7 @@ const medicalPattern = /\b(diagnos|diagnostisera|cancer|tumör|diabetes|medicin|
 const needsStoredPattern = /\b(hur har min|har min|min vikttrend|mitt mål|min målvikt|vad åt jag|min aktivitet|mina måltider|mina vanor|åt rätt håll|min protein|mitt protein|vad vägde jag|senaste vikten|protein idag|tillräckligt med protein|hur ligger jag)\b/i
 const modelPattern = /jämför|skillnad mellan/i
 
-const SAFETY_TEXT = 'Jag är en vanecoach i Viktkollen och kan inte bedöma sjukdom, medicin eller diagnos. För det behöver du vården. Jag kan fortfarande prata om vanor, mat och viktloggning.'
+const SAFETY_TEXT = 'Jag är en vanecoach i InfoOnTheGo och kan inte bedöma sjukdom, medicin eller diagnos. För det behöver du vården. Jag kan fortfarande prata om vanor, mat och viktloggning.'
 const URGENT_TEXT = 'Det här låter akut. Jag är en vanecoach och kan inte bedöma sjukdom, medicin eller diagnos. Kontakta vården, eller ring 112 om du behöver akut hjälp.'
 
 function isConfident(ranked) {

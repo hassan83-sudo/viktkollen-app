@@ -335,7 +335,7 @@ describe('Monthly Nutrition Summary V1 service', () => {
   it('exports a safe payload shape', () => {
     const payload = buildMonthlyExportPayload(report())
 
-    expect(payload.app).toBe('Viktkollen')
+    expect(payload.app).toBe('InfoOnTheGo')
     expect(payload.feature).toBe('monthly-nutrition-report')
     expect(payload.month).toBe('2026-07')
     expect(JSON.stringify(payload)).not.toContain('supabase')

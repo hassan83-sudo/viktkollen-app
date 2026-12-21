@@ -67,7 +67,7 @@ function weeklyReport() {
       quality: 'bra',
       reportQuality: { level: 'bra', summary: 'Bra datatäckning.' },
       strengths: ['Du loggade faktiska måltider.'],
-      summary: 'Veckan i korthet bygger på Viktkollen-data.',
+      summary: 'Veckan i korthet bygger på InfoOnTheGo-data.',
     },
   }
 }

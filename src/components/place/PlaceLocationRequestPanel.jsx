@@ -134,7 +134,7 @@ function PlaceLocationRequestPanel({ familyMembers, userId, sharingEnabled }) {
 
     setHasFamily(true)
     setJoinCode('')
-    setNotice('Familjen är ansluten. Viktkollen uppdateras nu.')
+    setNotice('Familjen är ansluten. InfoOnTheGo uppdateras nu.')
     setFamilyBusy(false)
     window.setTimeout(() => window.location.reload(), 500)
   }

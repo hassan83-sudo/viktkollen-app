@@ -74,7 +74,7 @@ export function makeRuleBasedFallbackResult(model, reason = 'Remote AI kunde int
     providerType: 'ruleBased',
     reason,
     recommendations: (model?.recommendations || []).slice(0, 3),
-    safetyNote: model?.safetyNote || 'Regelbaserad rekommendation från Viktkollens lokala coach.',
+    safetyNote: model?.safetyNote || 'Regelbaserad rekommendation från InfoOnTheGo lokala coach.',
     summary: model?.summary?.todayFocus || 'Regelbaserad coach används.',
   }
 }

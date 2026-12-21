@@ -66,7 +66,7 @@ describe('notificationEngine', () => {
     ], { windowMinutes: 30 })
 
     expect(batches).toHaveLength(1)
-    expect(batches[0].title).toBe('2 påminnelser från Viktkollen')
+    expect(batches[0].title).toBe('2 påminnelser från InfoOnTheGo')
   })
 
   it('keeps distant notifications separate', () => {

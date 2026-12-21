@@ -2,7 +2,7 @@ export const privacyLayerIds = Object.freeze(['cameraSees', 'aiReceives', 'saved
 
 function getAiReceivesItems(aiReceivesFrame, voiceToAi, audioToServer, english) {
   if (audioToServer) {
-    return ['Ljudet du väljer att analysera skickas till Viktkollens server och vidare till AI-örats analystjänst först när du trycker Analysera. Ingen kamerabild följer med.']
+    return ['Ljudet du väljer att analysera skickas till InfoOnTheGo server och vidare till AI-örats analystjänst först när du trycker Analysera. Ingen kamerabild följer med.']
   }
 
   const items = [

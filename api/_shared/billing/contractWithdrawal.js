@@ -38,7 +38,7 @@ const publicRateKey = (request) => {
 }
 
 export function withdrawalReceiptMessage(row) {
-  const title = row.locale === 'sv' ? 'Viktkollen: mottagningsbevis för ånger' : 'Viktkollen: withdrawal acknowledgement'
+  const title = row.locale === 'sv' ? 'InfoOnTheGo: mottagningsbevis för ånger' : 'InfoOnTheGo: withdrawal acknowledgement'
   const text = row.locale === 'sv'
     ? `Vi har tagit emot ditt meddelande om att du vill ångra avtalet.\n\nNamn: ${row.consumer_name}\nAvtal: ${row.checkout_id}\nMottaget (UTC): ${row.received_at}\nÄrendenummer: ${row.id}\n\nDetta bekräftar mottagandet. Det är inte ett besked om återbetalning.`
     : `We received your notice of withdrawal.\n\nName: ${row.consumer_name}\nContract: ${row.checkout_id}\nReceived (UTC): ${row.received_at}\nReference: ${row.id}\n\nThis acknowledges receipt. It is not a decision on a refund.`

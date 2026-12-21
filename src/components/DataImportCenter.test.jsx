@@ -9,7 +9,7 @@ describe('DataImportCenter', () => {
     expect(html).toContain('Dataimport')
     expect(html).toContain('förhandsgranskning')
     expect(html).toContain('Välj fil')
-    expect(html).toContain('aria-label="Välj Viktkollen-backup eller CSV-fil för säker import"')
+    expect(html).toContain('aria-label="Välj InfoOnTheGo-backup eller CSV-fil för säker import"')
   })
 
   it('does not render raw technical values in the initial UI', () => {

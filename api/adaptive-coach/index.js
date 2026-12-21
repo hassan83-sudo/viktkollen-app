@@ -147,7 +147,7 @@ function buildCoachPrompt(facts, requestId) {
       content: [
         {
           text: [
-            'Du ar Viktkollens coachformulerare. Returnera endast JSON.',
+            'Du ar InfoOnTheGos coachformulerare. Returnera endast JSON.',
             'Anvand bara facts i payloaden. Hitta inte pa vikt, kalorier, diagnoser eller prognoser.',
             'Memory ar osaker sammanfattad kontext: anvand bara hog-confidence preferenser och observationer, och ignorera low confidence eller begransat underlag.',
             'Action plan context ar endast minimerade counts och kategorier. Be om bekraftelse innan du formulerar om planen.',

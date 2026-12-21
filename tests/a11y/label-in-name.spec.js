@@ -103,11 +103,11 @@ test.describe('label in name (WCAG 2.5.3)', () => {
 })
 
 test.describe('landmarks on Hem', () => {
-  test('Dagens läge and Viktkollen Live are each one named region', async ({ page }) => {
+  test('Dagens läge and InfoOnTheGo Live are each one named region', async ({ page }) => {
     await openApp(page)
     const home = page.locator('#app-section-home')
     await expect(home.getByRole('region', { name: 'Dagens läge', exact: true })).toHaveCount(1)
-    await expect(home.getByRole('region', { name: 'Viktkollen Live', exact: true })).toHaveCount(1)
+    await expect(home.getByRole('region', { name: 'InfoOnTheGo Live', exact: true })).toHaveCount(1)
     await expect(home.getByRole('region', { name: 'Dagens läge', exact: true })).toHaveAttribute('aria-labelledby', 'overview-today-title')
   })
 })

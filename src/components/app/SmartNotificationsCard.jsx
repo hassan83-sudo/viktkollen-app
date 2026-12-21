@@ -87,7 +87,7 @@ function SmartNotificationsCard({
       <div className="smart-notifications-content">
         <p className="eyebrow">Smarta notiser</p>
         <h2>{top?.title || 'Inga smarta notiser just nu'}</h2>
-        <span>{top?.body || 'Viktkollen säger till när något behöver din uppmärksamhet.'}</span>
+        <span>{top?.body || 'InfoOnTheGo säger till när något behöver din uppmärksamhet.'}</span>
       </div>
       <div className="smart-notifications-meta">
         <strong>{model.smartRecommendations.length}</strong>

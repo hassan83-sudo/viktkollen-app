@@ -582,7 +582,7 @@ export function parseNutritionImport(payload) {
   if (!isObject(payload) || payload.format !== 'viktkollen-nutrition') {
     return {
       ok: false,
-      reason: 'Filen är inte en giltig Viktkollen kostexport.',
+      reason: 'Filen är inte en giltig InfoOnTheGo kostexport.',
     }
   }
 

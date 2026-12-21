@@ -47,7 +47,7 @@ export const forgottenCheckResultDisclaimer = 'Att ett föremål inte visats fö
  */
 export const forgottenCheckAiButtonLabel = 'Kontrollera saker'
 
-export const forgottenCheckAiPrivacyNotice = 'För att kontrollera föremålen behöver den här bilden skickas till AI för analys. Bilden sparas inte av Viktkollen.'
+export const forgottenCheckAiPrivacyNotice = 'För att kontrollera föremålen behöver den här bilden skickas till AI för analys. Bilden sparas inte av InfoOnTheGo.'
 
 export const forgottenCheckAiConsentConfirmLabel = 'Skicka bilden för analys'
 

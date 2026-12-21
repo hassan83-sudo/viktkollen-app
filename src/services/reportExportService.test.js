@@ -34,7 +34,7 @@ describe('report export service', () => {
   it('builds stable UTF-8 text for weekly reports', () => {
     const text = buildReportExportText(report('weekly'), { reportType: 'weekly' })
 
-    expect(text).toContain('Viktkollen veckorapport')
+    expect(text).toContain('InfoOnTheGo veckorapport')
     expect(text).toContain('Sammanfattning')
     expect(text).toContain('Datatäckning')
     expect(text).toContain('Trender')

@@ -268,7 +268,7 @@ function AuthPanel({
           <h1>Your account has been created!</h1>
           <p className="welcome-subtitle">Check your email to confirm your account.</p>
           <p className="welcome-note" style={{ overflowWrap: 'anywhere' }}>{email.trim()}</p>
-          <p className="welcome-note">Confirm your email address to start using Info on the go. Also check your spam folder.</p>
+          <p className="welcome-note">Confirm your email address to start using InfoOnTheGo. Also check your spam folder.</p>
           <div className="onboarding-form">
             <button className="secondary-button" type="button" onClick={resendConfirmation} disabled={!isConfigured || isBusy || resetCooldown > 0}>
               {isBusy ? 'Sending...' : resetCooldown > 0 ? `Send again in ${resetCooldown} s` : 'Resend confirmation email'}
@@ -285,7 +285,7 @@ function AuthPanel({
   return (
     <main className="app-shell welcome-shell">
       <section className="welcome-card">
-        <p className="eyebrow" style={{ textTransform: 'none' }}>AppsOnTheGo</p>
+        <p className="eyebrow" style={{ textTransform: 'none' }}>InfoOnTheGo</p>
         {(mode === 'sign-in' || isSigningUp) && (
           <div role="group" aria-label="Account options" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
             {[ ['sign-in', 'Sign in'], ['sign-up', 'Create account'] ].map(([value, label]) => (

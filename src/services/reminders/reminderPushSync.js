@@ -79,7 +79,7 @@ export function buildReminderPushRow(userId, reminder, existingRow, { now = Date
 
   return {
     archived: Boolean(reminder.archivedAt),
-    body: reminder.description || 'Du har en påminnelse i Viktkollen.',
+    body: reminder.description || 'Du har en påminnelse i InfoOnTheGo.',
     days_of_week: Array.isArray(reminder.daysOfWeek) ? reminder.daysOfWeek : [],
     enabled: reminder.enabled !== false,
     interval_minutes: Number(reminder.intervalMinutes) || 0,
@@ -91,7 +91,7 @@ export function buildReminderPushRow(userId, reminder, existingRow, { now = Date
     snoozed_until: snoozedUntil,
     start_date: reminder.startDate || null,
     timezone: reminder.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Stockholm',
-    title: reminder.title || 'Påminnelse från Viktkollen',
+    title: reminder.title || 'Påminnelse från InfoOnTheGo',
     updated_at: new Date(now).toISOString(),
     user_id: userId,
   }

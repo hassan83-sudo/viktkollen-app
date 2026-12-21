@@ -299,7 +299,7 @@ function MoreSection({
         {activeFolder === 'accessibility' && <AccessibilityHub onOpenEar={onOpenEar} onOpenEye={onOpenEye} />}
 
         {activeFolder === 'testa-viktkollen' && (
-          <AppErrorBoundary area="test-feedback" resetKey={userId} title="Testa Viktkollen kunde inte visas">
+          <AppErrorBoundary area="test-feedback" resetKey={userId} title="Testa InfoOnTheGo kunde inte visas">
             <TestFeedbackPage key={userId || 'signed-out'} isAuthenticated={isAuthenticated} />
           </AppErrorBoundary>
         )}

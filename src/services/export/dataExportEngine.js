@@ -168,7 +168,7 @@ function buildBackupPayload({ appVersion = '0.0.0', data, exportDate, exportId, 
 
 function createTextSummary(draftData, sectionSummaries, exportDate) {
   const lines = [
-    'Viktkollen dataexport',
+    'InfoOnTheGo dataexport',
     `Datum: ${exportDate}`,
     `Sektioner: ${sectionSummaries.length}`,
     `Poster: ${sectionSummaries.reduce((sum, section) => sum + section.recordCount, 0)}`,

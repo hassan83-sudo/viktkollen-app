@@ -26,7 +26,7 @@ describe('multilingual confirmation email', () => {
     expect(getLanguageDefinition('ar').direction).toBe('rtl')
   })
 
-  it('keeps one shared Viktkollen layout, the confirmation link and Arabic RTL', () => {
+  it('keeps one shared InfoOnTheGo layout, the confirmation link and Arabic RTL', () => {
     const arabic = renderConfirmationEmailHtml({ languageCode: 'ar' })
     const swedish = renderConfirmationEmailHtml({ languageCode: 'sv' })
     const english = renderConfirmationEmailHtml({
@@ -46,7 +46,7 @@ describe('multilingual confirmation email', () => {
       expect(html).toContain(CONFIRMATION_EMAIL_LOGO_URL)
       expect(html).toContain(CONFIRMATION_EMAIL_ACCENT)
       expect(html).toContain(CONFIRMATION_EMAIL_BACKGROUND)
-      expect(html).toContain('alt="Viktkollen"')
+      expect(html).toContain('alt="InfoOnTheGo"')
       expect(html).not.toMatch(/betal|provperiod|kvot|payment|trial|quota/i)
     }
   })
@@ -60,11 +60,11 @@ describe('multilingual confirmation email', () => {
     expect(html).toContain('{{ if eq .Data.locale "es" }}')
     expect(html).toContain('{{ if eq .Data.locale "zh-CN" }}')
     expect(html).toContain('{{ if eq .Data.locale "zh-TW" }}')
-    expect(html).toContain('Välkommen till Viktkollen')
+    expect(html).toContain('Välkommen till InfoOnTheGo')
     expect(html.match(/\{\{ \.ConfirmationURL \}\}/g)?.length).toBe(CONFIRMATION_EMAIL_LOCALES.length)
     expect(html.endsWith('{{ end }}{{ end }}{{ end }}{{ end }}{{ end }}')).toBe(true)
-    expect(subject).toContain('Bekräfta din e-post till Viktkollen')
-    expect(subject).toContain('Confirm your email for Viktkollen')
+    expect(subject).toContain('Bekräfta din e-post till InfoOnTheGo')
+    expect(subject).toContain('Confirm your email for InfoOnTheGo')
     expect(readFileSync(new URL('../../../supabase/templates/confirmation.html', import.meta.url), 'utf8')).toBe(html)
   })
 

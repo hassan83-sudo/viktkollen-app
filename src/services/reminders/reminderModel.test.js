@@ -20,7 +20,7 @@ describe('reminderModel', () => {
 
     expect(reminder.needsReview).toBe(true)
     expect(reminder.title).toBe('Egen påminnelse')
-    expect(reminder.description).toBe('En neutral påminnelse från Viktkollen.')
+    expect(reminder.description).toBe('En neutral påminnelse från InfoOnTheGo.')
   })
 
   it('rejects unsafe interval reminders below one hour', () => {

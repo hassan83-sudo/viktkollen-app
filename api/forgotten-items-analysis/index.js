@@ -86,7 +86,7 @@ function isAllowedOrigin(origin, ...allowedHosts) {
     const normalizedAllowedHosts = allowedHosts.map(normalizeAllowedHost).filter(Boolean)
 
     // Fail closed when an Origin was supplied but neither the incoming Host
-    // nor VERCEL_URL could establish which Viktkollen origin is legitimate.
+    // nor VERCEL_URL could establish which InfoOnTheGo origin is legitimate.
     return normalizedAllowedHosts.includes(originHost)
   } catch {
     return false
@@ -308,7 +308,7 @@ function parseRequestedItems(rawField) {
 function createPrompt(items) {
   const numberedLabels = items.map((item, index) => `${index + 1}. ${item.label}`).join('\n')
   return [
-    'Du tittar på en enda bild från en användares egen "har jag glömt något"-kontroll i appen Viktkollen.',
+    'Du tittar på en enda bild från en användares egen "har jag glömt något"-kontroll i appen InfoOnTheGo.',
     'Användaren håller upp sina vardagssaker mot kameran. Din enda uppgift är att bedöma, för varje sak i listan nedan och i EXAKT samma ordning, om just den saken syns tydligt i bilden.',
     'Använd bara tre möjliga värden per sak: "identified" om saken syns tydligt och otvetydigt, "uncertain" om du är osäker (dålig vinkel, delvis skymd, ser ut som saken men du är inte säker, liknande föremål), "not_confirmed" om du inte ser något i bilden som matchar saken alls.',
     'Hitta ALDRIG på att en sak saknas, är borttappad eller glömd - du beskriver bara vad som går att se i just denna bild, inget annat. Gissa inte identiteten på ett otydligt föremål; välj hellre "uncertain" eller "not_confirmed" än att gissa fel.',

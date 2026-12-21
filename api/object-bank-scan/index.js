@@ -84,7 +84,7 @@ function isAllowedOrigin(origin, ...allowedHosts) {
     const normalizedAllowedHosts = allowedHosts.map(normalizeAllowedHost).filter(Boolean)
 
     // Fail closed when an Origin was supplied but neither the incoming Host
-    // nor VERCEL_URL could establish which Viktkollen origin is legitimate.
+    // nor VERCEL_URL could establish which InfoOnTheGo origin is legitimate.
     return normalizedAllowedHosts.includes(originHost)
   } catch {
     return false

@@ -464,7 +464,7 @@ describe('openaiGateway', () => {
           model: 'gpt-4o-mini-realtime-preview',
         }),
       })),
-      instructions: 'Du är Viktkollens röstcoach.',
+      instructions: 'Du är InfoOnTheGos röstcoach.',
     })
 
     expect(session.ok).toBe(true)

@@ -10,7 +10,7 @@ export function PreviewShell() {
 
   return (
     <main className="body-scan-preview-shell">
-      <p className="eyebrow">Viktkollen · Preview-test</p>
+      <p className="eyebrow">InfoOnTheGo · Preview-test</p>
       <h1>Lokal kroppsscanning</h1>
       <ul className="body-scan-preview-facts">
         <li>Endast för test i Vercel Preview. Inte aktiverat för riktiga användare.</li>
@@ -56,7 +56,7 @@ export function Blocked() {
   return (
     <main className="body-scan-preview-shell">
       <h1>Inte tillgänglig</h1>
-      <p>Den här testsidan finns bara i Viktkollens Preview-miljö.</p>
+      <p>Den här testsidan finns bara i InfoOnTheGo Preview-miljö.</p>
     </main>
   )
 }

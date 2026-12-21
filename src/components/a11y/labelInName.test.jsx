@@ -109,9 +109,9 @@ describe('label in name and landmarks (A11Y-8G)', () => {
       expect(labelInNameViolations(document.body, { exclude: [bodyScanCard] })).toEqual([])
     })
 
-    it('names the Viktkollen Live play/pause control without a conflicting visible glyph', () => {
+    it('names the InfoOnTheGo Live play/pause control without a conflicting visible glyph', () => {
       renderHome()
-      const playback = screen.getByRole('button', { name: /Viktkollen Live$/ })
+      const playback = screen.getByRole('button', { name: /InfoOnTheGo Live$/ })
       expect(playback.textContent.trim()).toBe('')
       expect(playback.querySelector('[aria-hidden="true"][data-glyph]')).not.toBeNull()
     })
@@ -123,10 +123,10 @@ describe('label in name and landmarks (A11Y-8G)', () => {
       expect(duplicateLandmarks(document.body)).toEqual([])
     })
 
-    it('keeps Dagens läge and Viktkollen Live as exactly one named region each', () => {
+    it('keeps Dagens läge and InfoOnTheGo Live as exactly one named region each', () => {
       renderHome()
       expect(screen.getAllByRole('region', { name: 'Dagens läge' })).toHaveLength(1)
-      expect(screen.getAllByRole('region', { name: 'Viktkollen Live' })).toHaveLength(1)
+      expect(screen.getAllByRole('region', { name: 'InfoOnTheGo Live' })).toHaveLength(1)
       // Dagens läge reuses its visible heading.
       const today = screen.getByRole('region', { name: 'Dagens läge' })
       expect(today.getAttribute('aria-labelledby')).toBe('overview-today-title')

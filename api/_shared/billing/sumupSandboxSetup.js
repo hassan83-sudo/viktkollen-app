@@ -269,7 +269,7 @@ export async function prepareSumUpSandboxSetup({
         checkout_reference: reference,
         currency: 'SEK',
         customer_id: customerId,
-        description: 'Viktkollen',
+        description: 'InfoOnTheGo',
         merchant_code: config.merchantCode,
         purpose: 'SETUP_RECURRING_PAYMENT',
       })

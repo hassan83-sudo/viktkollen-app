@@ -1,12 +1,12 @@
 // A11Y-8E: navigation feedback for keyboard and screen-reader users.
 //
-// - document.title follows the current main section ("Hem – Viktkollen") and,
+// - document.title follows the current main section ("Hem – InfoOnTheGo") and,
 //   when a section shows a named sub view (for example a folder in Mer), that
-//   view ("Tillgänglighet & hjälpmedel – Viktkollen").
+//   view ("Tillgänglighet & hjälpmedel – InfoOnTheGo").
 // - after a real navigation, focus moves to the new view's primary heading,
 //   so the change of content is announced and the next Tab continues there.
 
-const appName = 'Viktkollen'
+const appName = 'InfoOnTheGo'
 const titleState = { activeSection: '', details: new Map(), sectionLabel: '' }
 
 export function formatDocumentTitle(label) {

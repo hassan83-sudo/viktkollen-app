@@ -85,7 +85,7 @@ export async function openApp(page, { preferences = null, clockAt = null, speech
     await route.abort()
   })
   // Accessibility specs cover the full admin Home/nav (Dagens läge, Coach,
-  // Viktkollen Live). Ordinary customers no longer have those surfaces (#236).
+  // InfoOnTheGo Live). Ordinary customers no longer have those surfaces (#236).
   await page.route('**/api/billing/capability', async (route) => {
     await route.fulfill({
       body: JSON.stringify({ billing_admin: true }),

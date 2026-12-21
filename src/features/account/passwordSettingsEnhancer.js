@@ -8,7 +8,7 @@ export function createPasswordSettings() {
   root.className = 'app-information account-password-settings'
   root.innerHTML = `
     <h3>Security</h3>
-    <p>Change the password for your Viktkollen account.</p>
+    <p>Change the password for your InfoOnTheGo account.</p>
     <label>Current password
       <span class="account-password-input-row">
         <input data-password="current" type="password" autocomplete="current-password" placeholder="Enter current password" required />

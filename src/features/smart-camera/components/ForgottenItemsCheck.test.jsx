@@ -221,7 +221,7 @@ describe('"Har jag glömt något?" optional remote AI check ("Kontrollera saker"
 
     stage.click('Kontrollera saker')
 
-    expect(stage.container.textContent).toContain('Bilden sparas inte av Viktkollen')
+    expect(stage.container.textContent).toContain('Bilden sparas inte av InfoOnTheGo')
     expect(stage.container.textContent).toContain('Skicka bilden för analys')
     expect(analyzeForgottenItemsPhoto).not.toHaveBeenCalled()
     stage.unmount()

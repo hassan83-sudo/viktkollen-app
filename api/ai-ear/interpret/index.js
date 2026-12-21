@@ -8,7 +8,7 @@ import { getGoogleIdToken } from '../../_shared/googleIdToken.js'
 import handleHummingRecognition from '../../_shared/aiEarHummingRoute.js'
 
 /**
- * AI-örat: secure server-side hop from the Viktkollen app to the PRIVATE
+ * AI-örat: secure server-side hop from the InfoOnTheGo app to the PRIVATE
  * Cloud Run service `perch-inference` (POST /v2/interpret).
  *
  *   browser -> POST /api/ai-ear/interpret (Supabase bearer + consent token,

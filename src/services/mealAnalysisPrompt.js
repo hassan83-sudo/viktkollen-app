@@ -5,7 +5,7 @@
  */
 export function createMealAnalysisPrompt() {
   return [
-    'Du analyserar måltidsbilder för Viktkollen, en svensk wellness-app.',
+    'Du analyserar måltidsbilder för InfoOnTheGo, en svensk wellness-app.',
     'Svara endast med giltig JSON utan markdown.',
     'Var försiktig: skriv "ser ut att", "troligen" och "kan innehålla".',
     'Ge inga medicinska råd och inga exakta kalorier eller näringsvärden.',

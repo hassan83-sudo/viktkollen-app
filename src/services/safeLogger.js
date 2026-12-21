@@ -59,10 +59,10 @@ function write(level, message, details) {
 
   if (level === 'debug' && !canUseDevLogs()) return entry
   if (typeof console === 'undefined') return entry
-  if (level === 'error') console.error('[Viktkollen]', entry.message, entry.details)
-  else if (level === 'warn') console.warn('[Viktkollen]', entry.message, entry.details)
-  else if (level === 'info' && canUseDevLogs()) console.info('[Viktkollen]', entry.message, entry.details)
-  else if (level === 'debug' && canUseDevLogs()) console.debug('[Viktkollen]', entry.message, entry.details)
+  if (level === 'error') console.error('[InfoOnTheGo]', entry.message, entry.details)
+  else if (level === 'warn') console.warn('[InfoOnTheGo]', entry.message, entry.details)
+  else if (level === 'info' && canUseDevLogs()) console.info('[InfoOnTheGo]', entry.message, entry.details)
+  else if (level === 'debug' && canUseDevLogs()) console.debug('[InfoOnTheGo]', entry.message, entry.details)
 
   return entry
 }

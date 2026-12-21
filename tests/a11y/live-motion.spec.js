@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { goToSection, openAccessibilityFolder, openApp } from './support/app.js'
 
-// A11Y-8J (8H A4/A5/B9, C7): Viktkollen Live rotation, reduced motion and
+// A11Y-8J (8H A4/A5/B9, C7): InfoOnTheGo Live rotation, reduced motion and
 // live-region semantics in Chromium, with Playwright's fake clock so the
 // 10-second rotation is deterministic and fast.
 
@@ -43,7 +43,7 @@ async function watchLiveRegions(page) {
   })
 }
 
-test.describe('Viktkollen Live and reduced motion', () => {
+test.describe('InfoOnTheGo Live and reduced motion', () => {
   test('A: normal settings rotate once every 10 s (one timer)', async ({ page }) => {
     await openApp(page, { clockAt: start, reducedMotion: 'no-preference' })
     const first = await activeIndex(page)
@@ -51,7 +51,7 @@ test.describe('Viktkollen Live and reduced motion', () => {
     expect(await activeIndex(page)).toBe(first + 1)
     await advance(page, 10)
     expect(await activeIndex(page)).toBe(first + 2)
-    await expect(page.getByRole('button', { name: 'Pausa Viktkollen Live' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Pausa InfoOnTheGo Live' })).toBeVisible()
   })
 
   test('B: OS prefers-reduced-motion stops the automatic rotation', async ({ page }) => {
@@ -66,7 +66,7 @@ test.describe('Viktkollen Live and reduced motion', () => {
     const first = await activeIndex(page)
     await advance(page, 35)
     expect(await activeIndex(page)).toBe(first)
-    await expect(page.getByRole('button', { name: 'Spela Viktkollen Live' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Spela InfoOnTheGo Live' })).toBeVisible()
   })
 
   test('D/E: turning the setting on during the session stops rotation; off again resumes it with a single timer', async ({ page }) => {
@@ -103,10 +103,10 @@ test.describe('Viktkollen Live and reduced motion', () => {
   test('F: Pausa stops the rotation and Spela resumes it', async ({ page }) => {
     await openApp(page, { clockAt: start, reducedMotion: 'no-preference' })
     const first = await activeIndex(page)
-    const pause = page.getByRole('button', { name: 'Pausa Viktkollen Live' })
+    const pause = page.getByRole('button', { name: 'Pausa InfoOnTheGo Live' })
     await pause.focus()
     await page.keyboard.press('Enter')
-    const play = page.getByRole('button', { name: 'Spela Viktkollen Live' })
+    const play = page.getByRole('button', { name: 'Spela InfoOnTheGo Live' })
     await expect(play).toHaveAttribute('aria-pressed', 'true')
     await advance(page, 35)
     expect(await activeIndex(page)).toBe(first)

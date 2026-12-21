@@ -8,7 +8,7 @@ import { placeEn, placeSv, readyEn, readySv } from './readyPlaceResources.js'
 
 const sv = {
   common: {
-    appName: 'Viktkollen',
+    appName: 'InfoOnTheGo',
     importModeDialog: {
       title: 'Importera säkerhetskopia',
       legend: 'Hur ska importen läggas in?',
@@ -104,7 +104,7 @@ const sv = {
       stepsToday: 'Steg idag',
       today: 'IDAG',
       weight: 'Vikt',
-      viktkollenLive: 'Viktkollen Live',
+      viktkollenLive: 'InfoOnTheGo Live',
     },
     states: {
       noWeight: 'Ingen vikt',
@@ -124,11 +124,11 @@ const sv = {
       mealScanAlt: 'Matscanning av tallriken',
     },
     live: {
-      pause: 'Pausa Viktkollen Live',
-      play: 'Spela Viktkollen Live',
+      pause: 'Pausa InfoOnTheGo Live',
+      play: 'Spela InfoOnTheGo Live',
       previous: 'Visa föregående feed-kort',
       next: 'Visa nästa feed-kort',
-      controls: 'Styr Viktkollen Live',
+      controls: 'Styr InfoOnTheGo Live',
     },
     weatherNotConnected: 'Väder ej anslutet',
     connectWeather: 'Koppla väder',
@@ -214,7 +214,7 @@ const sv = {
     scanBodyWithCamera: 'Skanna kropp med kamera',
     scanFoodWithCamera: 'Skanna mat med kamera',
     actionAlts: {
-      coach: 'Viktkollens AI Coach-robot med synlig hjärna',
+      coach: 'InfoOnTheGo AI Coach-robot med synlig hjärna',
       eyes: 'Smart kamera och AI-ögon',
       body: 'Kroppsscanning med person och AI-scan-interface',
       food: 'AI-matscanning av måltid',
@@ -301,9 +301,9 @@ const sv = {
       mode: { pwa: 'Appen körs som installerad PWA.', browser: 'Appen körs i en webbläsarflik.' },
       serviceWorkerAvailable: 'Service worker-stöd finns, men ingen leverans kan bekräftas förrän den faktiskt sker.',
       serviceWorkerUnavailable: 'Service worker-stöd saknas. Påminnelser fungerar bara medan appen är öppen.',
-      disclosure: 'En sparad påminnelse är inte en bekräftad systemleverans. Appen schemalägger inte native- eller låsskärmsnotiser. Låsskärmen visar bara neutral Viktkollen-text; innehållet visas först när appen öppnas.',
+      disclosure: 'En sparad påminnelse är inte en bekräftad systemleverans. Appen schemalägger inte native- eller låsskärmsnotiser. Låsskärmen visar bara neutral InfoOnTheGo-text; innehållet visas först när appen öppnas.',
     },
-    speech: { title: 'Systemröst', available: 'Systemröst kan användas när appen är öppen.', unavailable: 'Systemröst stöds inte på den här enheten.', enable: 'Aktivera systemröst', includeSensitive: 'Läs upp min påminnelsetext vid förhandsvisning', preview: 'Spela förhandsvisning', previewNeutral: 'Du har en påminnelse i Viktkollen.', limits: 'Rösten startar aldrig automatiskt och fungerar inte i bakgrunden eller på låsskärmen. Native eller Capacitor krävs för framtida stöd.' },
+    speech: { title: 'Systemröst', available: 'Systemröst kan användas när appen är öppen.', unavailable: 'Systemröst stöds inte på den här enheten.', enable: 'Aktivera systemröst', includeSensitive: 'Läs upp min påminnelsetext vid förhandsvisning', preview: 'Spela förhandsvisning', previewNeutral: 'Du har en påminnelse i InfoOnTheGo.', limits: 'Rösten startar aldrig automatiskt och fungerar inte i bakgrunden eller på låsskärmen. Native eller Capacitor krävs för framtida stöd.' },
     battery: {
       title: 'Batterihjälp',
       body: 'Följ batterinivån lokalt och skapa en vanlig påminnelse för laddning.',
@@ -362,7 +362,7 @@ const sv = {
     title: 'Må bra',
     coachEntry: {
       title: 'Prata med AI-coachen',
-      body: 'Fortsätt samtalet med Viktkollens AI-coach. Din befintliga chatthistorik följer med.',
+      body: 'Fortsätt samtalet med InfoOnTheGo AI-coach. Din befintliga chatthistorik följer med.',
       cta: 'Öppna AI-coachen',
     },
     intro: {
@@ -416,7 +416,7 @@ const sv = {
     fields: { amount: 'Belopp', amountHidden: 'Beloppen är dolda', category: 'Kategori', choose: 'Välj', confirmed: 'Bekräftad inkomst', date: 'Datum', debt: 'Skuld', description: 'Beskrivning eller butik', dueDate: 'Förfallodatum', dueDay: 'Förfallodag', goal: 'Sparmål', interest: 'Ränta procent', minimumPayment: 'Minsta månadsbetalning', monthlyPlan: 'Frivillig månadsplan', name: 'Namn', nextPayment: 'Nästa betalning', note: 'Anteckning', originalAmount: 'Ursprungligt belopp', paymentMethod: 'Betalsätt utan kortnummer', period: 'Period', plannedPayment: 'Planerad månadsbetalning', remainingAmount: 'Kvarvarande belopp', repeat: 'Upprepning', startDate: 'Startdatum', targetAmount: 'Målbelopp', targetDate: 'Måldatum', type: 'Typ', currentAmount: 'Nuvarande sparat' },
     overview: { categoryDetail: '{{amount}}, {{percent}}, {{count}} köp.', emptyBasis: 'Tomt underlag. Positivt kvar-belopp visas inte utan registrerad inkomst.', expenses: 'Utgifter', income: 'Bekräftade inkomster', incomeForm: 'Manuell inkomst', manualPartial: 'Manuell local-first-data. Registreringen kan vara ofullständig.', month: 'Månad', remaining: 'Kvar denna månad', saved: 'Sparat denna månad', upcomingBills: 'Kommande räkningar' },
     period: { monthly: 'Månadsvis', quarterly: 'Kvartalsvis', yearly: 'Årsvis' },
-    privacy: { activate: 'Aktivera Ekonomi lokalt', delete: 'Radering görs längst ned i Ekonomi.', eyebrow: 'Frivillig aktivering', intro: 'Innan du börjar: Ekonomi sparar bara det du själv registrerar.', local: 'Data lagras lokalt i den här webbläsaren.', noBank: 'Ingen bank, Open Banking, kortnummer eller konto kopplas.', noSecrets: 'Viktkollen ber aldrig om banklösenord eller BankID-koder.', storage: 'Lagring: {{key}}, schema v{{schema}}, retention: {{retention}}. Ingår inte i cloud backup, sync, import eller export.', storageTitle: 'Integritet och lagring' },
+    privacy: { activate: 'Aktivera Ekonomi lokalt', delete: 'Radering görs längst ned i Ekonomi.', eyebrow: 'Frivillig aktivering', intro: 'Innan du börjar: Ekonomi sparar bara det du själv registrerar.', local: 'Data lagras lokalt i den här webbläsaren.', noBank: 'Ingen bank, Open Banking, kortnummer eller konto kopplas.', noSecrets: 'InfoOnTheGo ber aldrig om banklösenord eller BankID-koder.', storage: 'Lagring: {{key}}, schema v{{schema}}, retention: {{retention}}. Ingår inte i cloud backup, sync, import eller export.', storageTitle: 'Integritet och lagring' },
     repeat: { none: 'Ingen', monthly: 'Månadsvis', quarterly: 'Kvartalsvis', yearly: 'Årsvis' },
     saving: { deposit: 'Insättning', remaining: '{{amount}} kvar', transaction: 'Manuell spartransaktion', withdrawal: 'Uttag' },
     status: { activated: 'Ekonomi aktiverades lokalt.', cleared: 'All Ekonomi-data raderades lokalt.', deleted: 'Posten raderades.', hidden: 'Belopp döljs i Ekonomi.', invalidAmount: 'Ange ett giltigt belopp.', missingName: 'Fyll i namn eller beskrivning.', missingSelection: 'Välj i listan först.', paymentConfirmed: 'Manuell transaktion bekräftades.', saved: 'Sparat lokalt.', visible: 'Belopp visas igen.' },
@@ -576,7 +576,7 @@ const sv = {
     accessibility: {
       title: 'Tillgänglighet & hjälpmedel',
       eyebrow: 'Förbereds för framtida anpassningar',
-      intro: 'Här samlas framtida val för att göra Viktkollen lättare att använda på olika sätt.',
+      intro: 'Här samlas framtida val för att göra InfoOnTheGo lättare att använda på olika sätt.',
       sectionListLabel: 'Områden för framtida tillgänglighetsanpassningar',
       backToHub: 'Till Tillgänglighet & hjälpmedel',
       comingLater: 'Kommer senare',
@@ -590,7 +590,7 @@ const sv = {
       cognitiveExampleTitle: 'Ett steg i taget',
       cognitiveExample: { steps: ['Välj vad du vill göra.', 'Läs den korta bekräftelsen.', 'Fortsätt när det känns rätt.'] },
       setup: {
-        title: 'Anpassa Viktkollen',
+        title: 'Anpassa InfoOnTheGo',
         intro: 'Vill du göra appen enklare att använda? Du kan när som helst ändra det här igen i Tillgänglighet & hjälpmedel.',
         textSizeLegend: 'Textstorlek',
         optionsLegend: 'Fler val',
@@ -627,7 +627,7 @@ const sv = {
           disabled: 'inaktiverad', input: 'inmatningsfält', password: 'lösenordsfält',
         },
       },
-      previewSimpleMode: 'Förhandsvisa enkelt läge', endSimplePreview: 'Avsluta förhandsvisning', simplePreviewIntro: 'Förhandsvisningen gäller bara Tillgänglighet & hjälpmedel och ändrar inte Viktkollen i övrigt.',
+      previewSimpleMode: 'Förhandsvisa enkelt läge', endSimplePreview: 'Avsluta förhandsvisning', simplePreviewIntro: 'Förhandsvisningen gäller bara Tillgänglighet & hjälpmedel och ändrar inte InfoOnTheGo i övrigt.',
       simplePreviewItems: { largeButtons: 'Större knappar', shortTexts: 'Kortare texter', fewerChoices: 'Färre val åt gången', clearSymbols: 'Tydliga symboler', oneStep: 'Ett steg i taget', calmerUi: 'Lugnare gränssnitt' },
       focusNarration: { title: 'Berätta vad jag markerar', description: 'Framtida stöd för att beskriva vad som får fokus. Ingen uppläsning eller markering sker ännu.' },
       communication: {
@@ -675,14 +675,14 @@ const sv = {
         speech: { title: 'Tal & kommunikation', summary: 'Stöd för att uttrycka sig', description: 'Här kan framtida stöd för tal, kommunikation och alternativa sätt att uttrycka sig samlas.', items: { textToSpeech: 'Text → tal', tapPhrases: 'Tryckbara fraser', pictureSupport: 'Bildstöd', writeToAi: 'Skriv till AI istället för att prata', communicationCards: 'Kommunikationskort' } },
         routines: { title: 'Steg för steg', summary: 'Enkla rutiner, ett steg i taget', description: 'Skapa en enkel rutin med egna steg och kör den ett steg i taget, i din egen takt.' },
         motor: { title: 'Motorik', summary: 'Rörelse och styrning', description: 'Här kan framtida anpassningar för rörelse, styrning och enklare interaktion samlas.', items: { largeTargets: 'Stora tryckytor', fewerGestures: 'Färre precisa gester', keyboard: 'Tangentbord', switch: 'Switch/hjälpmedelsknapp', voiceControl: 'Röststyrning', extraTime: 'Extra tid för interaktion' } },
-        reading: { title: 'Läsning', summary: 'Text och läsro', description: 'Välj en lokal förhandsvisning för texten i den här vyn. Den ändrar inte Viktkollen i övrigt.', items: { largerText: 'Större text', extraLargeText: 'Extra stor text', clearerText: 'Tydligare text', lineSpacing: 'Mer radavstånd', simplifiedText: 'Förenklade texter', readAloud: 'Läs upp text' } },
+        reading: { title: 'Läsning', summary: 'Text och läsro', description: 'Välj en lokal förhandsvisning för texten i den här vyn. Den ändrar inte InfoOnTheGo i övrigt.', items: { largerText: 'Större text', extraLargeText: 'Extra stor text', clearerText: 'Tydligare text', lineSpacing: 'Mer radavstånd', simplifiedText: 'Förenklade texter', readAloud: 'Läs upp text' } },
         cognitive: { title: 'Kognitivt stöd', summary: 'Struktur och överblick', description: 'Här visas exempel på framtida stöd för struktur, påminnelser och överblick.', items: { shortInstructions: 'Korta instruktioner', stepByStep: 'Steg-för-steg', fewerChoices: 'Färre val åt gången', clearConfirmations: 'Tydliga bekräftelser', memorySupport: 'Minnesstöd', predictableNavigation: 'Förutsägbar navigation', pictureSupport: 'Bilder/symboler som stöd' } },
         simple: { title: 'Enkelt läge', summary: 'Förenklad upplevelse', description: 'Testa en lokal och tillfällig förhandsvisning av ett lugnare gränssnitt.', items: {} },
         senior: { title: 'Äldre', summary: 'Stöd i vardagen', description: 'Här kan framtida anpassningar och stöd för vardagliga behov samlas.', items: { largeText: 'Större text', largeButtons: 'Större knappar', simpleNavigation: 'Förenklad navigation', readAloud: 'Uppläsning', clearContrast: 'Tydligare kontrast', reminderSupport: 'Påminnelsestöd' } },
       },
     },
     sectionLabel: 'Fler funktioner och inställningar',
-    company: { title: 'Om oss', aria: 'Om oss under Integritet', intro: 'Viktkollen hjälper dig att följa din hälsa och förenkla vardagen.', name: 'Namn', address: 'Adress', registrationNumber: 'Organisationsnummer', notProvided: 'Ej angivet' },
+    company: { title: 'Om oss', aria: 'Om oss under Integritet', intro: 'InfoOnTheGo hjälper dig att följa din hälsa och förenkla vardagen.', name: 'Namn', address: 'Adress', registrationNumber: 'Organisationsnummer', notProvided: 'Ej angivet' },
     accountEyebrow: 'Konto',
     accountTitle: 'Profil och konto',
     signedInAs: 'Inloggad som',
@@ -708,9 +708,9 @@ const sv = {
     usageToggle: 'Visa/dölj abonnemang & användning',
     editProfile: 'Ändra profil',
     signingOut: 'Loggar ut...',
-    aboutTitle: 'Om Viktkollen',
+    aboutTitle: 'Om InfoOnTheGo',
     aboutBody:
-      'Viktkollen ger allmänt stöd för hälsa och välmående. Informationen är inte medicinsk rådgivning, diagnos eller behandling.',
+      'InfoOnTheGo ger allmänt stöd för hälsa och välmående. Informationen är inte medicinsk rådgivning, diagnos eller behandling.',
     deleteAccountData: 'Radera konto och data',
     deleteAccountHelp:
       'Radering kräver inloggning och serververifiering. Molndata raderas före auth-kontot, och appen loggar ut efter lyckad radering.',
@@ -744,8 +744,8 @@ const sv = {
     search: {
       open: 'Öppna global sökning',
       dialog: 'Global sökning',
-      input: 'Sök i Viktkollen',
-      placeholder: 'Sök i Viktkollen...',
+      input: 'Sök i InfoOnTheGo',
+      placeholder: 'Sök i InfoOnTheGo...',
       results: 'Sökresultat',
       noExactMatches: 'Inga exakta träffar för "{{query}}". Här är närliggande alternativ.',
       resultCount_one: '{{count}} träff',
@@ -801,7 +801,7 @@ const sv = {
       suggestionsTitle: 'Exempel på frågor',
       title: 'AI Coach',
       unmute: 'Slå på mikrofon',
-      robotAlt: 'Viktkollens AI Coach',
+      robotAlt: 'InfoOnTheGo AI Coach',
     },
   },
   aiEar: {
@@ -820,7 +820,7 @@ const sv = {
     preparing: 'Förbereder ljudet…',
     ready: 'Inspelningen är klar.',
     readyTruncated: 'Inspelningen är klar (de första {{max}} sekunderna analyseras).',
-    privacy: 'När du trycker på Analysera skickas just det här ljudet till Viktkollens server för analys. Ljudet sparas inte och ingen skriver ut vad som sägs.',
+    privacy: 'När du trycker på Analysera skickas just det här ljudet till InfoOnTheGo server för analys. Ljudet sparas inte och ingen skriver ut vad som sägs.',
     analyze: 'Analysera ljudet',
     newRecording: 'Ny inspelning',
     analyzing: 'AI-örat lyssnar… Första gången kan det ta upp till en halv minut.',
@@ -850,7 +850,7 @@ const sv = {
       copyFailed: 'Texten kunde inte kopieras.',
       clear: 'Rensa texten',
       cleared: 'Texten är rensad.',
-      privacy: 'Webbläsaren gör om talet till text. Beroende på webbläsare kan ljudet behandlas av webbläsarens leverantör, till exempel Google eller Apple. Viktkollen tar inte emot ljudet och sparar inte texten.',
+      privacy: 'Webbläsaren gör om talet till text. Beroende på webbläsare kan ljudet behandlas av webbläsarens leverantör, till exempel Google eller Apple. InfoOnTheGo tar inte emot ljudet och sparar inte texten.',
       unsupported: { title: 'Tal → text stöds inte i den här webbläsaren', body: 'Prova Chrome, Edge eller Safari.' },
       errors: {
         aborted: { title: 'Lyssningen avbröts', body: 'Tryck på Försök igen.' },
@@ -921,8 +921,8 @@ const sv = {
       tip: { title: 'Dagens lugna tips', body: 'En liten paus mellan saker kan göra kvällen mjukare.' },
       board: {
         title: 'Tavlan',
-        preview: 'Viktig Viktkollen-information samlas här.',
-        fromViktkollen: 'Från Viktkollen',
+        preview: 'Viktig InfoOnTheGo-information samlas här.',
+        fromViktkollen: 'Från InfoOnTheGo',
         body: 'Funktioner, instruktioner, säkerhet, integritet, driftinformation och frivilliga utmaningar visas här.',
       },
       restMode: {
@@ -1017,7 +1017,7 @@ const sv = {
   },
   onboarding: {
     title: 'Skapa din profil',
-    welcome: 'Välkommen till Viktkollen',
+    welcome: 'Välkommen till InfoOnTheGo',
     copy:
       'Svara på några snabba frågor eller hoppa över sådant du vill fylla i senare. Profilen används bara för mer relevanta mål, råd och scannerkontext.',
     canChangeLater: 'kan ändras senare',
@@ -1264,7 +1264,7 @@ const sv = {
           'Exporten misslyckades. Försök igen eller kontrollera webbläsarens nedladdningsinställningar.',
         noImportFile: 'Ingen importfil valdes.',
         importFailed:
-          'Importen misslyckades. Kontrollera att filen är en exporterad JSON-fil från Viktkollen.',
+          'Importen misslyckades. Kontrollera att filen är en exporterad JSON-fil från InfoOnTheGo.',
         importReadFailed: 'Importfilen kunde inte läsas. Välj en annan JSON-fil och försök igen.',
         importAborted: 'Importen avbröts. Välj filen igen om du vill fortsätta.',
       },
@@ -1331,7 +1331,7 @@ const sv = {
         localCamera:
           'Livekameran körs lokalt. Appen sparar inte originalvideo; den tar två stillbilder.',
         sendImages:
-          'När du trycker Analysera kroppen skickas två bildfiler till Viktkollens `/api/body-analysis` via HTTPS med inloggning.',
+          'När du trycker Analysera kroppen skickas två bildfiler till InfoOnTheGo `/api/body-analysis` via HTTPS med inloggning.',
         openai:
           'Servern skickar bilderna till OpenAI Vision för analys. API-nyckeln ligger inte i frontend.',
         localHistory:
@@ -2103,7 +2103,7 @@ const sv = {
 
 const en = {
   common: {
-    appName: 'Viktkollen',
+    appName: 'InfoOnTheGo',
     importModeDialog: {
       title: 'Import backup',
       legend: 'How should the import be added?',
@@ -2199,7 +2199,7 @@ const en = {
       stepsToday: 'Steps today',
       today: 'TODAY',
       weight: 'Weight',
-      viktkollenLive: 'Viktkollen Live',
+      viktkollenLive: 'InfoOnTheGo Live',
     },
     states: {
       noWeight: 'No weight',
@@ -2219,11 +2219,11 @@ const en = {
       mealScanAlt: 'Food scan of the plate',
     },
     live: {
-      pause: 'Pause Viktkollen Live',
-      play: 'Play Viktkollen Live',
+      pause: 'Pause InfoOnTheGo Live',
+      play: 'Play InfoOnTheGo Live',
       previous: 'Show previous feed card',
       next: 'Show next feed card',
-      controls: 'Control Viktkollen Live',
+      controls: 'Control InfoOnTheGo Live',
     },
     weatherNotConnected: 'Weather not connected',
     connectWeather: 'Connect weather',
@@ -2309,7 +2309,7 @@ const en = {
     scanBodyWithCamera: 'Scan body with camera',
     scanFoodWithCamera: 'Scan food with camera',
     actionAlts: {
-      coach: 'Viktkollen AI Coach robot with visible brain',
+      coach: 'InfoOnTheGo AI Coach robot with visible brain',
       eyes: 'Smart camera and AI eyes',
       body: 'Body scan with person and AI scan interface',
       food: 'AI food scan of a meal',
@@ -2396,9 +2396,9 @@ const en = {
       mode: { pwa: 'The app is running as an installed PWA.', browser: 'The app is running in a browser tab.' },
       serviceWorkerAvailable: 'Service worker support is available, but no delivery is confirmed until it actually occurs.',
       serviceWorkerUnavailable: 'Service worker support is unavailable. Reminders work only while the app is open.',
-      disclosure: 'A saved reminder is not a confirmed system delivery. The app does not schedule native or lock-screen notifications. The lock screen shows only neutral Viktkollen text; content appears after opening the app.',
+      disclosure: 'A saved reminder is not a confirmed system delivery. The app does not schedule native or lock-screen notifications. The lock screen shows only neutral InfoOnTheGo text; content appears after opening the app.',
     },
-    speech: { title: 'System voice', available: 'System voice can be used while the app is open.', unavailable: 'System voice is not supported on this device.', enable: 'Enable system voice', includeSensitive: 'Read my reminder text during preview', preview: 'Play preview', previewNeutral: 'You have a reminder in Viktkollen.', limits: 'Voice never starts automatically and does not work in the background or on the lock screen. Native or Capacitor support is needed in the future.' },
+    speech: { title: 'System voice', available: 'System voice can be used while the app is open.', unavailable: 'System voice is not supported on this device.', enable: 'Enable system voice', includeSensitive: 'Read my reminder text during preview', preview: 'Play preview', previewNeutral: 'You have a reminder in InfoOnTheGo.', limits: 'Voice never starts automatically and does not work in the background or on the lock screen. Native or Capacitor support is needed in the future.' },
     battery: {
       title: 'Battery help',
       body: 'Track battery level locally and create a regular charging reminder.',
@@ -2457,7 +2457,7 @@ const en = {
     title: 'Wellbeing',
     coachEntry: {
       title: 'Talk to the AI coach',
-      body: "Continue the conversation with Viktkollen's AI coach. Your existing chat history comes with you.",
+      body: "Continue the conversation with InfoOnTheGo's AI coach. Your existing chat history comes with you.",
       cta: 'Open the AI coach',
     },
     intro: {
@@ -2511,7 +2511,7 @@ const en = {
     fields: { amount: 'Amount', amountHidden: 'Amounts are hidden', category: 'Category', choose: 'Choose', confirmed: 'Confirmed income', date: 'Date', debt: 'Debt', description: 'Description or store', dueDate: 'Due date', dueDay: 'Due day', goal: 'Saving goal', interest: 'Interest percent', minimumPayment: 'Minimum monthly payment', monthlyPlan: 'Optional monthly plan', name: 'Name', nextPayment: 'Next payment', note: 'Note', originalAmount: 'Original amount', paymentMethod: 'Payment method without card number', period: 'Period', plannedPayment: 'Planned monthly payment', remainingAmount: 'Remaining amount', repeat: 'Repeat', startDate: 'Start date', targetAmount: 'Target amount', targetDate: 'Target date', type: 'Type', currentAmount: 'Current saved' },
     overview: { categoryDetail: '{{amount}}, {{percent}}, {{count}} purchases.', emptyBasis: 'Empty basis. Positive remaining amount is not shown without registered income.', expenses: 'Expenses', income: 'Confirmed income', incomeForm: 'Manual income', manualPartial: 'Manual local-first data. Registration may be incomplete.', month: 'Month', remaining: 'Remaining this month', saved: 'Saved this month', upcomingBills: 'Upcoming bills' },
     period: { monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' },
-    privacy: { activate: 'Activate Economy locally', delete: 'Deletion is at the bottom of Economy.', eyebrow: 'Voluntary activation', intro: 'Before you start: Economy only saves what you register yourself.', local: 'Data is stored locally in this browser.', noBank: 'No bank, Open Banking, card number or account is connected.', noSecrets: 'Viktkollen never asks for bank passwords or BankID codes.', storage: 'Storage: {{key}}, schema v{{schema}}, retention: {{retention}}. Not included in cloud backup, sync, import or export.', storageTitle: 'Privacy and storage' },
+    privacy: { activate: 'Activate Economy locally', delete: 'Deletion is at the bottom of Economy.', eyebrow: 'Voluntary activation', intro: 'Before you start: Economy only saves what you register yourself.', local: 'Data is stored locally in this browser.', noBank: 'No bank, Open Banking, card number or account is connected.', noSecrets: 'InfoOnTheGo never asks for bank passwords or BankID codes.', storage: 'Storage: {{key}}, schema v{{schema}}, retention: {{retention}}. Not included in cloud backup, sync, import or export.', storageTitle: 'Privacy and storage' },
     repeat: { none: 'None', monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' },
     saving: { deposit: 'Deposit', remaining: '{{amount}} remaining', transaction: 'Manual saving transaction', withdrawal: 'Withdrawal' },
     status: { activated: 'Economy activated locally.', cleared: 'All Economy data was deleted locally.', deleted: 'Entry deleted.', hidden: 'Amounts are hidden in Economy.', invalidAmount: 'Enter a valid amount.', missingName: 'Enter a name or description.', missingSelection: 'Choose from the list first.', paymentConfirmed: 'Manual transaction confirmed.', saved: 'Saved locally.', visible: 'Amounts are visible again.' },
@@ -2572,10 +2572,10 @@ const en = {
     },
     legal: {
       title: 'Purchase Terms & Privacy', provider: 'Service provider', emailLabel: 'Contact email',
-      terms: 'Purchase terms', subscription: 'Subscriptions and payments', paymentText: 'Info on the go is for customers aged 18 or older in Spain, Portugal, Italy, France, Greece, Cyprus, Croatia, Bulgaria, Australia, New Zealand, Argentina and the United States (California, Delaware, Florida and Texas only). You must confirm your age and country when you create an account. Free use is 5 scans after you start a 30-day free trial, one trial per account, with no automatic charge. Paid plans are bought with a single payment through SumUp for 30 days: SEK 12 (150 scans), SEK 19 (250), SEK 29 (400), SEK 39 (550) and SEK 49 (700). Paid plans do not renew automatically. A paid plan does not renew automatically, and you are not charged again unless you buy again. Prices are in Swedish kronor (SEK) and are shown, together with the period and what is included, before you pay. Your bank may convert the amount to your currency and charge a currency exchange fee.',
+      terms: 'Purchase terms', subscription: 'Subscriptions and payments', paymentText: 'InfoOnTheGo is for customers aged 18 or older in Spain, Portugal, Italy, France, Greece, Cyprus, Croatia, Bulgaria, Australia, New Zealand, Argentina and the United States (California, Delaware, Florida and Texas only). You must confirm your age and country when you create an account. Free use is 5 scans after you start a 30-day free trial, one trial per account, with no automatic charge. Paid plans are bought with a single payment through SumUp for 30 days: SEK 12 (150 scans), SEK 19 (250), SEK 29 (400), SEK 39 (550) and SEK 49 (700). Paid plans do not renew automatically. A paid plan does not renew automatically, and you are not charged again unless you buy again. Prices are in Swedish kronor (SEK) and are shown, together with the period and what is included, before you pay. Your bank may convert the amount to your currency and charge a currency exchange fee.',
       usage: 'Use of the app', usageText: 'You are responsible for using the app lawfully and providing information that is as accurate as possible. AI-generated results are informational, can be wrong and do not replace medical assessment or professional advice. Never eat, touch or handle a plant, berry, animal or insect because of an answer in the app.',
-      privacy: 'Privacy', data: 'Data and use', dataText: 'We process the information you give us to provide the app: your email address and account details, your subscription status, the photos you choose to analyse and any other data saved in your account. Your account and app data are stored by our hosting providers Supabase (EU) and Vercel (USA), so your data may be processed outside your own country. Payments are handled by SumUp; we do not receive your full card details. Emails we send you, such as a withdrawal confirmation, are delivered by Resend in the USA, which receives your email address and the message content. Viktkollen does not save the photos you analyse. You need an email address to create an account; without it you cannot sign in, use Nature scan or buy a paid plan. Photos are optional, but Nature scan cannot work without one. When you delete your account, we delete your account details and app data, stop any renewals and remove saved cards at SumUp. We keep records of completed purchases (amount, date, plan, transaction reference and the country used to work out tax) for as long as Swedish accounting and tax law requires: until the end of the seventh year after the year of the purchase, or ten years where EU VAT rules for cross-border digital services apply. We then delete them. We do not sell your personal information or use it for advertising.',
-      ai: 'AI features', aiText: 'Viktkollen uses OpenAI in the USA for Nature scan. When you agree, each photo you take is re-encoded on your device, which removes location data stored in the photo, and is then sent to OpenAI and identified by the GPT-4.1 mini model. The service does not identify people. When a species or group is identified, only its scientific name, never your photo, is sent to GBIF (gbif.org) in Denmark to find a reference photo and, for species, facts. The reference photo is loaded from the website where it was published, so GBIF and that website receive your IP address. We ask OpenAI not to store the result, but OpenAI may keep requests for up to 30 days to detect abuse. OpenAI does not use this data to train its models.',
+      privacy: 'Privacy', data: 'Data and use', dataText: 'We process the information you give us to provide the app: your email address and account details, your subscription status, the photos you choose to analyse and any other data saved in your account. Your account and app data are stored by our hosting providers Supabase (EU) and Vercel (USA), so your data may be processed outside your own country. Payments are handled by SumUp; we do not receive your full card details. Emails we send you, such as a withdrawal confirmation, are delivered by Resend in the USA, which receives your email address and the message content. InfoOnTheGo does not save the photos you analyse. You need an email address to create an account; without it you cannot sign in, use Nature scan or buy a paid plan. Photos are optional, but Nature scan cannot work without one. When you delete your account, we delete your account details and app data, stop any renewals and remove saved cards at SumUp. We keep records of completed purchases (amount, date, plan, transaction reference and the country used to work out tax) for as long as Swedish accounting and tax law requires: until the end of the seventh year after the year of the purchase, or ten years where EU VAT rules for cross-border digital services apply. We then delete them. We do not sell your personal information or use it for advertising.',
+      ai: 'AI features', aiText: 'InfoOnTheGo uses OpenAI in the USA for Nature scan. When you agree, each photo you take is re-encoded on your device, which removes location data stored in the photo, and is then sent to OpenAI and identified by the GPT-4.1 mini model. The service does not identify people. When a species or group is identified, only its scientific name, never your photo, is sent to GBIF (gbif.org) in Denmark to find a reference photo and, for species, facts. The reference photo is loaded from the website where it was published, so GBIF and that website receive your IP address. We ask OpenAI not to store the result, but OpenAI may keep requests for up to 30 days to detect abuse. OpenAI does not use this data to train its models.',
       choices: 'Your choices', choicesText: 'You can ask us for access to, a copy of, correction of or deletion of your personal data, and you can ask us to stop collecting, processing or using it. You can withdraw your consent to photo analysis by not using Nature scan. For privacy questions, contact support@appsonthego.se. If we change this information, the updated version will be shown here. We do not allow third parties to collect information about your online activities over time and across different websites when you use the app. The app does not respond to browser Do Not Track signals. Effective date: 19 December 2026.',
       contact: 'Contact',
     },
@@ -2672,7 +2672,7 @@ const en = {
     accessibility: {
       title: 'Accessibility & aids',
       eyebrow: 'Prepared for future adaptations',
-      intro: 'Future options for making Viktkollen easier to use in different ways are collected here.',
+      intro: 'Future options for making InfoOnTheGo easier to use in different ways are collected here.',
       sectionListLabel: 'Areas for future accessibility adaptations',
       backToHub: 'Back to Accessibility & aids',
       comingLater: 'Coming later',
@@ -2686,7 +2686,7 @@ const en = {
       cognitiveExampleTitle: 'One step at a time',
       cognitiveExample: { steps: ['Choose what you want to do.', 'Read the short confirmation.', 'Continue when it feels right.'] },
       setup: {
-        title: 'Customize Viktkollen',
+        title: 'Customize InfoOnTheGo',
         intro: 'Do you want to make the app easier to use? You can always change this again in Accessibility & aids.',
         textSizeLegend: 'Text size',
         optionsLegend: 'More options',
@@ -2723,7 +2723,7 @@ const en = {
           disabled: 'disabled', input: 'input field', password: 'password field',
         },
       },
-      previewSimpleMode: 'Preview simple mode', endSimplePreview: 'End preview', simplePreviewIntro: 'This preview applies only to Accessibility & aids and does not change Viktkollen elsewhere.',
+      previewSimpleMode: 'Preview simple mode', endSimplePreview: 'End preview', simplePreviewIntro: 'This preview applies only to Accessibility & aids and does not change InfoOnTheGo elsewhere.',
       simplePreviewItems: { largeButtons: 'Larger buttons', shortTexts: 'Shorter text', fewerChoices: 'Fewer choices at a time', clearSymbols: 'Clear symbols', oneStep: 'One step at a time', calmerUi: 'Calmer interface' },
       focusNarration: { title: 'Tell me what I highlight', description: 'Future support for describing what receives focus. No narration or highlighting happens yet.' },
       communication: {
@@ -2771,14 +2771,14 @@ const en = {
         speech: { title: 'Speech & communication', summary: 'Support for self-expression', description: 'Future support for speech, communication and alternative ways to express yourself can be collected here.', items: { textToSpeech: 'Text → speech', tapPhrases: 'Tappable phrases', pictureSupport: 'Picture support', writeToAi: 'Write to AI instead of speaking', communicationCards: 'Communication cards' } },
         routines: { title: 'Step by step', summary: 'Simple routines, one step at a time', description: 'Create a simple routine with your own steps and run it one step at a time, at your own pace.' },
         motor: { title: 'Motor skills', summary: 'Movement and controls', description: 'Future adaptations for movement, controls and easier interaction can be collected here.', items: { largeTargets: 'Large tap targets', fewerGestures: 'Fewer precise gestures', keyboard: 'Keyboard', switch: 'Switch/assistive button', voiceControl: 'Voice control', extraTime: 'Extra time for interaction' } },
-        reading: { title: 'Reading', summary: 'Text and reading comfort', description: 'Choose a local preview for text in this view. It does not change Viktkollen elsewhere.', items: { largerText: 'Larger text', extraLargeText: 'Extra large text', clearerText: 'Clearer text', lineSpacing: 'More line spacing', simplifiedText: 'Simplified text', readAloud: 'Read text aloud' } },
+        reading: { title: 'Reading', summary: 'Text and reading comfort', description: 'Choose a local preview for text in this view. It does not change InfoOnTheGo elsewhere.', items: { largerText: 'Larger text', extraLargeText: 'Extra large text', clearerText: 'Clearer text', lineSpacing: 'More line spacing', simplifiedText: 'Simplified text', readAloud: 'Read text aloud' } },
         cognitive: { title: 'Cognitive support', summary: 'Structure and overview', description: 'Examples of future support for structure, reminders and overview are shown here.', items: { shortInstructions: 'Short instructions', stepByStep: 'Step by step', fewerChoices: 'Fewer choices at a time', clearConfirmations: 'Clear confirmations', memorySupport: 'Memory support', predictableNavigation: 'Predictable navigation', pictureSupport: 'Pictures/symbols for support' } },
         simple: { title: 'Simple mode', summary: 'Simplified experience', description: 'Try a local, temporary preview of a calmer interface.', items: {} },
         senior: { title: 'Older adults', summary: 'Everyday support', description: 'Future adaptations and support for everyday needs can be collected here.', items: { largeText: 'Larger text', largeButtons: 'Larger buttons', simpleNavigation: 'Simplified navigation', readAloud: 'Read aloud', clearContrast: 'Clearer contrast', reminderSupport: 'Reminder support' } },
       },
     },
     sectionLabel: 'More features and settings',
-    company: { title: 'About us', aria: 'About us under Privacy', intro: 'Viktkollen lets you identify plants and animals with Nature scan.', name: 'Name', address: 'Address', registrationNumber: 'Company registration number', notProvided: 'Not provided' },
+    company: { title: 'About us', aria: 'About us under Privacy', intro: 'InfoOnTheGo lets you identify plants and animals with Nature scan.', name: 'Name', address: 'Address', registrationNumber: 'Company registration number', notProvided: 'Not provided' },
     accountEyebrow: 'Account',
     accountTitle: 'Profile and account',
     signedInAs: 'Signed in as',
@@ -2804,9 +2804,9 @@ const en = {
     usageToggle: 'Show/hide subscription & usage',
     editProfile: 'Edit profile',
     signingOut: 'Signing out...',
-    aboutTitle: 'About Viktkollen',
+    aboutTitle: 'About InfoOnTheGo',
     aboutBody:
-      'Viktkollen provides general support for health and well-being. The information is not medical advice, diagnosis or treatment.',
+      'InfoOnTheGo provides general support for health and well-being. The information is not medical advice, diagnosis or treatment.',
     deleteAccountData: 'Delete account and data',
     deleteAccountHelp:
       'Deletion requires sign-in and server verification. Cloud data is deleted before the auth account, and the app signs you out after a successful deletion.',
@@ -2838,8 +2838,8 @@ const en = {
     search: {
       open: 'Open global search',
       dialog: 'Global search',
-      input: 'Search in Viktkollen',
-      placeholder: 'Search in Viktkollen...',
+      input: 'Search in InfoOnTheGo',
+      placeholder: 'Search in InfoOnTheGo...',
       results: 'Search results',
       noExactMatches: 'No exact matches for "{{query}}". Here are nearby alternatives.',
       resultCount_one: '{{count}} result',
@@ -2895,7 +2895,7 @@ const en = {
       suggestionsTitle: 'Example questions',
       title: 'AI Coach',
       unmute: 'Turn on microphone',
-      robotAlt: 'Viktkollen AI Coach',
+      robotAlt: 'InfoOnTheGo AI Coach',
     },
   },
   aiEar: {
@@ -2914,7 +2914,7 @@ const en = {
     preparing: 'Preparing the audio…',
     ready: 'The recording is ready.',
     readyTruncated: 'The recording is ready (the first {{max}} seconds are analysed).',
-    privacy: 'When you tap Analyse, only this sound is sent to the Viktkollen server for analysis. The audio is not saved and nothing that is said is transcribed.',
+    privacy: 'When you tap Analyse, only this sound is sent to the InfoOnTheGo server for analysis. The audio is not saved and nothing that is said is transcribed.',
     analyze: 'Analyse the sound',
     newRecording: 'New recording',
     analyzing: 'The AI Ear is listening… The first time can take up to half a minute.',
@@ -2944,7 +2944,7 @@ const en = {
       copyFailed: 'The text could not be copied.',
       clear: 'Clear the text',
       cleared: 'The text is cleared.',
-      privacy: 'The browser turns speech into text. Depending on the browser, the audio may be processed by the browser vendor, for example Google or Apple. Viktkollen does not receive the audio and does not store the text.',
+      privacy: 'The browser turns speech into text. Depending on the browser, the audio may be processed by the browser vendor, for example Google or Apple. InfoOnTheGo does not receive the audio and does not store the text.',
       unsupported: { title: 'Speech → text is not supported in this browser', body: 'Try Chrome, Edge or Safari.' },
       errors: {
         aborted: { title: 'Listening was interrupted', body: 'Press Try again.' },
@@ -3015,8 +3015,8 @@ const en = {
       tip: { title: 'Daily calm tip', body: 'A small pause between things can make the evening softer.' },
       board: {
         title: 'The Board',
-        preview: 'Important Viktkollen information is collected here.',
-        fromViktkollen: 'From Viktkollen',
+        preview: 'Important InfoOnTheGo information is collected here.',
+        fromViktkollen: 'From InfoOnTheGo',
         body: 'Features, instructions, safety, privacy, operational information, and voluntary challenges appear here.',
       },
       restMode: {
@@ -3111,7 +3111,7 @@ const en = {
   },
   onboarding: {
     title: 'Create your profile',
-    welcome: 'Welcome to Viktkollen',
+    welcome: 'Welcome to InfoOnTheGo',
     copy:
       'Answer a few quick questions or skip anything you want to fill in later. The profile is only used for more relevant goals, advice, and scanner context.',
     canChangeLater: 'can be changed later',
@@ -3358,7 +3358,7 @@ const en = {
           'Export failed. Try again or check your browser download settings.',
         noImportFile: 'No import file selected.',
         importFailed:
-          'Import failed. Make sure the file is an exported JSON file from Viktkollen.',
+          'Import failed. Make sure the file is an exported JSON file from InfoOnTheGo.',
         importReadFailed: 'The import file could not be read. Choose another JSON file and try again.',
         importAborted: 'Import was cancelled. Select the file again to continue.',
       },
@@ -3425,7 +3425,7 @@ const en = {
         localCamera:
           'The live camera runs locally. The app does not save original video; it takes two stills.',
         sendImages:
-          'When you press Analyze body, two image files are sent to Viktkollen’s `/api/body-analysis` over HTTPS while signed in.',
+          'When you press Analyze body, two image files are sent to InfoOnTheGo’s `/api/body-analysis` over HTTPS while signed in.',
         openai:
           'The server sends the images to OpenAI Vision for analysis. The API key is not in the frontend.',
         localHistory:
@@ -4258,7 +4258,7 @@ const da = mergeTranslation(en, {
       settings: { title: 'Indstillinger', description: 'Appindstillinger, enheder' },
     },
     sectionLabel: 'Flere funktioner og indstillinger',
-    company: { title: 'Om oss', aria: 'Om oss under Integritet', intro: 'Viktkollen hjälper dig att följa din hälsa och förenkla vardagen.', name: 'Namn', address: 'Adress', registrationNumber: 'Organisationsnummer', notProvided: 'Ej angivet' },
+    company: { title: 'Om oss', aria: 'Om oss under Integritet', intro: 'InfoOnTheGo hjälper dig att följa din hälsa och förenkla vardagen.', name: 'Namn', address: 'Adress', registrationNumber: 'Organisationsnummer', notProvided: 'Ej angivet' },
     accountEyebrow: 'Konto',
     accountTitle: 'Profil og konto',
     signedInAs: 'Logget ind som',
@@ -4282,7 +4282,7 @@ const da = mergeTranslation(en, {
     messagePlaceholder: 'Skriv en besked',
     send: 'Send',
   },
-  onboarding: { title: 'Opret din profil', welcome: 'Velkommen til Viktkollen' },
+  onboarding: { title: 'Opret din profil', welcome: 'Velkommen til InfoOnTheGo' },
   bodyScan: {
     title: 'Kropsscanning',
     yourBodyToday: 'Din krop i dag',
@@ -4413,7 +4413,7 @@ const no = mergeTranslation(en, {
     noChatsYet: 'Ingen chatter ennå. Legg til en venn for å komme i gang.',
     messagePlaceholder: 'Skriv en melding',
   },
-  onboarding: { title: 'Opprett profilen din', welcome: 'Velkommen til Viktkollen' },
+  onboarding: { title: 'Opprett profilen din', welcome: 'Velkommen til InfoOnTheGo' },
   bodyScan: {
     title: 'Kroppsskanning',
     yourBodyToday: 'Kroppen din i dag',
@@ -4540,7 +4540,7 @@ const fi = mergeTranslation(en, {
     noChatsYet: 'Ei vielä chatteja. Lisää ystävä aloittaaksesi.',
     messagePlaceholder: 'Kirjoita viesti',
   },
-  onboarding: { title: 'Luo profiilisi', welcome: 'Tervetuloa Viktkolleniin' },
+  onboarding: { title: 'Luo profiilisi', welcome: 'Tervetuloa InfoOnTheGoon' },
   bodyScan: {
     title: 'Kehoskannaus',
     yourBodyToday: 'Kehosi tänään',
@@ -4696,7 +4696,7 @@ const ar = mergeTranslation(en, {
     messagePlaceholder: 'اكتب رسالة',
     send: 'إرسال',
   },
-  onboarding: { title: 'أنشئ ملفك الشخصي', welcome: 'مرحبًا بك في Viktkollen' },
+  onboarding: { title: 'أنشئ ملفك الشخصي', welcome: 'مرحبًا بك في InfoOnTheGo' },
   bodyScan: {
     title: 'مسح الجسم',
     yourBodyToday: 'جسمك اليوم',
@@ -4838,7 +4838,7 @@ const zhCN = mergeTranslation(en, {
     noChatsYet: '还没有聊天。添加好友开始吧。',
     messagePlaceholder: '写一条消息',
   },
-  onboarding: { title: '创建个人资料', welcome: '欢迎使用 Viktkollen' },
+  onboarding: { title: '创建个人资料', welcome: '欢迎使用 InfoOnTheGo' },
   bodyScan: {
     title: '身体扫描',
     yourBodyToday: '今天的身体',
@@ -4980,7 +4980,7 @@ const zhTW = mergeTranslation(en, {
     noChatsYet: '尚無聊天。加入好友開始吧。',
     messagePlaceholder: '寫一則訊息',
   },
-  onboarding: { title: '建立個人資料', welcome: '歡迎使用 Viktkollen' },
+  onboarding: { title: '建立個人資料', welcome: '歡迎使用 InfoOnTheGo' },
   bodyScan: {
     title: '身體掃描',
     yourBodyToday: '今天的身體',
@@ -5107,7 +5107,7 @@ const ja = mergeTranslation(en, {
     noChatsYet: 'まだチャットがありません。友だちを追加して始めましょう。',
     messagePlaceholder: 'メッセージを書く',
   },
-  onboarding: { title: 'プロフィールを作成', welcome: 'Viktkollenへようこそ' },
+  onboarding: { title: 'プロフィールを作成', welcome: 'InfoOnTheGoへようこそ' },
   bodyScan: {
     title: 'ボディスキャン',
     yourBodyToday: '今日の体',
@@ -5234,7 +5234,7 @@ const ko = mergeTranslation(en, {
     noChatsYet: '아직 채팅이 없습니다. 친구를 추가해 시작하세요.',
     messagePlaceholder: '메시지 작성',
   },
-  onboarding: { title: '프로필 만들기', welcome: 'Viktkollen에 오신 것을 환영합니다' },
+  onboarding: { title: '프로필 만들기', welcome: 'InfoOnTheGo에 오신 것을 환영합니다' },
   bodyScan: {
     title: '바디 스캔',
     yourBodyToday: '오늘의 몸',

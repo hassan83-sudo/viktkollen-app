@@ -176,7 +176,7 @@ function NoticeHub({ onRemindersChange, reminderState }) {
       return
     }
 
-    setMessage('Bakgrundsnotiser är aktiverade. Larm kan nu skickas även när Viktkollen inte är öppen.')
+    setMessage('Bakgrundsnotiser är aktiverade. Larm kan nu skickas även när InfoOnTheGo inte är öppen.')
   }
 
   function updateSpeech(key, value) {

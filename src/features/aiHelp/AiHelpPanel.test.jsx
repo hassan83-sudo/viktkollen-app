@@ -52,7 +52,7 @@ describe('AiHelpPanel language', () => {
 
     render(<AiHelpPanel />)
     fireEvent.click(screen.getByRole('button', { name: 'Open AI Help' }))
-    fireEvent.change(screen.getByLabelText('Ask about Viktkollen'), {
+    fireEvent.change(screen.getByLabelText('Ask about InfoOnTheGo'), {
       target: { value: '如何更改语言？' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
@@ -102,7 +102,7 @@ describe('AiHelpPanel language', () => {
 
     render(<AiHelpPanel />)
     fireEvent.click(screen.getByRole('button', { name: 'Öppna AI-Hjälp' }))
-    fireEvent.change(screen.getByLabelText('Fråga om Viktkollen'), {
+    fireEvent.change(screen.getByLabelText('Fråga om InfoOnTheGo'), {
       target: { value: 'Hur öppnar jag Min resa?' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Skicka' }))
@@ -136,7 +136,7 @@ describe('AiHelpPanel language', () => {
     })
     render(<AiHelpPanel />)
     fireEvent.click(screen.getByRole('button', { name: 'Öppna AI-Hjälp' }))
-    const question = screen.getByLabelText('Fråga om Viktkollen')
+    const question = screen.getByLabelText('Fråga om InfoOnTheGo')
     fireEvent.change(question, { target: { value: 'Hur hittar jag matscanning?' } })
     fireEvent.click(screen.getByRole('button', { name: 'Skicka' }))
     await screen.findByText('Öppna Mat.')
@@ -168,7 +168,7 @@ describe('AiHelpPanel language', () => {
 
     render(<AiHelpPanel />)
     fireEvent.click(screen.getByRole('button', { name: 'Öppna AI-Hjälp' }))
-    fireEvent.change(screen.getByLabelText('Fråga om Viktkollen'), {
+    fireEvent.change(screen.getByLabelText('Fråga om InfoOnTheGo'), {
       target: { value: 'Avsluta mitt abonnemang' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Skicka' }))
@@ -202,12 +202,12 @@ describe('AiHelpPanel language', () => {
 
     render(<AiHelpPanel />)
     fireEvent.click(screen.getByRole('button', { name: 'Öppna AI-Hjälp' }))
-    fireEvent.change(screen.getByLabelText('Fråga om Viktkollen'), { target: { value: 'Byt mitt abonnemang' } })
+    fireEvent.change(screen.getByLabelText('Fråga om InfoOnTheGo'), { target: { value: 'Byt mitt abonnemang' } })
     fireEvent.click(screen.getByRole('button', { name: 'Skicka' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Bekräfta planbyte' }))
     await screen.findByText('Planbytet är verifierat till nästa period. Nuvarande plan är oförändrad nu.')
 
-    fireEvent.change(screen.getByLabelText('Fråga om Viktkollen'), { target: { value: 'Ångra min uppsägning' } })
+    fireEvent.change(screen.getByLabelText('Fråga om InfoOnTheGo'), { target: { value: 'Ångra min uppsägning' } })
     fireEvent.click(screen.getByRole('button', { name: 'Skicka' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Bekräfta återaktivering' }))
     await screen.findByText('Den schemalagda uppsägningen är verifierat borttagen. Ingen ny betalning har startats.')
@@ -244,7 +244,7 @@ describe('AiHelpPanel language', () => {
     })
     render(<AiHelpPanel />)
     fireEvent.click(screen.getByRole('button', { name: 'Öppna AI-Hjälp' }))
-    fireEvent.change(screen.getByLabelText('Fråga om Viktkollen'), { target: { value: 'Nytt betalningsförsök kort 4242' } })
+    fireEvent.change(screen.getByLabelText('Fråga om InfoOnTheGo'), { target: { value: 'Nytt betalningsförsök kort 4242' } })
     fireEvent.click(screen.getByRole('button', { name: 'Skicka' }))
     expect(opened).not.toHaveBeenCalled()
     fireEvent.click(await screen.findByRole('button', { name: 'Bekräfta betalningsförsök' }))
@@ -266,7 +266,7 @@ describe('AiHelpPanel language', () => {
 
     render(<AiHelpPanel />)
     fireEvent.click(screen.getByRole('button', { name: 'Öppna AI-Hjälp' }))
-    fireEvent.change(screen.getByLabelText('Fråga om Viktkollen'), {
+    fireEvent.change(screen.getByLabelText('Fråga om InfoOnTheGo'), {
       target: { value: 'Hemligt chattinnehåll' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Rapportera tekniskt fel' }))
@@ -303,7 +303,7 @@ describe('AiHelpPanel language', () => {
     })
     render(<AiHelpPanel />)
     fireEvent.click(screen.getByRole('button', { name: 'Öppna AI-Hjälp' }))
-    fireEvent.change(screen.getByLabelText('Fråga om Viktkollen'), { target: { value: 'Radera mitt konto lösenordet är hunter2' } })
+    fireEvent.change(screen.getByLabelText('Fråga om InfoOnTheGo'), { target: { value: 'Radera mitt konto lösenordet är hunter2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Skicka' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Bekräfta kontoradering' }))
     await screen.findByText('Kontoraderingen är verifierad. Inget annat ärende har markerats som löst.')

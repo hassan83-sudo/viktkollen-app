@@ -19,7 +19,7 @@ async function openSearch(page) {
   const opener = page.getByRole('button', { name: 'Öppna global sökning' })
   await opener.focus()
   await page.keyboard.press('Enter')
-  const combobox = page.getByRole('combobox', { name: 'Sök i Viktkollen' })
+  const combobox = page.getByRole('combobox', { name: 'Sök i InfoOnTheGo' })
   await expect(combobox).toBeFocused()
   return { combobox, opener }
 }
@@ -72,7 +72,7 @@ test.describe('GlobalSearch combobox (8M B4)', () => {
 
     // Opened: suggestions are shown, nothing is active, the status is quiet.
     let state = await axState(page)
-    expect(state).toMatchObject({ active: null, controlsListbox: true, expanded: true, listboxName: 'Sökresultat', name: 'Sök i Viktkollen', namedGeneric: [], statusText: '' })
+    expect(state).toMatchObject({ active: null, controlsListbox: true, expanded: true, listboxName: 'Sökresultat', name: 'Sök i InfoOnTheGo', namedGeneric: [], statusText: '' })
     expect(state.options.length).toBeGreaterThan(3)
     expect(state.options.every((option) => option.selected === false)).toBe(true)
     await expect(page.locator('#global-search-results [role="group"]').first()).toHaveAccessibleName(/.+/)

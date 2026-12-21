@@ -1,4 +1,4 @@
-// Val i "Testa Viktkollen". Samma ID:n kontrolleras i server-API:n och i
+// Val i "Testa InfoOnTheGo". Samma ID:n kontrolleras i server-API:n och i
 // databasen (test_feedback.allowed_features och tabellens check-villkor).
 export const TEST_FEEDBACK_FEATURES = [
   { id: 'home', label: 'Hem' },

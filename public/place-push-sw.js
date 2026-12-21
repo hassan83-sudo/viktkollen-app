@@ -3,10 +3,10 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data ? event.data.json() : {}
   } catch {
-    payload = { title: 'Viktkollen', body: event.data ? event.data.text() : '' }
+    payload = { title: 'InfoOnTheGo', body: event.data ? event.data.text() : '' }
   }
 
-  const title = payload.title || 'Viktkollen'
+  const title = payload.title || 'InfoOnTheGo'
   const data = payload.data || { url: '/#app-section-notices' }
   const isReminder = data.type === 'reminder'
   const tag = isReminder && data.reminderId
@@ -16,7 +16,7 @@ self.addEventListener('push', (event) => {
       : 'viktkollen-update'
 
   const options = {
-    body: payload.body || (isReminder ? 'Du har en påminnelse i Viktkollen.' : 'Ny platsnotis'),
+    body: payload.body || (isReminder ? 'Du har en påminnelse i InfoOnTheGo.' : 'Ny platsnotis'),
     data,
     icon: '/favicon.ico',
     badge: '/favicon.ico',

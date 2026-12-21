@@ -222,16 +222,16 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
 
   describe('navigation', () => {
     it('formats document titles per section and sub view', () => {
-      expect(formatDocumentTitle('Hem')).toBe('Hem – Viktkollen')
-      expect(formatDocumentTitle('')).toBe('Viktkollen')
+      expect(formatDocumentTitle('Hem')).toBe('Hem – InfoOnTheGo')
+      expect(formatDocumentTitle('')).toBe('InfoOnTheGo')
       setDocumentSection('home', 'Hem')
-      expect(document.title).toBe('Hem – Viktkollen')
+      expect(document.title).toBe('Hem – InfoOnTheGo')
       setDocumentSectionDetail('more', 'Tillgänglighet & hjälpmedel')
-      expect(document.title).toBe('Hem – Viktkollen')
+      expect(document.title).toBe('Hem – InfoOnTheGo')
       setDocumentSection('more', 'Mer')
-      expect(document.title).toBe('Tillgänglighet & hjälpmedel – Viktkollen')
+      expect(document.title).toBe('Tillgänglighet & hjälpmedel – InfoOnTheGo')
       setDocumentSectionDetail('more', null)
-      expect(document.title).toBe('Mer – Viktkollen')
+      expect(document.title).toBe('Mer – InfoOnTheGo')
     })
 
     it('focuses the visible primary heading of a view without adding it to the Tab order', () => {
@@ -252,11 +252,11 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
 
       rerender(<MoreHub activeFolder="accessibility" {...props} />)
       expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Tillgänglighet & hjälpmedel' }))
-      expect(document.title).toBe('Tillgänglighet & hjälpmedel – Viktkollen')
+      expect(document.title).toBe('Tillgänglighet & hjälpmedel – InfoOnTheGo')
 
       rerender(<MoreHub activeFolder={null} {...props} />)
       expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Tillgänglighet & hjälpmedel/ }))
-      expect(document.title).toBe('Mer – Viktkollen')
+      expect(document.title).toBe('Mer – InfoOnTheGo')
     })
 
     it('does not move focus for changes inside the same view', () => {

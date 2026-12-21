@@ -2,9 +2,9 @@ import { getSpeechLocale, getSpeechRecognitionConstructor } from './voiceConvers
 
 /**
  * AI-EAR-2C: Tal → text for AI Örat with the browser's own SpeechRecognition
- * (or webkitSpeechRecognition). No Viktkollen server, no provider, no audio
+ * (or webkitSpeechRecognition). No InfoOnTheGo server, no provider, no audio
  * file: the browser turns speech into text (depending on the browser its
- * vendor may process the audio). Nothing is stored or sent by Viktkollen.
+ * vendor may process the audio). Nothing is stored or sent by InfoOnTheGo.
  *
  * Reuses the AI Coach engine's constructor detection and language mapping
  * (voiceConversationController.js) but is a separate controller, so AI Coach

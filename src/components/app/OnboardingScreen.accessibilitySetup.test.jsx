@@ -55,7 +55,7 @@ describe('OnboardingScreen accessibility setup entry (A11Y-7C)', () => {
   it('opens the accessibility setup from its summary trigger', () => {
     renderOnboarding()
 
-    fireEvent.click(screen.getByText('Anpassa Viktkollen'))
+    fireEvent.click(screen.getByText('Anpassa InfoOnTheGo'))
 
     expect(getDetails().open).toBe(true)
     expect(screen.getByRole('button', { name: 'Tydligare kontrast' })).toBeTruthy()
@@ -65,7 +65,7 @@ describe('OnboardingScreen accessibility setup entry (A11Y-7C)', () => {
     const onProfileFormChange = vi.fn()
     renderOnboarding({ onProfileFormChange })
 
-    fireEvent.click(screen.getByText('Anpassa Viktkollen'))
+    fireEvent.click(screen.getByText('Anpassa InfoOnTheGo'))
     fireEvent.click(screen.getByRole('button', { name: 'Inte nu' }))
 
     expect(getDetails().open).toBe(false)
@@ -76,7 +76,7 @@ describe('OnboardingScreen accessibility setup entry (A11Y-7C)', () => {
   it('applies a real preference change through the shared local store and can be finished', () => {
     renderOnboarding()
 
-    fireEvent.click(screen.getByText('Anpassa Viktkollen'))
+    fireEvent.click(screen.getByText('Anpassa InfoOnTheGo'))
     fireEvent.click(screen.getByRole('button', { name: 'Stor text' }))
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toContain('"textSize":"large"')
 

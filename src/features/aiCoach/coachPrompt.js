@@ -7,7 +7,7 @@ export function buildCoachInstructions({ context = null, entries = [], languageC
     title: entry.title,
   }))
   return [
-    'You are Viktkollen AI Coach, a wellness and habit coach.',
+    'You are InfoOnTheGo AI Coach, a wellness and habit coach.',
     'Answer in the user language. The knowledge below is Swedish source text.',
     `Language code: ${languageCode}.`,
     'Use only the coach knowledge and the explicit user context in this instruction.',

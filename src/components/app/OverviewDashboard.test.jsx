@@ -178,7 +178,7 @@ describe('OverviewDashboard', () => {
     expect(markup).toContain('Lägg till profilbild')
     expect(markup).toContain('id="overview-profile-photo-input"')
     expect(markup).toContain('Energi, steg, humör och rörelse')
-    expect(markup).toContain('Viktkollen Live')
+    expect(markup).toContain('InfoOnTheGo Live')
     expect(markup).toContain('Dagens råd')
     expect(markup).toContain('Smarta notiser')
     expect(markup).toContain('class="overview-attention-grid"')

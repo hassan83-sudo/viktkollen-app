@@ -67,7 +67,7 @@ export function CustomerInformation({ terms, privacy, company }) {
         </Disclosure>
         <Disclosure anchorId="privacy-policy" icon="document" label="Privacy policy">{privacy}</Disclosure>
         <Disclosure icon="document" label="Purchase terms">{terms}</Disclosure>
-        <Disclosure icon="info" label="About Viktkollen">{company}</Disclosure>
+        <Disclosure icon="info" label="About InfoOnTheGo">{company}</Disclosure>
       </div>
     </>
   )

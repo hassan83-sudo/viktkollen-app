@@ -61,7 +61,7 @@ export function useAccessibilityDocumentScope(effective) {
   useLayoutEffect(() => () => clearAccessibilityDocumentScope(), [])
 }
 
-// One motion policy for JavaScript: Viktkollen's own Reduced Motion setting
+// One motion policy for JavaScript: InfoOnTheGo's own Reduced Motion setting
 // or the operating system's prefers-reduced-motion. The CSS side applies the
 // same two sources in src/styles/accessibility.css.
 export function prefersReducedAccessibilityMotion({ root, win } = {}) {

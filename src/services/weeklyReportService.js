@@ -101,7 +101,7 @@ function buildWeeklyReportV2(sharedReport, snapshot) {
       summary: coverage.text,
     },
     strengths: strengths.length ? strengths : ['Inga datastyrda styrkor visas förrän veckan har fler registreringar.'],
-    summary: 'Veckan i korthet bygger bara på sparad Viktkollen-data och tydligt separerade AI-estimat.',
+    summary: 'Veckan i korthet bygger bara på sparad InfoOnTheGo-data och tydligt separerade AI-estimat.',
     weight: {
       change: sharedReport.weightSummary.periodChange,
       current: sharedReport.weightSummary.currentWeight,

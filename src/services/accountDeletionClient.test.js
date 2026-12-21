@@ -55,7 +55,7 @@ describe('accountDeletionClient', () => {
     expect(JSON.stringify(result)).not.toMatch(/Bearer|test-token/)
   })
 
-  it('clears known local Viktkollen data and reports partial failure', () => {
+  it('clears known local InfoOnTheGo data and reports partial failure', () => {
     const result = clearLocalViktkollenData()
 
     expect(getLocalDeletionKeys()).toContain('viktkollen.profile')

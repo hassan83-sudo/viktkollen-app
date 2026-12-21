@@ -245,7 +245,7 @@ export function createSumUpRecurring({
           checkout_reference: reference,
           currency: 'SEK',
           customer_id: customerId,
-          description: 'Viktkollen',
+          description: 'InfoOnTheGo',
           merchant_code: merchantCode,
           purpose: 'SETUP_RECURRING_PAYMENT',
         })
@@ -381,7 +381,7 @@ export function createSumUpRecurring({
           checkout_reference: reference,
           currency: 'SEK',
           customer_id: binding.customerId,
-          description: 'Viktkollen',
+          description: 'InfoOnTheGo',
           merchant_code: merchantCode,
           purpose: 'CHECKOUT',
         })
@@ -549,7 +549,7 @@ export function createSumUpRecurring({
           checkout_reference: reference,
           currency: 'SEK',
           customer_id: binding.customerId,
-          description: 'Viktkollen',
+          description: 'InfoOnTheGo',
           merchant_code: merchantCode,
           purpose: 'CHECKOUT',
         })

@@ -6,7 +6,7 @@ const TOKEN_RE = /^[A-Za-z0-9._:-]{1,120}$/
 /**
  * Account deletion step: deactivate every card the user saved at SumUp.
  *
- * SumUp keeps saved cards under the customer_id Viktkollen supplied when the
+ * SumUp keeps saved cards under the customer_id InfoOnTheGo supplied when the
  * card was saved (`vk` + user id, see sumUpCustomerIdForUser). Deleting our own
  * billing rows does not remove the card at SumUp, and a missing subscription
  * row says nothing about whether a card is still saved, so SumUp is always

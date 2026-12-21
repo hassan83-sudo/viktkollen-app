@@ -6,7 +6,7 @@ import { createAiEarDictation, isAiEarDictationSupported } from '../../services/
 /**
  * AI-EAR-2C: Tal → text panel in AI Örat. The browser's SpeechRecognition
  * does the work (services/aiEarDictation.js); nothing is uploaded, stored or
- * billed by Viktkollen.
+ * billed by InfoOnTheGo.
  *
  * Accessibility:
  * - one polite status region: "Lyssnar…" when the session starts, "Klart"

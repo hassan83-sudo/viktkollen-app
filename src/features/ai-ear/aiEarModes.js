@@ -4,12 +4,12 @@
  * `access` is the recommended launch access from the verified execution path,
  * not a security gate:
  * - sound / bird: the existing server hop /api/ai-ear/interpret to the
- *   Viktkollen-owned Cloud Run service (Perch + YAMNet). No third-party
+ *   InfoOnTheGo-owned Cloud Run service (Perch + YAMNet). No third-party
  *   per-analysis fee; billing lists `ai.ear.interpret` as free and unmetered
  *   at launch (LAUNCH_UNMETERED_FEATURES).
  * - speech (AI-EAR-2C/2C1): `execution: 'browser'`, the browser's own
- *   SpeechRecognition. No Viktkollen server, route, provider or quota; no
- *   direct Viktkollen provider cost, so free. This applies only to browser
+ *   SpeechRecognition. No InfoOnTheGo server, route, provider or quota; no
+ *   direct InfoOnTheGo provider cost, so free. This applies only to browser
  *   dictation: server or audio-file transcription is a separate decision.
  * - melody: records like the other audio modes, then sends that one clip
  *   through /api/ai-ear-humming-recognition. The server allows only an

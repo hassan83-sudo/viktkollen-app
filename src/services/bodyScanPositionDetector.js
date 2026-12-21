@@ -1,6 +1,6 @@
 /**
  * Honest automatic body-position support.
- * Viktkollen does not ship a pose model. Auto only runs when the browser
+ * InfoOnTheGo does not ship a pose model. Auto only runs when the browser
  * exposes a real PoseDetector (or equivalent) API. FaceDetector is not
  * treated as full-body framing.
  */

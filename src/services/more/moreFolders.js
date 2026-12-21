@@ -123,7 +123,7 @@ export const moreHubFolders = [
     accent: 'green',
     description: 'Testa appen och skicka feedback inför lanseringen',
     icon: '✓',
-    title: 'Testa Viktkollen',
+    title: 'Testa InfoOnTheGo',
   },
   {
     id: 'installningar',

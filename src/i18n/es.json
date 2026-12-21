@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Viktkollen",
+    "appName": "InfoOnTheGo",
     "importModeDialog": {
       "title": "Importar copia de seguridad",
       "legend": "¿Cómo quieres importar los datos?",
@@ -201,7 +201,7 @@
       "stepsToday": "Pasos de hoy",
       "today": "HOY",
       "weight": "Peso",
-      "viktkollenLive": "Viktkollen en directo"
+      "viktkollenLive": "InfoOnTheGo en directo"
     },
     "states": {
       "noWeight": "Sin peso registrado",
@@ -221,11 +221,11 @@
       "mealScanAlt": "Escaneo de comida del plato"
     },
     "live": {
-      "pause": "Pausar Viktkollen en directo",
-      "play": "Reproducir Viktkollen en directo",
+      "pause": "Pausar InfoOnTheGo en directo",
+      "play": "Reproducir InfoOnTheGo en directo",
       "previous": "Mostrar la tarjeta anterior",
       "next": "Mostrar la tarjeta siguiente",
-      "controls": "Controles de Viktkollen en directo"
+      "controls": "Controles de InfoOnTheGo en directo"
     },
     "weatherNotConnected": "El tiempo no está conectado",
     "connectWeather": "Conectar el tiempo",
@@ -350,7 +350,7 @@
     "scanBodyWithCamera": "Escanear el cuerpo con la cámara",
     "scanFoodWithCamera": "Escanear comida con la cámara",
     "actionAlts": {
-      "coach": "Robot asesor de IA de Viktkollen con el cerebro visible",
+      "coach": "Robot asesor de IA de InfoOnTheGo con el cerebro visible",
       "eyes": "Cámara inteligente y ojos de IA",
       "body": "Escaneo corporal con una persona y una interfaz de IA",
       "food": "Escaneo de una comida con IA"
@@ -505,7 +505,7 @@
       },
       "serviceWorkerAvailable": "Hay compatibilidad con service workers, pero la entrega solo se confirma cuando ocurre.",
       "serviceWorkerUnavailable": "No hay compatibilidad con service workers. Los recordatorios solo funcionan mientras la aplicación está abierta.",
-      "disclosure": "Un recordatorio guardado no es una entrega del sistema confirmada. La aplicación no programa notificaciones nativas o de pantalla de bloqueo. La pantalla de bloqueo sólo muestra texto neutral de Viktkollen; el contenido aparece después de abrir la aplicación."
+      "disclosure": "Un recordatorio guardado no es una entrega del sistema confirmada. La aplicación no programa notificaciones nativas o de pantalla de bloqueo. La pantalla de bloqueo sólo muestra texto neutral de InfoOnTheGo; el contenido aparece después de abrir la aplicación."
     },
     "speech": {
       "title": "Voz del sistema",
@@ -514,7 +514,7 @@
       "enable": "Activar la voz del sistema",
       "includeSensitive": "Leer el texto de mi recordatorio durante la vista previa",
       "preview": "Reproducir vista previa",
-      "previewNeutral": "Tienes un recordatorio en Viktkollen.",
+      "previewNeutral": "Tienes un recordatorio en InfoOnTheGo.",
       "limits": "La voz nunca se inicia automáticamente y no funciona en segundo plano ni en la pantalla de bloqueo. El soporte futuro requiere una aplicación nativa o Capacitor."
     },
     "battery": {
@@ -633,7 +633,7 @@
     "title": "Bienestar",
     "coachEntry": {
       "title": "Habla con el asesor de IA",
-      "body": "Continúa la conversación con el asesor de IA de Viktkollen. Se conserva tu historial de chat.",
+      "body": "Continúa la conversación con el asesor de IA de InfoOnTheGo. Se conserva tu historial de chat.",
       "cta": "Abrir el asesor de IA"
     },
     "intro": {
@@ -942,7 +942,7 @@
       "intro": "Antes de empezar: Economía solo guarda lo que registras.",
       "local": "Los datos se almacenan localmente en este navegador.",
       "noBank": "Ningún banco, Banca Abierta, número de tarjeta o cuenta está conectado.",
-      "noSecrets": "Viktkollen nunca pide contraseñas bancarias o códigos BankID.",
+      "noSecrets": "InfoOnTheGo nunca pide contraseñas bancarias o códigos BankID.",
       "storage": "Almacenamiento: {{key}}, esquema v{{schema}}, retención: {{retention}}. No incluido en la nube de respaldo, sincronización, importación o exportación.",
       "storageTitle": "Privacidad y almacenamiento"
     },
@@ -1353,7 +1353,7 @@
     "accessibility": {
       "title": "Accesibilidad y ayudas",
       "eyebrow": "Preparado para futuras adaptaciones",
-      "intro": "Las opciones futuras para hacer Viktkollen más fácil de usar de diferentes maneras se recogen aquí.",
+      "intro": "Las opciones futuras para hacer InfoOnTheGo más fácil de usar de diferentes maneras se recogen aquí.",
       "sectionListLabel": "Ámbitos para futuras adaptaciones de la accesibilidad",
       "backToHub": "Volver a Accesibilidad y ayudas",
       "comingLater": "Vendrá más tarde.",
@@ -1373,7 +1373,7 @@
         ]
       },
       "setup": {
-        "title": "Personalizar Viktkollen",
+        "title": "Personalizar InfoOnTheGo",
         "intro": "¿Quieres hacer que la aplicación sea más fácil de usar? Siempre puedes cambiar esto de nuevo en Accesibilidad y ayudas.",
         "textSizeLegend": "Tamaño del texto",
         "optionsLegend": "Más opciones",
@@ -1455,7 +1455,7 @@
       },
       "previewSimpleMode": "Previsualizar el modo simple",
       "endSimplePreview": "Fin de la vista previa",
-      "simplePreviewIntro": "Esta vista previa se aplica sólo a la accesibilidad y ayudas y no cambia Viktkollen en otro lugar.",
+      "simplePreviewIntro": "Esta vista previa se aplica sólo a la accesibilidad y ayudas y no cambia InfoOnTheGo en otro lugar.",
       "simplePreviewItems": {
         "largeButtons": "Botones más grandes",
         "shortTexts": "Texto más corto",
@@ -1670,7 +1670,7 @@
         "reading": {
           "title": "Lectura",
           "summary": "Comodidad de texto y lectura",
-          "description": "Elija una vista previa local para el texto en esta vista. No cambia Viktkollen en otro lugar.",
+          "description": "Elija una vista previa local para el texto en esta vista. No cambia InfoOnTheGo en otro lugar.",
           "items": {
             "largerText": "Texto más grande",
             "extraLargeText": "Texto extragrande",
@@ -1719,7 +1719,7 @@
     "company": {
       "title": "Datos de la empresa",
       "aria": "Datos de la empresa bajo Privacidad",
-      "intro": "Viktkollen te ayuda a seguir tu salud y simplificar el día a día.",
+      "intro": "InfoOnTheGo te ayuda a seguir tu salud y simplificar el día a día.",
       "name": "Nombre",
       "address": "Dirección",
       "registrationNumber": "Número de registro de la empresa",
@@ -1766,8 +1766,8 @@
     "usageToggle": "Mostrar u ocultar suscripción y uso",
     "editProfile": "Editar perfil",
     "signingOut": "Cerrando sesión…",
-    "aboutTitle": "Acerca de Viktkollen",
-    "aboutBody": "Viktkollen ofrece apoyo general para la salud y el bienestar. La información no constituye asesoramiento médico, diagnóstico ni tratamiento.",
+    "aboutTitle": "Acerca de InfoOnTheGo",
+    "aboutBody": "InfoOnTheGo ofrece apoyo general para la salud y el bienestar. La información no constituye asesoramiento médico, diagnóstico ni tratamiento.",
     "deleteAccountData": "Eliminar la cuenta y los datos",
     "deleteAccountHelp": "La supresión requiere iniciar sesión y verificación del servidor. Los datos de la nube se eliminan antes de la cuenta de autenticación, y la aplicación se retira después de una eliminación exitosa.",
     "checkDeletionStatus": "Comprobar el estado de eliminación",
@@ -1796,8 +1796,8 @@
     "search": {
       "open": "Abrir búsqueda global",
       "dialog": "Búsqueda global",
-      "input": "Buscar en Viktkollen",
-      "placeholder": "Buscar en Viktkollen…",
+      "input": "Buscar en InfoOnTheGo",
+      "placeholder": "Buscar en InfoOnTheGo…",
       "results": "Resultados de búsqueda",
       "noExactMatches": "No hay coincidencias exactas para «{{query}}». Estas son algunas alternativas.",
       "resultCount_one": "{{count}} resultado",
@@ -1956,7 +1956,7 @@
       "suggestionsTitle": "Preguntas de ejemplo",
       "title": "Asesor de IA",
       "unmute": "Enciende el micrófono",
-      "robotAlt": "Asesor de IA de Viktkollen"
+      "robotAlt": "Asesor de IA de InfoOnTheGo"
     }
   },
   "aiEar": {
@@ -1975,7 +1975,7 @@
     "preparing": "Preparando el audio...",
     "ready": "La grabación está lista.",
     "readyTruncated": "La grabación está lista (se analizan los primeros {{max}} segundos).",
-    "privacy": "Al pulsar Analyse, sólo se envía este sonido al servidor Viktkollen para su análisis. El audio no se guarda y nada de lo que se dice es transcrito.",
+    "privacy": "Al pulsar Analyse, sólo se envía este sonido al servidor InfoOnTheGo para su análisis. El audio no se guarda y nada de lo que se dice es transcrito.",
     "analyze": "Analizar el sonido",
     "newRecording": "Nueva grabación",
     "analyzing": "El IA Ear está escuchando... la primera vez puede tomar hasta medio minuto.",
@@ -2036,7 +2036,7 @@
       "copyFailed": "El texto no pudo ser copiado.",
       "clear": "Limpiar el texto",
       "cleared": "El texto está despejado.",
-      "privacy": "El navegador convierte el discurso en texto. Dependiendo del navegador, el audio puede ser procesado por el proveedor del navegador, por ejemplo Google o Apple. Viktkollen no recibe el audio y no almacena el texto.",
+      "privacy": "El navegador convierte el discurso en texto. Dependiendo del navegador, el audio puede ser procesado por el proveedor del navegador, por ejemplo Google o Apple. InfoOnTheGo no recibe el audio y no almacena el texto.",
       "unsupported": {
         "title": "Discurso → texto no es compatible con este navegador",
         "body": "Prueba Chrome, Edge o Safari."
@@ -2234,8 +2234,8 @@
       },
       "board": {
         "title": "La Junta",
-        "preview": "Información importante de Viktkollen se recopila aquí.",
-        "fromViktkollen": "De Viktkollen",
+        "preview": "Información importante de InfoOnTheGo se recopila aquí.",
+        "fromViktkollen": "De InfoOnTheGo",
         "body": "Características, instrucciones, seguridad, privacidad, información operativa y desafíos voluntarios aparecen aquí."
       },
       "restMode": {
@@ -2335,7 +2335,7 @@
   },
   "onboarding": {
     "title": "Crea tu perfil",
-    "welcome": "Te damos la bienvenida a Viktkollen",
+    "welcome": "Te damos la bienvenida a InfoOnTheGo",
     "copy": "Responde unas preguntas breves u omite lo que prefieras completar después. El perfil solo se usa para ofrecer objetivos, consejos y contexto de escaneo más relevantes.",
     "canChangeLater": "puedes cambiarlo después",
     "fields": {
@@ -2586,7 +2586,7 @@
         "freeLimitDev": "Límite gratuito alcanzado. Previsualización Dev sólo se puede utilizar en el modo de desarrollo.",
         "exportFailed": "Exportar falló. Intente de nuevo o compruebe la configuración de descarga de su navegador.",
         "noImportFile": "Ningún archivo de importación seleccionado.",
-        "importFailed": "Falló la importación. Asegúrese de que el archivo es un archivo JSON exportado de Viktkollen.",
+        "importFailed": "Falló la importación. Asegúrese de que el archivo es un archivo JSON exportado de InfoOnTheGo.",
         "importReadFailed": "No se pudo leer el archivo de importación. Elija otro archivo JSON e inténtelo de nuevo.",
         "importAborted": "La importación fue cancelada. Seleccione el archivo de nuevo para continuar."
       },
@@ -2647,7 +2647,7 @@
       },
       "privacy": {
         "localCamera": "La cámara en vivo se ejecuta localmente. La aplicación no guarda el vídeo original; se necesitan dos fotogramas.",
-        "sendImages": "Al pulsar Analyze body, dos archivos de imagen se envían al `/api/body-analysis` de Viktkollen sobre HTTPS mientras se inicia la sesión.",
+        "sendImages": "Al pulsar Analyze body, dos archivos de imagen se envían al `/api/body-analysis` de InfoOnTheGo sobre HTTPS mientras se inicia la sesión.",
         "openai": "El servidor envía las imágenes a OpenAI Vision para su análisis. La clave de API no está en la interfaz.",
         "localHistory": "Los resultados de análisis y las previsualizaciones de imágenes se pueden guardar en el historial local del dispositivo. No se implementa almacenamiento en la nube para imágenes corporales.",
         "exportDelete": "Exportar elimina los datos de imágenes y mantiene sólo los nombres de archivos. Eliminar un escaneo elimina las previsualizaciones locales; las llamadas de IA ya enviadas no se pueden recordar."
@@ -3762,7 +3762,7 @@
       "loadFailed": "La llamada no se pudo cargar.",
       "startFailed": "La llamada no pudo ser iniciada.",
       "updateFailed": "La llamada no se pudo actualizar.",
-      "micBlocked": "El micrófono está bloqueado. Permita que el micrófono de Viktkollen y vuelva a intentarlo.",
+      "micBlocked": "El micrófono está bloqueado. Permita que el micrófono de InfoOnTheGo y vuelva a intentarlo.",
       "micFailed": "El micrófono no pudo arrancar."
     },
     "errors": {
@@ -3797,7 +3797,7 @@
       "safePlacePlaceholder": "Hogar o escuela",
       "saving": "Guardando…",
       "saveLatest": "Guardar la ubicación más reciente",
-      "realtimeHint": "Colocar notificaciones funciona en tiempo real mientras Viktkollen está abierto. El estado de push anterior muestra si este dispositivo puede recibir notificaciones push cuando la aplicación está cerrada.",
+      "realtimeHint": "Colocar notificaciones funciona en tiempo real mientras InfoOnTheGo está abierto. El estado de push anterior muestra si este dispositivo puede recibir notificaciones push cuando la aplicación está cerrada.",
       "noLocationAttached": "📍  No se adjunta ninguna ubicación compartida",
       "alertSharedInfo": "La razón seleccionada, la hora y la última ubicación compartida se envían a la familia. La función no se pone en contacto con 112.",
       "call112": "En grave peligro – llame al 112.",
@@ -3821,7 +3821,7 @@
       "gpsOff": "Desactivado",
       "lastUpdatedLabel": "Última actualización:",
       "accuracyLabel": "Precisión:",
-      "gpsInfo": "Actualizaciones GPS mientras Viktkollen está activo. Cuando la aplicación está en segundo plano, el seguimiento se detiene y comienza de nuevo cuando regresas.",
+      "gpsInfo": "Actualizaciones GPS mientras InfoOnTheGo está activo. Cuando la aplicación está en segundo plano, el seguimiento se detiene y comienza de nuevo cuando regresas.",
       "viewersTitle": "¿Quién puede ver mi ubicación?",
       "noViewers": "Ningún otro miembro de la familia está conectado todavía.",
       "historyGroupTitle": "Historial de ubicación",

@@ -33,8 +33,8 @@ export function showReminderNotification(reminder) {
   if (typeof window === 'undefined' || !('Notification' in window)) return false
   if (window.Notification.permission !== 'granted') return false
 
-  new window.Notification(reminder.title || 'Påminnelse från Viktkollen', {
-    body: 'Du har en frivillig påminnelse i Viktkollen.',
+  new window.Notification(reminder.title || 'Påminnelse från InfoOnTheGo', {
+    body: 'Du har en frivillig påminnelse i InfoOnTheGo.',
     tag: `viktkollen-reminder-${reminder.id}`,
   })
 

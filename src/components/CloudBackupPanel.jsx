@@ -468,7 +468,7 @@ function CloudBackupPanel({ isAuthenticated, onDataRestored, variant = 'security
       if (!validation.ok) {
         setBackupStatus({
           ok: false,
-          message: validation.reason || 'JSON-filen är inte en giltig Viktkollen-backup.',
+          message: validation.reason || 'JSON-filen är inte en giltig InfoOnTheGo-backup.',
         })
         return
       }

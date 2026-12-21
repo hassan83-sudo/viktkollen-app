@@ -20,7 +20,7 @@ export const futureSocialDeletionTables = Object.freeze([
 export const socialDataPlacement = Object.freeze({
   backup: 'Social/chat data must stay server-side. Do not add these tables to localStorage or cloud backup snapshots.',
   deletionNow: 'Account-deletion API calls social_purge_user_data(p_user_id) via service role before auth delete.',
-  now: 'Do not write friend or chat rows into Viktkollen backup/sync keys.',
+  now: 'Do not write friend or chat rows into InfoOnTheGo backup/sync keys.',
   policy: socialMessageDeletionPolicy,
 })
 

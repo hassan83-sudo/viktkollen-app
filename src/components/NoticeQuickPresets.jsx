@@ -63,7 +63,7 @@ function NoticeQuickPresets({ reminderState, onRemindersChange, onMessage }) {
 
     if (push.ok) onMessage?.(`${preset.title} är aktiverad kl. ${preset.time}. Pushnotiser är aktiverade.`)
     else if (push.permission === 'denied') onMessage?.(`${preset.title} är sparad, men notiser är blockerade på enheten. Tillåt notiser i iPhone-inställningarna.`)
-    else if (push.permission === 'unsupported') onMessage?.(`${preset.title} är sparad. Pushnotiser kräver att Viktkollen körs som en installerad webbapp på en iPhone som stöder webbpush.`)
+    else if (push.permission === 'unsupported') onMessage?.(`${preset.title} är sparad. Pushnotiser kräver att InfoOnTheGo körs som en installerad webbapp på en iPhone som stöder webbpush.`)
     else onMessage?.(`${preset.title} är sparad, men pushnotiser kunde inte aktiveras. Tryck på Aktivera systemnotiser och försök igen.`)
   }
 

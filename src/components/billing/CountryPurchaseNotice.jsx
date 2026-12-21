@@ -68,7 +68,7 @@ const notices = {
   AR: {
     lang: 'es',
     title: 'Información de compra',
-    body: `Precio: ${PRICE} por ${PERIOD}. Cobro en coronas suecas (${CURRENCY}). Viktkollen no agrega IVA argentino en el pago; las entidades financieras argentinas pueden percibir IVA del 21 % según RG 4240/2018 (ARCA). Compra única, sin renovación automática. Podés cancelar en la app en cualquier momento, sin permanencia ni preaviso; el acceso sigue hasta el final del periodo pagado y no hay más cobros.`,
+    body: `Precio: ${PRICE} por ${PERIOD}. Cobro en coronas suecas (${CURRENCY}). InfoOnTheGo no agrega IVA argentino en el pago; las entidades financieras argentinas pueden percibir IVA del 21 % según RG 4240/2018 (ARCA). Compra única, sin renovación automática. Podés cancelar en la app en cualquier momento, sin permanencia ni preaviso; el acceso sigue hasta el final del periodo pagado y no hay más cobros.`,
   },
 }
 

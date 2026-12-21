@@ -88,7 +88,7 @@ function DailyCoachCard({
         <img
           className="daily-coach-robot"
           src="/viktkollen-ai-coach-robot.png"
-          alt="Viktkollens AI Coach-robot med synlig hjärna"
+          alt="InfoOnTheGo AI Coach-robot med synlig hjärna"
           width="1312"
           height="1199"
           loading="lazy"

@@ -909,7 +909,7 @@ export function parseProgressImport(payload) {
   if (!isObject(payload) || payload.format !== 'viktkollen-progress') {
     return {
       ok: false,
-      reason: 'Filen är inte en giltig Viktkollen framstegsexport.',
+      reason: 'Filen är inte en giltig InfoOnTheGo framstegsexport.',
     }
   }
 

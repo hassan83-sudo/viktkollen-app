@@ -98,14 +98,14 @@ class AppErrorBoundary extends Component {
       <section className="panel app-error-boundary" role="alert" aria-live="assertive">
         <div className="panel-heading">
           <div>
-            <p className="eyebrow">Viktkollen</p>
+            <p className="eyebrow">InfoOnTheGo</p>
             <h2>{title}</h2>
           </div>
         </div>
         <p className="settings-note">{message}</p>
         {normalized.safeCategory === 'chunkLoad' && (
           <p className="estimate-note">
-            Om appen nyligen uppdaterades försöker Viktkollen återhämta den här vyn en gång utan att radera data.
+            Om appen nyligen uppdaterades försöker InfoOnTheGo återhämta den här vyn en gång utan att radera data.
           </p>
         )}
         <p className="estimate-note">Fel-id: {normalized.technicalCode}</p>

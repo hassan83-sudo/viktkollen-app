@@ -24,7 +24,7 @@ function OverviewCoachStage({
   return createPortal(
     <div className="overview-home-stage is-coach" role="dialog" aria-labelledby="overview-coach-stage-title" aria-modal="true" ref={dialogRef}>
       <div className="overview-home-stage-hero">
-        <img alt="Viktkollens AI Coach" src="/viktkollen-ai-coach-robot.png" />
+        <img alt="InfoOnTheGo AI Coach" src="/viktkollen-ai-coach-robot.png" />
         <button className="overview-body-scan-close" type="button" onClick={onClose}>Stäng</button>
       </div>
       <div className="overview-body-scan-panel">

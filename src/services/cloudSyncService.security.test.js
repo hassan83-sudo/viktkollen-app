@@ -28,7 +28,7 @@ describe('user_backups defense in depth', () => {
   })
 
   it('limits every backup policy to authenticated owners', () => {
-    expect(migration.match(/create policy "Viktkollen users [^"]+"/g)).toHaveLength(4)
+    expect(migration.match(/create policy "InfoOnTheGo users [^"]+"/g)).toHaveLength(4)
     expect(migration.match(/on public\.user_backups[^;]+to authenticated/g)).toHaveLength(4)
     expect(migration.match(/\(select auth\.uid\(\)\) = user_id/g)).toHaveLength(5)
   })
@@ -55,7 +55,7 @@ describe('user_sync_items defense in depth', () => {
   })
 
   it('requires authenticated ownership and encrypted payloads', () => {
-    expect(syncItemsMigration.match(/create policy "Viktkollen users [^"]+"/g)).toHaveLength(4)
+    expect(syncItemsMigration.match(/create policy "InfoOnTheGo users [^"]+"/g)).toHaveLength(4)
     expect(syncItemsMigration.match(/\(select auth\.uid\(\)\) = user_id/g)).toHaveLength(5)
     expect(syncItemsMigration).toContain("'viktkollen-sync-aes-cbc-hmac-v1'")
     expect(syncItemsMigration).toContain('add constraint user_sync_items_payload_encrypted check')

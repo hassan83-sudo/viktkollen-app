@@ -71,7 +71,7 @@ function ProgressReportPreview({ model }) {
     return (
       <div className="report-v3-card report-center-empty" role="status">
         <h3>Rapporten fylls på när historik finns</h3>
-        <p>Logga vikt, mat eller check-ins i vald period så kan Viktkollen skapa en tryggare progressrapport.</p>
+        <p>Logga vikt, mat eller check-ins i vald period så kan InfoOnTheGo skapa en tryggare progressrapport.</p>
       </div>
     )
   }

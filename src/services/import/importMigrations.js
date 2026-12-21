@@ -78,7 +78,7 @@ export function migrateBackupPayloadToSections(payload) {
     errors: sections.length ? [] : ['Backupen saknar importerbara datadelar.'],
     sections,
     sourceVersion: backup.schemaVersion,
-    warnings: backup.metadata?.migratedFromSchemaVersion ? ['Backupen migrerades från ett äldre Viktkollen-format.'] : [],
+    warnings: backup.metadata?.migratedFromSchemaVersion ? ['Backupen migrerades från ett äldre InfoOnTheGo-format.'] : [],
   }
 }
 

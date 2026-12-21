@@ -171,7 +171,7 @@ export function createSumUpCheckoutAdapter({
           amount: priced.amount,
           checkout_reference: checkoutId,
           currency: 'SEK',
-          description: 'Viktkollen',
+          description: 'InfoOnTheGo',
           hosted_checkout: { enabled: true },
           merchant_code: merchantCode,
           redirect_url: redirectUrl,

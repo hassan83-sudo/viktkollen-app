@@ -13,8 +13,8 @@ function speakDueReminders(due = []) {
   window.speechSynthesis.cancel()
   due.slice(0, 3).forEach((reminder) => {
     const reminderText = settings.includeSensitiveText
-      ? (reminder.title || 'Du har en påminnelse i Viktkollen.')
-      : 'Du har en påminnelse i Viktkollen.'
+      ? (reminder.title || 'Du har en påminnelse i InfoOnTheGo.')
+      : 'Du har en påminnelse i InfoOnTheGo.'
     const utterance = new SpeechSynthesisUtterance(reminderText)
     utterance.lang = document?.documentElement?.lang || 'sv-SE'
     window.speechSynthesis.speak(utterance)

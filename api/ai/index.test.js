@@ -215,7 +215,7 @@ describe('legacy AI API route', () => {
     const texts = providerBody.input[0].content.map((item) => item.text)
     const [prompt, userPayload] = texts
     const contextJson = prompt.slice(
-      prompt.indexOf('Tillgänglig Viktkollen-data:\n') + 'Tillgänglig Viktkollen-data:\n'.length,
+      prompt.indexOf('Tillgänglig InfoOnTheGo-data:\n') + 'Tillgänglig InfoOnTheGo-data:\n'.length,
       prompt.indexOf('\n\nSvara endast med giltig JSON:'),
     )
     const context = JSON.parse(contextJson)
@@ -233,7 +233,7 @@ describe('legacy AI API route', () => {
     expect(prompt).toContain('"intent":"food"')
     expect(userPayload).not.toContain('PROFIL-UNIK')
     expect(userPayload).not.toContain('HISTORIK-UNIK-10')
-    expect(texts.join('\n').match(/Tillgänglig Viktkollen-data:/g)).toEqual(['Tillgänglig Viktkollen-data:'])
+    expect(texts.join('\n').match(/Tillgänglig InfoOnTheGo-data:/g)).toEqual(['Tillgänglig InfoOnTheGo-data:'])
   })
 
   // BILL-AI-COST-GATE-1: OpenAI Realtime is BLOCK_UNTIL_VERIFIED (off in the

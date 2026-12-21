@@ -67,7 +67,7 @@ function TrendMiniChart({ series }) {
 
 function buildExportText(summary) {
   return [
-    'Viktkollen Health Dashboard',
+    'InfoOnTheGo Health Dashboard',
     `Period: ${summary.period}`,
     `Datum: ${summary.generatedFor}`,
     '',

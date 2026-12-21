@@ -91,7 +91,7 @@ test.describe('release candidate smoke', () => {
       await page.getByRole('button', { name: /^logga in$/i }).first().click()
       await expect(page.getByRole('button', { name: /^logga in$/i }).first()).toBeVisible()
     } else {
-      await expect(page.getByText(/Viktkollen|AI Coach|Översikt/i).first()).toBeVisible()
+      await expect(page.getByText(/InfoOnTheGo|AI Coach|Översikt/i).first()).toBeVisible()
     }
 
     await expectReleaseHealthy(page, failures)
@@ -228,7 +228,7 @@ test.describe('release candidate smoke', () => {
     await context.setOffline(true)
     await page.reload({ waitUntil: 'domcontentloaded' })
 
-    await expect(page.locator('body')).toContainText(/Viktkollen|Logga in|Sign in|Skapa din profil|Kontrollerar inloggning/i)
+    await expect(page.locator('body')).toContainText(/InfoOnTheGo|Logga in|Sign in|Skapa din profil|Kontrollerar inloggning/i)
     expect(failures.filter((entry) => !/net::ERR_INTERNET_DISCONNECTED/i.test(entry))).toEqual([])
     await context.setOffline(false)
   })

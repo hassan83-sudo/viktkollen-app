@@ -1,0 +1,36 @@
+/* @vitest-environment jsdom */
+import { cleanup, render } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { PAYMENT_COUNTRY_CODES } from '../../services/billing/billingCountries.js'
+import CountryPurchaseNotice, { PURCHASE_NOTICE_COUNTRIES } from './CountryPurchaseNotice.jsx'
+
+afterEach(() => cleanup())
+
+describe('CountryPurchaseNotice', () => {
+  it('covers every payment country with price, currency, period, renewal and cancellation', () => {
+    expect([...PURCHASE_NOTICE_COUNTRIES].sort()).toEqual([...PAYMENT_COUNTRY_CODES].sort())
+    for (const country of PAYMENT_COUNTRY_CODES) {
+      const { container, unmount } = render(<CountryPurchaseNotice country={country} />)
+      const body = container.textContent
+      expect(body).toMatch(/SEK 12/)
+      expect(body).toMatch(/SEK/)
+      expect(body).toMatch(/30/)
+      expect(body.toLowerCase()).toMatch(/renew|renov|rinnovo|renouvel|ανανέω|obnav|поднов/)
+      expect(body.toLowerCase()).toMatch(/cancel|cancelar|disdir|résili|ακυρ|otkaz|откаж/)
+      unmount()
+    }
+  })
+
+  it('states Argentine IVA is collected by local banks, not added at checkout', () => {
+    const { container } = render(<CountryPurchaseNotice country="AR" />)
+    expect(container.textContent).toMatch(/21 %/)
+    expect(container.textContent).toMatch(/RG 4240/)
+  })
+
+  it('reuses GST-threshold wording for Australia and New Zealand', () => {
+    const { container, rerender } = render(<CountryPurchaseNotice country="AU" />)
+    expect(container.textContent).toMatch(/GST registration threshold/)
+    rerender(<CountryPurchaseNotice country="NZ" />)
+    expect(container.textContent).toMatch(/GST registration threshold/)
+  })
+})

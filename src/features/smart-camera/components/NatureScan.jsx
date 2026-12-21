@@ -8,14 +8,13 @@ import { NatureConsent, NatureResult } from './NatureScanResult.jsx'
 const MAX_PHOTO_EDGE = 1600
 
 const copy = {
-  capture: 'Photograph',
+  capture: 'Scan',
   capturing: 'Preparing photo…',
-  failed: 'The photo could not be identified. Nothing was saved.',
-  identifying: 'Identifying…',
+  failed: 'The photo could not be identified. Please try again.',
+  identifying: 'Identifying',
   photoUnavailable: 'The photo could not be read. Please try again.',
   preview: 'Your photo',
-  again: 'New photo',
-  note: 'Photograph opens your phone camera. After you agree once, each photo is identified as soon as you confirm it. People, fungi and processed foods are not identified.',
+  again: 'Scan again',
 }
 
 function loadPhotoToCanvas(file) {
@@ -49,10 +48,11 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const pendingCanvasRef = useRef(null)
   const initialPhotoRef = useRef(null)
   const referenceRunRef = useRef(null)
-  // Consent lives only in component state: it is asked once per opening of Nature scan
-  // and is forgotten when the user leaves. Each photo still gets its own image-bound
+  // The remember option is local-only; each photo still gets its own image-bound
   // consent token from the server before upload.
-  const [consentGiven, setConsentGiven] = useState(false)
+  const [consentGiven, setConsentGiven] = useState(() => {
+    try { return window.localStorage.getItem('viktkollen:nature-scan-consent') === '1' } catch { return false }
+  })
   const [askingConsent, setAskingConsent] = useState(false)
   const [previewUrl, setPreviewUrl] = useState('')
   const [busy, setBusy] = useState(false)
@@ -61,6 +61,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const [earlyIdentity, setEarlyIdentity] = useState(null)
   const [reference, setReference] = useState(null)
   const [hasPendingPhoto, setHasPendingPhoto] = useState(false)
+  const [rememberConsent, setRememberConsent] = useState(false)
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
@@ -94,15 +95,14 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   }
 
   function startPhotograph() {
-    if (consentGiven) {
-      openSystemCamera()
-      return
-    }
-    setAskingConsent(true)
+    openSystemCamera()
   }
 
   function agreeAndOpenCamera() {
-    setConsentGiven(true)
+    setConsentGiven(rememberConsent)
+    if (rememberConsent) {
+      try { window.localStorage.setItem('viktkollen:nature-scan-consent', '1') } catch {}
+    }
     setAskingConsent(false)
     const pending = pendingCanvasRef.current
     if (pending) {
@@ -181,7 +181,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     const input = event.target
     const file = input.files?.[0]
     input.value = ''
-    if (!file || !consentGiven) return
+    if (!file) return
     stopReference()
     setDecision(null)
     setNotice(copy.capturing)
@@ -196,7 +196,12 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         return
       }
       setPreviewUrl(loaded.url)
-      await analyse(loaded.canvas)
+      if (consentGiven) await analyse(loaded.canvas)
+      else {
+        pendingCanvasRef.current = loaded.canvas
+        setHasPendingPhoto(true)
+        setAskingConsent(true)
+      }
     } finally {
       setBusy(false)
     }
@@ -211,7 +216,6 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
 
   return (
     <div className="smart-camera-nature">
-      <p className="smart-camera-note">{copy.note}</p>
       <input
         ref={fileInputRef}
         accept="image/*"
@@ -222,9 +226,16 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       />
       {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} style={{ display: 'block', maxHeight: '45vh', maxWidth: '100%', objectFit: 'contain' }} /> : null}
       <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} />
-      {notice && <p className="smart-camera-note" role="status">{notice}</p>}
+      {busy ? (
+        <div className="nature-identifying" role="status" aria-live="polite">
+          <strong>{copy.identifying}</strong>
+          <span className="nature-loading-dots" aria-hidden="true"><i /><i /><i /></span>
+          <span>Usually takes up to 5 seconds.</span>
+          <span>Sometimes longer.</span>
+        </div>
+      ) : notice && <p className="smart-camera-note" role="status">{notice}</p>}
       {askingConsent ? (
-        <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />
+        <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} rememberConsent={rememberConsent} onRememberChange={setRememberConsent} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />
       ) : (
         <div className="nature-actions">
           <button className="nature-primary-button" disabled={busy} type="button" onClick={startPhotograph}>

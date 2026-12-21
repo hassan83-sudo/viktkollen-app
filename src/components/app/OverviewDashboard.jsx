@@ -357,23 +357,6 @@ function OverviewLiveMeta({
 }) {
   const { t } = useTranslation('home')
   const isOnline = useOnlineStatus()
-  const [halloweenEnabled, setHalloweenEnabled] = useState(() => {
-    try { return window.localStorage.getItem('viktkollen:halloween-theme') === 'on' }
-    catch { return false }
-  })
-  useLayoutEffect(() => {
-    document.documentElement.classList.toggle('viktkollen-halloween-on', halloweenEnabled)
-    return () => document.documentElement.classList.remove('viktkollen-halloween-on')
-  }, [halloweenEnabled])
-  function toggleHalloween() {
-    setHalloweenEnabled((current) => {
-      const next = !current
-      try { window.localStorage.setItem('viktkollen:halloween-theme', next ? 'on' : 'off') }
-      catch { /* Keep the toggle usable if storage is unavailable. */ }
-      window.dispatchEvent(new CustomEvent('viktkollen:halloween-theme', { detail: { enabled: next } }))
-      return next
-    })
-  }
   const weather = liveContext.weather
   const hasWeatherDetails = Boolean(weather.hasLiveWeather)
   const city = hasWeatherDetails && weather.city && weather.city !== 'Vald stad' ? weather.city : ''
@@ -415,22 +398,6 @@ function OverviewLiveMeta({
           <span className="overview-online-dot" aria-hidden="true" />
           {isOnline ? t('online') : t('offline')}
         </span>
-        <button
-          type="button"
-          className="overview-halloween-toggle"
-          aria-pressed={halloweenEnabled}
-          onClick={toggleHalloween}
-        >
-          <span className="overview-halloween-name">
-            <svg className="overview-background-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="2.5" />
-              <circle cx="8.5" cy="9.5" r="1.6" />
-              <path d="M21 16l-5-5-8.5 9" />
-            </svg>
-            Background image
-          </span>
-          <span className="overview-background-switch" aria-hidden="true"><span /></span>
-        </button>
       </div>
       <p>
         <span><OverviewIcon name="calendar" /> {shortWeekday(liveContext.weekday)} {liveContext.dateLabel}</span>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { decisionFromModel, flagDecision, withoutSafetyClaims } from '../_shared/natureScanDecision.js'
+import { NATURE_SCAN_PROMPT, decisionFromModel, flagDecision, withoutSafetyClaims } from '../_shared/natureScanDecision.js'
+import { natureScanStreamIdentity, needsFlagDetailRetry } from '../_shared/natureScanHttpHandler.js'
 
 describe('nature scan decisions', () => {
   it('names a species and keeps people, fungi and processed food blocked', () => {
@@ -97,6 +98,29 @@ describe('nature scan decisions', () => {
     const sweden = decisionFromModel('{"status":"flag","iso":"SE","flagFacts":"The flag shows a yellow Nordic cross."}')
     expect(sweden).toMatchObject({ kind: 'flag', name: 'Sweden', continent: 'Europe', currency: 'Swedish Krona (SEK)', facts: 'The flag shows a yellow Nordic cross.' })
     expect(decisionFromModel('{"status":"flag","iso":"XX"}').state).toBe('uncertain')
+  })
+
+  it('supports flat national flags and retries only confidently recognized but unidentified flags', () => {
+    expect(NATURE_SCAN_PROMPT).toContain('clean flat digital flag graphics')
+    expect(NATURE_SCAN_PROMPT).toContain('category flag')
+    expect(needsFlagDetailRetry({ status: 'uncertain', category: 'flag' })).toBe(true)
+    expect(needsFlagDetailRetry({ status: 'uncertain', category: 'animal' })).toBe(false)
+    expect(needsFlagDetailRetry({ status: 'flag', iso: 'JP', category: 'flag' })).toBe(false)
+    expect(needsFlagDetailRetry({ status: 'blocked', reason: 'human', category: 'flag' })).toBe(false)
+    expect(decisionFromModel('{"status":"uncertain","category":"flag","iso":""}').state).toBe('uncertain')
+  })
+
+  it('streams a validated country name immediately after a complete ISO code', () => {
+    expect(natureScanStreamIdentity('{"status":"flag","reason":"","iso":"JP",')).toMatchObject({
+      kind: 'flag', state: 'identified', name: 'Japan',
+    })
+    expect(natureScanStreamIdentity('{"status":"flag","reason":"","iso":"XX",')).toBeNull()
+    expect(natureScanStreamIdentity('{"status":"flag","reason":"","iso":"J')).toBeNull()
+    expect(natureScanStreamIdentity('{"status":"uncertain","reason":"","iso":"JP",')).toBeNull()
+    expect(natureScanStreamIdentity('{"status":"blocked","reason":"human","iso":"JP",')).toBeNull()
+    expect(natureScanStreamIdentity('{"status":"identified","reason":"","iso":"","category":"animal","rank":"species","name":"European robin","latin":"Erithacus rubecula",')).toMatchObject({
+      kind: 'species', name: 'European robin',
+    })
   })
 
   it('removes safety claims and keeps concrete warnings', () => {

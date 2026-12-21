@@ -58,6 +58,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [decision, setDecision] = useState(null)
+  const [earlyIdentity, setEarlyIdentity] = useState(null)
   const [reference, setReference] = useState(null)
   const [hasPendingPhoto, setHasPendingPhoto] = useState(false)
 
@@ -128,8 +129,14 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     const approval = createOneShotAnalysisApproval()
     approval.approve(key)
     const consentApproved = approval.consume(key)
+    setEarlyIdentity(null)
     setNotice(copy.identifying)
-    const outcome = await analyzeNatureScanPhoto({ canvas, consentApproved })
+    const outcome = await analyzeNatureScanPhoto({ canvas, consentApproved, onIdentification: (identity) => {
+      setEarlyIdentity(identity)
+      setNotice('')
+      setPreviewUrl('')
+    } })
+    setEarlyIdentity(null)
     setPreviewUrl('')
     if (!outcome.ok) {
       setDecision(null)
@@ -214,7 +221,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         onChange={handlePhotoSelected}
       />
       {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} style={{ display: 'block', maxHeight: '45vh', maxWidth: '100%', objectFit: 'contain' }} /> : null}
-      <NatureResult decision={decision} reference={reference} />
+      <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} />
       {notice && <p className="smart-camera-note" role="status">{notice}</p>}
       {askingConsent ? (
         <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />

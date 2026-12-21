@@ -107,7 +107,37 @@ function normalizeResult(payload) {
   }
 }
 
-export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal } = {}) {
+async function readNatureScanStream(response, onIdentification) {
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let finalPayload = null
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      buffer += decoder.decode(value, { stream: !done })
+      const events = buffer.split('\n\n')
+      buffer = events.pop() || ''
+      for (const event of events) {
+        const line = event.split('\n').find((entry) => entry.startsWith('data:'))
+        if (!line) continue
+        const payload = JSON.parse(line.slice(5))
+        if (payload.type === 'progress' && !finalPayload) {
+          const result = normalizeResult(payload)
+          if (result?.state === 'identified') await onIdentification?.(result)
+        } else if (payload.type === 'result' || payload.type === 'error') {
+          finalPayload = payload
+        }
+      }
+      if (done) break
+    }
+    return finalPayload
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, onIdentification } = {}) {
   if (consentApproved !== true) {
     return { ok: false, reason: 'consent_not_approved' }
   }
@@ -150,6 +180,7 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal }
       body: formData,
       headers: withAnalysisConsentTokenHeader({
         Authorization: auth.authorizationHeader,
+        ...(typeof onIdentification === 'function' ? { Accept: 'text/event-stream' } : {}),
       }, consentToken.token),
       method: 'POST',
       signal: timeout.signal,
@@ -161,11 +192,16 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal }
 
     let payload
     try {
-      payload = await response.json()
+      payload = response.ok && response.headers?.get('content-type')?.includes('text/event-stream')
+        ? await readNatureScanStream(response, async (identity) => {
+          if (await hasSameAiAuthUser(auth.userScope)) onIdentification?.(identity)
+        })
+        : await response.json()
     } catch {
       return { ok: false, reason: 'invalid_response' }
     }
 
+    if (!await hasSameAiAuthUser(auth.userScope)) return { ok: false, reason: 'auth_stale' }
     const result = normalizeResult(payload)
     if (!response.ok || payload?.ok === false || !result) {
       return { ok: false, reason: payload?.error?.code || `http_${response.status}` }

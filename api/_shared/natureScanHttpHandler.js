@@ -1,6 +1,5 @@
 import {
   callOpenAiJson,
-  getAiGatewayConfig,
 } from './openaiGateway.js'
 import { aiRouteErrorCodes, mapGatewayErrorCode, sendSafeAiError, setNoStoreHeaders } from './aiRouteErrors.js'
 import { checkAiRouteRateLimit } from './aiRateLimiter.js'
@@ -9,7 +8,137 @@ import { verifySupabaseUser } from './verifySupabaseUser.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
 import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
 
-const DEFAULT_MODEL = 'gpt-4.1-mini'
+const NATURE_MODEL = 'gpt-6-luna'
+const LUNA_RESPONSE_FORMAT = {
+  "type": "json_schema",
+  "name": "nature_scan_result",
+  "strict": true,
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "identified",
+          "blocked",
+          "uncertain",
+          "flag"
+        ]
+      },
+      "reason": {
+        "type": "string",
+        "enum": [
+          "human",
+          "fungus",
+          "food",
+          ""
+        ]
+      },
+      "iso": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "animal",
+          "plant",
+          "produce",
+          "flag",
+          ""
+        ]
+      },
+      "rank": {
+        "type": "string",
+        "enum": [
+          "species",
+          "group",
+          ""
+        ]
+      },
+      "name": {
+        "type": "string"
+      },
+      "latin": {
+        "type": "string"
+      },
+      "about": {
+        "type": "string"
+      },
+      "facts": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "habitat": {
+            "type": "string"
+          },
+          "distribution": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "lifespan": {
+            "type": "string"
+          },
+          "diet": {
+            "type": "string"
+          },
+          "floweringSeason": {
+            "type": "string"
+          },
+          "toxicity": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "growingSeason": {
+            "type": "string"
+          },
+          "appearance": {
+            "type": "string"
+          },
+          "safety": {
+            "type": "string"
+          },
+          "interestingFacts": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "habitat",
+          "distribution",
+          "size",
+          "lifespan",
+          "diet",
+          "floweringSeason",
+          "toxicity",
+          "origin",
+          "growingSeason",
+          "appearance",
+          "safety",
+          "interestingFacts"
+        ]
+      },
+      "flagFacts": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "status",
+      "reason",
+      "iso",
+      "category",
+      "rank",
+      "name",
+      "latin",
+      "about",
+      "facts",
+      "flagFacts"
+    ]
+  }
+}
 export const NATURE_SCAN_ANALYSIS_TIMEOUT_MS = 30000
 const MAX_IMAGE_SIZE_BYTES = Number(process.env.NATURE_SCAN_MAX_FILE_BYTES || 8 * 1024 * 1024)
 const REQUEST_TIMEOUT_MS = Number(process.env.NATURE_SCAN_TIMEOUT_MS || NATURE_SCAN_ANALYSIS_TIMEOUT_MS)
@@ -184,28 +313,65 @@ function validateImage(image) {
   return null
 }
 
-async function callOpenAi(image) {
+// The strict response schema orders the identity fields before the longer facts.
+export function natureScanStreamIdentity(text) {
+  // A validated ISO code is enough to get an early country name from our bank.
+  const flag = /^\s*(\{\s*"status"\s*:\s*"flag"\s*,\s*"reason"\s*:\s*""\s*,\s*"iso"\s*:\s*"[A-Za-z]{2}")\s*,/.exec(text)
+  if (flag) {
+    const result = publicNatureScanResult(decisionFromModel(flag[1] + '}')).result
+    return result.state === 'identified' ? result : null
+  }
+  const match = /^\s*(\{\s*"status"\s*:\s*"identified"\s*,\s*"reason"\s*:\s*""\s*,\s*"iso"\s*:\s*""\s*,\s*"category"\s*:\s*"(?:animal|plant|produce)"\s*,\s*"rank"\s*:\s*"(?:species|group)"\s*,\s*"name"\s*:\s*"(?:[^"\\]|\\.)*"\s*,\s*"latin"\s*:\s*"(?:[^"\\]|\\.)*")\s*,/.exec(text)
+  if (!match) return null
+  const result = publicNatureScanResult(decisionFromModel(match[1] + '}')).result
+  return result.state === 'identified' ? result : null
+}
+
+// Keep other categories on low detail. Only an unrecognized national flag
+// merits a second, high-detail attempt within the same request and timeout.
+export function needsFlagDetailRetry(value) {
+  return value?.category === 'flag' && value?.status === 'uncertain'
+}
+
+async function callOpenAi(image, onTextDelta) {
   if (!process.env.OPENAI_API_KEY) {
     const error = new Error('missing_configuration')
     error.code = 'serverConfiguration'
     throw error
   }
   const imageUrl = `data:${image.contentType};base64,${image.data.toString('base64')}`
-  const config = getAiGatewayConfig('photo')
-  const result = await callOpenAiJson({
+  const started = Date.now()
+  const request = (detail, timeoutMs) => callOpenAiJson({
     input: [{
       content: [
         { text: NATURE_SCAN_PROMPT, type: 'input_text' },
-        { detail: 'low', image_url: imageUrl, type: 'input_image' },
+        { detail, image_url: imageUrl, type: 'input_image' },
       ],
       role: 'user',
     }],
     maxOutputTokens: MAX_OUTPUT_TOKENS,
-    model: config.model || DEFAULT_MODEL,
-    timeoutMs: REQUEST_TIMEOUT_MS,
+    model: NATURE_MODEL,
+    reasoningEffort: 'none',
+    responseFormat: LUNA_RESPONSE_FORMAT,
+    ...(onTextDelta ? { onTextDelta } : {}),
+    timeoutMs,
     type: 'photo',
   })
+  let result = await request('low', REQUEST_TIMEOUT_MS)
+  const remaining = REQUEST_TIMEOUT_MS - (Date.now() - started)
+  if (result.ok && needsFlagDetailRetry(result.value) && remaining > 3000) {
+    console.info('[api/nature-scan-analysis] Retrying uncertain flag at high detail')
+    const retry = await request('high', remaining)
+    if (retry.ok) result = retry
+  }
   if (!result.ok) {
+    // Log only safe diagnostic codes, never the input image or provider text.
+    console.warn('[api/nature-scan-analysis] Luna provider diagnostic', {
+      code: result.error?.code || 'unknown',
+      parseErrorCode: result.error?.parseErrorCode || '',
+      upstreamErrorCode: result.error?.upstreamErrorCode || '',
+      upstreamStatus: result.error?.upstreamStatus || null,
+    })
     const error = new Error(result.error?.code || 'providerUnavailable')
     error.code = result.error?.code === 'rateLimited' ? 'rateLimit' : result.error?.code
     throw error
@@ -217,6 +383,19 @@ async function callOpenAi(image) {
 export default async function handler(request, response) {
   const requestId = `nature-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   setNoStoreHeaders(response)
+  const wantsStream = String(getHeader(request, 'accept')).includes('text/event-stream')
+  let streamStarted = false
+  function sendEvent(payload) {
+    if (response.destroyed || response.writableEnded) return
+    if (!streamStarted) {
+      response.statusCode = 200
+      response.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
+      response.setHeader('Cache-Control', 'no-store, no-transform')
+      response.flushHeaders?.()
+      streamStarted = true
+    }
+    response.write(`data: ${JSON.stringify(payload)}\n\n`)
+  }
   const clientAttemptId = safeText(getHeader(request, 'x-viktkollen-request-id'), '', 80)
 
   if (request.method !== 'POST') {
@@ -280,14 +459,24 @@ export default async function handler(request, response) {
       return safeError(response, 403, 'consentRequired', undefined, false, requestId)
     }
 
+    let identitySent = false
+    const onTextDelta = wantsStream ? (text) => {
+      if (identitySent) return
+      const result = natureScanStreamIdentity(text)
+      if (result) {
+        identitySent = true
+        sendEvent({ type: 'progress', result })
+      }
+    } : undefined
     const { promise: providerPromise } = runDedupedAiRequest({
       fingerprint: createImageFingerprint(image),
       route: 'natureScan',
       userId: auth.user.id,
-    }, () => callOpenAi(image))
+    }, () => callOpenAi(image, onTextDelta))
     console.info('[api/nature-scan-analysis] Provider request started', {
       clientAttemptId,
-      modelName: getAiGatewayConfig('photo').model || DEFAULT_MODEL,
+      modelName: NATURE_MODEL,
+      imageDetail: 'low',
       requestId,
       upstreamRequestStarted: true,
     })
@@ -298,6 +487,10 @@ export default async function handler(request, response) {
       requestId,
       source: 'remote',
     })
+    if (wantsStream) {
+      sendEvent({ type: 'result', ok: true, requestId, result, source: 'remote' })
+      return response.end()
+    }
     return response.status(200).json({
       ok: true,
       requestId,
@@ -330,6 +523,10 @@ export default async function handler(request, response) {
       requestId,
       source: 'remote',
     })
+    if (streamStarted) {
+      sendEvent({ type: 'error', ok: false, error: { code }, requestId })
+      return response.end()
+    }
     return sendSafeAiError(response, {
       code,
       requestId,

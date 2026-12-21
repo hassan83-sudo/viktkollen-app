@@ -86,4 +86,23 @@ describe('natureScanAnalysis (client)', () => {
       method: 'POST',
     }))
   })
+  it('delivers an early flag result before the completed facts', async () => {
+    const flag = { state: 'identified', kind: 'flag', name: 'Japan', flag: '🇯🇵', capital: 'Tokyo', population: 124000000, populationYear: 2024, facts: '' }
+    const onIdentification = vi.fn()
+    const encoder = new TextEncoder()
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: ' + JSON.stringify({ type: 'progress', result: flag }) + '\n\n'))
+        controller.enqueue(encoder.encode('data: ' + JSON.stringify({ type: 'result', ok: true, result: { ...flag, facts: 'Final facts.' } }) + '\n\n'))
+        controller.close()
+      },
+    })
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      body, headers: { get: () => 'text/event-stream' }, ok: true, status: 200,
+    })))
+    const result = await analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true, onIdentification })
+    expect(onIdentification).toHaveBeenCalledWith(expect.objectContaining({ kind: 'flag', name: 'Japan', facts: '' }))
+    expect(result.result).toMatchObject({ kind: 'flag', name: 'Japan', facts: 'Final facts.' })
+  })
+
 })

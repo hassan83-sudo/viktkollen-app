@@ -1,0 +1,13 @@
+.nature-scan-feedback { flex-shrink: 0; min-width: 0; width: 100%; color: #fff; background: #103c2b; border: 1px solid #28644a; border-radius: 12px; box-sizing: border-box; }
+.nature-scan-feedback .nature-feedback-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; min-height: 44px; border: 0; background: transparent; color: inherit; text-align: left; font-size: .875rem; font-weight: 600; cursor: pointer; }
+.nature-scan-feedback form { padding: 0 12px 12px; }
+.nature-scan-feedback fieldset { display: grid; gap: 7px; padding: 0; margin: 0; border: 0; min-width: 0; }
+.nature-scan-feedback .nature-feedback-choice { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; background: #174b37; border-radius: 8px; font-size: .9rem; }
+.nature-scan-feedback input[type="radio"] { width: 18px; height: 18px; flex-shrink: 0; accent-color: #69f5b4; }
+.nature-scan-feedback .nature-feedback-comment { display: grid; gap: 5px; font-size: .85rem; }
+.nature-scan-feedback textarea { width: 100%; box-sizing: border-box; background: #0c2e21; color: #fff; border: 1px solid #52856c; border-radius: 8px; padding: 10px; font: inherit; font-size: 16px; resize: vertical; }
+.nature-scan-feedback small { color: #c3d9ce; font-size: .75rem; line-height: 1.4; }
+.nature-scan-feedback .nature-feedback-submit { min-height: 44px; width: 100%; border: 0; border-radius: 10px; color: #062719; background: #69f5b4; font-weight: 700; }
+.nature-scan-feedback .nature-feedback-submit:disabled { opacity: .5; }
+.nature-scan-feedback p { margin: 0; padding: 12px; font-size: .875rem; }
+.nature-scan-feedback .nature-feedback-sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

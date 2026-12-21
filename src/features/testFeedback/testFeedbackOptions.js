@@ -66,3 +66,8 @@ export const STATUS_IDS = ids(TEST_FEEDBACK_STATUSES)
 export function labelFor(list, id) {
   return list.find((item) => item.id === id)?.label || id
 }
+
+// Naturfeedback uses the existing report type and a fixed first-line marker.
+export function isNatureFeedback(report) {
+  return (report?.features || []).includes('other') && String(report?.comment || '').split('\n', 1)[0] === 'Nature scan feedback'
+}

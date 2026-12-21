@@ -12,6 +12,135 @@ import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from '.
 const DEFAULT_MODEL = 'gpt-4.1-mini'
 // This experiment is intentionally confined to a Vercel Preview deployment.
 const lunaPreview = process.env.VERCEL_ENV === 'preview'
+const LUNA_RESPONSE_FORMAT = {
+  "type": "json_schema",
+  "name": "nature_scan_result",
+  "strict": true,
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "identified",
+          "blocked",
+          "uncertain",
+          "flag"
+        ]
+      },
+      "reason": {
+        "type": "string",
+        "enum": [
+          "human",
+          "fungus",
+          "food",
+          ""
+        ]
+      },
+      "iso": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "animal",
+          "plant",
+          "produce",
+          ""
+        ]
+      },
+      "rank": {
+        "type": "string",
+        "enum": [
+          "species",
+          "group",
+          ""
+        ]
+      },
+      "name": {
+        "type": "string"
+      },
+      "latin": {
+        "type": "string"
+      },
+      "about": {
+        "type": "string"
+      },
+      "facts": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "habitat": {
+            "type": "string"
+          },
+          "distribution": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "lifespan": {
+            "type": "string"
+          },
+          "diet": {
+            "type": "string"
+          },
+          "floweringSeason": {
+            "type": "string"
+          },
+          "toxicity": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "growingSeason": {
+            "type": "string"
+          },
+          "appearance": {
+            "type": "string"
+          },
+          "safety": {
+            "type": "string"
+          },
+          "interestingFacts": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "habitat",
+          "distribution",
+          "size",
+          "lifespan",
+          "diet",
+          "floweringSeason",
+          "toxicity",
+          "origin",
+          "growingSeason",
+          "appearance",
+          "safety",
+          "interestingFacts"
+        ]
+      },
+      "flagFacts": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "status",
+      "reason",
+      "iso",
+      "category",
+      "rank",
+      "name",
+      "latin",
+      "about",
+      "facts",
+      "flagFacts"
+    ]
+  }
+}
 const natureModel = () => lunaPreview ? 'gpt-6-luna' : (getAiGatewayConfig('photo').model || DEFAULT_MODEL)
 export const NATURE_SCAN_ANALYSIS_TIMEOUT_MS = 30000
 const MAX_IMAGE_SIZE_BYTES = Number(process.env.NATURE_SCAN_MAX_FILE_BYTES || 8 * 1024 * 1024)
@@ -204,11 +333,18 @@ async function callOpenAi(image) {
     }],
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     model: natureModel(),
-    ...(lunaPreview ? { reasoningEffort: 'none' } : {}),
+    ...(lunaPreview ? { reasoningEffort: 'none', responseFormat: LUNA_RESPONSE_FORMAT } : {}),
     timeoutMs: REQUEST_TIMEOUT_MS,
     type: 'photo',
   })
   if (!result.ok) {
+    // Log only safe diagnostic codes, never the input image or provider text.
+    if (lunaPreview) console.warn('[api/nature-scan-analysis] Luna provider diagnostic', {
+      code: result.error?.code || 'unknown',
+      parseErrorCode: result.error?.parseErrorCode || '',
+      upstreamErrorCode: result.error?.upstreamErrorCode || '',
+      upstreamStatus: result.error?.upstreamStatus || null,
+    })
     const error = new Error(result.error?.code || 'providerUnavailable')
     error.code = result.error?.code === 'rateLimited' ? 'rateLimit' : result.error?.code
     throw error

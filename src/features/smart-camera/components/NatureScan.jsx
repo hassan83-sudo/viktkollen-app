@@ -133,7 +133,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     setNotice(copy.identifying)
     const outcome = await analyzeNatureScanPhoto({ canvas, consentApproved, onIdentification: (identity) => {
       setEarlyIdentity(identity)
-      setNotice('Loading facts…')
+      setNotice('')
       setPreviewUrl('')
     } })
     setEarlyIdentity(null)
@@ -221,18 +221,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         onChange={handlePhotoSelected}
       />
       {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} style={{ display: 'block', maxHeight: '45vh', maxWidth: '100%', objectFit: 'contain' }} /> : null}
-      {earlyIdentity && !decision ? (
-        <section className="nature-result" aria-live="polite">
-          <div className="nature-result-head">
-            <div className="nature-result-names">
-              <h3 className="nature-result-name">{earlyIdentity.name}</h3>
-              {earlyIdentity.latin ? <p className="nature-result-latin">{earlyIdentity.latin}</p> : null}
-            </div>
-          </div>
-          {earlyIdentity.kind === 'group' ? <p className="nature-uncertain">Exact species uncertain.</p> : null}
-          <p className="nature-warning">AI identification can be wrong. Never eat, touch or handle anything based on this result.</p>
-        </section>
-      ) : <NatureResult decision={decision} reference={reference} />}
+      <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} />
       {notice && <p className="smart-camera-note" role="status">{notice}</p>}
       {askingConsent ? (
         <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />

@@ -118,7 +118,9 @@ function ReferenceThumb({ name, reference }) {
     )
   }
   const image = reference?.status === 'ready' ? reference.image : null
-  if (!image || failed) return null
+  // Keep the 100px image column even when no photo is available or it fails.
+  // Removing the column would shift the already-displayed species name.
+  if (!image || failed) return <div className="nature-ref-thumb" style={{ visibility: 'hidden' }} aria-hidden="true" />
   return (
     <>
       <button className="nature-ref-thumb" type="button" aria-label={natureResultCopy.enlarge(name)} onClick={() => setOpen(true)}>
@@ -171,7 +173,7 @@ function FlagResult({ decision }) {
   )
 }
 
-export function NatureResult({ decision, reference }) {
+export function NatureResult({ decision, reference, loadingFacts = false }) {
   if (!decision) return null
   if (decision.kind === 'flag') return <FlagResult decision={decision} />
 
@@ -195,11 +197,12 @@ export function NatureResult({ decision, reference }) {
     ? (reference.facts || []).find((fact) => /^Conservation status/.test(fact.label))
     : null
   const image = reference?.status === 'ready' ? reference.image : null
+  const headerReference = loadingFacts ? { status: 'loading' } : reference
 
   return (
     <section className="nature-result" aria-live="polite">
       <div className="nature-result-head">
-        {!group ? <ReferenceThumb key={reference?.image?.url || reference?.status || 'none'} name={decision.name} reference={reference} /> : null}
+        {!group ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
         <div className="nature-result-names">
           <h3 className="nature-result-name">{decision.name}</h3>
           {decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}
@@ -207,35 +210,37 @@ export function NatureResult({ decision, reference }) {
       </div>
       {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
       {reference?.status === 'mismatch' ? <p className="nature-uncertain" role="note">{natureResultCopy.mismatch}</p> : null}
-      {decision.detail ? (
-        <div className="nature-fact">
-          <h4>About</h4>
-          <p>{decision.detail}</p>
-        </div>
-      ) : null}
-      {(FACT_ORDER[category] || []).map((key) => {
-        if (key === safetyKey) {
+      {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>
+        {decision.detail ? (
+          <div className="nature-fact">
+            <h4>About</h4>
+            <p>{decision.detail}</p>
+          </div>
+        ) : null}
+        {(FACT_ORDER[category] || []).map((key) => {
+          if (key === safetyKey) {
+            return (
+              <div className="nature-fact is-danger" key={key}>
+                <h4>{FACT_LABELS[key]}</h4>
+                <p>{facts[key] || SAFETY_FALLBACK[category]}</p>
+              </div>
+            )
+          }
+          if (!facts[key]) return null
           return (
-            <div className="nature-fact is-danger" key={key}>
+            <div className="nature-fact" key={key}>
               <h4>{FACT_LABELS[key]}</h4>
-              <p>{facts[key] || SAFETY_FALLBACK[category]}</p>
+              <p>{facts[key]}</p>
             </div>
           )
-        }
-        if (!facts[key]) return null
-        return (
-          <div className="nature-fact" key={key}>
-            <h4>{FACT_LABELS[key]}</h4>
-            <p>{facts[key]}</p>
+        })}
+        {conservation ? (
+          <div className="nature-fact">
+            <h4>Conservation status</h4>
+            <p>{`${conservation.value} · IUCN via GBIF`}</p>
           </div>
-        )
-      })}
-      {conservation ? (
-        <div className="nature-fact">
-          <h4>Conservation status</h4>
-          <p>{`${conservation.value} · IUCN via GBIF`}</p>
-        </div>
-      ) : null}
+        ) : null}
+      </>)}
       <p className="nature-warning">{natureResultCopy.neverRely}</p>
       {image ? (
         <p className="nature-source">

@@ -55,6 +55,39 @@ describe('Nature scan result', () => {
     expect(screen.getByRole('status', { name: natureResultCopy.referenceLoading })).toBeTruthy()
   })
 
+  it('keeps the existing species heading and thumbnail column as facts and photo load', () => {
+    const { container, rerender } = render(<NatureResult decision={{ ...robin, facts: {}, detail: '' }} loadingFacts />)
+    const heading = screen.getByRole('heading', { name: robin.name })
+    const latin = screen.getByText(robin.latin)
+    expect(container.querySelector('.nature-ref-thumb')).toBeTruthy()
+    expect(screen.getByText('Loading facts…')).toBeTruthy()
+    expect(screen.queryByText('Habitat')).toBeNull()
+
+    rerender(<NatureResult decision={robin} reference={{ status: 'loading' }} />)
+    expect(screen.getByRole('heading', { name: robin.name })).toBe(heading)
+    expect(screen.getByText('Habitat')).toBeTruthy()
+    expect(screen.getByText(robin.latin)).toBe(latin)
+    expect(screen.queryByText('Loading facts…')).toBeNull()
+
+    rerender(<NatureResult decision={robin} reference={{ status: 'ready', image }} />)
+    expect(screen.getByRole('heading', { name: robin.name })).toBe(heading)
+    expect(container.querySelector('.nature-ref-thumb')).toBeTruthy()
+    rerender(<NatureResult decision={robin} reference={null} />)
+    expect(screen.getByRole('heading', { name: robin.name })).toBe(heading)
+    expect(container.querySelector('.nature-ref-thumb')).toBeTruthy()
+  })
+
+  it('keeps the group heading and uncertainty warning while facts load', () => {
+    const group = { ...robin, kind: 'group', name: 'Salmon', latin: 'Salmonidae', facts: {} }
+    const { container, rerender } = render(<NatureResult decision={group} loadingFacts />)
+    const heading = screen.getByRole('heading', { name: group.name })
+    const warning = screen.getByText(natureResultCopy.groupOnly)
+    expect(container.querySelector('.nature-ref-thumb')).toBeNull()
+    rerender(<NatureResult decision={group} />)
+    expect(screen.getByRole('heading', { name: group.name })).toBe(heading)
+    expect(screen.getByText(natureResultCopy.groupOnly)).toBe(warning)
+  })
+
   it('shows no species photo or facts for a group and marks the species as uncertain', () => {
     render(<NatureResult decision={{ ...robin, kind: 'group', name: 'Salmon', latin: 'Salmonidae', facts: {} }} reference={{ status: 'ready', image, facts: [] }} />)
     expect(screen.getByText(natureResultCopy.groupOnly)).toBeTruthy()

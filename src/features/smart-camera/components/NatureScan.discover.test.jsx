@@ -46,6 +46,11 @@ describe('Nature scan with a photo from Discover', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
     expect(analyzeNatureScanPhoto).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('button', { name: 'Scan', exact: true })).toBeNull()
+    const cameraClick = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Scan again' }))
+    expect(cameraClick).toHaveBeenCalledTimes(1)
+    expect(cameraClick.mock.contexts[0].getAttribute('capture')).toBe('environment')
+    expect(screen.queryByRole('button', { name: 'Scan', exact: true })).toBeNull()
     expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()
   })
 

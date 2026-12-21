@@ -207,13 +207,6 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     }
   }
 
-  function resetPhoto() {
-    stopReference()
-    setPreviewUrl('')
-    setDecision(null)
-    setNotice('')
-  }
-
   return (
     <div className="smart-camera-nature">
       <input
@@ -239,7 +232,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       ) : !busy && !earlyIdentity ? (
         <div className="nature-actions">
           {decision ? (
-            <button className="nature-secondary-button" type="button" onClick={resetPhoto}>{copy.again}</button>
+            <button className="nature-secondary-button" type="button" onClick={startPhotograph}>{copy.again}</button>
           ) : (
             <button className="nature-primary-button" type="button" onClick={startPhotograph}>
               {copy.capture}

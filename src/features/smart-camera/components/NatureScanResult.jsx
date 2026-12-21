@@ -188,7 +188,7 @@ function FlagResult({ decision, loadingFacts, elapsedMs }) {
   )
 }
 
-export function NatureResult({ decision, reference, loadingFacts = false, elapsedMs }) {
+export function NatureResult({ decision, reference, loadingFacts = false, elapsedMs, splitDetails = false }) {
   if (!decision) return null
   if (decision.kind === 'flag') return <FlagResult decision={decision} loadingFacts={loadingFacts} elapsedMs={elapsedMs} />
 
@@ -214,8 +214,61 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
     : null
   const image = reference?.status === 'ready' ? reference.image : null
   const headerReference = loadingFacts ? { status: 'loading' } : reference
+  const factKeys = FACT_ORDER[category] || []
+  const renderFact = (key) => {
+    if (key === safetyKey) {
+      return (
+        <div className="nature-fact is-danger" key={key}>
+          <h4>{FACT_LABELS[key]}</h4>
+          <p>{facts[key] || SAFETY_FALLBACK[category]}</p>
+        </div>
+      )
+    }
+    if (!facts[key]) return null
+    return <div className="nature-fact" key={key}><h4>{FACT_LABELS[key]}</h4><p>{facts[key]}</p></div>
+  }
+  const visibleFactKeys = splitDetails ? factKeys.slice(0, 3) : factKeys
+  const deferredFactKeys = splitDetails ? factKeys.slice(3) : []
 
-  return (
+  const resultBody = (
+    <>
+      {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
+      {reference?.status === 'mismatch' ? <p className="nature-uncertain" role="note">{natureResultCopy.mismatch}</p> : null}
+      {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>
+        {decision.detail ? <div className="nature-fact"><h4>About</h4><p>{decision.detail}</p></div> : null}
+        {visibleFactKeys.map(renderFact)}
+      </>)}
+    </>
+  )
+
+  const detailBody = (
+    <>
+      {!loadingFacts && deferredFactKeys.map(renderFact)}
+      <p className="nature-warning">{natureResultCopy.neverRely}</p>
+      {image ? (
+        <p className="nature-source">
+          {`${natureResultCopy.credit}: ${image.creator}, `}
+          <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
+          {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
+          {' · via GBIF'}
+        </p>
+      ) : null}
+    </>
+  )
+
+  return splitDetails ? (
+    <>
+      <section className="nature-result nature-result-primary" aria-live="polite">
+        <div className="nature-result-head">
+          {!group ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
+          <div className="nature-result-names"><h3 className="nature-result-name">{decision.name}</h3>{decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}</div>
+        </div>
+        {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
+        {resultBody}
+      </section>
+      <section className="nature-result nature-result-details" aria-live="polite">{detailBody}</section>
+    </>
+  ) : (
     <section className="nature-result" aria-live="polite">
       <div className="nature-result-head">
         {!group ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
@@ -234,23 +287,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
             <p>{decision.detail}</p>
           </div>
         ) : null}
-        {(FACT_ORDER[category] || []).map((key) => {
-          if (key === safetyKey) {
-            return (
-              <div className="nature-fact is-danger" key={key}>
-                <h4>{FACT_LABELS[key]}</h4>
-                <p>{facts[key] || SAFETY_FALLBACK[category]}</p>
-              </div>
-            )
-          }
-          if (!facts[key]) return null
-          return (
-            <div className="nature-fact" key={key}>
-              <h4>{FACT_LABELS[key]}</h4>
-              <p>{facts[key]}</p>
-            </div>
-          )
-        })}
+      {factKeys.map(renderFact)}
         {conservation ? (
           <div className="nature-fact">
             <h4>Conservation status</h4>

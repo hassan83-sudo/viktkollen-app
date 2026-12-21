@@ -255,10 +255,10 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} /> : null}
       {decision?.state === 'uncertain' ? (
         <div style={{ minHeight: '42dvh', flexShrink: 0 }}>
-          <NatureResult decision={decision} reference={reference} elapsedMs={totalElapsedMs} />
+          <NatureResult decision={decision} reference={reference} elapsedMs={totalElapsedMs} splitDetails />
         </div>
       ) : (
-        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} elapsedMs={totalElapsedMs} />
+        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} elapsedMs={totalElapsedMs} splitDetails />
       )}
       {busy ? (
         <div className="nature-identifying" role="status" aria-live="polite">

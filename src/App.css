@@ -19575,8 +19575,13 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   display: grid;
   align-content: start;
   gap: 10px;
+  padding-bottom: 12px;
   min-width: 0;
 }
+.smart-camera-nature > .nature-scan-feedback,
+.smart-camera-nature > .nature-actions { width: 100%; }
+.nature-result-details { margin-top: 0; }
+.nature-result-primary { min-height: min(55vh, 620px); box-sizing: border-box; }
 .smart-camera-nature-preview {
   display: block;
   width: 100%;

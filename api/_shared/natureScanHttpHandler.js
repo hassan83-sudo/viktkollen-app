@@ -327,7 +327,7 @@ async function callOpenAi(image) {
     input: [{
       content: [
         { text: NATURE_SCAN_PROMPT, type: 'input_text' },
-        { detail: lunaPreview ? 'high' : 'low', image_url: imageUrl, type: 'input_image' },
+        { detail: 'low', image_url: imageUrl, type: 'input_image' },
       ],
       role: 'user',
     }],
@@ -427,7 +427,7 @@ export default async function handler(request, response) {
     console.info('[api/nature-scan-analysis] Provider request started', {
       clientAttemptId,
       modelName: natureModel(),
-      imageDetail: lunaPreview ? 'high' : 'low',
+      imageDetail: 'low',
       requestId,
       upstreamRequestStarted: true,
     })

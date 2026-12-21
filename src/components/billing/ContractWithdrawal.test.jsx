@@ -33,6 +33,13 @@ it('requires explicit confirmation and reports a saved receipt separately from e
   expect(screen.getByText(/E-postutskicket är ännu inte bekräftat/)).toBeTruthy()
 })
 
+it('shows Spanish public-form copy when language is es', () => {
+  vi.stubEnv('VITE_BILLING_WITHDRAWAL_PRODUCTION_ENABLED', 'true')
+  render(<ContractWithdrawal isAuthenticated={false} language="es" />)
+  expect(screen.getByRole('heading', { name: 'Botón de Arrepentimiento' })).toBeTruthy()
+  expect(screen.getByLabelText('Tu nombre')).toBeTruthy()
+})
+
 it('does not expose the action when the Preview feature flag is off', () => {
   vi.stubEnv('VITE_BILLING_WITHDRAWAL_STAGING_ENABLED', 'false')
   render(<ContractWithdrawal isAuthenticated />)

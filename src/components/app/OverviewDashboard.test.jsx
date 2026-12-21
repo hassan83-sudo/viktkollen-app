@@ -61,8 +61,7 @@ describe('OverviewDashboard', () => {
     const markup = renderOverview()
 
     expect(markup).toContain('class="overview-live-meta"')
-    expect(markup).toMatch(/Online|Offline/)
-    expect(markup).toContain('overview-live-status')
+    expect(markup).not.toContain('overview-live-status')
     expect(markup).toContain('Väder ej anslutet')
     expect(markup).toContain('Koppla väder')
     expect(markup).not.toContain('--°C')

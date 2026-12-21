@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { isArgentinaVisitor } from '../AuthPanel.jsx'
 import AppErrorBoundary from '../AppErrorBoundary.jsx'
 import AppSection from '../app/AppSection.jsx'
 import OverviewDashboard from '../app/OverviewDashboard.jsx'
@@ -95,12 +96,14 @@ function HomeSection({
       id="home"
       label={t('sectionLabel')}
     >
-      <a href="#contract-withdrawal" onClick={(event) => {
-        event.preventDefault()
-        onNavigateSection?.('abonnemang')
-      }}>
-        Botón de Arrepentimiento
-      </a>
+      {isArgentinaVisitor() ? (
+        <a href="#contract-withdrawal" onClick={(event) => {
+          event.preventDefault()
+          onNavigateSection?.('abonnemang')
+        }}>
+          Botón de Arrepentimiento
+        </a>
+      ) : null}
       <AppErrorBoundary
         area="dashboard"
         resetKey={healthSnapshot.date}

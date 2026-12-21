@@ -326,26 +326,6 @@ function shortWeekday(value) {
   return `${text.slice(0, 1).toLocaleUpperCase('sv-SE')}${text.slice(1, 3)}`
 }
 
-function useOnlineStatus() {
-  const [isOnline, setIsOnline] = useState(() => (
-    typeof navigator === 'undefined' ? true : navigator.onLine
-  ))
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined
-    const markOnline = () => setIsOnline(true)
-    const markOffline = () => setIsOnline(false)
-    window.addEventListener('online', markOnline)
-    window.addEventListener('offline', markOffline)
-    return () => {
-      window.removeEventListener('online', markOnline)
-      window.removeEventListener('offline', markOffline)
-    }
-  }, [])
-
-  return isOnline
-}
-
 function OverviewLiveMeta({
   isAdmin = false,
   liveContext,
@@ -356,7 +336,6 @@ function OverviewLiveMeta({
   weatherStatus = '',
 }) {
   const { t } = useTranslation('home')
-  const isOnline = useOnlineStatus()
   const weather = liveContext.weather
   const hasWeatherDetails = Boolean(weather.hasLiveWeather)
   const city = hasWeatherDetails && weather.city && weather.city !== 'Vald stad' ? weather.city : ''
@@ -393,12 +372,6 @@ function OverviewLiveMeta({
 
   return (
     <div className="overview-live-meta" ref={metaRef}>
-      <div className="overview-live-status">
-        <span className={isOnline ? 'is-online' : 'is-offline'}>
-          <span className="overview-online-dot" aria-hidden="true" />
-          {isOnline ? t('online') : t('offline')}
-        </span>
-      </div>
       <p>
         <span><OverviewIcon name="calendar" /> {shortWeekday(liveContext.weekday)} {liveContext.dateLabel}</span>
         <span><OverviewIcon name="clock" /> {liveContext.timeLabel}</span>

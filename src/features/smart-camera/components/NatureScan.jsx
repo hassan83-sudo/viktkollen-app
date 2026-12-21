@@ -218,7 +218,13 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         onChange={handlePhotoSelected}
       />
       {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} /> : null}
-      <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} />
+      {decision?.state === 'uncertain' ? (
+        <div style={{ minHeight: '42dvh', flexShrink: 0 }}>
+          <NatureResult decision={decision} reference={reference} />
+        </div>
+      ) : (
+        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} />
+      )}
       {busy ? (
         <div className="nature-identifying" role="status" aria-live="polite">
           <strong>{copy.identifying}</strong>

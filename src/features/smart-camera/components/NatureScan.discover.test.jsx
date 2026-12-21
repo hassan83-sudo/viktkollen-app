@@ -7,6 +7,9 @@ const analyzeNatureScanPhoto = vi.fn(async () => ({ ok: true, result: { state: '
 vi.mock('../../../services/natureScanAnalysis.js', () => ({ analyzeNatureScanPhoto }))
 vi.mock('../../../services/natureScanReference.js', () => ({ lookupNatureReference: vi.fn(async () => ({ ok: false })) }))
 
+const submitTestFeedback = vi.fn(async () => ({ ok: true }))
+vi.mock('../../testFeedback/testFeedbackClient.js', () => ({ submitTestFeedback }))
+
 const { default: NatureScan } = await import('./NatureScan.jsx')
 
 class LoadingImage {
@@ -24,6 +27,7 @@ class LoadingImage {
 describe('Nature scan with a photo from Discover', () => {
   beforeEach(() => {
     analyzeNatureScanPhoto.mockClear()
+    submitTestFeedback.mockClear()
     vi.stubGlobal('Image', LoadingImage)
     URL.createObjectURL = vi.fn(() => 'blob:discover')
     URL.revokeObjectURL = vi.fn()
@@ -51,6 +55,26 @@ describe('Nature scan with a photo from Discover', () => {
     expect(cameraClick).toHaveBeenCalledTimes(1)
     expect(cameraClick.mock.contexts[0].getAttribute('capture')).toBe('environment')
     expect(screen.queryByRole('button', { name: 'Scan', exact: true })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()
+  })
+
+  it('shows optional feedback after a scan and sends it without a photo', async () => {
+    const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
+    await act(async () => { render(<NatureScan initialPhoto={photo} />) })
+    expect(screen.queryByText('Was this identification correct?')).toBeNull()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
+    expect(screen.queryByText('Submit feedback')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Was this identification correct?' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'No, incorrect' }))
+    fireEvent.change(screen.getByLabelText('Additional details (optional)'), { target: { value: 'Wrong identification' } })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Submit feedback' })) })
+    expect(submitTestFeedback).toHaveBeenCalledTimes(1)
+    expect(submitTestFeedback.mock.calls[0][0]).toEqual({
+      requestId: expect.any(String), features: ['other'], category: 'wrong_result', rating: 'poor',
+      comment: expect.stringContaining('Customer comment: Wrong identification'),
+    })
+    expect(screen.getByRole('status').textContent).toContain('Thank you')
+    expect(analyzeNatureScanPhoto).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()
   })
 

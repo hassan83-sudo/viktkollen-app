@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
 import { analyzeNatureScanPhoto } from '../../../services/natureScanAnalysis.js'
 import { lookupNatureReference } from '../../../services/natureScanReference.js'
+import NatureScanFeedback from './NatureScanFeedback.jsx'
 import { NatureConsent, NatureResult } from './NatureScanResult.jsx'
 
 const MAX_PHOTO_EDGE = 1600
@@ -58,6 +59,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [decision, setDecision] = useState(null)
+  const [feedbackContext, setFeedbackContext] = useState(null)
   const [earlyIdentity, setEarlyIdentity] = useState(null)
   const [reference, setReference] = useState(null)
   const [hasPendingPhoto, setHasPendingPhoto] = useState(false)
@@ -130,6 +132,8 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     approval.approve(key)
     const consentApproved = approval.consume(key)
     setEarlyIdentity(null)
+    setFeedbackContext(null)
+    const started = Date.now()
     setNotice(copy.identifying)
     const outcome = await analyzeNatureScanPhoto({ canvas, consentApproved, onIdentification: (identity) => {
       setEarlyIdentity(identity)
@@ -138,6 +142,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     } })
     setEarlyIdentity(null)
     setPreviewUrl('')
+    setFeedbackContext({ result: outcome.ok ? outcome.result : null, elapsedMs: Date.now() - started })
     if (!outcome.ok) {
       setDecision(null)
       setNotice(copy.failed)
@@ -152,6 +157,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   useEffect(() => {
     if (!initialPhoto || initialPhotoRef.current === initialPhoto) return
     initialPhotoRef.current = initialPhoto
+    setFeedbackContext(null)
     let cancelled = false
     let settled = false
     setNotice(copy.capturing)
@@ -183,6 +189,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     input.value = ''
     if (!file) return
     stopReference()
+    setFeedbackContext(null)
     setDecision(null)
     setNotice(copy.capturing)
     setBusy(true)
@@ -233,6 +240,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
           <span>Sometimes longer.</span>
         </div>
       ) : notice && <p className="smart-camera-note" role="status">{notice}</p>}
+      {!busy && !askingConsent && feedbackContext ? <NatureScanFeedback context={feedbackContext} /> : null}
       {askingConsent ? (
         <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} rememberConsent={rememberConsent} onRememberChange={setRememberConsent} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />
       ) : !busy && !earlyIdentity ? (

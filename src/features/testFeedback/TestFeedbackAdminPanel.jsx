@@ -6,6 +6,7 @@ import {
   TEST_FEEDBACK_RATINGS,
   TEST_FEEDBACK_STATUSES,
   labelFor,
+  isNatureFeedback,
 } from './testFeedbackOptions.js'
 import { listTestFeedback, updateTestFeedback } from './testFeedbackClient.js'
 import { buildTestFeedbackCsv } from './testFeedbackCsv.js'
@@ -53,7 +54,7 @@ function Report({ report, busy, onSave }) {
   )
 }
 
-export default function TestFeedbackAdminPanel() {
+export default function TestFeedbackAdminPanel({ natureOnly = false } = {}) {
   const [data, setData] = useState(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -98,12 +99,13 @@ export default function TestFeedbackAdminPanel() {
   }
 
   const reports = useMemo(() => (data?.reports || []).filter((report) => {
+    if (natureOnly && !isNatureFeedback(report)) return false
     if (statusFilter === 'active' && !['open', 'in_progress'].includes(report.status)) return false
     if (statusFilter && statusFilter !== 'active' && report.status !== statusFilter) return false
     if (featureFilter && !(report.features || []).includes(featureFilter)) return false
     if (categoryFilter && report.category !== categoryFilter) return false
     return true
-  }), [data, statusFilter, featureFilter, categoryFilter])
+  }), [data, statusFilter, featureFilter, categoryFilter, natureOnly])
 
   function exportCsv() {
     const blob = new Blob([String.fromCharCode(0xfeff) + buildTestFeedbackCsv(reports)], { type: 'text/csv;charset=utf-8' })
@@ -118,11 +120,12 @@ export default function TestFeedbackAdminPanel() {
   const summary = data?.summary
   return (
     <section className="app-information test-feedback" aria-labelledby="test-feedback-admin-title">
-      <h3 id="test-feedback-admin-title">Testfeedback</h3>
+      <h3 id="test-feedback-admin-title">{natureOnly ? 'Naturfeedback' : 'Testfeedback'}</h3>
+      {natureOnly && data?.reports?.length >= 500 && <p>Visar naturfeedback bland de 500 senaste rapporterna.</p>}
       <button className="secondary-button" disabled={busy} type="button" onClick={() => { void load() }}>Uppdatera</button>
       {loadFailed && <p className="form-error" role="status">Testfeedback kunde inte hämtas.</p>}
       {notice && <p role="status">{notice}</p>}
-      {summary && (
+      {summary && !natureOnly && (
         <>
           <div className="test-feedback-admin-stats">
             <div className="test-feedback-admin-stat"><span>Totalt</span><strong>{summary.total}</strong></div>
@@ -154,12 +157,12 @@ export default function TestFeedbackAdminPanel() {
                 {TEST_FEEDBACK_STATUSES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
               </select>
             </label>
-            <label>Funktion
+            {!natureOnly && <label>Funktion
               <select value={featureFilter} onChange={(event) => setFeatureFilter(event.target.value)}>
                 <option value="">Alla</option>
                 {TEST_FEEDBACK_FEATURES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
               </select>
-            </label>
+            </label>}
             <label>Kategori
               <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
                 <option value="">Alla</option>

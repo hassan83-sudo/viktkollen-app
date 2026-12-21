@@ -45,6 +45,8 @@ describe('Nature scan with a photo from Discover', () => {
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
     expect(analyzeNatureScanPhoto).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Scan', exact: true })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()
   })
 
   it('discards the photo without analysis when the user cancels', async () => {

@@ -19555,3 +19555,41 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   object-fit: contain;
 }
 .nature-lightbox .nature-secondary-button { width: min(100%, 360px); }
+
+/* Nature scanner: keep the header in flow and every consent action reachable on mobile. */
+.smart-camera-stage:has(.smart-camera-nature) {
+  box-sizing: border-box;
+}
+.smart-camera-stage:has(.smart-camera-nature) .smart-camera-stage-bar > .overview-body-scan-close {
+  position: static;
+  flex: 0 0 auto;
+}
+.smart-camera-stage:has(.smart-camera-nature) > .smart-camera-stage-body {
+  display: block;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+.smart-camera-nature {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+.smart-camera-nature-preview {
+  display: block;
+  width: 100%;
+  max-height: 45vh;
+  object-fit: contain;
+}
+@media (max-width: 600px) {
+  .smart-camera-nature:has(.nature-consent) > .smart-camera-nature-preview {
+    max-height: min(22vh, 180px);
+    max-height: min(22dvh, 180px);
+  }
+  .smart-camera-nature > .nature-consent {
+    padding: 14px;
+    gap: 8px;
+  }
+}

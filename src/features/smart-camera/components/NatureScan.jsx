@@ -224,7 +224,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         type="file"
         onChange={handlePhotoSelected}
       />
-      {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} style={{ display: 'block', maxHeight: '45vh', maxWidth: '100%', objectFit: 'contain' }} /> : null}
+      {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} /> : null}
       <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} />
       {busy ? (
         <div className="nature-identifying" role="status" aria-live="polite">
@@ -236,16 +236,17 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       ) : notice && <p className="smart-camera-note" role="status">{notice}</p>}
       {askingConsent ? (
         <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} rememberConsent={rememberConsent} onRememberChange={setRememberConsent} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />
-      ) : (
+      ) : !busy && !earlyIdentity ? (
         <div className="nature-actions">
-          <button className="nature-primary-button" disabled={busy} type="button" onClick={startPhotograph}>
-            {copy.capture}
-          </button>
-          {decision && !busy && (
+          {decision ? (
             <button className="nature-secondary-button" type="button" onClick={resetPhoto}>{copy.again}</button>
+          ) : (
+            <button className="nature-primary-button" type="button" onClick={startPhotograph}>
+              {copy.capture}
+            </button>
           )}
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

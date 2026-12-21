@@ -5,9 +5,11 @@ import { withdrawalCopy } from '../../i18n/withdrawalCopy.js'
 
 const endpoint = '/api/billing/withdrawal'
 
-export default function ContractWithdrawal({ isAuthenticated }) {
+export default function ContractWithdrawal({ isAuthenticated, language: languageOverride }) {
   const { i18n } = useTranslation()
-  const language = i18n.resolvedLanguage?.startsWith('sv') ? 'sv' : 'en'
+  const language = withdrawalCopy[languageOverride]
+    ? languageOverride
+    : i18n.resolvedLanguage?.startsWith('sv') ? 'sv' : 'en'
   const t = withdrawalCopy[language]
   const [form, setForm] = useState(null)
   const [name, setName] = useState('')
@@ -89,7 +91,13 @@ export default function ContractWithdrawal({ isAuthenticated }) {
     <section className="app-information" id="contract-withdrawal" aria-label={t.title}>
       <h3>{t.title}</h3>
       <p>{t.explainer}</p>
-      {!isAuthenticated && !result && <p>This withdrawal form is available without signing in. Argentina customers may use this as the required “Botón de Arrepentimiento”.</p>}
+      {!isAuthenticated && !result && (
+        <p>
+          {language === 'es'
+            ? 'Este formulario está disponible sin iniciar sesión. Es el Botón de Arrepentimiento exigido para consumidores en Argentina.'
+            : 'This withdrawal form is available without signing in.'}
+        </p>
+      )}
       {!form && isAuthenticated && <button type="button" disabled={busy} onClick={open}>{t.title}</button>}
       {!isAuthenticated && !result && (
         <form onSubmit={(event) => { event.preventDefault(); if (!busy && !confirming) setConfirming(true) }}>

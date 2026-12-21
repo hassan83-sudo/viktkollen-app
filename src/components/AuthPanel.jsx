@@ -14,6 +14,22 @@ const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting pro
 const PASSWORD_RECOVERY_EVENT = 'viktkollen:password-recovery'
 const PASSWORD_RECOVERY_STORAGE_KEY = 'viktkollen.passwordRecovery'
 
+export function isArgentinaVisitor(runtime = typeof navigator === 'undefined' ? null : navigator) {
+  const tags = [runtime?.language, ...(runtime?.languages || [])].filter(Boolean)
+  for (const tag of tags) {
+    try {
+      if (new Intl.Locale(String(tag)).region === 'AR') return true
+    } catch {
+      if (String(tag).toLowerCase() === 'es-ar') return true
+    }
+  }
+  try {
+    return String(Intl.DateTimeFormat().resolvedOptions().timeZone || '').startsWith('America/Argentina')
+  } catch {
+    return false
+  }
+}
+
 function isRecoveryLink() {
   if (typeof window === 'undefined') {
     return false
@@ -79,6 +95,9 @@ function AuthPanel({
     return () => window.clearTimeout(timerId)
   }, [resetCooldown])
 
+  const argentinaVisitor = isArgentinaVisitor()
+  const withdrawalTitle = argentinaVisitor ? 'Botón de Arrepentimiento' : 'Withdraw from the contract'
+
   function changeMode(nextMode) {
     setMode(nextMode)
     setFormError('')
@@ -86,6 +105,7 @@ function AuthPanel({
     setPassword('')
     setConfirmPassword('')
     setShowPassword(false)
+    setShowWithdrawal(false)
   }
 
   async function handleSubmit(event) {
@@ -324,19 +344,31 @@ function AuthPanel({
           </button>
 
           {mode === 'sign-in' && (
-            <>
-              <button className="secondary-button" type="button" onClick={() => changeMode('reset-password')} disabled={!isConfigured || isBusy}>Forgot your password?</button>
-              <button className="secondary-button" type="button" onClick={() => setShowWithdrawal(true)} disabled={isBusy}>Botón de Arrepentimiento</button>
-            </>
+            <button className="secondary-button" type="button" onClick={() => changeMode('reset-password')} disabled={!isConfigured || isBusy}>Forgot your password?</button>
           )}
-
 
           {isResettingPassword && (
             <button className="secondary-button" type="button" onClick={() => changeMode('sign-in')} disabled={isBusy}>Back to sign in</button>
           )}
         </form>
 
-        {showWithdrawal && <ContractWithdrawal isAuthenticated={false} />}
+        {(mode === 'sign-in' || isSigningUp) && (
+          <>
+            <button
+              className="secondary-button"
+              type="button"
+              aria-expanded={showWithdrawal}
+              aria-controls="contract-withdrawal"
+              disabled={isBusy}
+              onClick={() => setShowWithdrawal((open) => !open)}
+            >
+              {withdrawalTitle}
+              {' '}
+              <span aria-hidden="true">{showWithdrawal ? '▲' : '▼'}</span>
+            </button>
+            {showWithdrawal ? <ContractWithdrawal isAuthenticated={false} language={argentinaVisitor ? 'es' : 'en'} /> : null}
+          </>
+        )}
 
         {!isConfigured && <p className="welcome-note">Sign-in is not available right now.</p>}
         {(formNotice || authNotice) && (

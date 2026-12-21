@@ -10,6 +10,9 @@ import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisC
 import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
 
 const DEFAULT_MODEL = 'gpt-4.1-mini'
+// This experiment is intentionally confined to a Vercel Preview deployment.
+const lunaPreview = process.env.VERCEL_ENV === 'preview'
+const natureModel = () => lunaPreview ? 'gpt-6-luna' : (getAiGatewayConfig('photo').model || DEFAULT_MODEL)
 export const NATURE_SCAN_ANALYSIS_TIMEOUT_MS = 30000
 const MAX_IMAGE_SIZE_BYTES = Number(process.env.NATURE_SCAN_MAX_FILE_BYTES || 8 * 1024 * 1024)
 const REQUEST_TIMEOUT_MS = Number(process.env.NATURE_SCAN_TIMEOUT_MS || NATURE_SCAN_ANALYSIS_TIMEOUT_MS)
@@ -191,17 +194,17 @@ async function callOpenAi(image) {
     throw error
   }
   const imageUrl = `data:${image.contentType};base64,${image.data.toString('base64')}`
-  const config = getAiGatewayConfig('photo')
   const result = await callOpenAiJson({
     input: [{
       content: [
         { text: NATURE_SCAN_PROMPT, type: 'input_text' },
-        { detail: 'low', image_url: imageUrl, type: 'input_image' },
+        { detail: lunaPreview ? 'high' : 'low', image_url: imageUrl, type: 'input_image' },
       ],
       role: 'user',
     }],
     maxOutputTokens: MAX_OUTPUT_TOKENS,
-    model: config.model || DEFAULT_MODEL,
+    model: natureModel(),
+    ...(lunaPreview ? { reasoningEffort: 'none' } : {}),
     timeoutMs: REQUEST_TIMEOUT_MS,
     type: 'photo',
   })
@@ -287,7 +290,8 @@ export default async function handler(request, response) {
     }, () => callOpenAi(image))
     console.info('[api/nature-scan-analysis] Provider request started', {
       clientAttemptId,
-      modelName: getAiGatewayConfig('photo').model || DEFAULT_MODEL,
+      modelName: natureModel(),
+      imageDetail: lunaPreview ? 'high' : 'low',
       requestId,
       upstreamRequestStarted: true,
     })

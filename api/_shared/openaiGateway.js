@@ -592,6 +592,7 @@ export async function callOpenAiJson({
   model,
   onTextDelta,
   requestId = createSafeRequestId(),
+  reasoningEffort,
   signal,
   temperature = 0.2,
   timeoutMs = DEFAULT_TIMEOUT_MS,
@@ -622,7 +623,7 @@ export async function callOpenAiJson({
         model: model || config.model,
         ...(type === 'photo' ? { store: false } : {}),
         ...(useStream ? { stream: true } : {}),
-        temperature,
+        ...(reasoningEffort ? { reasoning: { effort: reasoningEffort } } : { temperature }),
       }),
       headers: {
         Authorization: `Bearer ${env.OPENAI_API_KEY}`,

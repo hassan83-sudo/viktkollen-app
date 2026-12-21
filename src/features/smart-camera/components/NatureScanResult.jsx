@@ -145,7 +145,12 @@ function ReferenceThumb({ name, reference }) {
   )
 }
 
-function FlagResult({ decision, loadingFacts }) {
+export function NatureScanTime({ elapsedMs }) {
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return null
+  return <p className="nature-source">Scan time: {(elapsedMs / 1000).toFixed(1)} s</p>
+}
+
+function FlagResult({ decision, loadingFacts, elapsedMs }) {
   const cities = (decision.cities || []).map((city) => `${city.name} ${formatCount(city.population)} (${city.year})`).join('\n')
   const rows = [
     ['Country', decision.name],
@@ -165,6 +170,7 @@ function FlagResult({ decision, loadingFacts }) {
           <h3 className="nature-result-name">{decision.name}</h3>
         </div>
       </div>
+      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
       {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>
       {rows.map(([label, value]) => (
         <div className="nature-fact" key={label}>
@@ -178,9 +184,9 @@ function FlagResult({ decision, loadingFacts }) {
   )
 }
 
-export function NatureResult({ decision, reference, loadingFacts = false }) {
+export function NatureResult({ decision, reference, loadingFacts = false, elapsedMs }) {
   if (!decision) return null
-  if (decision.kind === 'flag') return <FlagResult decision={decision} loadingFacts={loadingFacts} />
+  if (decision.kind === 'flag') return <FlagResult decision={decision} loadingFacts={loadingFacts} elapsedMs={elapsedMs} />
 
   if (decision.state !== 'identified') {
     const uncertain = decision.state === 'uncertain'
@@ -190,6 +196,7 @@ export function NatureResult({ decision, reference, loadingFacts = false }) {
           {uncertain ? natureResultCopy.uncertainTitle : decision.detail}
         </h3>
         {uncertain ? <p className="nature-uncertain">{natureResultCopy.uncertainText}</p> : null}
+        <NatureScanTime elapsedMs={elapsedMs} />
       </section>
     )
   }
@@ -213,6 +220,7 @@ export function NatureResult({ decision, reference, loadingFacts = false }) {
           {decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}
         </div>
       </div>
+      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
       {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
       {reference?.status === 'mismatch' ? <p className="nature-uncertain" role="note">{natureResultCopy.mismatch}</p> : null}
       {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>

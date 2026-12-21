@@ -4,7 +4,7 @@ import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../
 import { analyzeNatureScanPhoto } from '../../../services/natureScanAnalysis.js'
 import { lookupNatureReference } from '../../../services/natureScanReference.js'
 import NatureScanFeedback from './NatureScanFeedback.jsx'
-import { NatureConsent, NatureResult } from './NatureScanResult.jsx'
+import { NatureConsent, NatureResult, NatureScanTime } from './NatureScanResult.jsx'
 
 const MAX_PHOTO_EDGE = 1600
 
@@ -227,10 +227,10 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} /> : null}
       {decision?.state === 'uncertain' ? (
         <div style={{ minHeight: '42dvh', flexShrink: 0 }}>
-          <NatureResult decision={decision} reference={reference} />
+          <NatureResult decision={decision} reference={reference} elapsedMs={feedbackContext?.elapsedMs} />
         </div>
       ) : (
-        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} />
+        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} elapsedMs={feedbackContext?.elapsedMs} />
       )}
       {busy ? (
         <div className="nature-identifying" role="status" aria-live="polite">
@@ -240,6 +240,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
           <span>Sometimes longer.</span>
         </div>
       ) : notice && <p className="smart-camera-note" role="status">{notice}</p>}
+      {!busy && !askingConsent && feedbackContext && !decision ? <NatureScanTime elapsedMs={feedbackContext.elapsedMs} /> : null}
       {!busy && !askingConsent && feedbackContext ? <NatureScanFeedback context={feedbackContext} /> : null}
       {askingConsent ? (
         <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} rememberConsent={rememberConsent} onRememberChange={setRememberConsent} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />

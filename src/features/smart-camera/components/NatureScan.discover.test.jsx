@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const analyzeNatureScanPhoto = vi.fn(async () => ({ ok: true, result: { state: 'uncertain', detail: 'Not sure' } }))
 
 vi.mock('../../../services/natureScanAnalysis.js', () => ({ analyzeNatureScanPhoto }))
-vi.mock('../../../services/natureScanReference.js', () => ({ lookupNatureReference: vi.fn(async () => ({ ok: false })) }))
+const lookupNatureReference = vi.fn(async () => ({ ok: false }))
+vi.mock('../../../services/natureScanReference.js', () => ({ lookupNatureReference }))
 
 const submitTestFeedback = vi.fn(async () => ({ ok: true }))
 vi.mock('../../testFeedback/testFeedbackClient.js', () => ({ submitTestFeedback }))
@@ -27,6 +28,7 @@ class LoadingImage {
 describe('Nature scan with a photo from Discover', () => {
   beforeEach(() => {
     analyzeNatureScanPhoto.mockClear()
+    lookupNatureReference.mockClear()
     submitTestFeedback.mockClear()
     vi.stubGlobal('Image', LoadingImage)
     URL.createObjectURL = vi.fn(() => 'blob:discover')
@@ -90,6 +92,36 @@ describe('Nature scan with a photo from Discover', () => {
     const time = screen.getByText('Scan time: 10.2 s')
     expect(time.previousElementSibling.className).toBe('nature-result-head')
     expect(time.previousElementSibling.textContent).toContain('European robin')
+  })
+
+  it('includes photo preparation, reference lookup and actual image loading, excluding consent wait', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
+    class TimedImage extends LoadingImage {
+      set src(value) {
+        clock.mockReturnValue(1300)
+        super.src = value
+      }
+    }
+    vi.stubGlobal('Image', TimedImage)
+    analyzeNatureScanPhoto.mockImplementationOnce(async () => {
+      clock.mockReturnValue(16000)
+      return { ok: true, result: { state: 'identified', kind: 'species', category: 'animal', name: 'European robin', latin: 'Erithacus rubecula' } }
+    })
+    lookupNatureReference.mockImplementationOnce(async () => {
+      clock.mockReturnValue(17000)
+      return { ok: true, facts: [], image: { url: 'https://example.com/robin.jpg', creator: 'Photographer' } }
+    })
+    await act(async () => { render(<NatureScan initialPhoto={new File(['x'], 'robin.jpg', { type: 'image/jpeg' })} />) })
+    clock.mockReturnValue(10000)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
+    expect(screen.queryByText(/Scan time:/)).toBeNull()
+    const thumb = screen.getByRole('button', { name: 'Enlarge reference photo of European robin' })
+    clock.mockReturnValue(18500)
+    fireEvent.load(thumb.querySelector('img'))
+    expect(screen.getByText('Scan time: 8.8 s')).toBeTruthy()
+    clock.mockReturnValue(20000)
+    fireEvent.load(thumb.querySelector('img'))
+    expect(screen.getByText('Scan time: 8.8 s')).toBeTruthy()
   })
 
   it('discards the photo without analysis when the user cancels', async () => {

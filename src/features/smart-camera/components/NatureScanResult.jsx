@@ -123,7 +123,7 @@ function ReferenceThumb({ name, reference }) {
   const image = reference?.status === 'ready' ? reference.image : null
   // Keep the 100px image column even when no photo is available or it fails.
   // Removing the column would shift the already-displayed species name.
-  if (!image || failed) return <div className="nature-ref-thumb" style={{ visibility: 'hidden' }} aria-hidden="true" />
+  if (!image?.url || failed) return <div className="nature-ref-thumb" style={{ visibility: 'hidden' }} aria-hidden="true" />
   return (
     <>
       <button className="nature-ref-thumb" type="button" aria-label={natureResultCopy.enlarge(name)} onClick={() => setOpen(true)}>
@@ -134,9 +134,13 @@ function ReferenceThumb({ name, reference }) {
           referrerPolicy="no-referrer"
           src={src}
           width="100"
+          onLoad={() => reference.onImageSettled?.()}
           onError={() => {
             if (image.fallbackUrl && src !== image.fallbackUrl) setSrc(image.fallbackUrl)
-            else setFailed(true)
+            else {
+              setFailed(true)
+              reference.onImageSettled?.()
+            }
           }}
         />
       </button>

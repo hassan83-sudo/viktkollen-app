@@ -49,6 +49,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const pendingCanvasRef = useRef(null)
   const initialPhotoRef = useRef(null)
   const referenceRunRef = useRef(null)
+  const scanTimingRef = useRef(null)
   // The remember option is local-only; each photo still gets its own image-bound
   // consent token from the server before upload.
   const [consentGiven, setConsentGiven] = useState(() => {
@@ -60,6 +61,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const [notice, setNotice] = useState('')
   const [decision, setDecision] = useState(null)
   const [feedbackContext, setFeedbackContext] = useState(null)
+  const [totalElapsedMs, setTotalElapsedMs] = useState(null)
   const [earlyIdentity, setEarlyIdentity] = useState(null)
   const [reference, setReference] = useState(null)
   const [hasPendingPhoto, setHasPendingPhoto] = useState(false)
@@ -77,18 +79,32 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     setReference(null)
   }
 
-  function loadReference(result) {
+  function finishScanTime(timing) {
+    if (!timing || scanTimingRef.current !== timing || timing.finished) return
+    timing.finished = true
+    setTotalElapsedMs(timing.preparationMs + Math.max(0, Date.now() - timing.analysisStarted))
+  }
+
+  function loadReference(result, timing) {
     stopReference()
     // Only a species-level result gets a species reference photo and GBIF facts.
-    if (result?.state !== 'identified' || result.kind !== 'species' || !result.latin) return
+    if (result?.state !== 'identified' || result.kind !== 'species' || !result.latin) {
+      finishScanTime(timing)
+      return
+    }
     const controller = typeof AbortController === 'undefined' ? null : new AbortController()
     referenceRunRef.current = controller
     setReference({ status: 'loading' })
     lookupNatureReference(result.latin, { commonName: result.name, signal: controller?.signal }).then((outcome) => {
       if (referenceRunRef.current !== controller) return
       referenceRunRef.current = null
-      if (outcome.ok) setReference({ facts: outcome.facts || [], image: outcome.image, status: 'ready' })
-      else setReference(outcome.reason === 'name_mismatch' ? { status: 'mismatch' } : null)
+      if (outcome.ok) {
+        setReference({ facts: outcome.facts || [], image: outcome.image, status: 'ready', onImageSettled: () => finishScanTime(timing) })
+        if (!outcome.image?.url) finishScanTime(timing)
+      } else {
+        setReference(outcome.reason === 'name_mismatch' ? { status: 'mismatch' } : null)
+        finishScanTime(timing)
+      }
     })
   }
 
@@ -123,10 +139,13 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       pendingCanvasRef.current = null
       setHasPendingPhoto(false)
       setPreviewUrl('')
+      scanTimingRef.current = null
     }
   }
 
   async function analyse(canvas) {
+    const timing = scanTimingRef.current
+    if (timing) timing.analysisStarted = Date.now()
     const key = createAnalysisApprovalKey([{ label: 'nature-scan', source: canvas }])
     const approval = createOneShotAnalysisApproval()
     approval.approve(key)
@@ -146,17 +165,21 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     if (!outcome.ok) {
       setDecision(null)
       setNotice(copy.failed)
+      finishScanTime(timing)
       return
     }
     setDecision(outcome.result)
     setNotice('')
-    loadReference(outcome.result)
+    loadReference(outcome.result, timing)
   }
 
   // Discover: the photo is shown at once, but nothing is sent until the user agrees.
   useEffect(() => {
     if (!initialPhoto || initialPhotoRef.current === initialPhoto) return
     initialPhotoRef.current = initialPhoto
+    const timing = { preparationStarted: Date.now(), preparationMs: 0, analysisStarted: 0, finished: false }
+    scanTimingRef.current = timing
+    setTotalElapsedMs(null)
     setFeedbackContext(null)
     let cancelled = false
     let settled = false
@@ -167,6 +190,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         URL.revokeObjectURL(loaded.url)
         return
       }
+      timing.preparationMs = Math.max(0, Date.now() - timing.preparationStarted)
       setNotice('')
       setPreviewUrl(loaded.url)
       pendingCanvasRef.current = loaded.canvas
@@ -188,6 +212,9 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     const file = input.files?.[0]
     input.value = ''
     if (!file) return
+    const timing = { preparationStarted: Date.now(), preparationMs: 0, analysisStarted: 0, finished: false }
+    scanTimingRef.current = timing
+    setTotalElapsedMs(null)
     stopReference()
     setFeedbackContext(null)
     setDecision(null)
@@ -202,6 +229,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         setNotice(copy.photoUnavailable)
         return
       }
+      timing.preparationMs = Math.max(0, Date.now() - timing.preparationStarted)
       setPreviewUrl(loaded.url)
       if (consentGiven) await analyse(loaded.canvas)
       else {
@@ -227,10 +255,10 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} /> : null}
       {decision?.state === 'uncertain' ? (
         <div style={{ minHeight: '42dvh', flexShrink: 0 }}>
-          <NatureResult decision={decision} reference={reference} elapsedMs={feedbackContext?.elapsedMs} />
+          <NatureResult decision={decision} reference={reference} elapsedMs={totalElapsedMs} />
         </div>
       ) : (
-        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} elapsedMs={feedbackContext?.elapsedMs} />
+        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} elapsedMs={totalElapsedMs} />
       )}
       {busy ? (
         <div className="nature-identifying" role="status" aria-live="polite">
@@ -240,7 +268,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
           <span>Sometimes longer.</span>
         </div>
       ) : notice && <p className="smart-camera-note" role="status">{notice}</p>}
-      {!busy && !askingConsent && feedbackContext && !decision ? <NatureScanTime elapsedMs={feedbackContext.elapsedMs} /> : null}
+      {!busy && !askingConsent && feedbackContext && !decision ? <NatureScanTime elapsedMs={totalElapsedMs} /> : null}
       {!busy && !askingConsent && feedbackContext ? <NatureScanFeedback context={feedbackContext} /> : null}
       {askingConsent ? (
         <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} rememberConsent={rememberConsent} onRememberChange={setRememberConsent} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />

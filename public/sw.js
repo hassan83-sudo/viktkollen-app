@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v5'
+const CACHE_VERSION = 'v6'
 const APP_SHELL_CACHE = `viktkollen-app-shell-${CACHE_VERSION}`
 const ASSET_CACHE = `viktkollen-assets-${CACHE_VERSION}`
 const IMAGE_CACHE = `viktkollen-images-${CACHE_VERSION}`
@@ -9,6 +9,9 @@ const APP_SHELL_URLS = [
   '/index.html',
   '/manifest.webmanifest',
   '/favicon.svg',
+  '/favicon.ico',
+  '/infoonthego-logo.svg',
+  '/infoonthego-icon.svg',
   '/pwa-icon-192.png',
   '/pwa-icon-512.png',
   '/pwa-maskable-512.png',

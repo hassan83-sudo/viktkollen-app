@@ -10,6 +10,7 @@ import {
 import { isPaymentMarketEnabled, regionRequired } from '../services/billing/billingCountries.js'
 import BillingCountryPicker from './billing/BillingCountryPicker.jsx'
 import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
+import BrandLockup from './app/BrandLockup.jsx'
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
 const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the US. You can read the full Purchase Terms & Privacy under Settings after signing in. Info on the go is for customers aged 18 or older in approved countries.'
@@ -264,6 +265,7 @@ function AuthPanel({
     return (
       <main className="app-shell welcome-shell">
         <section className="welcome-card">
+          <BrandLockup />
           <div aria-hidden="true" style={{ color: '#93c5fd', textAlign: 'center', fontSize: '2.5rem' }}>✓</div>
           <h1>Your account has been created!</h1>
           <p className="welcome-subtitle">Check your email to confirm your account.</p>
@@ -285,7 +287,7 @@ function AuthPanel({
   return (
     <main className="app-shell welcome-shell">
       <section className="welcome-card">
-        <p className="eyebrow" style={{ textTransform: 'none' }}>InfoOnTheGo</p>
+        <BrandLockup />
         {(mode === 'sign-in' || isSigningUp) && (
           <div role="group" aria-label="Account options" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
             {[ ['sign-in', 'Sign in'], ['sign-up', 'Create account'] ].map(([value, label]) => (

@@ -1,6 +1,6 @@
 import { isAppUpdateBlocked } from './services/appUpdateGate.js'
 
-export const PWA_CACHE_VERSION = 'v5'
+export const PWA_CACHE_VERSION = 'v6'
 export const PWA_APP_VERSION = import.meta.env.VITE_APP_VERSION || '0.0.0'
 
 export function shouldRegisterServiceWorker({

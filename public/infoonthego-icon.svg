@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="iotg-icon-title">
+  <title id="iotg-icon-title">InfoOnTheGo</title>
+  <rect width="1024" height="1024" rx="230" fill="#0A2540"/>
+  <g fill="none" stroke="#7EB6FF" stroke-width="52" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M268 412V268h144"/>
+    <path d="M756 412V268H612"/>
+    <path d="M268 612v144h144"/>
+    <path d="M756 612v144H612"/>
+  </g>
+  <path fill="#7EB6FF" d="M704 292l22 54 58 22-58 22-22 54-22-54-58-22 58-22z"/>
+</svg>

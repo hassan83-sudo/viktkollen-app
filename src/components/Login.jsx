@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import BrandLockup from './app/BrandLockup.jsx'
 
 function Login({ authError, authProvider, onLogin }) {
   const [mode, setMode] = useState('login')
@@ -42,8 +43,8 @@ function Login({ authError, authProvider, onLogin }) {
   return (
     <main className="login-shell">
       <section className="login-card">
-        <p className="eyebrow">Version 2</p>
-        <h1>InfoOnTheGo</h1>
+        <BrandLockup />
+        <h1>Logga in</h1>
         <p className="subtitle">
           Logga in med e-post och fortsätt följa din vikt, nutrition och vardagsprogress.
         </p>

@@ -13,7 +13,7 @@ import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
 import BrandLockup from './app/BrandLockup.jsx'
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
-const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the US. You can read the full Purchase Terms & Privacy under Settings after signing in. Info on the go is for customers aged 18 or older in approved countries.'
+const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the US. You can read the full Purchase Terms & Privacy under Settings after signing in. InfoOnTheGo is for customers aged 18 or older in approved countries.'
 const PASSWORD_RECOVERY_EVENT = 'viktkollen:password-recovery'
 const PASSWORD_RECOVERY_STORAGE_KEY = 'viktkollen.passwordRecovery'
 
@@ -204,7 +204,7 @@ function AuthPanel({
         return
       }
       if (!ageConfirmed) {
-        setFormError('You must be 18 or older to use Info on the go.')
+        setFormError('You must be 18 or older to use InfoOnTheGo.')
         return
       }
       if (!isPaymentMarketEnabled(residenceCountry, residenceRegion)) {
@@ -311,7 +311,7 @@ function AuthPanel({
               : isResettingPassword
                 ? 'Enter the email address for your account and we will send you a reset link.'
                 : isSigningUp
-                  ? 'Create an Info on the go account. You must be 18 or older and live in an approved country.'
+                  ? 'Create an InfoOnTheGo account. You must be 18 or older and live in an approved country.'
                   : 'Use your email address and password.'}
           </p>
         )}

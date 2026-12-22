@@ -20,7 +20,7 @@ describe('BillingCountryPicker', () => {
     const values = [...select.querySelectorAll('option')].map((option) => option.value).filter(Boolean)
     expect(values.sort()).toEqual(['AR', 'AU', 'BG', 'CY', 'ES', 'FR', 'GR', 'HR', 'IT', 'NZ', 'PT', 'US'])
     expect(screen.queryByLabelText('Search countries')).toBeNull()
-    expect(screen.getByText("We're working on making Info on the go available in more countries.")).toBeTruthy()
+    expect(screen.getByText("We're working on making InfoOnTheGo available in more countries.")).toBeTruthy()
     fireEvent.change(select, { target: { value: 'ES' } })
     expect(onChange).toHaveBeenCalledWith('ES')
   })

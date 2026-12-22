@@ -46,7 +46,7 @@ describe('approved customer home surface', () => {
     expect(markup).toContain('Country flags')
     expect(markup).toContain('discover-scan-button')
     expect(markup).toContain('capture="environment"')
-    expect(markup).toContain('Background image')
+    expect(markup).toContain('discover-hero-image')
     expect(markup).not.toContain('Halloween')
     expect(markup).not.toContain('Explore nature')
     expect(markup).not.toContain('home-food-camera-input')

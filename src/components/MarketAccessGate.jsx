@@ -18,7 +18,7 @@ export default function MarketAccessGate({ onSaved, user = null }) {
     event.preventDefault()
     if (busy) return
     if (!ageConfirmed) {
-      setError('You must be 18 or older to use Info on the go.')
+      setError('You must be 18 or older to use InfoOnTheGo.')
       return
     }
     if (!countryReady) {
@@ -41,7 +41,7 @@ export default function MarketAccessGate({ onSaved, user = null }) {
       <section className="welcome-card">
         <p className="eyebrow" style={{ textTransform: 'none' }}>AppsOnTheGo</p>
         <h1>Confirm age and country</h1>
-        <p className="welcome-subtitle">Info on the go is available to customers aged 18 or older in approved countries.</p>
+        <p className="welcome-subtitle">InfoOnTheGo is available to customers aged 18 or older in approved countries.</p>
         <form className="onboarding-form" onSubmit={submit}>
           <label className="field" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
             <input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} required />

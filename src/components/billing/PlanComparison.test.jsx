@@ -93,7 +93,7 @@ describe('PlanComparison', () => {
     expect(screen.getByText('Your plan')).toBeTruthy()
     expect(screen.getByLabelText('Which country do you live in?')).toBeTruthy()
     expect(screen.queryByPlaceholderText('Search countries')).toBeNull()
-    expect(screen.getByText("We're working on making Info on the go available in more countries.")).toBeTruthy()
+    expect(screen.getByText("We're working on making InfoOnTheGo available in more countries.")).toBeTruthy()
     expect(container.querySelector('.plan-compare-list').textContent).not.toMatch(/Gratis|kr\/mån|Food scan|AI Coach/)
     await changeAppLanguage('sv')
   })

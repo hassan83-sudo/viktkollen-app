@@ -46,7 +46,7 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan,
 
   return (
     <section className="welcome-card" style={{ margin: '1.5rem auto', maxWidth: 420 }}>
-      <h2>Info on the go</h2>
+      <h2>InfoOnTheGo</h2>
       <p>{t('billing.trialNotStarted')}</p>
       <TrialOffer initialTrial={initialTrial} onStarted={() => setState('ready')} />
       <p>

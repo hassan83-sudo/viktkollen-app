@@ -6,7 +6,7 @@ import { lookupNatureReference } from '../../../services/natureScanReference.js'
 import NatureScanFeedback from './NatureScanFeedback.jsx'
 import { NatureConsent, NatureResult, NatureScanTime } from './NatureScanResult.jsx'
 
-const MAX_PHOTO_EDGE = 1600
+const MAX_PHOTO_EDGE = 1400
 
 const copy = {
   capture: 'Scan',

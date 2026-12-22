@@ -4,15 +4,23 @@ import { evaluateMarketAccess } from '../../src/services/marketAccess.js'
 
 export function evaluateAppAccess(user) {
   if (isUnlimitedScanAccount(user)) return { ok: true, code: '' }
+  if (user?.billingAdmin === true) return { ok: true, code: '' }
   return evaluateMarketAccess(user)
 }
 
-// Billing-administratörer får alltid använda appen (test och support, även
-// från Sverige). Samma undantag finns i databasens kontroll (billing.customer_eligible).
-export async function sendAppAccessDenied(response, auth, requestId = '', { isBillingAdmin = lookupBillingAdmin } = {}) {
-  const access = evaluateAppAccess(auth?.user)
+export async function resolveAppAccess(user, { isBillingAdmin = lookupBillingAdmin } = {}) {
+  if (isUnlimitedScanAccount(user)) return { ok: true, code: '' }
+  if (user?.billingAdmin === true) return { ok: true, code: '' }
+  if (user?.id && await Promise.resolve(isBillingAdmin(user.id)).catch(() => false) === true) {
+    return { ok: true, code: '' }
+  }
+  return evaluateMarketAccess(user)
+}
+
+// Billing administrators can always use the app (including from Sweden).
+export async function sendAppAccessDenied(response, auth, requestId = '', options = {}) {
+  const access = await resolveAppAccess(auth?.user, options)
   if (access.ok) return false
-  if (auth?.user?.id && await Promise.resolve(isBillingAdmin(auth.user.id)).catch(() => false) === true) return false
   response.status(403).json({
     error: { code: access.code },
     ok: false,

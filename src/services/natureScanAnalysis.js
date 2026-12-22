@@ -9,7 +9,7 @@ import {
 } from './ai/aiAuthTransport.js'
 
 // Longer answers (identification and facts in one call) need a little more time.
-export const natureScanAnalysisTimeoutMs = 30000
+export const natureScanAnalysisTimeoutMs = 20000
 const ANALYSIS_ENDPOINT = '/api/nature-scan-analysis'
 
 function timeoutSignal(ms, upstreamSignal) {

@@ -418,8 +418,6 @@ export default async function handler(request, response) {
       ok: false,
     })
   }
-
-  // Info on the go: 18+ och godkänt land (administratörer undantagna).
   if (await sendAppAccessDenied(response, auth, requestId)) return response
 
   if (!contentType.includes('multipart/form-data')) {

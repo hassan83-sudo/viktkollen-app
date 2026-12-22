@@ -13,6 +13,10 @@ describe('appAccess', () => {
     expect(evaluateAppAccess({ id: SCAN_OWNER_USER_ID }).ok).toBe(true)
   })
 
+  it('lets billing administrators bypass country restrictions', () => {
+    expect(evaluateAppAccess({ billingAdmin: true, ageConfirmed18: true, residenceCountry: 'SE' }).ok).toBe(true)
+  })
+
   it('lets billing admins through from any country, and denies other accounts', async () => {
     const response = { status: vi.fn(() => response), json: vi.fn(() => response) }
     const swedishAdmin = { user: { id: 'admin-1', ageConfirmed18: true, residenceCountry: 'SE' } }

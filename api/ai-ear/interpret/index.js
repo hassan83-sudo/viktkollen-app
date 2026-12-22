@@ -1,5 +1,6 @@
 import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../../_shared/aiRouteErrors.js'
 import { checkAiRouteRateLimit } from '../../_shared/aiRateLimiter.js'
+import { sendAppAccessDenied } from '../../_shared/appAccess.js'
 import { verifySupabaseUser } from '../../_shared/verifySupabaseUser.js'
 import { checkFeatureAccess, sendFeatureLocked } from '../../_shared/featureAccess.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from '../../_shared/analysisConsent.js'
@@ -210,6 +211,7 @@ async function interpretHandler(request, response) {
   if (!auth.authenticated) {
     return response.status(auth.status).json({ error: auth.error, ok: false })
   }
+  if (await sendAppAccessDenied(response, auth, requestId)) return response
 
   // Funktionsspärr: före body, rate limit, samtycke och backend (fågel- och ljudigenkänning).
   const access = await checkFeatureAccess('aiEar', auth.user.id)

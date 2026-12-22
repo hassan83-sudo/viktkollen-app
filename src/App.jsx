@@ -3162,6 +3162,7 @@ function App() {
       <>
         <PwaExperience />
         <MarketAccessGate
+          user={authSession.user}
           onSaved={async () => {
             const session = await getCurrentAuthSession()
             if (session) setAuthSession(session)

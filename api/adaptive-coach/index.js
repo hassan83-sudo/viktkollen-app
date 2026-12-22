@@ -18,6 +18,7 @@ import {
   resolveAiTextBillingRuntime,
 } from '../_shared/billing/aiTextLiveBilling.js'
 import { DISPATCH_CAS_RESULT } from '../../src/services/billing/durableOperationStore.js'
+import { sendAppAccessDenied } from '../_shared/appAccess.js'
 import { verifySupabaseUser } from '../_shared/verifySupabaseUser.js'
 
 const MAX_PAYLOAD_BYTES = 12000
@@ -194,6 +195,7 @@ export default async function handler(request, response) {
       ok: false,
     })
   }
+  if (await sendAppAccessDenied(response, auth, requestId)) return response
 
   if (parsed.value?.consent !== true) {
     return sendSafeAiError(response, { code: aiRouteErrorCodes.CONSENT_REQUIRED, requestId, status: 403 })

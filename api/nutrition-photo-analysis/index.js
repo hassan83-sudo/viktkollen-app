@@ -8,6 +8,7 @@ import { personBlockedHttpError, personBlockedProviderResult, providerFoundPerso
 import { personPolicyInstruction } from '../../src/services/imageSafety/personPolicy.js'
 import { checkAiRouteRateLimit } from '../_shared/aiRateLimiter.js'
 import { createImageFingerprint, runDedupedAiRequest } from '../_shared/aiRequestDeduper.js'
+import { sendAppAccessDenied } from '../_shared/appAccess.js'
 import { verifySupabaseUser, verifySupabaseUserInternals } from '../_shared/verifySupabaseUser.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from '../_shared/analysisConsent.js'
 import { matchComponentsToFoodBank } from '../_shared/nutritionFoodBankLookup.js'
@@ -649,6 +650,7 @@ export default async function handler(request, response) {
       ok: false,
     })
   }
+  if (await sendAppAccessDenied(response, auth, requestId)) return response
 
   if (!contentType.includes('multipart/form-data')) {
     return safeError(response, 415, 'invalidContentType', 'Skicka bilden som multipart/form-data.', false, requestId)

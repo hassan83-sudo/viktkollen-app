@@ -452,6 +452,7 @@ export default async function handler(request, response) {
         ok: false,
       })
     }
+    if (await sendAppAccessDenied(response, postAuth, requestId)) return response
     const intent = await executeUserBillingIntent({
       action: postOperation,
       body: request.body,
@@ -514,6 +515,7 @@ export default async function handler(request, response) {
       ok: false,
     })
   }
+  if (await sendAppAccessDenied(response, auth, requestId)) return response
 
   if (operation === 'quota') return handleQuota(request, response, auth, requestId)
   if (operation === 'subscription') return handleSubscription(request, response, auth, requestId)

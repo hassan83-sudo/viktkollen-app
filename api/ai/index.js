@@ -29,6 +29,7 @@ import handleBugMonitorRequest from '../_shared/bugMonitor/httpHandler.js'
 import handleSecurityCenterRequest from '../_shared/security/securityCenterHandler.js'
 import testFeedbackHandler from '../_shared/testFeedback/testFeedbackHandler.js'
 import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../_shared/aiRouteErrors.js'
+import { sendAppAccessDenied } from '../_shared/appAccess.js'
 import { verifySupabaseUser } from '../_shared/verifySupabaseUser.js'
 
 const OPENAI_API_URL = 'https://api.openai.com/v1/responses'
@@ -680,6 +681,7 @@ async function legacyAiHandler(request, response) {
       ok: false,
     })
   }
+  if (await sendAppAccessDenied(response, auth, requestId)) return response
   const rateLimit = checkAiRouteRateLimit({
     limit: process.env.OPENAI_LEGACY_AI_RATE_LIMIT_MAX,
     route: 'legacyAi',

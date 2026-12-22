@@ -1,4 +1,5 @@
 import { setNoStoreHeaders } from '../aiRouteErrors.js'
+import { sendAppAccessDenied } from '../appAccess.js'
 import { verifySupabaseUser } from '../verifySupabaseUser.js'
 import { requireBillingAdmin } from '../billing/admin.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
@@ -60,6 +61,7 @@ export default async function supportHandler(request, response) {
   const auth = await (isAdmin ? requireBillingAdmin(request) : verifySupabaseUser(request, { allowBlocked: true })).catch(() => null)
   if (!auth) return fail(503, 'AUTH_UNAVAILABLE')
   if (!(isAdmin ? auth.ok : auth.authenticated)) return fail(auth.status || 401, auth.error?.code || 'AUTH_REQUIRED')
+  if (!isAdmin && await sendAppAccessDenied(response, auth, '')) return response
   let body = {}
   try {
     if (request.method === 'POST') {

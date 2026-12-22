@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const analyzeNatureScanPhoto = vi.fn(async () => ({ ok: true, result: { state: 'uncertain', detail: 'Not sure' } }))
 
-vi.mock('../../../services/natureScanAnalysis.js', () => ({ analyzeNatureScanPhoto }))
+vi.mock('../../../services/natureScanAnalysis.js', () => ({ analyzeNatureScanPhoto, logNatureScanTiming: vi.fn() }))
 const lookupNatureReference = vi.fn(async () => ({ ok: false }))
 vi.mock('../../../services/natureScanReference.js', () => ({ lookupNatureReference }))
 

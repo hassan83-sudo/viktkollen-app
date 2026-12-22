@@ -2971,6 +2971,7 @@ function App() {
       return true
     }
 
+    if (sectionId === 'tips') return changeSection(sectionId)
     return commitHelpSectionOpen(sectionId, {
       changeSection,
       noticesEnabled: reminderHubUiEnabled,
@@ -3457,6 +3458,15 @@ function App() {
             } : undefined}
             reminderState={reminderState}
           />
+        )}
+
+        {activeAppSection === 'tips' && (
+          <AppSection activeSection={activeAppSection} id="tips" label="Tips & Updates">
+            <article className="panel">
+              <h2>Tips &amp; Updates</h2>
+              <p>No updates yet.</p>
+            </article>
+          </AppSection>
         )}
 
         {activeAppSection === 'support' && (

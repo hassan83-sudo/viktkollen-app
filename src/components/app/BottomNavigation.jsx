@@ -40,6 +40,8 @@ function BottomNavigation({
         .bottom-nav > a { min-width: 0 !important; width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 4px !important; padding: 8px 2px !important; text-align: center !important; overflow: hidden; }
         .bottom-nav > a > span { display: flex; align-items: center; justify-content: center; height: 24px; font-size: 21px; line-height: 1; }
         .bottom-nav > a > strong { display: block !important; position: static !important; max-width: 100%; font-size: clamp(8px, 2.2vw, 11px) !important; line-height: 1.15 !important; white-space: nowrap !important; overflow: hidden; }
+        .bottom-nav > a > strong.nav-tips-label { white-space: normal !important; line-height: 1 !important; }
+        .bottom-nav .tips-bulb { width: 24px; height: 24px; }
         .bottom-nav .support-headset { width: 24px; height: 24px; color: #36e4df; }
         .bottom-nav .nav-icon { position: relative; }
         .bottom-nav .nav-unread { position: absolute; top: -4px; right: -8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 10px; line-height: 16px; font-weight: 700; }
@@ -54,6 +56,7 @@ function BottomNavigation({
           // aria-hidden), so voice control can use what is on screen.
           <a
             aria-current={isActive ? 'page' : undefined}
+            aria-label={section.id === 'tips' ? label : undefined}
             className={isActive ? 'is-active' : ''}
             href={`#app-section-${section.id}`}
             key={section.id}
@@ -67,8 +70,12 @@ function BottomNavigation({
                 <path d="M19.5 19c0 2-2.5 3-5.5 3h-2" />
                 <rect x="10" y="20.5" width="4" height="2" rx="1" />
               </svg>
+            ) : section.id === 'tips' ? (
+              <svg className="tips-bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 18h6M10 22h4M8 14a6 6 0 1 1 8 0c-.7.6-1 1.3-1 2h-6c0-.7-.3-1.4-1-2Z" />
+              </svg>
             ) : section.icon}{showUnread && <span className="nav-unread">{unreadSupport > 9 ? '9+' : unreadSupport}</span>}</span>
-            <strong>{label}</strong>
+            {section.id === 'tips' ? <strong className="nav-tips-label">Tips &amp;<br />Updates</strong> : <strong>{label}</strong>}
             {showUnread && <span className="sr-only">{unreadSupport} {t('unreadSupportReplies', { defaultValue: 'olästa svar' })}</span>}
           </a>
         )

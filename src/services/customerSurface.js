@@ -6,6 +6,7 @@ import { moreHubFolders } from './more/moreFolders.js'
  */
 export const CUSTOMER_APP_SECTION_IDS = Object.freeze([
   'home',
+  'tips',
   'support',
   'more',
   'redo',

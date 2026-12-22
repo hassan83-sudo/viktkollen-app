@@ -10,6 +10,7 @@ import {
 describe('customer surface', () => {
   it('keeps the approved home destinations for ordinary customers', () => {
     expect(isCustomerVisibleAppSection('home')).toBe(true)
+    expect(isCustomerVisibleAppSection('tips')).toBe(true)
     expect(isCustomerVisibleAppSection('support')).toBe(true)
     expect(isCustomerVisibleAppSection('journey')).toBe(false)
     expect(isCustomerVisibleAppSection('social')).toBe(false)

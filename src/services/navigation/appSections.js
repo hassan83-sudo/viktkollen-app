@@ -9,6 +9,12 @@ export const appSections = [
     label: 'Hem',
   },
   {
+    ariaLabel: 'Open Tips & Updates',
+    icon: '💡',
+    id: 'tips',
+    label: 'Tips & Updates',
+  },
+  {
     ariaLabel: 'Öppna Kundtjänst',
     icon: '🎧',
     id: 'support',

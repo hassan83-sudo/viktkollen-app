@@ -107,14 +107,19 @@ function normalizeResult(payload) {
   }
 }
 
-async function readNatureScanStream(response, onIdentification) {
+async function readNatureScanStream(response, onIdentification, mark) {
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
   let finalPayload = null
+  let receivedFirstChunk = false
   try {
     while (true) {
       const { done, value } = await reader.read()
+      if (value?.length && !receivedFirstChunk) {
+        receivedFirstChunk = true
+        mark('first_stream_chunk')
+      }
       buffer += decoder.decode(value, { stream: !done })
       const events = buffer.split('\n\n')
       buffer = events.pop() || ''
@@ -123,9 +128,11 @@ async function readNatureScanStream(response, onIdentification) {
         if (!line) continue
         const payload = JSON.parse(line.slice(5))
         if (payload.type === 'progress' && !finalPayload) {
+          mark('progress_received')
           const result = normalizeResult(payload)
           if (result?.state === 'identified') await onIdentification?.(result)
         } else if (payload.type === 'result' || payload.type === 'error') {
+          mark('final_event_received')
           finalPayload = payload
         }
       }
@@ -137,7 +144,19 @@ async function readNatureScanStream(response, onIdentification) {
   }
 }
 
-export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, onIdentification } = {}) {
+// Diagnostik för tid till namn. Loggar bara försöks-id, steg och millisekunder,
+// aldrig bild, svar eller användaruppgifter. Ligger här så att kamerakomponenten
+// själv aldrig loggar något.
+export function logNatureScanTiming(attemptId, stage, elapsedMs) {
+  if (!attemptId) return
+  try { console.info('[nature-scan timing]', { attemptId, stage, elapsedMs }) } catch { /* diagnostik får aldrig störa skanningen */ }
+}
+
+export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, onIdentification, attemptId, onTiming } = {}) {
+  const started = performance.now()
+  const mark = (stage) => {
+    try { onTiming?.(stage, Math.round(performance.now() - started)) } catch { /* diagnostics must not interrupt scans */ }
+  }
   if (consentApproved !== true) {
     return { ok: false, reason: 'consent_not_approved' }
   }
@@ -148,11 +167,13 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, 
   let blob
   try {
     blob = await canvasToBlob(canvas)
+    mark('image_encoded')
   } catch {
     return { ok: false, reason: 'capture_failed' }
   }
 
   const auth = await getCurrentAiAuthorization()
+  mark('auth_ready')
   if (!auth.ok) {
     return { ok: false, reason: auth.errorCode || 'auth_unavailable' }
   }
@@ -169,6 +190,7 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, 
         purpose: analysisConsentPurposes.natureScanAnalysis,
         signal: timeout.signal,
       })
+      mark('consent_token_ready')
     } catch {
       return { ok: false, reason: 'consent_token_denied' }
     }
@@ -176,32 +198,40 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, 
     const formData = new FormData()
     formData.append('image', blob, 'nature-scan.jpg')
 
+    mark('upload_started')
     const response = await fetch(ANALYSIS_ENDPOINT, {
       body: formData,
       headers: withAnalysisConsentTokenHeader({
         Authorization: auth.authorizationHeader,
+        ...(attemptId ? { 'X-Viktkollen-Request-Id': attemptId } : {}),
         ...(typeof onIdentification === 'function' ? { Accept: 'text/event-stream' } : {}),
       }, consentToken.token),
       method: 'POST',
       signal: timeout.signal,
     })
 
+    mark('response_headers')
     if (!await hasSameAiAuthUser(auth.userScope)) {
       return { ok: false, reason: 'auth_stale' }
     }
 
+    mark('response_auth_verified')
     let payload
     try {
       payload = response.ok && response.headers?.get('content-type')?.includes('text/event-stream')
         ? await readNatureScanStream(response, async (identity) => {
-          if (await hasSameAiAuthUser(auth.userScope)) onIdentification?.(identity)
-        })
+          if (await hasSameAiAuthUser(auth.userScope)) {
+            mark('progress_auth_verified')
+            onIdentification?.(identity)
+          } else mark('progress_auth_stale')
+        }, mark)
         : await response.json()
     } catch {
       return { ok: false, reason: 'invalid_response' }
     }
 
     if (!await hasSameAiAuthUser(auth.userScope)) return { ok: false, reason: 'auth_stale' }
+    mark('final_auth_verified')
     const result = normalizeResult(payload)
     if (!response.ok || payload?.ok === false || !result) {
       return { ok: false, reason: payload?.error?.code || `http_${response.status}` }

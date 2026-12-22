@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
-import { analyzeNatureScanPhoto } from '../../../services/natureScanAnalysis.js'
+import { analyzeNatureScanPhoto, logNatureScanTiming } from '../../../services/natureScanAnalysis.js'
 import { lookupNatureReference } from '../../../services/natureScanReference.js'
 import NatureScanFeedback from './NatureScanFeedback.jsx'
 import { NatureConsent, NatureResult, NatureScanTime } from './NatureScanResult.jsx'
@@ -73,6 +73,22 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
 
   useEffect(() => () => referenceRunRef.current?.abort(), [])
 
+  function recordTiming(timing, stage, ms) {
+    if (!timing?.attemptId || scanTimingRef.current !== timing || Object.hasOwn(timing.marks, stage)) return
+    const elapsedMs = ms ?? Math.round(performance.now() - timing.diagnosticStarted)
+    timing.marks[stage] = elapsedMs
+    logNatureScanTiming(timing.attemptId, stage, elapsedMs)
+  }
+
+  // Measure when React has committed the early or final name, rather than only
+  // when the network event arrived. A missing early commit exposes batching.
+  useEffect(() => {
+    const timing = scanTimingRef.current
+    if (earlyIdentity?.state === 'identified' && !decision) recordTiming(timing, 'early_name_committed')
+    if (decision?.state === 'identified') recordTiming(timing, 'final_name_committed')
+    if (decision) recordTiming(timing, 'final_result_committed')
+  }, [earlyIdentity, decision])
+
   function stopReference() {
     referenceRunRef.current?.abort()
     referenceRunRef.current = null
@@ -82,6 +98,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   function finishScanTime(timing) {
     if (!timing || scanTimingRef.current !== timing || timing.finished) return
     timing.finished = true
+    recordTiming(timing, 'scan_finished')
     setTotalElapsedMs(timing.preparationMs + Math.max(0, Date.now() - timing.analysisStarted))
   }
 
@@ -95,9 +112,11 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     const controller = typeof AbortController === 'undefined' ? null : new AbortController()
     referenceRunRef.current = controller
     setReference({ status: 'loading' })
+    recordTiming(timing, 'reference_started')
     lookupNatureReference(result.latin, { commonName: result.name, signal: controller?.signal }).then((outcome) => {
       if (referenceRunRef.current !== controller) return
       referenceRunRef.current = null
+      recordTiming(timing, 'reference_lookup_finished')
       if (outcome.ok) {
         setReference({ facts: outcome.facts || [], image: outcome.image, status: 'ready', onImageSettled: () => finishScanTime(timing) })
         if (!outcome.image?.url) finishScanTime(timing)
@@ -145,7 +164,13 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
 
   async function analyse(canvas) {
     const timing = scanTimingRef.current
-    if (timing) timing.analysisStarted = Date.now()
+    if (timing) {
+      timing.analysisStarted = Date.now()
+      timing.diagnosticStarted = performance.now()
+      timing.attemptId = `nature-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`}`
+      timing.marks = { photo_preparation_ms: timing.preparationMs }
+      recordTiming(timing, 'analysis_started', 0)
+    }
     const key = createAnalysisApprovalKey([{ label: 'nature-scan', source: canvas }])
     const approval = createOneShotAnalysisApproval()
     approval.approve(key)
@@ -154,14 +179,16 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     setFeedbackContext(null)
     const started = Date.now()
     setNotice(copy.identifying)
-    const outcome = await analyzeNatureScanPhoto({ canvas, consentApproved, onIdentification: (identity) => {
+    const outcome = await analyzeNatureScanPhoto({ canvas, consentApproved, attemptId: timing?.attemptId, onTiming: (stage, ms) => recordTiming(timing, stage, ms), onIdentification: (identity) => {
+      recordTiming(timing, 'early_name_state_requested')
       setEarlyIdentity(identity)
       setNotice('')
       setPreviewUrl('')
     } })
+    recordTiming(timing, 'analysis_returned')
     setEarlyIdentity(null)
     setPreviewUrl('')
-    setFeedbackContext({ result: outcome.ok ? outcome.result : null, elapsedMs: Date.now() - started })
+    setFeedbackContext({ result: outcome.ok ? outcome.result : null, elapsedMs: Date.now() - started, timing })
     if (!outcome.ok) {
       setDecision(null)
       setNotice(copy.failed)

@@ -43,7 +43,7 @@ export function NatureConsent({ busy = false, hasPendingPhoto = false, rememberC
     <div className="nature-consent">
       <p className="nature-consent-lead">Your photo is sent to OpenAI for identification.</p>
       <div className="nature-consent-fact"><span className="nature-consent-icon" aria-hidden="true">⌑</span><div><h4>Privacy</h4><p>Used only to identify what it shows.<br />Not saved in the app.</p></div></div>
-      <div className="nature-consent-fact"><span className="nature-consent-icon" aria-hidden="true">⌁</span><div><h4>Safety</h4><p>The result can be incorrect.<br />Do not eat, touch or handle anything based only on the identification.</p></div></div>
+      <div className="nature-consent-fact"><span className="nature-consent-icon" aria-hidden="true">⌁</span><div><h4>Safety</h4><p>The result can be incorrect, and some images cannot be identified.<br />Do not eat, touch or handle anything based only on the identification.</p></div></div>
       <details className="nature-consent-more">
         <summary>Learn more</summary>
         <h4>How your photo is handled</h4>

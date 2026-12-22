@@ -34,6 +34,7 @@ import {
 } from '../../services/nutritionRemoteConsent.js'
 import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
 import CustomerAccount, { CustomerInformation } from '../more/CustomerAccount.jsx'
+import { AI_DEVELOPMENT_NOTICE } from '../../content/aiNotice.js'
 
 function MoreSection({
   activeSection,
@@ -576,6 +577,7 @@ function AccountInformation({ isAdmin, t }) {
   const company = (
     <>
       <p>{t('company.intro')}</p>
+      <p>{AI_DEVELOPMENT_NOTICE}</p>
       <p><strong>{t('legal.provider')}:</strong> AppsOnTheGo</p>
       <p><strong>{t('company.name')}:</strong> Hassan Kayed</p>
       <p><strong>{t('company.address')}:</strong> Harlyckegatan 5 C, 256 58 Helsingborg</p>

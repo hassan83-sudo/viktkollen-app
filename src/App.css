@@ -19270,14 +19270,14 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 
 /* Discover (Home): one large nature card with direct Scan. */
 .discover-card {
-  --discover-bg: #0c3a22;
-  --discover-mint: #6ef3bd;
+  --discover-bg: #12154b;
+  --discover-accent: #b6baff;
   position: relative;
   width: 100%;
   margin: 0;
   overflow: hidden;
   border-radius: 28px;
-  background: linear-gradient(180deg, #0f4127 0%, var(--discover-bg) 55%, #0a301c 100%);
+  background: linear-gradient(155deg, #141950 0%, var(--discover-bg) 55%, #1c0750 100%);
   color: #fff;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
   isolation: isolate;
@@ -19295,7 +19295,7 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 }
 .discover-hero-image {
   object-fit: cover;
-  object-position: 85% 40%;
+  object-position: 90% 50%;
 }
 /* Blend the photo into the card colour below it. */
 .discover-hero::after {
@@ -19303,7 +19303,7 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   position: absolute;
   inset: auto 0 0 0;
   height: 30%;
-  background: linear-gradient(180deg, rgba(12, 58, 34, 0) 0%, var(--discover-bg) 100%);
+  background: linear-gradient(180deg, rgba(18, 21, 75, 0) 0%, var(--discover-bg) 100%);
   pointer-events: none;
 }
 .discover-title,
@@ -19314,27 +19314,28 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   left: 7.5%;
   margin: 0;
   color: #fff;
-  font-size: clamp(2.2rem, 10.5vw, 3.1rem);
+  max-width: 46%;
+  font-size: clamp(1.45rem, 8vw, 2.7rem);
   font-weight: 800;
   letter-spacing: -0.01em;
   line-height: 1;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
 }
-/* Scan frame around the robin's head, drawn in CSS. */
+/* Scan frame over the flower, drawn in CSS. */
 .discover-scan-frame {
   position: absolute;
   z-index: 1;
-  left: 58.5%;
-  top: 10%;
-  width: 26.5%;
-  height: 44%;
+  left: 53.5%;
+  top: 9%;
+  width: 40%;
+  height: 65%;
 }
 .discover-scan-frame i {
   position: absolute;
   width: 24%;
   height: 22%;
-  border: 0 solid var(--discover-mint);
-  filter: drop-shadow(0 0 4px rgba(110, 243, 189, 0.55));
+  border: 0 solid var(--discover-accent);
+  filter: drop-shadow(0 0 4px rgba(182, 186, 255, 0.35));
 }
 .discover-scan-frame i:nth-child(1) { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 9px; }
 .discover-scan-frame i:nth-child(2) { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 9px; }
@@ -19359,7 +19360,7 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 .discover-category-icon {
   width: 32px;
   height: 32px;
-  color: var(--discover-mint);
+  color: var(--discover-accent);
 }
 .discover-camera-input {
   position: absolute;
@@ -19380,13 +19381,13 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   padding: 10px 18px;
   border: 0;
   border-radius: 20px;
-  background: var(--discover-mint);
-  color: #062619;
+  background: #0654f5;
+  color: #fff;
   font: inherit;
   font-size: clamp(1.35rem, 6vw, 1.7rem);
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(110, 243, 189, 0.25);
+  box-shadow: 0 6px 18px rgba(6, 84, 245, 0.25);
 }
 .discover-scan-icon { width: 34px; height: 34px; }
 .discover-scan-button:active { transform: translateY(1px); }
@@ -19396,7 +19397,7 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 }
 @media (max-width: 340px) {
   .discover-title,
-  #app-section-home.is-active .discover-title { font-size: 1.95rem; }
+  #app-section-home.is-active .discover-title { font-size: 1.45rem; }
   .discover-categories li { gap: 12px; grid-template-columns: 28px minmax(0, 1fr); }
   .discover-category-icon { width: 27px; height: 27px; }
   .discover-scan-button,

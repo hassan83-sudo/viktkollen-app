@@ -1,9 +1,9 @@
 import { useRef } from 'react'
 
 const CATEGORIES = [
-  { icon: 'paw', label: 'Animals, birds, fish & insects' },
+  { icon: 'ladybug', label: 'Animals, birds, fish & insects' },
   { icon: 'leaf', label: 'Plants, trees & flowers' },
-  { icon: 'apple', label: 'Raw fruit, berries, vegetables, nuts & seeds' },
+  { icon: 'apple', label: 'Fruit, berries, vegetables, nuts & seeds' },
   { icon: 'flag', label: 'Country flags' },
 ]
 
@@ -18,14 +18,15 @@ function CategoryIcon({ name }) {
     strokeWidth: 1.8,
     viewBox: '0 0 24 24',
   }
-  if (name === 'paw') {
+  if (name === 'ladybug') {
     return (
       <svg {...common}>
-        <ellipse cx="5.2" cy="10.2" rx="1.9" ry="2.4" />
-        <ellipse cx="9.2" cy="5.6" rx="1.9" ry="2.5" />
-        <ellipse cx="14.8" cy="5.6" rx="1.9" ry="2.5" />
-        <ellipse cx="18.8" cy="10.2" rx="1.9" ry="2.4" />
-        <path d="M12 11.2c-2.6 0-5.6 3.6-5.6 6.2 0 2 1.6 2.9 3.2 2.5 1-.3 1.6-.7 2.4-.7s1.4.4 2.4.7c1.6.4 3.2-.5 3.2-2.5 0-2.6-3-6.2-5.6-6.2z" />
+        <ellipse cx="12" cy="14" rx="6.8" ry="7.5" />
+        <path d="M8.2 7.8a3.8 3.8 0 0 1 7.6 0M10 4.5 8 2.5m6 2 2-2M12 6.5v15M5.5 11 2.5 9.5m3 5.5H2m4.5 4-2.5 2m14.5-10 3-1.5m-3 5.5H22m-4.5 4 2.5 2" />
+        <circle cx="9" cy="11.5" r=".7" fill="currentColor" />
+        <circle cx="15" cy="11.5" r=".7" fill="currentColor" />
+        <circle cx="9" cy="16.5" r=".7" fill="currentColor" />
+        <circle cx="15" cy="16.5" r=".7" fill="currentColor" />
       </svg>
     )
   }
@@ -87,7 +88,7 @@ export default function DiscoverCard({ onPhoto }) {
         <picture>
           <source
             sizes="(max-width: 560px) 100vw, 560px"
-            srcSet="/discover-robin-640.webp 640w, /discover-robin-1200.webp 1200w"
+            srcSet="/discover-flower-640.webp 640w, /discover-flower-1200.webp 1200w"
             type="image/webp"
           />
           <img
@@ -96,14 +97,14 @@ export default function DiscoverCard({ onPhoto }) {
             decoding="async"
             fetchPriority="high"
             height="600"
-            src="/discover-robin-640.webp"
+            src="/discover-flower-640.webp"
             width="1200"
           />
         </picture>
         <span className="discover-scan-frame" aria-hidden="true">
           <i /><i /><i /><i />
         </span>
-        <h2 className="discover-title" id="discover-card-title">Discover</h2>
+        <h2 className="discover-title" id="discover-card-title">Scan &amp; <br />Get Info</h2>
       </div>
       <ul className="discover-categories">
         {CATEGORIES.map((category) => (

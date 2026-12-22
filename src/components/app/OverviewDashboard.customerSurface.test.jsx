@@ -36,12 +36,13 @@ function renderHome(isAdmin) {
 }
 
 describe('approved customer home surface', () => {
-  it('shows Discover with direct Scan and hides the other home tools for customers', () => {
+  it('shows Scan & Get Info with direct Scan and hides the other home tools for customers', () => {
     const markup = renderHome(false)
-    expect(markup).toContain('Discover')
+    expect(markup).toContain('Scan &amp;')
+    expect(markup).toContain('Get Info')
     expect(markup).toContain('Animals, birds, fish &amp; insects')
     expect(markup).toContain('Plants, trees &amp; flowers')
-    expect(markup).toContain('Raw fruit, berries, vegetables, nuts &amp; seeds')
+    expect(markup).toContain('Fruit, berries, vegetables, nuts &amp; seeds')
     expect(markup).toContain('Country flags')
     expect(markup).toContain('discover-scan-button')
     expect(markup).toContain('capture="environment"')
@@ -57,7 +58,8 @@ describe('approved customer home surface', () => {
 
   it('keeps the old home tools for a verified administrator', () => {
     const markup = renderHome(true)
-    expect(markup).toContain('Discover')
+    expect(markup).toContain('Scan &amp;')
+    expect(markup).toContain('Get Info')
     expect(markup).toContain('Explore nature')
     expect(markup).toContain('home-food-camera-input')
     expect(markup).toContain('overview-title-glow-control')

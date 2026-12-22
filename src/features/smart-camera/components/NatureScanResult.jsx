@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { natureResultCopy } from './natureResultCopy.js'
+import { natureScanProvider } from '../../../services/natureScanProvider.js'
 
 // Nature scan: compact consent and the Discover-styled result card.
 
@@ -41,15 +42,15 @@ function formatCount(value) {
 export function NatureConsent({ busy = false, hasPendingPhoto = false, rememberConsent = false, onRememberChange, onAgree, onCancel, onOpenPrivacy }) {
   return (
     <div className="nature-consent">
-      <p className="nature-consent-lead">Your photo is sent to OpenAI for identification.</p>
+      <p className="nature-consent-lead">{natureScanProvider().consentLead}</p>
       <div className="nature-consent-fact"><span className="nature-consent-icon" aria-hidden="true">⌑</span><div><h4>Privacy</h4><p>Used only to identify what it shows.<br />Not saved in the app.</p></div></div>
       <div className="nature-consent-fact"><span className="nature-consent-icon" aria-hidden="true">⌁</span><div><h4>Safety</h4><p>AI may provide incorrect information or fail to identify certain images.<br />Do not eat, touch or handle anything based only on the identification.</p></div></div>
       <details className="nature-consent-more">
         <summary>Learn more</summary>
         <h4>How your photo is handled</h4>
         <p>The photo is re-encoded on your device, which removes location data stored in it, and is then sent once for identification as soon as you agree.</p>
-        <h4>OpenAI</h4>
-        <p>The photo is analysed by OpenAI in the USA and may be subject to external storage. We ask OpenAI not to store the result, but OpenAI may keep requests for up to 30 days to detect abuse. OpenAI does not use this data to train its models.</p>
+        <h4>AI provider</h4>
+        <p>Nature scan uses one AI provider at a time: Google, reached through Vercel AI Gateway, or OpenAI. The text above shows which one is used now. Your photo and personal data may be processed in the USA. According to Vercel, AI Gateway deletes the photo and the result when the request is complete, and our requests are only routed to providers that do not use them to train AI models. Google may keep requests for a limited time to detect abuse. OpenAI may keep requests for up to 30 days to detect abuse, or longer if required by law, and does not use API data to train its models.</p>
         <h4>What InfoOnTheGo saves</h4>
         <p>InfoOnTheGo does not save your photo or the identification result.</p>
         <h4>Reference photos and facts (GBIF)</h4>

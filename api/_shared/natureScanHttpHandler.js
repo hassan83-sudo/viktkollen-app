@@ -10,8 +10,38 @@ import { verifySupabaseUser } from './verifySupabaseUser.js'
 import { withSupabaseRequestTiming } from './supabaseRequestTiming.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
 import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
+import { callGatewayNatureJson } from './natureScanGateway.js'
+import { NATURE_SCAN_ACTIVE_MODEL } from '../../src/services/natureScanProvider.js'
 
-const NATURE_MODEL = 'gpt-6-luna'
+// Models nature scan can use. Exactly one is active; there is no parallel
+// analysis and no automatic fallback. The active model is chosen in
+// src/services/natureScanProvider.js, so the consent text always names the
+// provider that is actually used. To switch back to Luna High, set it to
+// 'gpt-6-luna-high' and redeploy.
+export const NATURE_SCAN_MODELS = Object.freeze({
+  // Settings measured in the 113-image benchmark (22 Dec 2026).
+  'gemini-3.5-flash-lite': Object.freeze({
+    provider: 'gateway',
+    model: 'google/gemini-3.5-flash-lite',
+    reasoning: 'minimal',
+    detail: 'low',
+    usage: Object.freeze({ provider: 'vercel.ai_gateway', model: 'google/gemini-3.5-flash-lite' }),
+  }),
+  'gpt-6-luna-high': Object.freeze({
+    provider: 'openai',
+    model: 'gpt-6-luna',
+    reasoning: 'none',
+    detail: 'high',
+    usage: Object.freeze({ provider: 'openai', model: '' }),
+  }),
+})
+export function resolveNatureScanModel(id = NATURE_SCAN_ACTIVE_MODEL) {
+  const key = Object.hasOwn(NATURE_SCAN_MODELS, id) ? id : 'gemini-3.5-flash-lite'
+  return { id: key, ...NATURE_SCAN_MODELS[key] }
+}
+
+const NATURE_MODEL_CONFIG = resolveNatureScanModel()
+const NATURE_MODEL = NATURE_MODEL_CONFIG.model
 const LUNA_RESPONSE_FORMAT = {
   "type": "json_schema",
   "name": "nature_scan_result",
@@ -330,15 +360,50 @@ export function natureScanStreamIdentity(text) {
   return result.state === 'identified' ? result : null
 }
 
-// High image detail is the default: in the 30-image benchmark it found 10/23
-// species instead of 6/23 and all 4 flags instead of 0/4, for ~0.1 s more.
-export const NATURE_IMAGE_DETAIL = 'high'
+// Luna High: high image detail found 10/23 species instead of 6/23 and all 4
+// flags in the 30-image benchmark. Gemini 3.5 Flash-Lite was measured at low
+// detail. Each model keeps the detail it was measured with.
+export const NATURE_IMAGE_DETAIL = NATURE_MODEL_CONFIG.detail
 
 // With low detail, an unrecognized national flag merits a second, high-detail
 // attempt within the same request and timeout. Not needed when the first
 // attempt already uses high detail.
 export function needsFlagDetailRetry(value) {
   return value?.category === 'flag' && value?.status === 'uncertain'
+}
+
+async function callGateway(image, onTextDelta, onProviderAttempt, gatewayToken) {
+  onProviderAttempt?.(NATURE_MODEL_CONFIG.detail)
+  const result = await callGatewayNatureJson({
+    config: NATURE_MODEL_CONFIG,
+    imageUrl: `data:${image.contentType};base64,${image.data.toString('base64')}`,
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
+    onTextDelta,
+    prompt: NATURE_SCAN_PROMPT,
+    responseFormat: LUNA_RESPONSE_FORMAT,
+    timeoutMs: REQUEST_TIMEOUT_MS,
+    token: gatewayToken,
+  })
+  if (!result.ok) {
+    // Log only safe diagnostic codes, never the input image or provider text.
+    console.warn('[api/nature-scan-analysis] Gateway provider diagnostic', {
+      code: result.error?.code || 'unknown',
+      model: NATURE_MODEL,
+      parseErrorCode: result.error?.parseErrorCode || '',
+      upstreamErrorCode: result.error?.upstreamErrorCode || '',
+      upstreamStatus: result.error?.upstreamStatus || null,
+    })
+    const error = new Error(result.error?.code || 'providerUnavailable')
+    error.code = result.error?.code === 'rateLimited' ? 'rateLimit' : result.error?.code
+    throw error
+  }
+  return publicNatureScanResult(decisionFromModel(JSON.stringify(result.value || {}))).result
+}
+
+function callNatureModel(image, onTextDelta, onProviderAttempt, gatewayToken) {
+  return NATURE_MODEL_CONFIG.provider === 'gateway'
+    ? callGateway(image, onTextDelta, onProviderAttempt, gatewayToken)
+    : callOpenAi(image, onTextDelta, onProviderAttempt)
 }
 
 async function callOpenAi(image, onTextDelta, onProviderAttempt) {
@@ -448,7 +513,7 @@ async function handleNatureScan(request, response, diagnostic) {
   // The billing controls (feature switch, provider, cost rows) do not depend on
   // the user, so they are read while the sign-in is verified. They are only
   // used after every check below has passed; nothing is reserved or billed here.
-  const billingRuntime = getHeader(request, 'authorization') ? prefetchNatureScanBillingRuntime() : null
+  const billingRuntime = getHeader(request, 'authorization') ? prefetchNatureScanBillingRuntime(NATURE_MODEL_CONFIG.usage) : null
   const auth = await verifySupabaseUser(request, { requestId })
   timing.authMs = elapsed()
   if (!auth.authenticated) {
@@ -522,6 +587,7 @@ async function handleNatureScan(request, response, diagnostic) {
       requestId,
       runtime: billingRuntime,
       timing,
+      usage: NATURE_MODEL_CONFIG.usage,
       user: auth.user,
       run: () => {
         const { promise: providerPromise, deduped: reusedRequest } = runDedupedAiRequest({
@@ -530,7 +596,8 @@ async function handleNatureScan(request, response, diagnostic) {
           userId: auth.user.id,
         }, () => {
           timing.providerStartMs = elapsed()
-          return callOpenAi(image, onTextDelta, () => { providerAttempts += 1 })
+          const gatewayToken = process.env.AI_GATEWAY_API_KEY || getHeader(request, 'x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN || ''
+          return callNatureModel(image, onTextDelta, () => { providerAttempts += 1 }, gatewayToken)
         })
         deduped = reusedRequest
         console.info('[api/nature-scan-analysis] Provider request started', {

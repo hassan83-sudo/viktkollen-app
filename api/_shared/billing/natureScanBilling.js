@@ -22,9 +22,9 @@ export function setNatureScanBillingRuntimeForTests(resolver) {
   runtimeResolver = resolver || resolveAiNatureBillingRuntime
 }
 
-/** Start reading the billing controls early; never throws. */
-export function prefetchNatureScanBillingRuntime() {
-  return Promise.resolve().then(() => runtimeResolver()).catch(() => ({ ok: false, code: 'DURABLE_STORE_UNAVAILABLE' }))
+/** Start reading the billing controls early; never throws. usage = { provider, model } recorded per scan. */
+export function prefetchNatureScanBillingRuntime(usage = null) {
+  return Promise.resolve().then(() => runtimeResolver({ usage })).catch(() => ({ ok: false, code: 'DURABLE_STORE_UNAVAILABLE' }))
 }
 
 // Measures each database step before the AI call, without changing what runs.
@@ -59,9 +59,9 @@ function timedRuntime(runtime, timing) {
  * befintliga felhantering gäller. Bara identifierade svar dras från kvoten;
  * blockerade och osäkra svar rullas tillbaka.
  */
-export async function runMeteredNatureScan({ user, clientAttemptId = '', requestId, run, runtime: prefetched = null, timing = null }) {
+export async function runMeteredNatureScan({ user, clientAttemptId = '', requestId, run, runtime: prefetched = null, timing = null, usage = null }) {
   const startedAt = performance.now()
-  const resolved = await (prefetched || runtimeResolver())
+  const resolved = await (prefetched || runtimeResolver({ usage }))
   if (timing) timing.billingRuntimeMs = Math.round(performance.now() - startedAt)
   const runtime = timing && resolved?.ok ? timedRuntime(resolved, timing) : resolved
   if (!runtime?.ok || runtime.featureControl?.mode !== 'ENABLED' || !runtime.providerControls?.length) {

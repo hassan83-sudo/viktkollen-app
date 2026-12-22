@@ -84,3 +84,25 @@ describe('Discover: metered nature scan with prefetched controls and timing', ()
     expect(used.used).toBe(1)
   })
 })
+
+describe('Discover: usage recorded for the active nature model', () => {
+  afterEach(() => setNatureScanBillingRuntimeForTests(null))
+
+  it('records provider and model in the usage event, OpenAI stays the default', async () => {
+    const { aiNatureUsageEventPlan } = await import('./aiNatureLiveBilling.js')
+    const gemini = aiNatureUsageEventPlan({ operationId: 'op-1', userId: user.id, provider: 'vercel.ai_gateway', model: 'google/gemini-3.5-flash-lite' })
+    expect(gemini).toMatchObject({ provider: 'vercel.ai_gateway', model: 'google/gemini-3.5-flash-lite', feature: 'ai.nature.identification', quantity: 1 })
+    const luna = aiNatureUsageEventPlan({ operationId: 'op-2', userId: user.id })
+    expect(luna.provider).toBe('openai')
+    expect(luna.model).toBeUndefined()
+  })
+
+  it('passes the active model to the billing runtime', async () => {
+    const seen = []
+    setNatureScanBillingRuntimeForTests(async (options) => { seen.push(options); return { ok: false, code: 'DURABLE_STORE_UNAVAILABLE' } })
+    const usage = { provider: 'vercel.ai_gateway', model: 'google/gemini-3.5-flash-lite' }
+    await prefetchNatureScanBillingRuntime(usage)
+    await runMeteredNatureScan({ user, requestId: 'nature-test-usage', run: async () => null, usage })
+    expect(seen).toEqual([{ usage }, { usage }])
+  })
+})

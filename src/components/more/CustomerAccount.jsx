@@ -63,7 +63,7 @@ export function CustomerInformation({ terms, privacy, company }) {
       <h2>Privacy &amp; information</h2>
       <div className="customer-group">
         <Disclosure icon="shield" label="Image analysis consent">
-          <p>Each time you open Nature scan, you can choose whether to send photos to OpenAI for identification. Close Nature scan to end that session.</p>
+          <p>Each time you open Nature scan, you can choose whether to send photos to an AI provider (Google or OpenAI) for identification. Close Nature scan to end that session.</p>
         </Disclosure>
         <Disclosure anchorId="privacy-policy" icon="document" label="Privacy policy">{privacy}</Disclosure>
         <Disclosure icon="document" label="Purchase terms">{terms}</Disclosure>

@@ -5,6 +5,7 @@ import { analyzeNatureScanPhoto, logNatureScanTiming, reportNatureScanTiming } f
 import { lookupNatureReference } from '../../../services/natureScanReference.js'
 import NatureScanFeedback from './NatureScanFeedback.jsx'
 import { NatureConsent, NatureResult, NatureScanTime } from './NatureScanResult.jsx'
+import { natureScanProvider } from '../../../services/natureScanProvider.js'
 
 const MAX_PHOTO_EDGE = 1400
 
@@ -54,9 +55,11 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const referenceLatinRef = useRef(null)
   const scanTimingRef = useRef(null)
   // The remember option is local-only; each photo still gets its own image-bound
-  // consent token from the server before upload.
+  // consent token from the server before upload. A saved consent is tied to the
+  // AI provider it was given for, so a provider change asks again (older saved
+  // consents, stored as '1', were given for OpenAI and no longer count).
   const [consentGiven, setConsentGiven] = useState(() => {
-    try { return window.localStorage.getItem('viktkollen:nature-scan-consent') === '1' } catch { return false }
+    try { return window.localStorage.getItem('viktkollen:nature-scan-consent') === natureScanProvider().providerKey } catch { return false }
   })
   const [askingConsent, setAskingConsent] = useState(false)
   const [previewUrl, setPreviewUrl] = useState('')
@@ -159,7 +162,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   function agreeAndOpenCamera() {
     setConsentGiven(rememberConsent)
     if (rememberConsent) {
-      try { window.localStorage.setItem('viktkollen:nature-scan-consent', '1') } catch { /* Storage may be unavailable; continue without saved consent. */ }
+      try { window.localStorage.setItem('viktkollen:nature-scan-consent', natureScanProvider().providerKey) } catch { /* Storage may be unavailable; continue without saved consent. */ }
     }
     setAskingConsent(false)
     const pending = pendingCanvasRef.current

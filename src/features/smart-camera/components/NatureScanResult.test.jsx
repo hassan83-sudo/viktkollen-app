@@ -21,7 +21,7 @@ afterEach(cleanup)
 describe('Nature scan result', () => {
   it('shows a compact consent with Learn more and a way to cancel', () => {
     render(<NatureConsent hasPendingPhoto onAgree={() => {}} onCancel={() => {}} />)
-    expect(screen.getByText('Your photo is sent to OpenAI for identification.')).toBeTruthy()
+    expect(screen.getByText('Your photo is sent to Google through Vercel AI Gateway for AI-powered identification.')).toBeTruthy()
     expect(screen.getByText('Learn more')).toBeTruthy()
     expect(screen.getByText(/Your photo is never sent to GBIF/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Agree and identify' })).toBeTruthy()

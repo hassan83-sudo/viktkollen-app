@@ -17,6 +17,20 @@ const aiNatureCostCatalog = Object.freeze([
     status: 'CONFIGURED',
     unit: 'requests',
   }),
+  // Nature scan with Gemini 3.5 Flash-Lite through Vercel AI Gateway: measured
+  // 1.34 öre per scan in the 113-image benchmark (list price, 9.7 SEK/USD).
+  Object.freeze({
+    currency: 'SEK',
+    effective_from: null,
+    effective_to: null,
+    model: 'google/gemini-3.5-flash-lite',
+    per_quantity: 100,
+    price_minor: 134,
+    provider: 'vercel.ai_gateway',
+    service: 'ai.nature.identification',
+    status: 'CONFIGURED',
+    unit: 'requests',
+  }),
 ])
 import { ENFORCEMENT_DECISION } from '../../../src/services/billing/catalog.js'
 import { createUsageBackedDispatchStore } from '../../../src/services/billing/durableOperationStore.js'
@@ -97,7 +111,7 @@ export function installAiNatureBillingTestRuntime(overrides = {}) {
   return runtime
 }
 
-export function aiNatureUsageEventPlan({ operationId, userId } = {}) {
+export function aiNatureUsageEventPlan({ operationId, userId, provider = AI_NATURE_BILLING.provider_id, model = '' } = {}) {
   const identity = createBillingAccountingIdentity(operationId)
   return Object.freeze({
     cost_basis: 'UNAVAILABLE',
@@ -107,7 +121,8 @@ export function aiNatureUsageEventPlan({ operationId, userId } = {}) {
     metadata: Object.freeze({
       usage_basis: 'UNAVAILABLE',
     }),
-    provider: AI_NATURE_BILLING.provider_id,
+    ...(model ? { model } : {}),
+    provider,
     quantity: AI_NATURE_BILLING.quantity,
     reference_id: identity?.reservation_id || operationId,
     unit: AI_NATURE_BILLING.unit,
@@ -115,7 +130,9 @@ export function aiNatureUsageEventPlan({ operationId, userId } = {}) {
   })
 }
 
-export async function resolveAiNatureBillingRuntime() {
+// usage: which provider and model the usage event records (nature scan passes
+// its active model; other callers keep the OpenAI default).
+export async function resolveAiNatureBillingRuntime({ usage = null } = {}) {
   if (testRuntimeOverride) return testRuntimeOverride
   const client = createSupabaseAdminClient()
   if (!client) return { ok: false, code: 'DURABLE_STORE_UNAVAILABLE' }
@@ -150,12 +167,16 @@ export async function resolveAiNatureBillingRuntime() {
       thresholds: (thresholds || []).filter((row) => row.scope === 'FEATURE' && row.feature_id === AI_NATURE_BILLING.feature_id),
     })
     const recordUsage = (input) => recordUsageEvent(input, usageRepository)
+    const usageEventPlan = usage?.provider
+      ? (input) => aiNatureUsageEventPlan({ ...input, provider: usage.provider, model: usage.model || '' })
+      : aiNatureUsageEventPlan
     const operationStore = createUsageBackedDispatchStore({
       recordUsage,
-      usageEventPlan: aiNatureUsageEventPlan,
+      usageEventPlan,
       usageRepository,
     })
     return {
+      usageEventPlan,
       featureControl,
       ok: true,
       operationStore,
@@ -221,7 +242,7 @@ export async function executeAiNatureMeteredOperation({
   // is recorded as a usage event for cost monitoring.
 
   const billing = await executeDurableMeteredBillingOperation({
-    usageEventPlan: aiNatureUsageEventPlan,
+    usageEventPlan: runtime.usageEventPlan || aiNatureUsageEventPlan,
     clientClaim: {},
     commit: (input) => runtime.quota.commitReservation(input),
     evaluate: async (input) => {

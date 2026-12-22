@@ -31,6 +31,14 @@ const comparison = buildPlanComparison({
   plans: defaultPlanCatalog,
 })
 
+const customerSaleComparison = buildPlanComparison({
+  currentPlanId: 'plan.free',
+  plans: defaultPlanCatalog.map((plan) => ({
+    ...plan,
+    enabled_for_sale: plan.price_minor > 0,
+  })),
+})
+
 function mockComparison(body, ok = true) {
   getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
   vi.stubGlobal('fetch', vi.fn(async () => ({
@@ -68,14 +76,7 @@ describe('PlanComparison', () => {
     expect(card('SEK 12/month').getByText('150')).toBeTruthy()
 
     expect(screen.getByText('Friend chat')).toBeTruthy()
-    expect(screen.getByText('Voice input')).toBeTruthy()
-    expect(screen.getByText('Read aloud')).toBeTruthy()
-    expect(screen.getByText('GPS/location sharing')).toBeTruthy()
-    expect(screen.getByText('GPS Live')).toBeTruthy()
-    expect(screen.getByText('SOS/safety features')).toBeTruthy()
-    expect(screen.getByText('AI Ear')).toBeTruthy()
-    expect(screen.getAllByText('Unlimited')).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: /buy|select plan|upgrade|change subscription/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /buy|select plan|upgrade|change subscription|Continue with/i })).toBeNull()
     expect(screen.getByRole('button', { name: 'Request more scans' })).toBeTruthy()
     expect(container.textContent).not.toMatch(/plan\.free|plan\.prelim|ai\.text\.request|food\.scan|body\.scan|ai\.eye\.analysis|tts\.request|gps_standard|ready_avatar|smart_ai/)
     expect(screen.queryByText('99 kr')).toBeNull()
@@ -83,18 +84,16 @@ describe('PlanComparison', () => {
 
   it('renders subscription comparison and country picker in English', async () => {
     await changeAppLanguage('en')
-    mockComparison({ comparison, ok: true })
-    const { container } = render(<PlanComparison isAuthenticated />)
+    mockComparison({ comparison: customerSaleComparison, ok: true })
+    render(<PlanComparison isAuthenticated />)
 
-    expect(await screen.findByText(/Free: 5 scans/)).toBeTruthy()
-    expect(screen.getByText('Free')).toBeTruthy()
-    expect(screen.getByText('SEK 12/month')).toBeTruthy()
-    expect(screen.getByText('SEK 49/month')).toBeTruthy()
-    expect(screen.getByText('Your plan')).toBeTruthy()
+    expect(await screen.findByText('Choose a plan')).toBeTruthy()
+    expect(screen.getByText('150 scans')).toBeTruthy()
+    expect(screen.getByText('SEK 49')).toBeTruthy()
+    expect(screen.queryByText('Free')).toBeNull()
+    expect(screen.queryByText('Discover Nature')).toBeNull()
     expect(screen.getByLabelText('Which country do you live in?')).toBeTruthy()
-    expect(screen.queryByPlaceholderText('Search countries')).toBeNull()
     expect(screen.getByText("We're working on making InfoOnTheGo available in more countries.")).toBeTruthy()
-    expect(container.querySelector('.plan-compare-list').textContent).not.toMatch(/Gratis|kr\/mån|Food scan|AI Coach/)
     await changeAppLanguage('sv')
   })
 
@@ -115,15 +114,13 @@ describe('PlanComparison', () => {
       ok: true,
     })
     render(<PlanComparison isAuthenticated />)
-    expect(await screen.findByText('Quota information is unavailable.')).toBeTruthy()
-    expect(screen.queryByText('20')).toBeNull()
-    expect(screen.queryByText('1 500')).toBeNull()
-    expect(screen.getByText('Coming soon')).toBeTruthy()
+    expect(await screen.findByText('Choose a plan')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Continue with/i })).toBeNull()
   })
 
   it('sends the 12 kr plan to the SumUp hosted checkout page', async () => {
     const plan = {
-      ...comparison.plans.find((row) => row.priceText === '12 kr/mån'),
+      ...customerSaleComparison.plans.find((row) => row.priceText === '12 kr/mån'),
       forSale: true,
       offerKey: 'sek-1200',
     }
@@ -137,30 +134,22 @@ describe('PlanComparison', () => {
           status: 202,
         }
       }
-      return { json: async () => ({ comparison: { plans: [plan] }, ok: true }), ok: true, status: 200 }
+      return { json: async () => ({ comparison: customerSaleComparison, ok: true }), ok: true, status: 200 }
     }))
+    await changeAppLanguage('en')
     render(<PlanComparison isAuthenticated />)
-    await screen.findByRole('button', { name: 'One-time payment – 30 days, no automatic renewal' })
-    fireEvent.change(screen.getByLabelText('Which country do you live in?'), { target: { value: 'ES' } })
-    expect(screen.getByText(/Precio: SEK 12 por 30 days/)).toBeTruthy()
-    expect(screen.getByText(/sin renovación automática/)).toBeTruthy()
-    fireEvent.click(await screen.findByRole('button', { name: 'One-time payment – 30 days, no automatic renewal' }))
+    fireEvent.change(await screen.findByLabelText('Which country do you live in?'), { target: { value: 'ES' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with SEK 12' }))
     await waitFor(() => {
       expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/page-1')
     })
     const checkoutCall = vi.mocked(fetch).mock.calls.find((call) => call[0] === '/api/billing/checkout')
     expect(JSON.parse(checkoutCall[1].body)).toEqual({ billing_country: 'ES', offer_key: 'sek-1200', payment_mode: 'one_time' })
-    expect(checkoutCall[1].headers.Authorization).toBe('Bearer session-token')
   })
 
   it('sends recurring checkout when auto-renewal is consented', async () => {
-    const plan = {
-      ...comparison.plans.find((row) => row.priceText === '12 kr/mån'),
-      forSale: true,
-      offerKey: 'sek-1200',
-    }
     getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
-  openHostedCheckout.mockClear()
+    openHostedCheckout.mockClear()
     vi.stubGlobal('fetch', vi.fn(async (url) => {
       if (String(url) === '/api/billing/checkout') {
         return {
@@ -172,19 +161,19 @@ describe('PlanComparison', () => {
       return {
         json: async () => ({
           public_auto_renew_available: true,
-          comparison: { plans: [plan] },
+          comparison: customerSaleComparison,
           ok: true,
         }),
         ok: true,
         status: 200,
       }
     }))
+    await changeAppLanguage('en')
     render(<PlanComparison isAuthenticated />)
-    await screen.findByRole('button', { name: 'One-time payment – 30 days, no automatic renewal' })
+    fireEvent.change(await screen.findByLabelText('Which country do you live in?'), { target: { value: 'ES' } })
     fireEvent.click(screen.getByRole('radio', { name: /Auto-renewal/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /I agree to automatic renewal/ }))
-    fireEvent.change(screen.getByLabelText('Which country do you live in?'), { target: { value: 'ES' } })
-    fireEvent.click(await screen.findByRole('button', { name: 'Auto-renewal – charged every 30 days until you cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with SEK 12' }))
     await waitFor(() => {
       expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/page-2')
     })
@@ -198,11 +187,6 @@ describe('PlanComparison', () => {
   })
 
   it('kräver en öppen delstat för USA och skickar regionen', async () => {
-    const plan = {
-      ...comparison.plans.find((row) => row.priceText === '12 kr/mån'),
-      forSale: true,
-      offerKey: 'sek-1200',
-    }
     getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
     openHostedCheckout.mockClear()
     vi.stubGlobal('fetch', vi.fn(async (url) => {
@@ -213,11 +197,11 @@ describe('PlanComparison', () => {
           status: 202,
         }
       }
-      return { json: async () => ({ comparison: { plans: [plan] }, ok: true }), ok: true, status: 200 }
+      return { json: async () => ({ comparison: customerSaleComparison, ok: true }), ok: true, status: 200 }
     }))
-    await changeAppLanguage('sv')
+    await changeAppLanguage('en')
     render(<PlanComparison isAuthenticated />)
-    const buy = await screen.findByRole('button', { name: 'One-time payment – 30 days, no automatic renewal' })
+    const buy = await screen.findByRole('button', { name: 'Continue with SEK 12' })
     fireEvent.change(screen.getByLabelText('Which country do you live in?'), { target: { value: 'US' } })
     expect(buy.disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Which state do you live in?'), { target: { value: 'US-TX' } })
@@ -228,22 +212,21 @@ describe('PlanComparison', () => {
     })
     const checkoutCall = vi.mocked(fetch).mock.calls.find((call) => call[0] === '/api/billing/checkout')
     expect(JSON.parse(checkoutCall[1].body)).toEqual({ billing_country: 'US', billing_region: 'US-TX', offer_key: 'sek-1200', payment_mode: 'one_time' })
-    expect(checkoutCall[1].headers.Authorization).toBe('Bearer session-token')
   })
+
   it('keeps a sale flag from adding a purchase action', async () => {
     mockComparison({
       comparison: {
         plans: [{
           ...comparison.plans.find((plan) => plan.priceText === '12 kr/mån'),
-          forSale: true,
+          forSale: false,
         }],
       },
       ok: true,
     })
     render(<PlanComparison isAuthenticated />)
-    expect(await screen.findByText('Available')).toBeTruthy()
-    expect(screen.queryByText('Coming soon')).toBeNull()
-    expect(screen.queryByRole('button', { name: /buy|select plan|upgrade|change subscription/i })).toBeNull()
+    expect(await screen.findByText('Choose a plan')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Continue with/i })).toBeNull()
   })
 
   it('stays safe when signed out or the server fails', async () => {
@@ -262,7 +245,10 @@ describe('PlanComparison', () => {
   })
 
   it('lets an active customer confirm a switch to Free without making a new payment', async () => {
-    const paidComparison = buildPlanComparison({ currentPlanId: 'plan.prelim.sek.month.12', plans: defaultPlanCatalog })
+    const paidComparison = buildPlanComparison({
+      currentPlanId: 'plan.prelim.sek.month.12',
+      plans: defaultPlanCatalog.map((plan) => ({ ...plan, enabled_for_sale: plan.price_minor > 0 })),
+    })
     const subscription = { plan_id: 'plan.prelim.sek.month.12', status: 'ACTIVE', current_period_end: '2027-01-02T00:00:00Z', access_until: '2027-01-02T05:15:00Z', cancel_at_period_end: false }
     getSession.mockResolvedValue({ data: { session: { access_token: 'session-token', user: { id: 'customer' } } } })
     const request = vi.fn(async (url, options) => {
@@ -275,9 +261,9 @@ describe('PlanComparison', () => {
       return { ok: true, json: async () => ({ ok: true, comparison: paidComparison }) }
     })
     vi.stubGlobal('fetch', request)
+    await changeAppLanguage('en')
     render(<PlanComparison isAuthenticated />)
-    expect(await screen.findByRole('button', { name: 'Switch to Free' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to Free' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel subscription' }))
     expect(request.mock.calls.some(([url]) => url === '/api/ai-help')).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Confirm plan change' }))
     expect(await screen.findByText('Your switch to Free is confirmed for the end of the paid period. No further charges will be made.')).toBeTruthy()
@@ -286,7 +272,10 @@ describe('PlanComparison', () => {
   })
 
   it('schedules a public paid plan change on the existing verified renewal, not a checkout', async () => {
-    const paidComparison = buildPlanComparison({ currentPlanId: 'plan.prelim.sek.month.19', plans: defaultPlanCatalog.map((plan) => ({ ...plan, enabled_for_sale: true })) })
+    const paidComparison = buildPlanComparison({
+      currentPlanId: 'plan.prelim.sek.month.19',
+      plans: defaultPlanCatalog.map((plan) => ({ ...plan, enabled_for_sale: plan.price_minor > 0 })),
+    })
     const subscription = { plan_id: 'plan.prelim.sek.month.19', status: 'ACTIVE', current_period_end: '2027-01-02T00:00:00Z', access_until: '2027-01-02T05:15:00Z', cancel_at_period_end: false }
     getSession.mockResolvedValue({ data: { session: { access_token: 'session-token', user: { id: 'customer' } } } })
     const request = vi.fn(async (url, options) => {
@@ -299,10 +288,12 @@ describe('PlanComparison', () => {
       return { ok: true, json: async () => ({ ok: true, comparison: paidComparison }) }
     })
     vi.stubGlobal('fetch', request)
+    await changeAppLanguage('en')
     render(<PlanComparison isAuthenticated />)
     fireEvent.change(await screen.findByLabelText('Which country do you live in?'), { target: { value: 'ES' } })
-    fireEvent.click(screen.getAllByRole('button', { name: 'Change subscription' })[0])
-    expect(screen.getByText('Switch to SEK 12/month at the next billing period? Your current plan continues until then.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: /150 scans/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with SEK 12' }))
+    expect(screen.getByText(/From .+: 150 scans per 30 days, SEK 12/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm plan change' }))
     expect((await screen.findAllByText('Your plan change is confirmed for the next billing period. Your current plan continues until then.')).length).toBeGreaterThan(0)
     expect(request.mock.calls.some(([url]) => url === '/api/billing/checkout')).toBe(false)

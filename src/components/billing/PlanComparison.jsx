@@ -15,7 +15,7 @@ import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
 import MoreScansRequest from './MoreScansRequest.jsx'
-import { PUBLIC_PAID_PLAN_ID, TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
+import { isPublicPaidPlan, TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
 import { confirmAiAction } from '../../features/aiHelp/aiHelpClient.js'
 import { getCurrentAiAuthorization, hasSameAiAuthUser } from '../../services/ai/aiAuthTransport.js'
 
@@ -29,6 +29,45 @@ function formatCount(value, language) {
     maximumFractionDigits: 0,
     useGrouping: true,
   }).format(value).replace(/[\u00a0\u202f]/g, ' ')
+}
+
+function planIdFromOfferKey(offerKey) {
+  const match = /^sek-(\d+)$/.exec(String(offerKey || ''))
+  if (!match) return ''
+  const minor = Number(match[1])
+  if (!Number.isInteger(minor) || minor <= 0 || minor % 100 !== 0) return ''
+  const major = minor / 100
+  const candidate = `plan.prelim.sek.month.${String(major).padStart(2, '0')}`
+  return isPublicPaidPlan(candidate) ? candidate : ''
+}
+
+function scanLimitFromPlan(plan) {
+  const limit = Number(plan?.scanAllowance)
+  return Number.isInteger(limit) && limit > 0 ? limit : null
+}
+
+function displayMoney(plan, language) {
+  const minorMatch = /^sek-(\d+)$/.exec(String(plan?.offerKey || ''))
+  if (minorMatch) {
+    const major = Number(minorMatch[1]) / 100
+    return language === 'sv' ? `${major} kr` : `SEK ${major}`
+  }
+  const amount = String(plan?.priceText || '').match(/(\d+(?:[.,]\d+)?)/)
+  if (!amount) return plan?.priceText || ''
+  const normalized = amount[1].replace(',', '.')
+  return language === 'sv' ? `${normalized} kr` : `SEK ${normalized}`
+}
+
+function formatPeriodEnd(periodEnd, language) {
+  const date = new Date(periodEnd)
+  if (Number.isNaN(date.getTime())) return ''
+  const locale = language === 'sv' ? 'sv-SE' : language
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Stockholm',
+  }).format(date)
 }
 
 function localizePlanValue(value, language, t) {
@@ -52,6 +91,8 @@ function presentPlan(plan, t, language, isAdmin) {
     })
     : []
   const complete = plan.complete === true && quotas.filter(Boolean).length === QUOTA_KEYS.length
+  const foodScan = quotas.find((row) => row?.key === 'food_scan')
+  const scanAllowance = foodScan?.limit
   const unlimited = Array.isArray(plan.unlimited)
     ? plan.unlimited.map((row) => row?.key ? t(`billing.features.${row.key}`) : '').filter(Boolean)
     : []
@@ -69,6 +110,7 @@ function presentPlan(plan, t, language, isAdmin) {
     forSale: plan.forSale === true,
     offerKey: typeof plan.offerKey === 'string' ? plan.offerKey : '',
     priceText: localizePlanValue(plan.priceText, language, t),
+    scanAllowance: Number.isInteger(scanAllowance) ? scanAllowance : null,
     quotas: complete ? (isAdmin ? quotas.filter(Boolean) : quotas.filter((row) => row?.key === 'food_scan').map((row) => ({ ...row, key: 'ai_nature', label: t('billing.features.ai_nature') }))) : [],
     unlimited: complete && isAdmin ? unlimited : [],
   }
@@ -80,6 +122,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   const [checkout, setCheckout] = useState({ pending: null, error: '' })
   const [paymentMode, setPaymentMode] = useState('one_time')
   const [autoRenewConsent, setAutoRenewConsent] = useState(false)
+  const [planChangeConsent, setPlanChangeConsent] = useState(false)
+  const [selectedOfferKey, setSelectedOfferKey] = useState('')
   const [change, setChange] = useState({ target: null, busy: false, notice: '' })
   const { t, i18n } = useTranslation('settings')
   const language = i18n?.resolvedLanguage || i18n?.language || 'sv'
@@ -201,7 +245,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   async function confirmChange() {
     if (!change.target || change.busy || !paid || !remote.userScope) return
     const target = change.target
-    if (target !== 'plan.free' && (!renewable || !countryReady || target !== PUBLIC_PAID_PLAN_ID)) return
+    if (target !== 'plan.free' && (!renewable || !countryReady || !isPublicPaidPlan(target))) return
+    if (target !== 'plan.free' && renewable && autoRenewCheckoutAvailable && !planChangeConsent) return
     setChange({ target, busy: true, notice: '' })
     try {
       const auth = await getCurrentAiAuthorization()
@@ -229,6 +274,48 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   const plans = Array.isArray(comparison?.plans)
     ? comparison.plans.map((plan) => presentPlan(plan, t, language, isAdmin)).filter(Boolean)
     : []
+  const paidSelectablePlans = plans.filter((plan) => !plan.complimentary && plan.forSale && plan.offerKey)
+  const activeSelectedOfferKey = paidSelectablePlans.some((plan) => plan.offerKey === selectedOfferKey)
+    ? selectedOfferKey
+    : (paidSelectablePlans.find((plan) => plan.current)?.offerKey || paidSelectablePlans[0]?.offerKey || '')
+  const selectedPlan = paidSelectablePlans.find((plan) => plan.offerKey === activeSelectedOfferKey) || null
+  const selectedPlanId = selectedPlan ? planIdFromOfferKey(selectedPlan.offerKey) : ''
+  const currentPaidPlanId = paid && subscription?.plan_id && isPublicPaidPlan(subscription.plan_id)
+    ? subscription.plan_id
+    : ''
+  const pendingPlanId = subscription?.pending_plan_id && isPublicPaidPlan(subscription.pending_plan_id)
+    ? subscription.pending_plan_id
+    : ''
+
+  useEffect(() => {
+    if (!paidSelectablePlans.length) return
+    const preferred = paidSelectablePlans.find((plan) => plan.current)
+      || paidSelectablePlans.find((plan) => planIdFromOfferKey(plan.offerKey) === pendingPlanId)
+      || paidSelectablePlans[0]
+    setSelectedOfferKey((value) => (
+      paidSelectablePlans.some((plan) => plan.offerKey === value) ? value : preferred.offerKey
+    ))
+  }, [comparison, pendingPlanId, paidSelectablePlans.length])
+
+  async function continueWithSelection() {
+    if (!selectedPlan?.offerKey || checkout.pending) return
+  if (!countryReady) {
+      const regionMissing = isPaymentCountryEnabled(billingCountry) && regionRequired(billingCountry)
+      setCheckout({ pending: null, error: t(regionMissing ? 'billing.regionBeforePayment' : 'billing.countryBeforePayment') })
+      return
+    }
+    if (!paid) {
+      await buyPlan(selectedPlan.offerKey)
+      return
+    }
+    if (!renewable || !selectedPlanId || selectedPlanId === currentPaidPlanId) return
+    if (autoRenewCheckoutAvailable && !planChangeConsent) {
+      setCheckout({ pending: null, error: t('billing.planChangeConsentRequired') })
+      return
+    }
+    setChange({ target: selectedPlanId, busy: false, notice: '' })
+  }
+
   const unlimited = []
   for (const plan of plans) {
     for (const label of plan.unlimited) {
@@ -277,118 +364,199 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
         {state === 'signed-out' ? <p>{t('billing.signInCompare')}</p> : null}
         {state === 'unavailable' ? <p role="status">{t('billing.compareUnavailable')}</p> : null}
         {state === 'ready' && plans.length ? (
-          <>
-            {!paid && autoRenewCheckoutAvailable ? (
-              <fieldset className="plan-payment-mode">
-                <legend>{t('billing.paymentModeLabel')}</legend>
-                <label className="plan-payment-mode-option">
-                  <input
-                    type="radio"
-                    name="payment-mode"
-                    checked={paymentMode === 'one_time'}
-                    onChange={() => {
-                      setPaymentMode('one_time')
-                      setAutoRenewConsent(false)
-                      setCheckout({ pending: null, error: '' })
-                    }}
-                  />
-                  <span>{t('billing.oneTime30Days')}</span>
-                </label>
-                <label className="plan-payment-mode-option">
-                  <input
-                    type="radio"
-                    name="payment-mode"
-                    checked={paymentMode === 'recurring'}
-                    onChange={() => {
-                      setPaymentMode('recurring')
-                      setCheckout({ pending: null, error: '' })
-                    }}
-                  />
-                  <span>{t('billing.autoRenew30Days')}</span>
-                </label>
-                {paymentMode === 'recurring' ? (
-                  <label className="plan-payment-mode-consent">
+          isAdmin ? (
+            <>
+              <ul className="plan-compare-list">
+                {plans.map((plan) => {
+                  const quotaText = plan.quotas.map((row) => `${row.label} ${formatCount(row.limit, language)}`).join(', ')
+                  return (
+                    <li
+                      className="plan-compare-card"
+                      key={plan.priceText}
+                      aria-label={`${plan.priceText}, ${plan.availability}${quotaText ? `, ${quotaText}` : ''}`}
+                    >
+                      <p className="plan-compare-price">{plan.priceText}</p>
+                      <p className="plan-compare-state">{plan.availability}</p>
+                      {plan.complete ? (
+                        <ul className="plan-compare-quotas">
+                          {plan.quotas.map((row) => (
+                            <li key={row.key}>
+                              <span>{row.label}</span>
+                              <span>{formatCount(row.limit, language)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p>{t('billing.quotaUnavailable')}</p>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+              {unlimited.length ? (
+                <>
+                  <h4>{t('billing.includedWithoutLimit')}</h4>
+                  <ul className="plan-compare-unlimited">
+                    {unlimited.map((label) => (
+                      <li key={label}>{label}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              <MoreScansRequest isAuthenticated={isAuthenticated} />
+            </>
+          ) : (
+            <>
+              <h3 className="plan-compare-heading">{t('billing.choosePlanTitle')}</h3>
+              <p className="plan-compare-subheading">{t('billing.scansPer30Days')}</p>
+              <ul className="plan-compare-option-list" role="radiogroup" aria-label={t('billing.choosePlanTitle')}>
+                {paidSelectablePlans.map((plan) => {
+                  const scans = scanLimitFromPlan(plan)
+                  const selected = plan.offerKey === activeSelectedOfferKey
+                  const isCurrent = plan.current || planIdFromOfferKey(plan.offerKey) === currentPaidPlanId
+                  const pending = planIdFromOfferKey(plan.offerKey) === pendingPlanId
+                  return (
+                    <li
+                      key={plan.offerKey}
+                      className={`plan-compare-option${selected ? ' plan-compare-option--selected' : ''}`}
+                    >
+                      <label className="plan-compare-option-label">
+                        <input
+                          type="radio"
+                          name="plan-tier"
+                          checked={selected}
+                          onChange={() => {
+                            setSelectedOfferKey(plan.offerKey)
+                            setCheckout({ pending: null, error: '' })
+                            setChange({ target: null, busy: false, notice: '' })
+                          }}
+                        />
+                        <span className="plan-compare-option-body">
+                          <span className="plan-compare-option-title">
+                            <span>{scans ? t('billing.scansCount', { count: formatCount(scans, language) }) : t('billing.quotaUnavailable')}</span>
+                            <span>{displayMoney(plan, language)}</span>
+                          </span>
+                          {isCurrent ? <span className="plan-compare-option-meta">{t('billing.currentPlanBadge')}</span> : null}
+                          {!isCurrent && pending ? <span className="plan-compare-option-meta">{t('billing.switchPaidSuccess')}</span> : null}
+                        </span>
+                      </label>
+                    </li>
+                  )
+                })}
+              </ul>
+              {!paid && autoRenewCheckoutAvailable ? (
+                <fieldset className="plan-payment-mode">
+                  <legend>{t('billing.paymentMethodTitle')}</legend>
+                  <label className={`plan-payment-mode-option${paymentMode === 'one_time' ? ' plan-compare-option--selected' : ''}`}>
                     <input
-                      type="checkbox"
-                      checked={autoRenewConsent}
-                      onChange={(event) => {
-                        setAutoRenewConsent(event.target.checked)
+                      type="radio"
+                      name="payment-mode"
+                      checked={paymentMode === 'one_time'}
+                      onChange={() => {
+                        setPaymentMode('one_time')
+                        setAutoRenewConsent(false)
                         setCheckout({ pending: null, error: '' })
                       }}
                     />
-                    <span>{t('billing.autoRenewConsent')}</span>
+                    <span>
+                      <strong>{t('billing.oneTimePaymentTitle')}</strong>
+                      <span className="plan-compare-option-meta">{t('billing.oneTimePaymentHint')}</span>
+                    </span>
                   </label>
-                ) : null}
-              </fieldset>
-            ) : null}
-            <ul className="plan-compare-list">
-              {plans.map((plan) => {
-                const quotaText = plan.quotas.map((row) => `${row.label} ${formatCount(row.limit, language)}`).join(', ')
-                return (
-                  <li
-                    className="plan-compare-card"
-                    key={plan.priceText}
-                    aria-label={`${plan.priceText}, ${plan.availability}${quotaText ? `, ${quotaText}` : ''}`}
-                  >
-                    <p className="plan-compare-price">{plan.priceText}</p>
-                    <p className="plan-compare-state">{plan.availability}</p>
-                    {paid && plan.complimentary ? (
-                      subscription.cancel_at_period_end ? <p>{t('billing.switchFreeScheduled')}</p> : (
-                        <button type="button" disabled={change.busy} onClick={() => setChange({ target: 'plan.free', busy: false, notice: '' })}>{t('billing.switchFree')}</button>
-                      )
-                    ) : null}
-                    {paid && renewable && plan.forSale && !plan.current && plan.offerKey && subscription.plan_id !== PUBLIC_PAID_PLAN_ID ? (
-                      subscription.pending_plan_id === PUBLIC_PAID_PLAN_ID ? <p>{t('billing.switchPaidSuccess')}</p> : (
-                        <button type="button" disabled={!countryReady || change.busy} onClick={() => setChange({ target: PUBLIC_PAID_PLAN_ID, busy: false, notice: '' })}>{t('billing.changeSubscription')}</button>
-                      )
-                    ) : null}
-                    {!paid && plan.forSale && !plan.current && plan.offerKey ? (
-                      <button type="button" disabled={checkout.pending !== null || !countryReady} onClick={() => buyPlan(plan.offerKey)}>
-                        {checkout.pending === plan.offerKey
-                          ? t('billing.openingSumUp')
-                          : paymentMode === 'recurring'
-                            ? t('billing.autoRenew30Days')
-                            : t('billing.oneTime30Days')}
-                      </button>
-                    ) : null}
-                    {plan.complete ? (
-                      <ul className="plan-compare-quotas">
-                        {plan.quotas.map((row) => (
-                          <li key={row.key}>
-                            <span>{row.label}</span>
-                            <span>{formatCount(row.limit, language)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p>{t('billing.quotaUnavailable')}</p>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-            <MoreScansRequest isAuthenticated={isAuthenticated} />
-            {paid && plans.every((plan) => plan.current || plan.complimentary || !plan.forSale) && <p>{t('billing.noOtherPaidPlans')}</p>}
-            {change.target && paid && <div className="app-information">
-              <p>{change.target === 'plan.free' ? t('billing.switchFreeConfirm') : t('billing.switchPaidConfirm', { price: plans.find((plan) => !plan.complimentary && plan.forSale)?.priceText })}</p>
-              <button type="button" disabled={change.busy} onClick={confirmChange}>{change.busy ? t('billing.processing') : t('billing.confirmPlanChange')}</button>{' '}
-              <button type="button" disabled={change.busy} onClick={() => setChange({ target: null, busy: false, notice: '' })}>{t('billing.keepSubscription')}</button>
-            </div>}
-            {change.notice && <p role="status">{change.notice}</p>}
-            {checkout.error ? <p role="alert">{checkout.error}</p> : null}
-            {unlimited.length ? (
-              <>
-                <h4>{t('billing.includedWithoutLimit')}</h4>
-                <p>{t('billing.unlimited')}</p>
-                <ul className="plan-compare-unlimited" aria-label={unlimited.map((label) => `${label}: ${t('billing.unlimited')}`).join(', ')}>
-                  {unlimited.map((label) => (
-                    <li key={label}>{label}</li>
-                  ))}
-                </ul>
-                <p className="plan-compare-note">{t('billing.normalUseNote')}</p>
-              </>
-            ) : null}
-          </>
+                  <label className="plan-payment-mode-option">
+                    <input
+                      type="radio"
+                      name="payment-mode"
+                      checked={paymentMode === 'recurring'}
+                      onChange={() => {
+                        setPaymentMode('recurring')
+                        setCheckout({ pending: null, error: '' })
+                      }}
+                    />
+                    <span><strong>{t('billing.autoRenewalTitle')}</strong></span>
+                  </label>
+                  {paymentMode === 'recurring' ? (
+                    <label className="plan-payment-mode-consent">
+                      <input
+                        type="checkbox"
+                        checked={autoRenewConsent}
+                        onChange={(event) => {
+                          setAutoRenewConsent(event.target.checked)
+                          setCheckout({ pending: null, error: '' })
+                        }}
+                      />
+                      <span>{t('billing.autoRenewConsent')}</span>
+                    </label>
+                  ) : null}
+                </fieldset>
+              ) : null}
+              {paid && renewable && autoRenewCheckoutAvailable && selectedPlanId && selectedPlanId !== currentPaidPlanId ? (
+                <label className="plan-payment-mode-consent">
+                  <input
+                    type="checkbox"
+                    checked={planChangeConsent}
+                    onChange={(event) => {
+                      setPlanChangeConsent(event.target.checked)
+                      setCheckout({ pending: null, error: '' })
+                    }}
+                  />
+                  <span>{t('billing.planChangeConsent')}</span>
+                </label>
+              ) : null}
+              {selectedPlan ? (
+                <button
+                  type="button"
+                  className="plan-compare-continue"
+                  disabled={
+                    checkout.pending !== null
+                    || change.busy
+                    || !countryReady
+                    || (paid && renewable && selectedPlanId === currentPaidPlanId)
+                    || (!paid && paymentMode === 'recurring' && !autoRenewConsent)
+                  }
+                  onClick={() => continueWithSelection()}
+                >
+                  {checkout.pending === selectedPlan.offerKey
+                    ? t('billing.openingSumUp')
+                    : t('billing.continueWithPrice', { price: displayMoney(selectedPlan, language) })}
+                </button>
+              ) : null}
+              <MoreScansRequest isAuthenticated={isAuthenticated} />
+              {paid && renewable && !subscription?.cancel_at_period_end ? (
+                <button
+                  type="button"
+                  className="plan-compare-cancel-link"
+                  disabled={change.busy}
+                  onClick={() => setChange({ target: 'plan.free', busy: false, notice: '' })}
+                >
+                  {t('billing.cancelSubscription')}
+                </button>
+              ) : null}
+              {paid && subscription?.cancel_at_period_end ? <p>{t('billing.switchFreeScheduled')}</p> : null}
+              {change.target && paid ? (
+                <div className="app-information">
+                  <p>
+                    {change.target === 'plan.free'
+                      ? t('billing.switchFreeConfirm')
+                      : t('billing.switchPaidConfirmDetails', {
+                        date: formatPeriodEnd(subscription?.current_period_end, language),
+                        price: displayMoney(selectedPlan, language),
+                        scans: formatCount(scanLimitFromPlan(selectedPlan) || 0, language),
+                      })}
+                  </p>
+                  <button type="button" disabled={change.busy} onClick={confirmChange}>
+                    {change.busy ? t('billing.processing') : t('billing.confirmPlanChange')}
+                  </button>
+                  {' '}
+                  <button type="button" disabled={change.busy} onClick={() => setChange({ target: null, busy: false, notice: '' })}>
+                    {t('billing.keepSubscription')}
+                  </button>
+                </div>
+              ) : null}
+              {change.notice ? <p role="status">{change.notice}</p> : null}
+              {checkout.error ? <p role="alert">{checkout.error}</p> : null}
+            </>
+          )
         ) : null}
     </section>
   )

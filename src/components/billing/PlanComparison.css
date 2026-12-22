@@ -46,6 +46,93 @@
   list-style: none;
 }
 
+.plan-compare-heading {
+  margin: 0 0 0.25rem;
+  font-size: 1.35rem;
+}
+
+.plan-compare-subheading {
+  margin: 0 0 0.75rem;
+  color: var(--muted-text, #9eb3c7);
+}
+
+.plan-compare-option-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-compare-option {
+  display: block;
+  margin: 0;
+  min-width: 0;
+}
+
+.plan-compare-option-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.85rem 0.9rem;
+  border: 2px solid rgba(126, 171, 205, 0.28);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.plan-compare-option--selected .plan-compare-option-label {
+  border-color: var(--accent, #2f8fff);
+  box-shadow: 0 0 0 1px var(--accent, #2f8fff);
+}
+
+.plan-compare-option input {
+  margin-top: 0.2rem;
+  flex: 0 0 auto;
+}
+
+.plan-compare-option-body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.plan-compare-option-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+
+.plan-compare-option-meta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted-text, #9eb3c7);
+}
+
+.plan-compare-continue {
+  display: block;
+  width: 100%;
+  margin: 1rem 0 0.5rem;
+  min-height: 48px;
+  font-weight: 700;
+  border-radius: 14px;
+}
+
+.plan-compare-cancel-link {
+  display: block;
+  width: 100%;
+  margin: 1rem 0 0;
+  padding: 0.5rem 0;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .plan-compare-card {
   display: grid;
   gap: 0.15rem;

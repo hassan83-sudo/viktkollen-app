@@ -43,7 +43,7 @@ function Login({ authError, authProvider, onLogin }) {
   return (
     <main className="login-shell">
       <section className="login-card">
-        <BrandLockup />
+        <BrandLockup showMark={false} />
         <h1>Logga in</h1>
         <p className="subtitle">
           Logga in med e-post och fortsätt följa din vikt, nutrition och vardagsprogress.

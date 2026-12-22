@@ -6925,6 +6925,22 @@ body.vk-body-scan-session .bottom-nav {
   margin: 0 auto 18px;
 }
 
+.auth-brand--text-only {
+  margin-bottom: 12px;
+}
+
+.auth-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.welcome-subtitle--auth-intro {
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
 .auth-brand-mark {
   display: block;
   width: 72px;

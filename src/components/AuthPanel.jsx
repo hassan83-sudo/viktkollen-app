@@ -265,7 +265,7 @@ function AuthPanel({
     return (
       <main className="app-shell welcome-shell">
         <section className="welcome-card">
-          <BrandLockup />
+          <BrandLockup showMark={false} />
           <div aria-hidden="true" style={{ color: '#93c5fd', textAlign: 'center', fontSize: '2.5rem' }}>✓</div>
           <h1>Your account has been created!</h1>
           <p className="welcome-subtitle">Check your email to confirm your account.</p>
@@ -287,32 +287,26 @@ function AuthPanel({
   return (
     <main className="app-shell welcome-shell">
       <section className="welcome-card">
-        <BrandLockup />
+        <BrandLockup showMark={false} />
         {(mode === 'sign-in' || isSigningUp) && (
-          <div role="group" aria-label="Account options" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
+          <div className="auth-mode-tabs" role="group" aria-label="Account options">
             {[ ['sign-in', 'Sign in'], ['sign-up', 'Create account'] ].map(([value, label]) => (
               <button key={value} type="button" className="secondary-button" aria-pressed={mode === value} disabled={!isConfigured || isBusy} onClick={() => changeMode(value)} style={{ width: '100%', background: mode === value ? '#2563eb' : 'transparent', color: mode === value ? '#fff' : 'inherit', border: '1px solid #64748b', borderRadius: 12 }}>{label}</button>
             ))}
           </div>
         )}
-        <h1>
-          {isChoosingNewPassword
-            ? 'Choose a new password'
-            : isResettingPassword
-              ? 'Forgot your password?'
-              : isSigningUp
-                ? 'Create account'
-                : 'Sign in'}
-        </h1>
-        {mode !== 'sign-in' && (
-          <p className="welcome-subtitle">
+        {(isChoosingNewPassword || isResettingPassword) && (
+          <h1>
+            {isChoosingNewPassword ? 'Choose a new password' : 'Forgot your password?'}
+          </h1>
+        )}
+        {(isChoosingNewPassword || isResettingPassword || isSigningUp) && (
+          <p className={`welcome-subtitle${isSigningUp ? ' welcome-subtitle--auth-intro' : ''}`}>
             {isChoosingNewPassword
               ? 'Enter your new password twice and save it.'
               : isResettingPassword
                 ? 'Enter the email address for your account and we will send you a reset link.'
-                : isSigningUp
-                  ? 'Create an InfoOnTheGo account. You must be 18 or older and live in an approved country.'
-                  : 'Use your email address and password.'}
+                : 'Create an InfoOnTheGo account. You must be 18 or older and live in an approved country.'}
           </p>
         )}
 

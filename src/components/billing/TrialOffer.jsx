@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 
+import { isLocationRestriction, LOCATION_RESTRICTION_MESSAGE } from './trialLocationRestriction.js'
+
 export default function TrialOffer({ onStarted }) {
   const { t } = useTranslation('settings')
   const [state, setState] = useState('checking')
   const [message, setMessage] = useState('')
-  const [confirmation, setConfirmation] = useState(null)
   useEffect(() => {
     let active = true
     async function load() {
@@ -14,7 +15,11 @@ export default function TrialOffer({ onStarted }) {
       if (!auth.ok) return
       const response = await fetch('/api/billing/trial', { headers: { Authorization: auth.authorizationHeader } })
       const data = await response.json()
-      if (active) setState(response.ok && data.trial?.eligible ? 'eligible' : 'unavailable')
+      if (!active) return
+      if (isLocationRestriction(data.error?.code)) {
+        setState('unavailable')
+        setMessage(LOCATION_RESTRICTION_MESSAGE)
+      } else setState(response.ok && data.trial?.eligible ? 'eligible' : 'unavailable')
     }
     load().catch(() => { if (active) setState('unavailable') })
     return () => { active = false }
@@ -28,14 +33,12 @@ export default function TrialOffer({ onStarted }) {
       const auth = await getCurrentAiAuthorization()
       if (!auth.ok) throw new Error(t('billing.trialLogin'))
       const response = await fetch('/api/billing/trial', {
-        method: 'POST', headers: { Authorization: auth.authorizationHeader,
-          ...(confirmation ? { 'x-viktkollen-residence-confirmation': confirmation.key } : {}),
-        },
+        method: 'POST', headers: { Authorization: auth.authorizationHeader },
       })
       const data = await response.json()
-      if (response.status === 409 && data.error?.code === 'RESIDENCE_CONFIRMATION_REQUIRED' && data.confirmation?.key) {
-        setConfirmation(data.confirmation)
-        setState('eligible')
+      if (isLocationRestriction(data.error?.code)) {
+        setState('unavailable')
+        setMessage(LOCATION_RESTRICTION_MESSAGE)
         return
       }
       if (!response.ok || !data.ok) {
@@ -48,7 +51,6 @@ export default function TrialOffer({ onStarted }) {
         const errorKey = errorKeys[data.error?.code]
         throw new Error(errorKey ? t(`billing.${errorKey}`) : t('billing.trialStartFailed'))
       }
-      setConfirmation(null)
       setState('started')
       setMessage(t('billing.trialStarted'))
       window.dispatchEvent(new Event('viktkollen:subscription-changed'))
@@ -61,12 +63,8 @@ export default function TrialOffer({ onStarted }) {
 
   return <>
     {['eligible', 'starting'].includes(state) && <div>
-      {confirmation && <p role="alert">
-        Your connection appears to be in {confirmation.ipLocation}, but you selected {confirmation.residenceLocation} as your residence.
-        If you live in {confirmation.residenceLocation}, confirm below. If not, do not start the trial and contact support.
-      </p>}
       <button type="button" disabled={state === 'starting'} onClick={start}>
-        {state === 'starting' ? t('billing.trialStarting') : confirmation ? 'Confirm residence and start trial' : t('billing.trialStart')}
+        {state === 'starting' ? t('billing.trialStarting') : t('billing.trialStart')}
       </button>
       <p>{t('billing.trialDescription')}</p>
     </div>}

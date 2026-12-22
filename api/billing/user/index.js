@@ -20,7 +20,7 @@ import {
 } from '../../_shared/billing/bodyScanOwnerExemption.js'
 import { sendAppAccessDenied } from '../../_shared/appAccess.js'
 import { verifySupabaseUser } from '../../_shared/verifySupabaseUser.js'
-import { trialCountryConfirmation } from '../../_shared/billing/trialCountryConfirmation.js'
+import { trialCountryRestriction } from '../../_shared/billing/trialCountryConfirmation.js'
 import { accountTrial } from '../../_shared/billing/accountTrial.js'
 import { isEntitledStatus } from '../../../src/services/billing/effectivePlan.js'
 
@@ -414,16 +414,13 @@ export default async function handler(request, response) {
     const trialAuth = await verifySupabaseUser(request, { requestId })
     if (!trialAuth.authenticated) return response.status(trialAuth.status).json({ ok: false, error: trialAuth.error })
     if (await sendAppAccessDenied(response, trialAuth, requestId)) return response
-    if (request.method === 'POST') {
-      const confirmation = trialCountryConfirmation(trialAuth.user, request.headers)
-      if (confirmation && request.headers?.['x-viktkollen-residence-confirmation'] !== confirmation.key) {
-        return response.status(409).json({
-          ok: false, error: { code: 'RESIDENCE_CONFIRMATION_REQUIRED' },
-          confirmation, requestId,
-        })
-      }
-    }
+    const restriction = trialCountryRestriction(trialAuth.user, request.headers)
+    const deny = () => response.status(403).json({ ok: false, error: { code: restriction }, requestId })
+    if (request.method === 'POST' && restriction) return deny()
     const result = await accountTrial({ userId: trialAuth.user.id, start: request.method === 'POST' })
+    // Only new trial eligibility is affected. Existing subscriptions and
+    // previously used trials remain readable.
+    if (request.method === 'GET' && result.ok && result.trial?.eligible && restriction) return deny()
     return response.status(result.status).json({
       ok: result.ok,
       ...(result.ok ? { trial: result.trial, subscription: result.subscription } : { error: { code: result.code } }),

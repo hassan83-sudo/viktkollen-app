@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { accountAccessAdmin } from './accountAccessAdmin.js'
-import { trialCountryConfirmation } from './trialCountryConfirmation.js'
+import { trialCountryRestriction } from './trialCountryConfirmation.js'
 const actorId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
 const targetId = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 function fixture({ admin = false, roleError = null } = {}) {
@@ -31,14 +31,17 @@ describe('admin account access', () => {
     expect(updateUserById).not.toHaveBeenCalled()
   })
 })
-describe('trial residence confirmation', () => {
-  it('does not require confirmation for matching or absent location', () => {
-    expect(trialCountryConfirmation({ residenceCountry: 'ES' }, {})).toBeNull()
-    expect(trialCountryConfirmation({ residenceCountry: 'ES' }, { 'x-vercel-ip-country': 'ES' })).toBeNull()
+describe('trial residence restriction', () => {
+  const production = { requireLocation: true }
+  it('accepts matching countries and rejects missing location in production', () => {
+    expect(trialCountryRestriction({ residenceCountry: 'ES' }, {}, production)).toBe('RESIDENCE_LOCATION_UNAVAILABLE')
+    expect(trialCountryRestriction({ residenceCountry: 'ES' }, { 'x-vercel-ip-country': 'ES' }, production)).toBeNull()
+    expect(trialCountryRestriction({ residenceCountry: 'ES' }, { 'x-vercel-ip-country': 'SE' }, production)).toBe('RESIDENCE_LOCATION_MISMATCH')
   })
-  it('detects US state mismatches without assuming missing state data', () => {
+  it('rejects US state mismatches and missing state data in production', () => {
     const user = { residenceCountry: 'US', residenceRegion: 'US-TX' }
-    expect(trialCountryConfirmation(user, { 'x-vercel-ip-country': 'US', 'x-vercel-ip-country-region': 'CA' })?.key).toBe('US-TX:US-CA')
-    expect(trialCountryConfirmation(user, { 'x-vercel-ip-country': 'US' })).toBeNull()
+    expect(trialCountryRestriction(user, { 'x-vercel-ip-country': 'US', 'x-vercel-ip-country-region': 'CA' }, production)).toBe('RESIDENCE_LOCATION_MISMATCH')
+    expect(trialCountryRestriction(user, { 'x-vercel-ip-country': 'US' }, production)).toBe('RESIDENCE_LOCATION_UNAVAILABLE')
+    expect(trialCountryRestriction(user, { 'x-vercel-ip-country': 'US', 'x-vercel-ip-country-region': 'TX' }, production)).toBeNull()
   })
 })

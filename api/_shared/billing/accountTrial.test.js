@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountTrial } from './accountTrial.js'
+import { setBillingAdminControlsForTests } from './admin.js'
 import handler from '../../billing/user/index.js'
 import { setSupabaseAuthVerifierForTests } from '../verifySupabaseUser.js'
 import { clearSupabaseAdminClientForTests, setSupabaseAdminClientForTests } from '../supabaseServer.js'
@@ -13,10 +14,11 @@ const trial = {
 }
 beforeEach(() => {
   vi.useFakeTimers()
+  setBillingAdminControlsForTests({ hasBillingAdmin: async () => false })
   vi.setSystemTime(new Date('2026-11-28T10:00:00Z'))
   setSupabaseAuthVerifierForTests(async token => token === 'valid' ? { user: { id: USER, user_metadata: { age_confirmed_18: true, residence_country: 'ES' } } } : { error: { message: 'invalid jwt' } })
 })
-afterEach(() => { vi.useRealTimers(); clearSupabaseAdminClientForTests(); setSupabaseAuthVerifierForTests(null) })
+afterEach(() => { setBillingAdminControlsForTests(); vi.useRealTimers(); clearSupabaseAdminClientForTests(); setSupabaseAuthVerifierForTests(null) })
 
 async function call({ method = 'POST', token = 'valid', body = {}, url = '/api/billing/trial', query = {}, headers = {} } = {}) {
   const response = { statusCode: 200, setHeader() {}, status(code) { this.statusCode = code; return this }, json(value) { this.body = value; return this } }
@@ -33,19 +35,27 @@ describe('account trial server boundary', () => {
     expect(response.body.subscription).toMatchObject({ status: 'TRIALING', plan_id: 'plan.trial.30days' })
     expect(rpc).toHaveBeenCalledExactlyOnceWith('start_account_trial', { p_user_id: USER })
   })
-  it('requires a separate confirmation for a mismatching IP country before activating', async () => {
+  it('rejects mismatching IP country even with the former confirmation header', async () => {
     const rpc = vi.fn(async () => ({ data: trial }))
     setSupabaseAdminClientForTests({ schema: () => ({ rpc }) })
     const headers = { 'x-vercel-ip-country': 'SE' }
     const first = await call({ headers, body: { country: 'SE', confirmed: true } })
-    expect(first).toMatchObject({ statusCode: 409, body: { error: { code: 'RESIDENCE_CONFIRMATION_REQUIRED' }, confirmation: { key: 'ES:SE' } } })
+    expect(first).toMatchObject({ statusCode: 403, body: { error: { code: 'RESIDENCE_LOCATION_MISMATCH' } } })
+    const attemptedOverride = await call({ headers: { ...headers, 'x-viktkollen-residence-confirmation': 'ES:SE' } })
+    expect(attemptedOverride.statusCode).toBe(403)
     expect(rpc).not.toHaveBeenCalled()
-    const changed = await call({ headers: { ...headers, 'x-vercel-ip-country': 'FR', 'x-viktkollen-residence-confirmation': 'ES:SE' } })
-    expect(changed.statusCode).toBe(409)
-    expect(rpc).not.toHaveBeenCalled()
-    const confirmed = await call({ headers: { ...headers, 'x-viktkollen-residence-confirmation': 'ES:SE' } })
-    expect(confirmed.statusCode).toBe(200)
+    const matching = await call({ headers: { 'x-vercel-ip-country': 'ES' } })
+    expect(matching.statusCode).toBe(200)
     expect(rpc).toHaveBeenCalledTimes(1)
+  })
+  it('rejects missing location in production before activation', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production')
+    try {
+      const rpc = vi.fn()
+      setSupabaseAdminClientForTests({ schema: () => ({ rpc }) })
+      expect(await call()).toMatchObject({ statusCode: 403, body: { error: { code: 'RESIDENCE_LOCATION_UNAVAILABLE' } } })
+      expect(rpc).not.toHaveBeenCalled()
+    } finally { vi.unstubAllEnvs() }
   })
   it('cannot start a trial when the server-owned account flag is blocked', async () => {
     const rpc = vi.fn()
@@ -86,6 +96,8 @@ describe('account trial server boundary', () => {
     } }) })
     const response = await call({ method: 'GET' })
     expect(response.body.trial).toEqual({ eligible: true, used: false, endsAt: null })
+    const mismatching = await call({ method: 'GET', headers: { 'x-vercel-ip-country': 'SE' } })
+    expect(mismatching).toMatchObject({ statusCode: 403, body: { error: { code: 'RESIDENCE_LOCATION_MISMATCH' } } })
     expect(rpc).not.toHaveBeenCalled()
   })
   it('fails closed without durable billing and without a valid trial response', async () => {

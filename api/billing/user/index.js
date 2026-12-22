@@ -20,6 +20,7 @@ import {
 } from '../../_shared/billing/bodyScanOwnerExemption.js'
 import { sendAppAccessDenied } from '../../_shared/appAccess.js'
 import { verifySupabaseUser } from '../../_shared/verifySupabaseUser.js'
+import { trialCountryConfirmation } from '../../_shared/billing/trialCountryConfirmation.js'
 import { accountTrial } from '../../_shared/billing/accountTrial.js'
 import { isEntitledStatus } from '../../../src/services/billing/effectivePlan.js'
 
@@ -413,6 +414,15 @@ export default async function handler(request, response) {
     const trialAuth = await verifySupabaseUser(request, { requestId })
     if (!trialAuth.authenticated) return response.status(trialAuth.status).json({ ok: false, error: trialAuth.error })
     if (await sendAppAccessDenied(response, trialAuth, requestId)) return response
+    if (request.method === 'POST') {
+      const confirmation = trialCountryConfirmation(trialAuth.user, request.headers)
+      if (confirmation && request.headers?.['x-viktkollen-residence-confirmation'] !== confirmation.key) {
+        return response.status(409).json({
+          ok: false, error: { code: 'RESIDENCE_CONFIRMATION_REQUIRED' },
+          confirmation, requestId,
+        })
+      }
+    }
     const result = await accountTrial({ userId: trialAuth.user.id, start: request.method === 'POST' })
     return response.status(result.status).json({
       ok: result.ok,
@@ -435,7 +445,7 @@ export default async function handler(request, response) {
         status: 405,
       })
     }
-    const postAuth = await verifySupabaseUser(request, { requestId })
+    const postAuth = await verifySupabaseUser(request, { requestId, allowBlocked: postOperation === 'schedule_cancel' })
     if (!postAuth.authenticated) {
       return response.status(postAuth.status).json({
         error: postAuth.error,
@@ -497,7 +507,7 @@ export default async function handler(request, response) {
     })
   }
 
-  const auth = await verifySupabaseUser(request, { requestId })
+  const auth = await verifySupabaseUser(request, { requestId, allowBlocked: operation === 'subscription' })
   if (!auth.authenticated) {
     return response.status(auth.status).json({
       error: auth.error,

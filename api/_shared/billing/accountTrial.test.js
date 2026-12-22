@@ -18,9 +18,9 @@ beforeEach(() => {
 })
 afterEach(() => { vi.useRealTimers(); clearSupabaseAdminClientForTests(); setSupabaseAuthVerifierForTests(null) })
 
-async function call({ method = 'POST', token = 'valid', body = {}, url = '/api/billing/trial', query = {} } = {}) {
+async function call({ method = 'POST', token = 'valid', body = {}, url = '/api/billing/trial', query = {}, headers = {} } = {}) {
   const response = { statusCode: 200, setHeader() {}, status(code) { this.statusCode = code; return this }, json(value) { this.body = value; return this } }
-  await handler({ method, headers: token ? { authorization: `Bearer ${token}` } : {}, body, url, query }, response)
+  await handler({ method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers }, body, url, query }, response)
   return response
 }
 
@@ -32,6 +32,27 @@ describe('account trial server boundary', () => {
     expect(response.statusCode).toBe(200)
     expect(response.body.subscription).toMatchObject({ status: 'TRIALING', plan_id: 'plan.trial.30days' })
     expect(rpc).toHaveBeenCalledExactlyOnceWith('start_account_trial', { p_user_id: USER })
+  })
+  it('requires a separate confirmation for a mismatching IP country before activating', async () => {
+    const rpc = vi.fn(async () => ({ data: trial }))
+    setSupabaseAdminClientForTests({ schema: () => ({ rpc }) })
+    const headers = { 'x-vercel-ip-country': 'SE' }
+    const first = await call({ headers, body: { country: 'SE', confirmed: true } })
+    expect(first).toMatchObject({ statusCode: 409, body: { error: { code: 'RESIDENCE_CONFIRMATION_REQUIRED' }, confirmation: { key: 'ES:SE' } } })
+    expect(rpc).not.toHaveBeenCalled()
+    const changed = await call({ headers: { ...headers, 'x-vercel-ip-country': 'FR', 'x-viktkollen-residence-confirmation': 'ES:SE' } })
+    expect(changed.statusCode).toBe(409)
+    expect(rpc).not.toHaveBeenCalled()
+    const confirmed = await call({ headers: { ...headers, 'x-viktkollen-residence-confirmation': 'ES:SE' } })
+    expect(confirmed.statusCode).toBe(200)
+    expect(rpc).toHaveBeenCalledTimes(1)
+  })
+  it('cannot start a trial when the server-owned account flag is blocked', async () => {
+    const rpc = vi.fn()
+    setSupabaseAdminClientForTests({ schema: () => ({ rpc }) })
+    setSupabaseAuthVerifierForTests(async () => ({ user: { id: USER, app_metadata: { viktkollen_account_blocked: true }, user_metadata: { age_confirmed_18: true, residence_country: 'ES' } } }))
+    expect(await call()).toMatchObject({ statusCode: 403, body: { error: { code: 'ACCOUNT_BLOCKED' } } })
+    expect(rpc).not.toHaveBeenCalled()
   })
   it.each(['', 'invalid'])('rejects unauthenticated activation (%s)', async token => {
     const rpc = vi.fn()

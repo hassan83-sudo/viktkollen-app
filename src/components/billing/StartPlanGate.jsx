@@ -25,7 +25,8 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan 
       const entitled = subscriptionBody?.accessGranted === true
         || ['TRIALING', 'ACTIVE'].includes(subscriptionBody?.subscription?.status)
       if (!active) return
-      if (entitled || trialBody?.trial?.used) setState('ready')
+      if (trialBody?.error?.code === 'ACCOUNT_BLOCKED') setState('blocked')
+      else if (entitled || trialBody?.trial?.used) setState('ready')
       else setState(trialBody?.trial?.eligible ? 'choose' : 'choose')
     }
     load().catch(() => { if (active) setState('choose') })
@@ -35,6 +36,7 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan 
   if (state === 'checking') {
     return <p role="status">{t('billing.loading')}</p>
   }
+  if (state === 'blocked') return <p role="alert">Account access is restricted. Contact customer support.</p>
   if (state === 'ready') return children
 
   return (

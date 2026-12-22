@@ -20,6 +20,7 @@ import {
 import { rejectPlanCommercialOverrides } from '../../../src/services/billing/planCommercialControl.js'
 import { aggregateProviderTelemetry } from '../../../src/services/billing/providerTelemetry.js'
 import { resolveDurableUsageRepository } from '../../_shared/billing/durableUsageRepository.js'
+import { accountAccessAdmin } from '../../_shared/billing/accountAccessAdmin.js'
 import { handleSalesSummary } from '../../_shared/billing/salesSummary.js'
 import { handleSumUpCheckoutInspect } from '../../_shared/billing/sumupCheckoutInspect.js'
 import { handleSumUpRenewal } from '../../_shared/billing/sumupRenewalHandler.js'
@@ -137,6 +138,10 @@ export default async function handler(request, response) {
     })
   }
 
+  if (request.method === 'GET' && request.query?.resource === 'account_access') {
+    const result = await accountAccessAdmin({ actorId: admin.user.id, targetId: String(request.query?.target_user_id || '').trim() })
+    return response.status(result.status).json({ ...result.body, requestId })
+  }
   if (request.method === 'GET') {
     void request.query?.enabled_for_sale
     void request.query?.plan_id
@@ -174,6 +179,12 @@ export default async function handler(request, response) {
   const body = readBody(request)
   const action = String(body.action || '').trim()
   const targetUserId = String(body.target_user_id || '').trim()
+  if (action === 'set_account_access') {
+    if (typeof body.blocked !== 'boolean') return invalidAdmin(response, requestId)
+    const result = await accountAccessAdmin({ actorId: admin.user.id, targetId: targetUserId, blocked: body.blocked })
+    if (result.body.ok) console.info('[billing/admin] Account access', { actor: admin.user.id, target: targetUserId, blocked: body.blocked, requestId })
+    return response.status(result.status).json({ ...result.body, requestId })
+  }
   const reasonCode = ADMIN_AUDIT_REASONS.includes(body.reason_code) ? body.reason_code : 'MANUAL_ADMIN'
   void request.query
   void body.admin_user_id

@@ -428,7 +428,7 @@ export async function handleCheckoutStatusRequest(request, response, { callRpcFa
     response.setHeader('Allow', 'POST')
     return response.status(405).json({ error: { code: 'INVALID_REQUEST' }, ok: false, requestId })
   }
-  const auth = await verifySupabaseUser(request, { requestId })
+  const auth = await verifySupabaseUser(request, { requestId, allowBlocked: true })
   if (!auth.authenticated) return response.status(auth.status).json({ error: auth.error, ok: false })
   const input = readBody(request.body)
   const adapter = getCheckoutAdapter()

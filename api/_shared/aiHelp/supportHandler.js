@@ -57,7 +57,7 @@ export default async function supportHandler(request, response) {
     return fail(405, 'INVALID_REQUEST')
   }
   const isAdmin = request.query?.resource === 'admin' || new URL(String(request.url || '/'), 'http://local').searchParams.get('resource') === 'admin'
-  const auth = await (isAdmin ? requireBillingAdmin(request) : verifySupabaseUser(request)).catch(() => null)
+  const auth = await (isAdmin ? requireBillingAdmin(request) : verifySupabaseUser(request, { allowBlocked: true })).catch(() => null)
   if (!auth) return fail(503, 'AUTH_UNAVAILABLE')
   if (!(isAdmin ? auth.ok : auth.authenticated)) return fail(auth.status || 401, auth.error?.code || 'AUTH_REQUIRED')
   let body = {}

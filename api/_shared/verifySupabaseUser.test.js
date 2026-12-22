@@ -56,6 +56,18 @@ describe('verifySupabaseUser', () => {
       .toBe('header.payload.signature')
   })
 
+  it('rejects blocked accounts even when editable user metadata claims otherwise', async () => {
+    const verifier = async () => ({ user: { id: 'blocked', app_metadata: { viktkollen_account_blocked: true }, user_metadata: { viktkollen_account_blocked: false } } })
+    const blocked = await verifySupabaseUser(requestWithAuth('Bearer valid'), { verifier })
+    expect(blocked).toMatchObject({ authenticated: false, status: 403, error: { code: 'ACCOUNT_BLOCKED' } })
+    const support = await verifySupabaseUser(requestWithAuth('Bearer valid'), { verifier, allowBlocked: true })
+    expect(support.authenticated).toBe(true)
+    const falseClaim = await verifySupabaseUser(requestWithAuth('Bearer valid'), {
+      verifier: async () => ({ user: { id: 'normal', user_metadata: { viktkollen_account_blocked: true } } }),
+    })
+    expect(falseClaim.authenticated).toBe(true)
+  })
+
   it('keeps only safe account fields from the verified user', async () => {
     const result = await verifySupabaseUser(requestWithAuth('Bearer valid-token'), {
       verifier: async () => ({

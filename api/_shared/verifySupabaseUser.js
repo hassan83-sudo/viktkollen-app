@@ -84,6 +84,7 @@ export async function verifySupabaseUser(request, {
   requestId = '',
   timeoutMs = DEFAULT_AUTH_TIMEOUT_MS,
   verifier,
+  allowBlocked = false,
 } = {}) {
   const parsed = getBearerToken(request)
   if (!parsed.token) {
@@ -112,6 +113,14 @@ export async function verifySupabaseUser(request, {
     }
   }
 
+  // Server-owned app_metadata, freshly fetched from Supabase Auth. Never
+  // trust client-editable user_metadata or cached token claims for this flag.
+  if (!allowBlocked && result.user.app_metadata?.viktkollen_account_blocked === true) {
+    return { authenticated: false, ...makeSafeAiRouteError({
+      code: 'ACCOUNT_BLOCKED', status: 403, requestId,
+      safeMessage: 'Account access is restricted. Contact customer support.',
+    }) }
+  }
   const access = readMarketAccessMetadata(result.user)
   return {
     authenticated: true,

@@ -110,7 +110,7 @@ export default async function handler(request, response) {
     })
   }
 
-  const auth = await verifySupabaseUser(request, { requestId })
+  const auth = await verifySupabaseUser(request, { requestId, allowBlocked: true })
   if (!auth.authenticated) {
     return response.status(auth.status).json({
       error: auth.error,

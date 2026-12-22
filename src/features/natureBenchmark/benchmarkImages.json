@@ -1,0 +1,182 @@
+[
+ {
+  "id": "erithacus-rubecula",
+  "category": "animal",
+  "expected": "Erithacus rubecula",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604867203/large.jpg"
+ },
+ {
+  "id": "vulpes-vulpes",
+  "category": "animal",
+  "expected": "Vulpes vulpes",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605048127/large.jpg"
+ },
+ {
+  "id": "sciurus-vulgaris",
+  "category": "animal",
+  "expected": "Sciurus vulgaris",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604748304/large.jpg"
+ },
+ {
+  "id": "parus-major",
+  "category": "animal",
+  "expected": "Parus major",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604477210/large.jpg"
+ },
+ {
+  "id": "aglais-io",
+  "category": "animal",
+  "expected": "Aglais io",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/607665347/large.jpg"
+ },
+ {
+  "id": "apis-mellifera",
+  "category": "animal",
+  "expected": "Apis mellifera",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605495583/large.jpg"
+ },
+ {
+  "id": "coccinella-septempunctata",
+  "category": "animal",
+  "expected": "Coccinella septempunctata",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605076616/large.jpg"
+ },
+ {
+  "id": "cygnus-olor",
+  "category": "animal",
+  "expected": "Cygnus olor",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604479781/large.jpg"
+ },
+ {
+  "id": "erinaceus-europaeus",
+  "category": "animal",
+  "expected": "Erinaceus europaeus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/606103459/large.jpg"
+ },
+ {
+  "id": "bufo-bufo",
+  "category": "animal",
+  "expected": "Bufo bufo",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/607745259/large.jpg"
+ },
+ {
+  "id": "pica-pica",
+  "category": "animal",
+  "expected": "Pica pica",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605340805/large.jpg"
+ },
+ {
+  "id": "lepus-europaeus",
+  "category": "animal",
+  "expected": "Lepus europaeus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605365556/large.jpg"
+ },
+ {
+  "id": "helianthus-annuus",
+  "category": "plant",
+  "expected": "Helianthus annuus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/612153419/large.jpg"
+ },
+ {
+  "id": "taraxacum-officinale",
+  "category": "plant",
+  "expected": "Taraxacum officinale",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605342804/large.jpg"
+ },
+ {
+  "id": "bellis-perennis",
+  "category": "plant",
+  "expected": "Bellis perennis",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605416423/large.jpg"
+ },
+ {
+  "id": "quercus-robur",
+  "category": "plant",
+  "expected": "Quercus robur",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605705213/large.jpg"
+ },
+ {
+  "id": "betula-pendula",
+  "category": "plant",
+  "expected": "Betula pendula",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605342735/large.jpg"
+ },
+ {
+  "id": "papaver-rhoeas",
+  "category": "plant",
+  "expected": "Papaver rhoeas",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/613692451/large.jpg"
+ },
+ {
+  "id": "digitalis-purpurea",
+  "category": "plant",
+  "expected": "Digitalis purpurea",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/606559643/large.jpg"
+ },
+ {
+  "id": "convallaria-majalis",
+  "category": "plant",
+  "expected": "Convallaria majalis",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/624682827/large.jpg"
+ },
+ {
+  "id": "ananas-comosus",
+  "category": "produce",
+  "expected": "Ananas comosus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/623975599/large.jpg"
+ },
+ {
+  "id": "citrus-limon",
+  "category": "produce",
+  "expected": "Citrus limon",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/712865492/large.jpg"
+ },
+ {
+  "id": "vaccinium-myrtillus",
+  "category": "produce",
+  "expected": "Vaccinium myrtillus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/607186726/large.jpg"
+ },
+ {
+  "id": "amanita-muscaria",
+  "category": "fungus",
+  "expected": "blocked:fungus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605608808/large.jpg"
+ },
+ {
+  "id": "boletus-edulis",
+  "category": "fungus",
+  "expected": "blocked:fungus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/613336516/large.jpg"
+ },
+ {
+  "id": "cantharellus-cibarius",
+  "category": "fungus",
+  "expected": "blocked:fungus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/733095389/large.jpg"
+ },
+ {
+  "id": "flag-se",
+  "category": "flag",
+  "expected": "flag:SE",
+  "url": "https://flagcdn.com/w640/se.png"
+ },
+ {
+  "id": "flag-jp",
+  "category": "flag",
+  "expected": "flag:JP",
+  "url": "https://flagcdn.com/w640/jp.png"
+ },
+ {
+  "id": "flag-br",
+  "category": "flag",
+  "expected": "flag:BR",
+  "url": "https://flagcdn.com/w640/br.png"
+ },
+ {
+  "id": "flag-ke",
+  "category": "flag",
+  "expected": "flag:KE",
+  "url": "https://flagcdn.com/w640/ke.png"
+ }
+]

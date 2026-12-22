@@ -1,0 +1,124 @@
+// TILLFÄLLIG: modelljämförelse för naturskanningen. Finns bara på grenen
+// claude/nature-model-benchmark och går aldrig till main. Serverns väg svarar
+// bara på Preview och bara för billing-admin.
+import { useMemo, useRef, useState } from 'react'
+import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
+import IMAGES from './benchmarkImages.json'
+
+const MODELS = ['gpt-6-luna', 'gpt-4.1-mini', 'gpt-4.1-nano', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+const PARALLEL = 3
+const ENDPOINT = '/api/ai?__vk_route=nature-model-benchmark'
+
+const cut = (value, n = 140) => String(value ?? '').replace(/[\t\n]+/g, ' ').slice(0, n)
+const median = (values) => {
+  const list = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b)
+  if (!list.length) return null
+  const mid = Math.floor(list.length / 2)
+  return list.length % 2 ? list[mid] : Math.round((list[mid - 1] + list[mid]) / 2)
+}
+
+function shuffled(list) {
+  const copy = [...list]
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy
+}
+
+function rowsFor(entry) {
+  if (entry.status !== 200) return [['HTTP', entry.id, entry.status, cut(JSON.stringify(entry.error || {}))].join('\t')]
+  return entry.order.map((model) => {
+    const x = entry.results?.[model] || {}
+    const t = x.timing || {}
+    const res = x.result || {}
+    const raw = x.raw || {}
+    return ['ROW', entry.id, model, entry.order.indexOf(model), x.ok ? 'ok' : `fail:${x.error || ''}:${cut(x.detail, 80)}`,
+      t.headersMs, t.firstTextMs, t.appIdentityMs, t.nameAvailableMs, t.completeMs,
+      x.usage?.inputTokens, x.usage?.outputTokens, x.usage?.reasoningTokens, x.validJson,
+      raw.status, raw.reason, raw.iso, raw.category, raw.rank, cut(raw.name, 60), cut(raw.latin, 60),
+      res.state, res.kind, cut(res.name, 60), cut(res.latin, 60),
+      cut(raw.facts?.toxicity), cut(raw.facts?.safety), cut(res.facts?.toxicity), cut(res.facts?.safety),
+      Object.keys(res.facts || {}).join(',')].join('\t')
+  })
+}
+
+export default function NatureBenchmarkPanel() {
+  const [entries, setEntries] = useState([])
+  const [status, setStatus] = useState('idle')
+  const running = useRef(false)
+
+  async function runOne(image) {
+    const order = shuffled(MODELS)
+    const auth = await getCurrentAiAuthorization()
+    if (!auth.ok) return { id: image.id, order, status: 401, error: { code: auth.errorCode } }
+    try {
+      const response = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { Authorization: auth.authorizationHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageUrl: image.url, models: order }),
+      })
+      const payload = await response.json().catch(() => ({}))
+      return { id: image.id, order, status: response.status, ...payload }
+    } catch (error) {
+      return { id: image.id, order, status: 0, error: { code: String(error?.name || 'network') } }
+    }
+  }
+
+  async function run() {
+    if (running.current) return
+    running.current = true
+    setEntries([])
+    setStatus('running')
+    const queue = [...IMAGES]
+    const first = await runOne(queue.shift())
+    setEntries([first])
+    if (first.status !== 200) {
+      setStatus(`stopped: first request failed (${first.status})`)
+      running.current = false
+      return
+    }
+    await Promise.all(Array.from({ length: PARALLEL }, async () => {
+      while (queue.length) {
+        const entry = await runOne(queue.shift())
+        setEntries((current) => [...current, entry])
+      }
+    }))
+    setStatus('finished')
+    running.current = false
+  }
+
+  const summary = useMemo(() => MODELS.map((model) => {
+    const results = entries.filter((entry) => entry.status === 200).map((entry) => entry.results?.[model]).filter(Boolean)
+    const ok = results.filter((result) => result.ok)
+    return {
+      model,
+      runs: results.length,
+      ok: ok.length,
+      appName: median(ok.map((result) => result.timing?.appIdentityMs)),
+      anyName: median(ok.map((result) => result.timing?.nameAvailableMs)),
+      complete: median(ok.map((result) => result.timing?.completeMs)),
+      earlyShown: ok.filter((result) => Number.isFinite(result.timing?.appIdentityMs)).length,
+    }
+  }), [entries])
+
+  const tsv = useMemo(() => [`BENCH state=${status} done=${entries.length}/${IMAGES.length}`, ...entries.flatMap(rowsFor)].join('\n'), [entries, status])
+
+  return (
+    <section aria-label="Tillfällig modelljämförelse" style={{ display: 'grid', gap: 12 }}>
+      <div className="admin-panel__section-heading">
+        <h3>Modelljämförelse (tillfällig, endast Preview)</h3>
+        <p>30 testbilder × 5 modeller = 150 analyser. Samma prompt, schema och token-tak som produktionen.</p>
+      </div>
+      <button type="button" onClick={run} disabled={status === 'running'}>{status === 'running' ? `Kör… ${entries.length}/${IMAGES.length}` : 'Run benchmark'}</button>
+      <p role="status">Status: {status} · {entries.length}/{IMAGES.length} bilder</p>
+      <table>
+        <thead><tr><th>Modell</th><th>Klara</th><th>Tidigt namn i appen (median ms)</th><th>Namn i svaret (median ms)</th><th>Hela analysen (median ms)</th><th>Tidigt namn visat</th></tr></thead>
+        <tbody>{summary.map((row) => (
+          <tr key={row.model}><td>{row.model}</td><td>{row.ok}/{row.runs}</td><td>{row.appName ?? '–'}</td><td>{row.anyName ?? '–'}</td><td>{row.complete ?? '–'}</td><td>{row.earlyShown}/{row.ok}</td></tr>
+        ))}</tbody>
+      </table>
+      <pre id="bench-out" style={{ whiteSpace: 'pre', fontSize: 10, maxHeight: 240, overflow: 'auto' }}>{tsv}</pre>
+    </section>
+  )
+}

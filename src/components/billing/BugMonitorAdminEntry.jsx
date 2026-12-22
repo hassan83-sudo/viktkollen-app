@@ -5,6 +5,7 @@ import SecurityCenterPanel from './SecurityCenterPanel.jsx'
 import SupportPanel from '../../features/aiHelp/SupportPanel.jsx'
 import { requestSupport } from '../../features/aiHelp/supportClient.js'
 import TestFeedbackAdminPanel from '../../features/testFeedback/TestFeedbackAdminPanel.jsx'
+import NatureBenchmarkPanel from '../../features/natureBenchmark/NatureBenchmarkPanel.jsx'
 import { listTestFeedback } from '../../features/testFeedback/testFeedbackClient.js'
 import { isNatureFeedback } from '../../features/testFeedback/testFeedbackOptions.js'
 import PlanCommercialAdmin from './PlanCommercialAdmin.jsx'
@@ -115,6 +116,7 @@ export default function BugMonitorAdminEntry(){
    <div className="admin-panel__metrics admin-panel__metrics--five" role="group" aria-label="Administratörsöversikt">{metrics.map(metric=><button type="button" className="admin-panel__metric" key={metric.id} onClick={()=>openQueue(metric.id)} aria-label={`Öppna ${metric.label.toLowerCase()}: ${metric.value}`}><small>{metric.label}</small><strong>{metric.value}</strong></button>)}</div>
    <nav className="admin-panel__grid" aria-label="Adminområden">{ADMIN_SECTIONS.map(section=><button key={section.id} type="button" className="admin-panel__card" onClick={()=>setActivePanel(section.id)}><span className="admin-panel__card-symbol" aria-hidden="true">{section.symbol}</span><span><strong>{section.title}</strong><small>{section.description}</small></span><span className="admin-panel__chevron" aria-hidden="true">›</span></button>)}</nav>
    <button type="button" className="admin-panel__card" style={{width:'100%'}} onClick={()=>setActivePanel('nature-feedback')}><span className="admin-panel__card-symbol" aria-hidden="true">⌁</span><span><strong>Naturfeedback</strong><small>{natureFeedbackFailed?'Kunde inte hämta antal':natureFeedback?`${natureFeedback.count} öppna${natureFeedback.limited?' (senaste 500 rapporterna)':''}`:'Hämtar antal…'}</small></span><span className="admin-panel__chevron" aria-hidden="true">›</span></button>
+   {typeof window!=='undefined'&&window.location.hostname!=='viktkollen-app.vercel.app'?<button type="button" className="admin-panel__card" style={{width:'100%'}} onClick={()=>setActivePanel('nature-benchmark')}><span className="admin-panel__card-symbol" aria-hidden="true">⏱</span><span><strong>Run benchmark</strong><small>Tillfällig modelljämförelse (Preview)</small></span><span className="admin-panel__chevron" aria-hidden="true">›</span></button>:null}
    <TicketList title="Senaste supportärenden" tickets={tickets.slice(0,3)} onReply={openTicket}/>
   </>:null}
 
@@ -137,6 +139,7 @@ export default function BugMonitorAdminEntry(){
    {activePanel==='payments'?<><div className="admin-panel__section-heading"><h3>Betalningar och abonnemang</h3></div><SumUpCheckoutInspectAdmin/><SalesSummaryAdmin token={token}/></>:null}
    {activePanel==='users'?<><div className="admin-panel__section-heading"><h3>Användare och behörigheter</h3></div><PlanCommercialAdmin/></>:null}
    {activePanel==='nature-feedback'?<TestFeedbackAdminPanel natureOnly/>:null}
+   {activePanel==='nature-benchmark'?<NatureBenchmarkPanel/>:null}
    {activePanel==='system'?<><div className="admin-panel__section-heading"><h3>Systemstatus</h3></div><BugMonitorPanel token={token}/><SecurityCenterPanel token={token}/><TestFeedbackAdminPanel/></>:null}
   </div>
  </section>

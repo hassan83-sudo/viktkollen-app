@@ -89,6 +89,7 @@ describe('natureScanAnalysis (client)', () => {
   it('delivers an early flag result before the completed facts', async () => {
     const flag = { state: 'identified', kind: 'flag', name: 'Japan', flag: '🇯🇵', capital: 'Tokyo', population: 124000000, populationYear: 2024, facts: '' }
     const onIdentification = vi.fn()
+    const onTiming = vi.fn()
     const encoder = new TextEncoder()
     const body = new ReadableStream({
       start(controller) {
@@ -100,7 +101,11 @@ describe('natureScanAnalysis (client)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({
       body, headers: { get: () => 'text/event-stream' }, ok: true, status: 200,
     })))
-    const result = await analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true, onIdentification })
+    const result = await analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true, onIdentification, onTiming, attemptId: 'nature-test-1234' })
+    expect(fetch).toHaveBeenCalledWith('/api/nature-scan-analysis', expect.objectContaining({ headers: expect.objectContaining({ 'X-Viktkollen-Request-Id': 'nature-test-1234' }) }))
+    const stages = onTiming.mock.calls.map(([stage]) => stage)
+    expect(stages).toEqual(['image_encoded', 'auth_ready', 'consent_token_ready', 'upload_started', 'response_headers', 'response_auth_verified', 'first_stream_chunk', 'progress_received', 'progress_auth_verified', 'final_event_received', 'final_auth_verified'])
+    expect(onTiming.mock.calls.every(([, ms]) => typeof ms === 'number' && ms >= 0)).toBe(true)
     expect(onIdentification).toHaveBeenCalledWith(expect.objectContaining({ kind: 'flag', name: 'Japan', facts: '' }))
     expect(result.result).toMatchObject({ kind: 'flag', name: 'Japan', facts: 'Final facts.' })
   })

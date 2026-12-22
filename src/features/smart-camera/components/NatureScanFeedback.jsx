@@ -43,6 +43,8 @@ export default function NatureScanFeedback({ context }) {
         'Identification: ' + String(result?.name || 'none').slice(0, 180),
         'Scientific name: ' + String(result?.latin || 'none').slice(0, 180),
         'Analysis time: ' + (context.elapsedMs / 1000).toFixed(1) + ' s',
+        context.timing?.attemptId ? 'Scan timing ID: ' + context.timing.attemptId : '',
+        context.timing?.marks ? 'Scan timings (ms): ' + JSON.stringify(context.timing.marks) : '',
         comment.trim() ? 'Customer comment: ' + comment.trim() : '',
       ].filter(Boolean).join('\n')
       const outcome = await submitTestFeedback({
@@ -84,7 +86,7 @@ export default function NatureScanFeedback({ context }) {
                 <label className="nature-feedback-comment">Additional details (optional)
                   <textarea rows={3} maxLength={2000} value={comment} onChange={(event) => edit(setComment, event.target.value)} placeholder="Tell us what happened…" />
                 </label>
-                <small>Feedback includes identification details and analysis time, but no photo. Please do not include personal information.</small>
+                <small>Feedback includes identification details and timing diagnostics, but no photo. Please do not include personal information.</small>
                 <button className="nature-feedback-submit" type="submit" disabled={!choice || status === 'sending'}>{status === 'sending' ? 'Sending…' : 'Submit feedback'}</button>
               </fieldset>
               {status === 'error' && <p role="alert">Could not send feedback. Please try again.</p>}

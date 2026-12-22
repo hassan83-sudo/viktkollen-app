@@ -335,7 +335,7 @@ export function needsFlagDetailRetry(value) {
   return value?.category === 'flag' && value?.status === 'uncertain'
 }
 
-async function callOpenAi(image, onTextDelta) {
+async function callOpenAi(image, onTextDelta, onProviderAttempt) {
   if (!process.env.OPENAI_API_KEY) {
     const error = new Error('missing_configuration')
     error.code = 'serverConfiguration'
@@ -343,22 +343,25 @@ async function callOpenAi(image, onTextDelta) {
   }
   const imageUrl = `data:${image.contentType};base64,${image.data.toString('base64')}`
   const started = Date.now()
-  const request = (detail, timeoutMs) => callOpenAiJson({
-    input: [{
-      content: [
-        { text: NATURE_SCAN_PROMPT, type: 'input_text' },
-        { detail, image_url: imageUrl, type: 'input_image' },
-      ],
-      role: 'user',
-    }],
-    maxOutputTokens: MAX_OUTPUT_TOKENS,
-    model: NATURE_MODEL,
-    reasoningEffort: 'none',
-    responseFormat: LUNA_RESPONSE_FORMAT,
-    ...(onTextDelta ? { onTextDelta } : {}),
-    timeoutMs,
-    type: 'photo',
-  })
+  const request = (detail, timeoutMs) => {
+    onProviderAttempt?.(detail)
+    return callOpenAiJson({
+      input: [{
+        content: [
+          { text: NATURE_SCAN_PROMPT, type: 'input_text' },
+          { detail, image_url: imageUrl, type: 'input_image' },
+        ],
+        role: 'user',
+      }],
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      model: NATURE_MODEL,
+      reasoningEffort: 'none',
+      responseFormat: LUNA_RESPONSE_FORMAT,
+      ...(onTextDelta ? { onTextDelta } : {}),
+      timeoutMs,
+      type: 'photo',
+    })
+  }
   let result = await request('low', REQUEST_TIMEOUT_MS)
   const remaining = REQUEST_TIMEOUT_MS - (Date.now() - started)
   if (result.ok && needsFlagDetailRetry(result.value) && remaining > 3000) {
@@ -384,11 +387,17 @@ async function callOpenAi(image, onTextDelta) {
 
 export default async function handler(request, response) {
   const requestId = `nature-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  const started = performance.now()
+  const elapsed = () => Math.round(performance.now() - started)
+  const timing = { authMs: null, uploadParsedMs: null, consentVerifiedMs: null, billingStartMs: null, providerStartMs: null, firstProviderTextMs: null, identityParsedMs: null, progressWriteMs: null, completedMs: null }
+  let providerAttempts = 0
+  let textDeltaCount = 0
+  let deduped = false
   setNoStoreHeaders(response)
   const wantsStream = String(getHeader(request, 'accept')).includes('text/event-stream')
   let streamStarted = false
   function sendEvent(payload) {
-    if (response.destroyed || response.writableEnded) return
+    if (response.destroyed || response.writableEnded) return false
     if (!streamStarted) {
       response.statusCode = 200
       response.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
@@ -397,8 +406,13 @@ export default async function handler(request, response) {
       streamStarted = true
     }
     response.write(`data: ${JSON.stringify(payload)}\n\n`)
+    return true
   }
-  const clientAttemptId = safeText(getHeader(request, 'x-viktkollen-request-id'), '', 80)
+  const suppliedAttemptId = getHeader(request, 'x-viktkollen-request-id')
+  const clientAttemptId = typeof suppliedAttemptId === 'string' && /^nature-[a-z0-9-]{8,64}$/i.test(suppliedAttemptId) ? suppliedAttemptId : ''
+  const logTiming = (outcome, resultState = null) => {
+    console.info('[api/nature-scan-analysis] Timing', { requestId, clientAttemptId, model: NATURE_MODEL, wantsStream, deduped, providerAttempts, textDeltaCount, outcome, resultState, ...timing, totalMs: elapsed(), progressReason: !wantsStream ? 'not_requested' : timing.progressWriteMs !== null ? 'sent' : timing.identityParsedMs !== null ? 'identity_parsed_not_written' : deduped ? 'deduped_no_progress' : textDeltaCount === 0 ? 'no_provider_text_delta' : resultState === 'identified' ? 'identity_prefix_not_emitted' : 'no_valid_early_identity' })
+  }
 
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST')
@@ -412,6 +426,7 @@ export default async function handler(request, response) {
   }
 
   const auth = await verifySupabaseUser(request, { requestId })
+  timing.authMs = elapsed()
   if (!auth.authenticated) {
     return response.status(auth.status).json({
       error: auth.error,
@@ -442,6 +457,7 @@ export default async function handler(request, response) {
 
   try {
     const parsedRequest = await parseRequest(request)
+    timing.uploadParsedMs = elapsed()
     if (parsedRequest.error) {
       return safeError(response, parsedRequest.error.status, parsedRequest.error.code, parsedRequest.error.message, false, requestId)
     }
@@ -462,26 +478,35 @@ export default async function handler(request, response) {
       return safeError(response, 403, 'consentRequired', undefined, false, requestId)
     }
 
+    timing.consentVerifiedMs = elapsed()
     let identitySent = false
     const onTextDelta = wantsStream ? (text) => {
+      textDeltaCount += 1
+      if (text && timing.firstProviderTextMs === null) timing.firstProviderTextMs = elapsed()
       if (identitySent) return
       const result = natureScanStreamIdentity(text)
       if (result) {
+        timing.identityParsedMs = elapsed()
         identitySent = true
-        sendEvent({ type: 'progress', result })
+        if (sendEvent({ type: 'progress', requestId, result })) timing.progressWriteMs = elapsed()
       }
     } : undefined
     // Skanningen dras från kundens skanningskvot (delas med matskanning).
+    timing.billingStartMs = elapsed()
     const metered = await runMeteredNatureScan({
       clientAttemptId,
       requestId,
       user: auth.user,
       run: () => {
-        const { promise: providerPromise } = runDedupedAiRequest({
+        const { promise: providerPromise, deduped: reusedRequest } = runDedupedAiRequest({
           fingerprint: createImageFingerprint(image),
           route: 'natureScan',
           userId: auth.user.id,
-        }, () => callOpenAi(image, onTextDelta))
+        }, () => {
+          timing.providerStartMs = elapsed()
+          return callOpenAi(image, onTextDelta, () => { providerAttempts += 1 })
+        })
+        deduped = reusedRequest
         console.info('[api/nature-scan-analysis] Provider request started', {
           clientAttemptId,
           modelName: NATURE_MODEL,
@@ -492,7 +517,9 @@ export default async function handler(request, response) {
         return providerPromise
       },
     })
+    timing.completedMs = elapsed()
     if (!metered.ok) {
+      logTiming('not_billed', null)
       const quotaExhausted = metered.code === SCAN_QUOTA_EXHAUSTED
       const error = {
         code: metered.code,
@@ -509,6 +536,7 @@ export default async function handler(request, response) {
       return response.status(metered.status).json({ ok: false, requestId, error })
     }
     const result = metered.result
+    logTiming('completed', result?.state || null)
     console.info('[api/nature-scan-analysis] Analysis completed', {
       clientAttemptId,
       requestCompleted: true,
@@ -544,6 +572,7 @@ export default async function handler(request, response) {
           : code === aiRouteErrorCodes.RATE_LIMITED ? 429
             : code === aiRouteErrorCodes.PROVIDER_INVALID_RESPONSE ? 502
               : 502
+    logTiming('failed')
     console.warn('[api/nature-scan-analysis] Safe failure', {
       clientAttemptId,
       code,

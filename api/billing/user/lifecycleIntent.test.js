@@ -50,9 +50,9 @@ function installDeps(calls, overrides = {}) {
   const current = {
     subscription: {
       cancel_at_period_end: false,
-      current_period_end: '2026-10-01T00:00:00.000Z',
-      current_period_start: '2026-09-01T00:00:00.000Z',
-      past_due_grace_until: '2026-10-08T00:00:00.000Z',
+      current_period_end: '2027-06-01T00:00:00.000Z',
+      current_period_start: '2027-05-01T00:00:00.000Z',
+      past_due_grace_until: '2027-06-08T00:00:00.000Z',
       pending_plan_id: null,
       plan_id: CURRENT,
       status: 'ACTIVE',
@@ -370,7 +370,7 @@ describe('BILL-7X2 user lifecycle intents', () => {
               assignment: { plan_id: CURRENT, source: 'server' },
               subscription: {
                 cancel_at_period_end: true,
-                current_period_end: '2026-10-01T00:00:00.000Z',
+                current_period_end: '2027-06-01T00:00:00.000Z',
                 pending_plan_id: input.plan_id,
                 plan_id: CURRENT,
                 status: 'ACTIVE',
@@ -381,7 +381,7 @@ describe('BILL-7X2 user lifecycle intents', () => {
         readSubscription: async () => ({
           subscription: {
             cancel_at_period_end: true,
-            current_period_end: '2026-10-01T00:00:00.000Z',
+            current_period_end: '2027-06-01T00:00:00.000Z',
             pending_plan_id: null,
             plan_id: CURRENT,
             status: 'ACTIVE',

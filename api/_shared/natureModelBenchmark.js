@@ -21,7 +21,7 @@ const IMAGE_HOSTS = new Set([
 export const BENCHMARK_MODELS = Object.freeze({
   'gpt-6-luna': { provider: 'openai', model: 'gpt-6-luna', reasoning: 'none' },
   'gpt-4.1-mini': { provider: 'openai', model: 'gpt-4.1-mini' },
-  'gpt-4.1-nano': { provider: 'openai', model: 'gpt-4.1-nano' },
+  'gpt-5.6-luna': { provider: 'openai', model: 'gpt-5.6-luna', reasoning: 'none' },
   'gemini-3.5-flash-lite': { provider: 'gateway', model: 'google/gemini-3.5-flash-lite' },
   'gemini-3.1-flash-lite': { provider: 'gateway', model: 'google/gemini-3.1-flash-lite' },
 })
@@ -68,7 +68,7 @@ function openAiBody(config, imageUrl) {
   }
 }
 
-function gatewayBody(config, imageUrl) {
+function gatewayBody(config, imageUrl, simple = false) {
   return {
     model: config.model,
     stream: true,
@@ -77,14 +77,14 @@ function gatewayBody(config, imageUrl) {
     temperature: 0.2,
     messages: [{ role: 'user', content: [
       { type: 'text', text: NATURE_SCAN_PROMPT },
-      { type: 'image_url', image_url: { url: imageUrl, detail: 'low' } },
+      { type: 'image_url', image_url: simple ? { url: imageUrl } : { url: imageUrl, detail: 'low' } },
     ] }],
     response_format: {
       type: 'json_schema',
       json_schema: { name: LUNA_RESPONSE_FORMAT.name, strict: true, schema: LUNA_RESPONSE_FORMAT.schema },
     },
     // Lägsta tänkande ger kortast väntan; samma val som reasoning "none" för Luna.
-    providerOptions: { google: { thinkingConfig: { thinkingLevel: 'minimal' } } },
+    ...(simple ? {} : { reasoning_effort: 'minimal' }),
   }
 }
 
@@ -99,19 +99,28 @@ export async function runBenchmarkModel({ key, image, env = process.env, oidcTok
   const elapsed = () => Math.round(performance.now() - started)
   let text = ''
   let usage = null
+  let fallback = false
+  let firstError = ''
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {
-    const response = await fetchImpl(isOpenAi ? OPENAI_URL : GATEWAY_URL, {
+    const send = (simple) => fetchImpl(isOpenAi ? OPENAI_URL : GATEWAY_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(isOpenAi ? openAiBody(config, dataUrl) : gatewayBody(config, dataUrl)),
+      body: JSON.stringify(isOpenAi ? openAiBody(config, dataUrl) : gatewayBody(config, dataUrl, simple)),
       signal: controller.signal,
     })
+    let response = await send(false)
+    // Gateway: om tänkandenivå eller bilddetalj inte stöds, försök en gång utan dem.
+    if (!isOpenAi && response.status === 400) {
+      firstError = (await response.text().catch(() => '')).slice(0, 200)
+      response = await send(true)
+      fallback = true
+    }
     timing.headersMs = elapsed()
     if (!response.ok) {
       const detail = await response.text().catch(() => '')
-      return { ok: false, error: `http_${response.status}`, detail: detail.slice(0, 300), timing }
+      return { ok: false, error: `http_${response.status}`, detail: detail.slice(0, 300), firstError, timing }
     }
     for await (const event of sseEvents(response)) {
       let delta = ''
@@ -145,6 +154,8 @@ export async function runBenchmarkModel({ key, image, env = process.env, oidcTok
     raw,
     result: publicNatureScanResult(decisionFromModel(text)).result,
     timing,
+    fallback,
+    firstError,
     usage: { inputTokens, outputTokens, reasoningTokens: usage?.output_tokens_details?.reasoning_tokens ?? usage?.completion_tokens_details?.reasoning_tokens ?? null },
   }
 }
@@ -185,6 +196,15 @@ export default async function natureModelBenchmarkHandler(request, response, {
   // Modellerna körs efter varandra i den ordning klienten anger, så att
   // klienten kan blanda ordningen mellan bilder och undvika ordningsfel.
   for (const key of models) results[key] = await runBenchmarkModel({ key, image, env, oidcToken, fetchImpl })
-  console.info('[api/nature-model-benchmark] Completed', { models, imageBytes: image.data.length, outcomes: Object.fromEntries(Object.entries(results).map(([key, value]) => [key, value.ok ? 'ok' : value.error])) })
+  // Bara tider, tokenantal och artnamn loggas; aldrig bilden eller hela svaret.
+  for (const [key, value] of Object.entries(results)) {
+    console.info('[api/nature-model-benchmark] Result ' + JSON.stringify({
+      image: String(body.imageId || '').slice(0, 60), model: key, order: models.indexOf(key), ok: value.ok, error: value.error || '',
+      detail: String(value.detail || '').slice(0, 160), firstError: String(value.firstError || '').slice(0, 160), fallback: value.fallback || false,
+      t: value.timing || null, usage: value.usage || null, validJson: value.validJson,
+      raw: value.raw ? { status: value.raw.status, reason: value.raw.reason, iso: value.raw.iso, category: value.raw.category, rank: value.raw.rank, name: String(value.raw.name || '').slice(0, 60), latin: String(value.raw.latin || '').slice(0, 60), tox: String(value.raw.facts?.toxicity || '').slice(0, 120), safety: String(value.raw.facts?.safety || '').slice(0, 120) } : null,
+      res: value.result ? { state: value.result.state, kind: value.result.kind, name: String(value.result.name || '').slice(0, 60), latin: String(value.result.latin || '').slice(0, 60), tox: String(value.result.facts?.toxicity || '').slice(0, 120), safety: String(value.result.facts?.safety || '').slice(0, 120) } : null,
+    }))
+  }
   return response.status(200).json({ ok: true, imageBytes: image.data.length, results })
 }

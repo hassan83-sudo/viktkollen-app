@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from 'react'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 import IMAGES from './benchmarkImages.json'
 
-const MODELS = ['gpt-6-luna', 'gpt-4.1-mini', 'gpt-4.1-nano', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+const MODELS = ['gpt-6-luna', 'gpt-4.1-mini', 'gpt-5.6-luna', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
 const PARALLEL = 3
 const ENDPOINT = '/api/ai?__vk_route=nature-model-benchmark'
 
@@ -56,7 +56,7 @@ export default function NatureBenchmarkPanel() {
       const response = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { Authorization: auth.authorizationHeader, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrl: image.url, models: order }),
+        body: JSON.stringify({ imageUrl: image.url, imageId: image.id, models: order }),
       })
       const payload = await response.json().catch(() => ({}))
       return { id: image.id, order, status: response.status, ...payload }

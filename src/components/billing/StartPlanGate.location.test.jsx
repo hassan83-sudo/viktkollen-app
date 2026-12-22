@@ -9,7 +9,7 @@ it('does not render a trial or paid-plan action when the new trial location is r
     ? { ok: false, status: 403, json: async () => ({ error: { code: 'RESIDENCE_LOCATION_MISMATCH' } }) }
     : { ok: true, json: async () => ({ accessGranted: false }) }))
   render(<StartPlanGate><button>Scan</button></StartPlanGate>)
-  expect((await screen.findByRole('alert')).textContent).toMatch(/free trial is unavailable/i)
+  expect((await screen.findByRole('alert')).textContent).toMatch(/Access is unavailable/i)
   expect(screen.queryByRole('button')).toBeNull()
 })
 it('keeps already entitled users able to access their existing service', async () => {

@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 
-import { isLocationRestriction, LOCATION_RESTRICTION_MESSAGE } from './trialLocationRestriction.js'
+import { isLocationRestriction, LOCATION_RESTRICTION_MESSAGE, notifyLocationRestriction } from './trialLocationRestriction.js'
 
-export default function TrialOffer({ onStarted }) {
+export default function TrialOffer({ onStarted, initialTrial }) {
   const { t } = useTranslation('settings')
   const [state, setState] = useState('checking')
   const [message, setMessage] = useState('')
@@ -13,17 +13,17 @@ export default function TrialOffer({ onStarted }) {
     async function load() {
       const auth = await getCurrentAiAuthorization()
       if (!auth.ok) return
-      const response = await fetch('/api/billing/trial', { headers: { Authorization: auth.authorizationHeader } })
-      const data = await response.json()
+      const data = initialTrial ?? await fetch('/api/billing/trial', { headers: { Authorization: auth.authorizationHeader } }).then(response => response.json())
       if (!active) return
       if (isLocationRestriction(data.error?.code)) {
+        notifyLocationRestriction(auth.userScope)
         setState('unavailable')
         setMessage(LOCATION_RESTRICTION_MESSAGE)
-      } else setState(response.ok && data.trial?.eligible ? 'eligible' : 'unavailable')
+      } else setState(data.trial?.eligible && !data.error ? 'eligible' : 'unavailable')
     }
     load().catch(() => { if (active) setState('unavailable') })
     return () => { active = false }
-  }, [])
+  }, [initialTrial])
 
   async function start() {
     if (state !== 'eligible') return
@@ -37,6 +37,7 @@ export default function TrialOffer({ onStarted }) {
       })
       const data = await response.json()
       if (isLocationRestriction(data.error?.code)) {
+        notifyLocationRestriction(auth.userScope)
         setState('unavailable')
         setMessage(LOCATION_RESTRICTION_MESSAGE)
         return

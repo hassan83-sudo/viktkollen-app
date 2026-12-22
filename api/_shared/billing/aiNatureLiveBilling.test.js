@@ -76,18 +76,18 @@ describe('AI Natur: faktiska API-faktureringens kvotkedja', () => {
     expect(provider).not.toHaveBeenCalled()
   })
 
-  it('stoppar AI-anrop när produktionskostnadsspärr saknar gränsvärden', async () => {
-    const runtime = installAiNatureBillingTestRuntime()
-    const provider = vi.fn()
+  it('nekar inte AI-anrop för att globala kostnadstak saknas (kundens kvot avgör)', async () => {
+    const runtime = installAiNatureBillingTestRuntime({
+      featureControl: VALID_FEATURE_CONTROL,
+      providerControls: VALID_PROVIDER_CONTROLS,
+    })
+    const provider = vi.fn(async ({ markDispatched }) => { await markDispatched(); return { ok: true } })
     const operationId = createAiNatureOperationId({ clientAttemptId: 'no-cost-threshold', userId })
     const { billing } = await executeAiNatureMeteredOperation({
       executeProvider: provider, operationId, runtime, userId,
     })
-    expect(billing.outcome).toBe('DENIED_EVALUATE')
-    expect(provider).not.toHaveBeenCalled()
-    expect((await runtime.quota.inspectQuota({
-      feature: 'food.scan', unit: 'requests', userId,
-    })).used).toBe(0)
+    expect(billing.decision).not.toBe('DENY_COST_UNAVAILABLE')
+    expect(billing.decision).not.toBe('DENY_COST_HARD_STOP')
   })
 
 })

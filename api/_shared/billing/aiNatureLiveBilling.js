@@ -212,16 +212,10 @@ export async function executeAiNatureMeteredOperation({
     }
   }
 
-  // Production must never dispatch a paid AI request without an active cost guard.
-  // Injected test evaluators are isolated and do not call the real provider.
-  if (!runtime.evaluate && (!Array.isArray(runtime.selectedThresholds) || runtime.selectedThresholds.length === 0)) {
-    return {
-      billing: {
-        decision: ENFORCEMENT_DECISION.DENY_COST_UNAVAILABLE,
-        outcome: LIFECYCLE_OUTCOME.DENIED_EVALUATE,
-      },
-    }
-  }
+  // No global cost cap: each customer is limited by their own shared scan
+  // quota, so paying customers are never blocked by other customers' usage.
+  // Any enabled cost threshold rows are still evaluated, and every dispatch
+  // is recorded as a usage event for cost monitoring.
 
   const billing = await executeDurableMeteredBillingOperation({
     usageEventPlan: aiNatureUsageEventPlan,

@@ -213,7 +213,9 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
     ? (reference.facts || []).find((fact) => /^Conservation status/.test(fact.label))
     : null
   const image = reference?.status === 'ready' ? reference.image : null
-  const headerReference = loadingFacts ? { status: 'loading' } : reference
+  // An early reference photo may show next to the early name; the thumb column
+  // is always reserved, so the name keeps its position.
+  const headerReference = loadingFacts && reference?.status !== 'ready' ? { status: 'loading' } : reference
   const factKeys = FACT_ORDER[category] || []
   const renderFact = (key) => {
     if (key === safetyKey) {

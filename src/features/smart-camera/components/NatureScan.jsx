@@ -49,6 +49,9 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const pendingCanvasRef = useRef(null)
   const initialPhotoRef = useRef(null)
   const referenceRunRef = useRef(null)
+  // Scientific name the current reference lookup belongs to, so the lookup
+  // started from the early name is reused when the final result agrees.
+  const referenceLatinRef = useRef(null)
   const scanTimingRef = useRef(null)
   // The remember option is local-only; each photo still gets its own image-bound
   // consent token from the server before upload.
@@ -92,7 +95,16 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   function stopReference() {
     referenceRunRef.current?.abort()
     referenceRunRef.current = null
+    referenceLatinRef.current = null
     setReference(null)
+  }
+
+  // The scan time stops once both the final result and the reference photo
+  // have settled, whichever comes last.
+  function settleScan(timing, part) {
+    if (!timing) return
+    timing[part] = true
+    if (timing.finalCommitted && timing.referenceSettled) finishScanTime(timing)
   }
 
   function finishScanTime(timing) {
@@ -103,12 +115,17 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   }
 
   function loadReference(result, timing) {
-    stopReference()
     // Only a species-level result gets a species reference photo and GBIF facts.
     if (result?.state !== 'identified' || result.kind !== 'species' || !result.latin) {
-      finishScanTime(timing)
+      stopReference()
+      settleScan(timing, 'referenceSettled')
       return
     }
+    // Already looking up (or done with) this species from the early name.
+    if (referenceLatinRef.current === result.latin) return
+    stopReference()
+    if (timing) timing.referenceSettled = false
+    referenceLatinRef.current = result.latin
     const controller = typeof AbortController === 'undefined' ? null : new AbortController()
     referenceRunRef.current = controller
     setReference({ status: 'loading' })
@@ -118,11 +135,11 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       referenceRunRef.current = null
       recordTiming(timing, 'reference_lookup_finished')
       if (outcome.ok) {
-        setReference({ facts: outcome.facts || [], image: outcome.image, status: 'ready', onImageSettled: () => finishScanTime(timing) })
-        if (!outcome.image?.url) finishScanTime(timing)
+        setReference({ facts: outcome.facts || [], image: outcome.image, status: 'ready', onImageSettled: () => settleScan(timing, 'referenceSettled') })
+        if (!outcome.image?.url) settleScan(timing, 'referenceSettled')
       } else {
         setReference(outcome.reason === 'name_mismatch' ? { status: 'mismatch' } : null)
-        finishScanTime(timing)
+        settleScan(timing, 'referenceSettled')
       }
     })
   }
@@ -177,6 +194,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     const consentApproved = approval.consume(key)
     setEarlyIdentity(null)
     setFeedbackContext(null)
+    stopReference()
     const started = Date.now()
     setNotice(copy.identifying)
     const outcome = await analyzeNatureScanPhoto({ canvas, consentApproved, attemptId: timing?.attemptId, onTiming: (stage, ms) => recordTiming(timing, stage, ms), onIdentification: (identity) => {
@@ -184,12 +202,16 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       setEarlyIdentity(identity)
       setNotice('')
       setPreviewUrl('')
+      // Start the reference photo lookup from the early name instead of
+      // waiting for the full analysis.
+      if (identity?.kind === 'species' && identity.latin) loadReference(identity, timing)
     } })
     recordTiming(timing, 'analysis_returned')
     setEarlyIdentity(null)
     setPreviewUrl('')
     setFeedbackContext({ result: outcome.ok ? outcome.result : null, elapsedMs: Date.now() - started, timing })
     if (!outcome.ok) {
+      stopReference()
       setDecision(null)
       setNotice(copy.failed)
       finishScanTime(timing)
@@ -198,6 +220,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     setDecision(outcome.result)
     setNotice('')
     loadReference(outcome.result, timing)
+    settleScan(timing, 'finalCommitted')
   }
 
   // Discover: the photo is shown at once, but nothing is sent until the user agrees.

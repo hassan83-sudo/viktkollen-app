@@ -124,6 +124,27 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.getByText('Scan time: 8.8 s')).toBeTruthy()
   })
 
+  it('starts the reference photo lookup from the early name and reuses it for the final result', async () => {
+    const robin = { state: 'identified', kind: 'species', category: 'animal', name: 'European robin', latin: 'Erithacus rubecula' }
+    let finish
+    analyzeNatureScanPhoto.mockImplementationOnce(({ onIdentification }) => new Promise((resolve) => {
+      onIdentification(robin)
+      finish = () => resolve({ ok: true, result: { ...robin, facts: {} } })
+    }))
+    lookupNatureReference.mockImplementationOnce(async () => ({ ok: true, facts: [], image: { url: 'https://example.com/robin.jpg', creator: 'Photographer' } }))
+    await act(async () => { render(<NatureScan initialPhoto={new File(['x'], 'robin.jpg', { type: 'image/jpeg' })} />) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
+
+    // Name and reference photo are shown before the full analysis has finished.
+    expect(lookupNatureReference).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('heading', { name: 'European robin' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Enlarge reference photo of European robin' })).toBeTruthy()
+
+    await act(async () => { finish() })
+    expect(lookupNatureReference).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Enlarge reference photo of European robin' })).toBeTruthy()
+  })
+
   it('discards the photo without analysis when the user cancels', async () => {
     const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
     await act(async () => { render(<NatureScan initialPhoto={photo} />) })

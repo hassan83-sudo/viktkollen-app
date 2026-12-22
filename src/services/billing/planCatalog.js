@@ -11,13 +11,24 @@ const PRELIMINARY_SEK_MAJOR = Object.freeze([
   4, 7, 9, 12, 15, 19, 29, 39, 49, 59, 69, 79, 89, 99,
 ])
 
-// Existing setup and renewal code keeps these identifiers. Public sale is 12 SEK.
+// Existing setup and renewal code keeps these identifiers.
 export const ADMIN_ONE_TIME_PLAN_ID = 'plan.prelim.sek.month.12'
 export const ADMIN_RECURRING_SETUP_PLAN_ID = ADMIN_ONE_TIME_PLAN_ID
 const ADMIN_HIDDEN_NINE_PLAN_ID = 'plan.prelim.sek.month.09'
+export const PUBLIC_PAID_PLAN_IDS = Object.freeze([
+  'plan.prelim.sek.month.12',
+  'plan.prelim.sek.month.19',
+  'plan.prelim.sek.month.29',
+  'plan.prelim.sek.month.39',
+  'plan.prelim.sek.month.49',
+])
 
 export function isBillingAdminOnlyPlan(planId) {
   return planId === ADMIN_HIDDEN_NINE_PLAN_ID
+}
+
+export function isPublicPaidPlan(planId) {
+  return PUBLIC_PAID_PLAN_IDS.includes(planId)
 }
 
 const launchUnmetered = new Set(LAUNCH_UNMETERED_FEATURES)
@@ -111,7 +122,7 @@ validateCommercialPlanCatalog([freePlan, ...paidPlans])
 
 // A separate snapshot keeps the paid quota and existing SumUp subscriptions intact.
 export const TRIAL_PLAN_ID = 'plan.trial.30days'
-export const PUBLIC_PAID_PLAN_ID = 'plan.prelim.sek.month.12'
+export const PUBLIC_PAID_PLAN_ID = PUBLIC_PAID_PLAN_IDS[0]
 const trialBase = paidPlans.find((plan) => plan.id === PUBLIC_PAID_PLAN_ID)
 const trialQuotas = Object.freeze({
   ...trialBase.commercial_quotas,

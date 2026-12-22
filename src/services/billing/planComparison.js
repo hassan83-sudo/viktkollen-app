@@ -1,4 +1,4 @@
-import { isBillingAdminOnlyPlan, PUBLIC_PAID_PLAN_ID } from './planCatalog.js'
+import { isBillingAdminOnlyPlan, isPublicPaidPlan } from './planCatalog.js'
 import { entitlementsFromPlan } from './usageSnapshot.js'
 
 const METERED_QUOTAS = Object.freeze([
@@ -67,11 +67,11 @@ export function buildPlanComparison({ currentPlanId = '', plans = [] } = {}) {
   const cards = []
   for (const plan of plans) {
     if (!plan || plan.active === false) continue
-    if (plan.id !== 'plan.free' && plan.id !== PUBLIC_PAID_PLAN_ID) continue
+    if (plan.id !== 'plan.free' && !isPublicPaidPlan(plan.id)) continue
     const price = formatPlanPrice(plan.price_minor, plan.currency || 'SEK')
     if (!price) continue
     const quotas = quotasFromEntitlements(entitlementsOf(plan))
-    const offered = plan.enabled_for_sale === true && !isBillingAdminOnlyPlan(plan.id)
+      const offered = plan.enabled_for_sale === true && !isBillingAdminOnlyPlan(plan.id) && plan.price_minor > 0
     cards.push({
       complimentary: plan.price_minor === 0,
       complete: Array.isArray(quotas),

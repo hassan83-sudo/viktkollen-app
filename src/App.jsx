@@ -22,6 +22,7 @@ import AppSection from './components/app/AppSection.jsx'
 import SocialRoom from './features/social/components/SocialRoom.jsx'
 import './App.css'
 import AuthPanel from './components/AuthPanel.jsx'
+import MarketAccessGate from './components/MarketAccessGate.jsx'
 import AppLoadingScreen from './components/app/AppLoadingScreen.jsx'
 import BottomNavigation from './components/app/BottomNavigation.jsx'
 import LazySectionFallback from './components/app/LazySectionFallback.jsx'
@@ -43,6 +44,7 @@ import {
   signUpWithEmail,
   subscribeToAuthChanges,
 } from './services/authService.js'
+import { evaluateMarketAccess } from './services/marketAccess.js'
 import { createDashboardData } from './services/dashboardService.js'
 import { clearSharedAnalyticsCache } from './services/sharedAnalyticsCache.js'
 import { beginAccountScope } from './services/accountSession.js'
@@ -3150,6 +3152,20 @@ function App() {
           authStatus={authStatus}
           onSignIn={handleSignIn}
           onSignUp={handleSignUp}
+        />
+      </>
+    )
+  }
+
+  if (!isBillingAdmin && !evaluateMarketAccess(authSession.user).ok) {
+    return (
+      <>
+        <PwaExperience />
+        <MarketAccessGate
+          onSaved={async () => {
+            const session = await getCurrentAuthSession()
+            if (session) setAuthSession(session)
+          }}
         />
       </>
     )

@@ -18,6 +18,7 @@ import {
   applyOwnerBodyScanStatus,
   resolveBodyScanOwnerStatus,
 } from '../../_shared/billing/bodyScanOwnerExemption.js'
+import { sendAppAccessDenied } from '../../_shared/appAccess.js'
 import { verifySupabaseUser } from '../../_shared/verifySupabaseUser.js'
 import { accountTrial } from '../../_shared/billing/accountTrial.js'
 import { isEntitledStatus } from '../../../src/services/billing/effectivePlan.js'
@@ -411,6 +412,7 @@ export default async function handler(request, response) {
     }
     const trialAuth = await verifySupabaseUser(request, { requestId })
     if (!trialAuth.authenticated) return response.status(trialAuth.status).json({ ok: false, error: trialAuth.error })
+    if (sendAppAccessDenied(response, trialAuth, requestId)) return response
     const result = await accountTrial({ userId: trialAuth.user.id, start: request.method === 'POST' })
     return response.status(result.status).json({
       ok: result.ok,

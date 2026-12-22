@@ -96,7 +96,7 @@ describe('PlanUsagePanel', () => {
     mockSnapshot({ ok: true, snapshot })
     const { container } = render(<PlanUsagePanel isAuthenticated />)
 
-    expect(await screen.findByText('Subscription & usage')).toBeTruthy()
+    expect(await screen.findByText('Your plan')).toBeTruthy()
     expect(screen.getByText('Free')).toBeTruthy()
     expect(screen.getByText('SEK 0/month')).toBeTruthy()
     expect(screen.getByText('Discover Nature')).toBeTruthy()

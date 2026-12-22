@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { readMarketAccessMetadata } from '../../src/services/marketAccess.js'
 import { aiRouteErrorCodes, makeSafeAiRouteError } from './aiRouteErrors.js'
 
 const DEFAULT_AUTH_TIMEOUT_MS = 5000
@@ -111,13 +112,17 @@ export async function verifySupabaseUser(request, {
     }
   }
 
+  const access = readMarketAccessMetadata(result.user)
   return {
     authenticated: true,
     user: {
+      ageConfirmed18: access.ageConfirmed18,
       createdAt: typeof result.user.created_at === 'string' ? result.user.created_at.slice(0, 40) : '',
       email: typeof result.user.email === 'string' ? result.user.email.slice(0, 160) : '',
       emailConfirmed: Boolean(result.user.email_confirmed_at),
       id: String(result.user.id),
+      residenceCountry: access.residenceCountry,
+      residenceRegion: access.residenceRegion,
     },
   }
 }

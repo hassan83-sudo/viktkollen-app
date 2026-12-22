@@ -7,10 +7,12 @@ import {
   requestPasswordReset,
   signUpWithEmail,
 } from '../services/authService.js'
+import { isPaymentMarketEnabled, regionRequired } from '../services/billing/billingCountries.js'
+import BillingCountryPicker from './billing/BillingCountryPicker.jsx'
 import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
-const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the US. You can read the full Purchase Terms & Privacy under Settings after signing in.'
+const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the US. You can read the full Purchase Terms & Privacy under Settings after signing in. Info on the go is for customers aged 18 or older in approved countries.'
 const PASSWORD_RECOVERY_EVENT = 'viktkollen:password-recovery'
 const PASSWORD_RECOVERY_STORAGE_KEY = 'viktkollen.passwordRecovery'
 
@@ -64,6 +66,9 @@ function AuthPanel({
   const [showWithdrawal, setShowWithdrawal] = useState(false)
   const [resetLoading, setResetLoading] = useState(false)
   const [resetCooldown, setResetCooldown] = useState(0)
+  const [ageConfirmed, setAgeConfirmed] = useState(false)
+  const [residenceCountry, setResidenceCountry] = useState('')
+  const [residenceRegion, setResidenceRegion] = useState('')
   const isConfigured = Boolean(authStatus?.authEnabled)
   const isResettingPassword = mode === 'reset-password'
   const isSigningUp = mode === 'sign-up'
@@ -197,11 +202,21 @@ function AuthPanel({
         setFormError('The passwords do not match.')
         return
       }
+      if (!ageConfirmed) {
+        setFormError('You must be 18 or older to use Info on the go.')
+        return
+      }
+      if (!isPaymentMarketEnabled(residenceCountry, residenceRegion)) {
+        setFormError(regionRequired(residenceCountry) ? 'Select an approved US state.' : 'Select an approved country.')
+        return
+      }
       setResetLoading(true)
       const { data, error } = await signUpWithEmail({
         email: normalizedEmail,
         password,
         languageCode: getActiveLanguageCode(),
+        country: residenceCountry,
+        region: residenceRegion,
       })
       setResetLoading(false)
 
@@ -253,7 +268,7 @@ function AuthPanel({
           <h1>Your account has been created!</h1>
           <p className="welcome-subtitle">Check your email to confirm your account.</p>
           <p className="welcome-note" style={{ overflowWrap: 'anywhere' }}>{email.trim()}</p>
-          <p className="welcome-note">Confirm your email address to start using AppsOnTheGo. Also check your spam folder.</p>
+          <p className="welcome-note">Confirm your email address to start using Info on the go. Also check your spam folder.</p>
           <div className="onboarding-form">
             <button className="secondary-button" type="button" onClick={resendConfirmation} disabled={!isConfigured || isBusy || resetCooldown > 0}>
               {isBusy ? 'Sending...' : resetCooldown > 0 ? `Send again in ${resetCooldown} s` : 'Resend confirmation email'}
@@ -294,7 +309,7 @@ function AuthPanel({
               : isResettingPassword
                 ? 'Enter the email address for your account and we will send you a reset link.'
                 : isSigningUp
-                  ? 'Create an account with your email address and a password.'
+                  ? 'Create an Info on the go account. You must be 18 or older and live in an approved country.'
                   : 'Use your email address and password.'}
           </p>
         )}
@@ -321,7 +336,28 @@ function AuthPanel({
             </label>
           )}
 
-          {isSigningUp && <p className="welcome-note">{SIGN_UP_PRIVACY_NOTE}</p>}
+          {isSigningUp && (
+            <>
+              <label className="field" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                <input
+                  type="checkbox"
+                  checked={ageConfirmed}
+                  onChange={(event) => setAgeConfirmed(event.target.checked)}
+                  disabled={!isConfigured || isBusy}
+                  required
+                />
+                <span>I confirm that I am 18 years of age or older.</span>
+              </label>
+              <BillingCountryPicker
+                language={getActiveLanguageCode()}
+                value={residenceCountry}
+                region={residenceRegion}
+                onChange={(code) => { setResidenceCountry(code); setResidenceRegion('') }}
+                onRegionChange={setResidenceRegion}
+              />
+              <p className="welcome-note">{SIGN_UP_PRIVACY_NOTE}</p>
+            </>
+          )}
 
           {!isResettingPassword && (
             <button className="secondary-button" type="button" onClick={() => setShowPassword((visible) => !visible)} disabled={!isConfigured || isBusy} aria-pressed={showPassword}>

@@ -115,20 +115,20 @@ describe('BILL-9A checkout boundary', () => {
   it('rejects a missing, disabled, or free plan and ignores client authority', async () => {
     setCheckoutSaleReaderForTests(saleFor)
     await expect(beginCheckout({
-      body: { billing_country: 'SE', plan_id: 'plan.missing', user_id: OTHER },
+      body: { billing_country: 'ES', plan_id: 'plan.missing', user_id: OTHER },
       userId: USER,
     })).resolves.toMatchObject({ accessGranted: false, code: 'INVALID_PLAN', ok: false })
     await expect(beginCheckout({
-      body: { billing_country: 'SE', plan_id: OTHER_PLAN, status: 'ACTIVE' },
+      body: { billing_country: 'ES', plan_id: OTHER_PLAN, status: 'ACTIVE' },
       userId: USER,
     })).resolves.toMatchObject({ code: 'INVALID_PLAN' })
     await expect(beginCheckout({
-      body: { billing_country: 'SE', enabled_for_sale: true, plan_id: 'plan.free', quota: { ai: 999 } },
+      body: { billing_country: 'ES', enabled_for_sale: true, plan_id: 'plan.free', quota: { ai: 999 } },
       userId: USER,
     })).resolves.toMatchObject({ code: 'INVALID_PLAN' })
     const accepted = await beginCheckout({
       body: {
-        billing_country: 'SE',
+        billing_country: 'ES',
         current_period_end: NEXT,
         entitlements: { paid: true },
         plan_id: PAID,
@@ -153,12 +153,12 @@ describe('BILL-9A checkout boundary', () => {
 
   it('fails closed through the route after sale validation', async () => {
     setSupabaseAuthVerifierForTests(async (token) => (
-      token === 'valid-token' ? { user: { id: USER } } : { error: { message: 'invalid jwt' } }
+      token === 'valid-token' ? { user: { id: USER, user_metadata: { age_confirmed_18: true, residence_country: 'ES' } } } : { error: { message: 'invalid jwt' } }
     ))
     setCheckoutSaleReaderForTests(saleFor)
     const response = responseStub()
     await checkoutHandler(checkoutRequest({
-      billing_country: 'SE',
+      billing_country: 'ES',
       plan_id: PAID,
       user_id: OTHER,
       status: 'ACTIVE',

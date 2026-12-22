@@ -4,6 +4,8 @@ import { createAiNatureOperationId, executeAiNatureMeteredOperation, mapAiNature
 import { withOwnerUnlimitedQuota } from './billing/foodScanOwnerExemption.js'
 import { isUnlimitedScanAccount } from './billing/scanOwnerAccounts.js'
 import { DISPATCH_CAS_RESULT } from '../../src/services/billing/durableOperationStore.js'
+import { sendAppAccessDenied } from './appAccess.js'
+import { accountTrial } from './billing/accountTrial.js'
 import { verifySupabaseUser } from './verifySupabaseUser.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
 import { checkAiRouteRateLimit } from './aiRateLimiter.js'
@@ -45,7 +47,14 @@ export default async function handler(request, response) {
   }
   const auth = await verifySupabaseUser(request, { requestId })
   if (!auth.authenticated) return response.status(auth.status).json({ ok: false, error: auth.error })
+  if (sendAppAccessDenied(response, auth, requestId)) return response
   const ownerUnlimited = isUnlimitedScanAccount(auth.user)
+  if (!ownerUnlimited) {
+    const trialState = await accountTrial({ userId: auth.user.id })
+    if (trialState.ok && trialState.trial?.eligible === true) {
+      return fail(response, requestId, aiRouteErrorCodes.FEATURE_LOCKED, 403)
+    }
+  }
   if (!ownerUnlimited) {
     const limited = checkAiRouteRateLimit({ route: 'aiNature', userId: auth.user.id, limit: 8 })
     if (limited.limited) {

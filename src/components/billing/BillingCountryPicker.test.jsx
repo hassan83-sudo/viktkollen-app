@@ -9,44 +9,31 @@ import BillingCountryPicker from './BillingCountryPicker.jsx'
 
 afterEach(cleanup)
 beforeEach(async () => {
-  await changeAppLanguage('sv')
+  await changeAppLanguage('en')
 })
 
 describe('BillingCountryPicker', () => {
-  it('frågar efter bosättningsland, söker och väljer', () => {
+  it('lists only approved countries and has no search field', () => {
     const onChange = vi.fn()
-    render(<BillingCountryPicker language="sv" value="" onChange={onChange} />)
-    const select = screen.getByLabelText('Vilket land bor du i?')
-    expect(select.querySelectorAll('option').length).toBeGreaterThan(200)
-    fireEvent.change(screen.getByLabelText('Sök land'), { target: { value: 'norg' } })
-    expect([...select.querySelectorAll('option')].map((option) => option.value)).toEqual(['', 'NO'])
-    fireEvent.change(select, { target: { value: 'NO' } })
-    expect(onChange).toHaveBeenCalledWith('NO')
+    render(<BillingCountryPicker language="en" value="" onChange={onChange} />)
+    const select = screen.getByLabelText('Which country do you live in?')
+    const values = [...select.querySelectorAll('option')].map((option) => option.value).filter(Boolean)
+    expect(values.sort()).toEqual(['AR', 'AU', 'BG', 'CY', 'ES', 'FR', 'GR', 'HR', 'IT', 'NZ', 'PT', 'US'])
+    expect(screen.queryByLabelText('Search countries')).toBeNull()
+    expect(screen.getByText("We're working on making Info on the go available in more countries.")).toBeTruthy()
+    fireEvent.change(select, { target: { value: 'ES' } })
+    expect(onChange).toHaveBeenCalledWith('ES')
   })
 
-  it('visar länderna på appens språk och markerar länder som inte är öppna', () => {
-    render(<BillingCountryPicker language="en" value="JP" onChange={() => {}} />)
-    expect(screen.getByRole('option', { name: 'Japan – betalning inte tillgänglig ännu' })).toBeTruthy()
-    expect(screen.getByRole('option', { name: 'Germany' })).toBeTruthy()
-    expect(screen.getByRole('option', { name: 'United States' })).toBeTruthy()
-    expect(screen.getByText(/Betalning från Japan är inte öppen ännu/)).toBeTruthy()
-    expect(screen.getByText(/svenska kronor \(SEK\)/)).toBeTruthy()
-  })
-
-  it('frågar efter delstat i USA och provins i Kanada och markerar spärrade', () => {
+  it('shows only the four approved US states', () => {
     const onRegionChange = vi.fn()
-    const { rerender } = render(<BillingCountryPicker language="sv" value="US" region="US-NY" onChange={() => {}} onRegionChange={onRegionChange} />)
-    const state = screen.getByLabelText('Vilken delstat bor du i?')
-    expect(screen.getByRole('option', { name: 'Texas' })).toBeTruthy()
-    expect(screen.getByRole('option', { name: 'New York – betalning inte tillgänglig ännu' })).toBeTruthy()
-    expect(screen.getByText('Betalning från New York är inte öppen ännu.')).toBeTruthy()
+    render(<BillingCountryPicker language="en" value="US" region="" onChange={() => {}} onRegionChange={onRegionChange} />)
+    const state = screen.getByLabelText('Which state do you live in?')
+    const values = [...state.querySelectorAll('option')].map((option) => option.value).filter(Boolean).sort()
+    expect(values).toEqual(['US-CA', 'US-DE', 'US-FL', 'US-TX'])
+    expect(screen.queryByRole('option', { name: 'New York' })).toBeNull()
     fireEvent.change(state, { target: { value: 'US-TX' } })
     expect(onRegionChange).toHaveBeenCalledWith('US-TX')
-    rerender(<BillingCountryPicker language="sv" value="CA" region="" onChange={() => {}} onRegionChange={onRegionChange} />)
-    expect(screen.getByLabelText('Vilken provins eller vilket territorium bor du i?')).toBeTruthy()
-    expect(screen.getByRole('option', { name: 'Quebec – betalning inte tillgänglig ännu' })).toBeTruthy()
-    rerender(<BillingCountryPicker language="sv" value="SE" onChange={() => {}} />)
-    expect(screen.queryByLabelText('Vilken delstat bor du i?')).toBeNull()
   })
 
   it('har regiontexterna på alla appens språk', () => {

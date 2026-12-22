@@ -4,6 +4,7 @@ import AppErrorBoundary from '../AppErrorBoundary.jsx'
 import AppSection from '../app/AppSection.jsx'
 import OverviewDashboard from '../app/OverviewDashboard.jsx'
 import HomeNoticeShortcuts from '../app/HomeNoticeShortcuts.jsx'
+import StartPlanGate from '../billing/StartPlanGate.jsx'
 
 function HomeSection({
   activeSection,
@@ -109,6 +110,7 @@ function HomeSection({
         resetKey={healthSnapshot.date}
         title={t('overviewError')}
       >
+        <StartPlanGate isAdmin={isAdmin} onChoosePlan={() => onNavigateSection?.('abonnemang')}>
         <OverviewDashboard
           adaptiveCoachFeedback={adaptiveCoachFeedback}
           calorieGoal={calorieGoal}
@@ -159,6 +161,7 @@ function HomeSection({
           weeklyWeightChange={dashboardData?.weeklyWeightChange}
           weights={weights}
         />
+        </StartPlanGate>
         {isAdmin ? (
           <HomeNoticeShortcuts onOpenNotices={openNotices} onOpenPlace={() => onNavigateSection?.('place')} onSearchNavigate={onSearchNavigate} />
         ) : null}

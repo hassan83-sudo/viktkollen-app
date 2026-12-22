@@ -58,7 +58,7 @@ describe('commercial plan matrix', () => {
     }
     expect(quotaTuple(getPlanById('plan.free'))).toEqual([20, 5, 3, 25])
     expect(quotaTuple(getPlanById(NINE))).toEqual([70, 20, 8, 80])
-    expect(quotaTuple(getPlanById('plan.prelim.sek.month.49'))).toEqual([500, 160, 50, 500])
+    expect(quotaTuple(getPlanById('plan.prelim.sek.month.49'))).toEqual([500, 700, 50, 500])
     expect(quotaTuple(getPlanById('plan.prelim.sek.month.99'))).toEqual([1500, 400, 150, 1500])
   })
 

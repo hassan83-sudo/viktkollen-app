@@ -69,10 +69,13 @@ describe('verifySupabaseUser', () => {
       }),
     })
     expect(result.user).toEqual({
+      ageConfirmed18: false,
       createdAt: '2026-01-01T00:00:00Z',
       email: 'owner@example.test',
       emailConfirmed: true,
       id: 'user-a',
+      residenceCountry: '',
+      residenceRegion: '',
     })
     expect(JSON.stringify(result)).not.toMatch(/reset-code|valid-token/)
   })

@@ -8,19 +8,25 @@ function limits(comparison, priceText) {
 }
 
 describe('plan comparison', () => {
-  it('shows only Free and 12 SEK, preserving the paid quota', () => {
+  it('shows Free and the five paid plans, preserving the paid quota', () => {
     const comparison = buildPlanComparison({ currentPlanId: 'plan.free', plans: defaultPlanCatalog })
-    expect(comparison.plans.map(plan => plan.priceText)).toEqual(['Gratis', '12 kr/mån'])
+    expect(comparison.plans.map(plan => plan.priceText)).toEqual([
+      'Gratis', '12 kr/mån', '19 kr/mån', '29 kr/mån', '39 kr/mån', '49 kr/mån',
+    ])
     expect(limits(comparison, 'Gratis')).toEqual([20, 5, 3, 25])
-    expect(limits(comparison, '12 kr/mån')).toEqual([90, 30, 10, 100])
+    expect(limits(comparison, '12 kr/mån')).toEqual([90, 150, 10, 100])
+    expect(limits(comparison, '49 kr/mån')).toEqual([500, 700, 50, 500])
     expect(comparison.plans.find(plan => plan.current).priceText).toBe('Gratis')
   })
 
-  it('offers only the 12 SEK plan even when historical sale flags are enabled', () => {
+  it('offers the five paid plans when sale flags are enabled', () => {
     const comparison = buildPlanComparison({ currentPlanId: 'plan.prelim.sek.month.12', plans: defaultPlanCatalog.map(plan => ({ ...plan, enabled_for_sale: true })) })
     expect(comparison.plans.find(plan => plan.current).priceText).toBe('12 kr/mån')
     expect(comparison.plans.find(plan => plan.priceText === '12 kr/mån')).toMatchObject({ forSale: true, offerKey: 'sek-1200' })
-    expect(comparison.plans).toHaveLength(2)
+    expect(comparison.plans.filter(plan => plan.forSale).map(plan => plan.priceText)).toEqual([
+      '12 kr/mån', '19 kr/mån', '29 kr/mån', '39 kr/mån', '49 kr/mån',
+    ])
+    expect(comparison.plans).toHaveLength(6)
   })
 
   it('does not invent a quota when a server entitlement is missing', () => {

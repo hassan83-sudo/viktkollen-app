@@ -44,7 +44,7 @@ describe('AI Natur: server-side person check', () => {
   beforeEach(() => {
     process.env.ANALYSIS_CONSENT_SECRET = 'test-secret-longer-than-thirty-two-characters'
     process.env.OPENAI_API_KEY = 'test-key'
-    setSupabaseAuthVerifierForTests(async () => ({ user: { id: userId } }))
+    setSupabaseAuthVerifierForTests(async () => ({ user: { id: userId, user_metadata: { age_confirmed_18: true, residence_country: 'ES' } } }))
     setAiRateLimitAdapterForTests({ type: 'test', consume: ({ now, windowMs }) => ({ limited: false, remaining: 8, resetAt: now + windowMs }) })
     runtime = installAiNatureBillingTestRuntime({
       featureControl: { feature_id: 'ai.nature.identification', mode: 'ENABLED' },

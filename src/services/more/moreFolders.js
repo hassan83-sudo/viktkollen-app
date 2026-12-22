@@ -4,7 +4,7 @@ export const moreHubFolders = [
     accent: 'purple',
     description: 'Plan, kvot, provperiod och uppsägning',
     icon: '★',
-    title: 'Abonnemang',
+    title: 'Subscriptions',
   },
   {
     id: 'mal-framsteg',

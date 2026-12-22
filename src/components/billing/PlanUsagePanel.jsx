@@ -152,7 +152,7 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
 
   return (
     <section className="app-information plan-usage" aria-labelledby="plan-usage-title">
-      <h3 id="plan-usage-title">{t('billing.title')}</h3>
+      <h3 id="plan-usage-title">{t('billing.currentPlan')}</h3>
       {state === 'loading' ? <p role="status">{t('billing.loading')}</p> : null}
       {state === 'signed-out' ? <p>{t('billing.signInUsage')}</p> : null}
       {state === 'unavailable' ? <p role="status">{t('billing.unavailable')}</p> : null}
@@ -160,6 +160,9 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
         <>
           {displayName && <p>{planName}</p>}
           <p aria-label={`${t('billing.currentPlan')}: ${priceLabel}`}>{priceLabel}</p>
+          {snapshot?.plan?.id === 'plan.free' && !snapshot?.access?.end ? (
+            <p>{t('billing.trialNotStarted')}</p>
+          ) : null}
           {resetLabel ? (
             <p aria-label={t('billing.quotaResets', { date: resetLabel })}>{t('billing.quotaResets', { date: resetLabel })}</p>
           ) : null}

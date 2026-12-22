@@ -26,7 +26,7 @@ describe('signUpWithEmail locale', () => {
     expect(signUp).toHaveBeenCalledWith({
       email: 'user@example.test',
       password: 'secret1',
-      options: { data: { locale: 'ar' } },
+      options: { data: { locale: 'ar', age_confirmed_18: true, residence_country: '', residence_region: '' } },
     })
   })
 
@@ -35,11 +35,13 @@ describe('signUpWithEmail locale', () => {
     expect(signUp.mock.calls[0][0].options.data.locale).toBe('sv')
   })
 
-  it('keeps signup limited to email, password and locale', async () => {
-    await signUpWithEmail({ email: 'user@example.test', password: 'secret1', languageCode: 'es' })
+  it('keeps signup limited to email, password, locale and market access', async () => {
+    await signUpWithEmail({ email: 'user@example.test', password: 'secret1', languageCode: 'es', country: 'ES' })
     const payload = signUp.mock.calls[0][0]
     expect(Object.keys(payload)).toEqual(['email', 'password', 'options'])
-    expect(payload.options).toEqual({ data: { locale: 'es' } })
+    expect(payload.options).toEqual({
+      data: { locale: 'es', age_confirmed_18: true, residence_country: 'ES', residence_region: '' },
+    })
     expect(JSON.stringify(payload)).not.toMatch(/emailRedirectTo|quota|trial|plan/)
   })
 })

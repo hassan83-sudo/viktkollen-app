@@ -96,8 +96,9 @@ export function regionRequired(countryCode) {
 }
 
 /** Delstater/provinser för ett land, eller tom lista. */
-export function billingRegionOptions(countryCode) {
-  return BILLING_REGIONS[normalizeCountryCode(countryCode)] || []
+export function billingRegionOptions(countryCode, { enabledOnly = false } = {}) {
+  const regions = BILLING_REGIONS[normalizeCountryCode(countryCode)] || []
+  return enabledOnly ? regions.filter((region) => region.enabled) : regions
 }
 
 /** ISO 3166-2-kod för en känd region i landet, annars ''. Tar även emot "TX" med landet "US". */
@@ -139,11 +140,11 @@ export function billingCountryName(code, locale = 'sv') {
   }
 }
 
-/** Alla länder med namn på appens språk, sorterade för sökning. */
+/** Godkända länder med namn på appens språk. */
 export function billingCountryOptions(locale = 'sv') {
   const collator = new Intl.Collator(displayLocale(locale))
-  return BILLING_COUNTRY_CODES
-    .map((code) => ({ code, enabled: PAYMENT_COUNTRY_SET.has(code), name: billingCountryName(code, locale) }))
+  return [...PAYMENT_COUNTRY_CODES]
+    .map((code) => ({ code, enabled: true, name: billingCountryName(code, locale) }))
     .sort((a, b) => collator.compare(a.name, b.name))
 }
 
@@ -162,12 +163,11 @@ export function filterBillingCountries(options, query, locale = 'sv') {
   ))
 }
 
-/** Sverige föreslås för svenska kunder; kunden kan alltid ändra. */
-export function suggestedBillingCountry({ language = '', navigatorLanguages = [] } = {}) {
-  if (String(language).toLowerCase().startsWith('sv')) return 'SE'
+/** Föreslå ett godkänt land från webbläsarens språk om det finns. */
+export function suggestedBillingCountry({ navigatorLanguages = [] } = {}) {
   const regional = (Array.isArray(navigatorLanguages) ? navigatorLanguages : [])
     .map((tag) => String(tag || '').split('-')[1])
     .map(normalizeCountryCode)
-    .find(Boolean)
+    .find((code) => isPaymentCountryEnabled(code))
   return regional || ''
 }

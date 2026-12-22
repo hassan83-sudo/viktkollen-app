@@ -29,7 +29,7 @@ describe('AI Natur: avstängd funktion', () => {
   it('explains an exhausted shared allowance without dispatching another analysis', async () => {
     const userId = '11111111-1111-4111-8111-111111111111'
     process.env.ANALYSIS_CONSENT_SECRET = 'test-secret-longer-than-thirty-two-characters'
-    setSupabaseAuthVerifierForTests(async () => ({ user: { id: userId } }))
+    setSupabaseAuthVerifierForTests(async () => ({ user: { id: userId, user_metadata: { age_confirmed_18: true, residence_country: 'ES' } } }))
     setAiRateLimitAdapterForTests({ type: 'test', consume: ({ now, windowMs }) => ({ limited: false, remaining: 8, resetAt: now + windowMs }) })
     const issued = issueAnalysisConsentToken({ imageHash: computeCanonicalImageHash([{ label: 'image', bytes: image }]), purpose: 'ai-nature-identification', userId })
     installAiNatureBillingTestRuntime({
@@ -47,7 +47,7 @@ describe('AI Natur: avstängd funktion', () => {
 
   it('nekar en giltigt inloggad användare med giltigt bildsamtycke innan AI-dispatch', async () => {
     process.env.ANALYSIS_CONSENT_SECRET = 'test-secret-longer-than-thirty-two-characters'
-    setSupabaseAuthVerifierForTests(async () => ({ user: { id: 'nature-test-user' } }))
+    setSupabaseAuthVerifierForTests(async () => ({ user: { id: 'nature-test-user', user_metadata: { age_confirmed_18: true, residence_country: 'ES' } } }))
     setAiRateLimitAdapterForTests({
       type: 'test',
       consume: ({ now, windowMs }) => ({ limited: false, remaining: 8, resetAt: now + windowMs }),

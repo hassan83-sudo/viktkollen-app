@@ -1,4 +1,5 @@
 import { resolveConfirmationEmailLocale } from './auth/confirmationEmail.js'
+import { marketAccessUserData } from './marketAccess.js'
 import {
   getSupabaseStatus,
   isSupabaseConfigured,
@@ -174,7 +175,7 @@ export function subscribeToAuthChanges(onChange) {
   }
 }
 
-export async function signUpWithEmail({ email, password, languageCode } = {}) {
+export async function signUpWithEmail({ email, password, languageCode, country, region } = {}) {
   if (!supabase) {
     return getAuthUnavailableResult()
   }
@@ -185,8 +186,21 @@ export async function signUpWithEmail({ email, password, languageCode } = {}) {
     email,
     password,
     options: {
-      data: { locale },
+      data: {
+        locale,
+        ...marketAccessUserData({ country, region }),
+      },
     },
+  })
+}
+
+export async function saveMarketAccess({ country, region } = {}) {
+  if (!supabase) {
+    return getAuthUnavailableResult()
+  }
+
+  return supabase.auth.updateUser({
+    data: marketAccessUserData({ country, region }),
   })
 }
 

@@ -14,7 +14,7 @@ const trial = {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-11-28T10:00:00Z'))
-  setSupabaseAuthVerifierForTests(async token => token === 'valid' ? { user: { id: USER } } : { error: { message: 'invalid jwt' } })
+  setSupabaseAuthVerifierForTests(async token => token === 'valid' ? { user: { id: USER, user_metadata: { age_confirmed_18: true, residence_country: 'ES' } } } : { error: { message: 'invalid jwt' } })
 })
 afterEach(() => { vi.useRealTimers(); clearSupabaseAdminClientForTests(); setSupabaseAuthVerifierForTests(null) })
 

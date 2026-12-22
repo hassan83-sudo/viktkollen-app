@@ -81,25 +81,26 @@ describe('landsnamn och sökning', () => {
       expect(billingCountryName('DE', locale)).toBe(name)
     }
     const options = billingCountryOptions('en')
-    expect(options).toHaveLength(BILLING_COUNTRY_CODES.length)
+    expect(options.map((option) => option.code).sort()).toEqual([...PAYMENT_COUNTRY_CODES].sort())
     expect(options.find((option) => option.code === 'US')).toMatchObject({ enabled: true, name: 'United States' })
-    expect(options.find((option) => option.code === 'JP')).toMatchObject({ enabled: false, name: 'Japan' })
-    expect(options.find((option) => option.code === 'SE')).toMatchObject({ enabled: false, name: 'Sweden' })
+    expect(options.find((option) => option.code === 'JP')).toBeUndefined()
+    expect(options.find((option) => option.code === 'SE')).toBeUndefined()
     expect(options.find((option) => option.code === 'AR')).toMatchObject({ enabled: true, name: 'Argentina' })
   })
 
   it('söker på namn, accentlöst, ISO-kod och svenska namn', () => {
-    const fr = billingCountryOptions('fr')
-    expect(filterBillingCountries(fr, 'suede', 'fr').map((option) => option.code)).toContain('SE')
-    expect(filterBillingCountries(fr, 'no', 'fr').map((option) => option.code)).toContain('NO')
-    expect(filterBillingCountries(fr, 'Sverige', 'fr').map((option) => option.code)).toEqual(['SE'])
-    expect(filterBillingCountries(fr, '', 'fr')).toBe(fr)
+    const all = BILLING_COUNTRY_CODES.map((code) => ({ code, enabled: true, name: billingCountryName(code, 'fr') }))
+    expect(filterBillingCountries(all, 'suede', 'fr').map((option) => option.code)).toContain('SE')
+    expect(filterBillingCountries(all, 'no', 'fr').map((option) => option.code)).toContain('NO')
+    expect(filterBillingCountries(all, 'Sverige', 'fr').map((option) => option.code)).toEqual(['SE'])
+    expect(filterBillingCountries(all, '', 'fr')).toBe(all)
   })
 
-  it('föreslår Sverige för svenska kunder och annars språkets region', () => {
-    expect(suggestedBillingCountry({ language: 'sv', navigatorLanguages: ['en-US'] })).toBe('SE')
-    expect(suggestedBillingCountry({ language: 'de', navigatorLanguages: ['de-AT'] })).toBe('AT')
+  it('föreslår bara ett godkänt land från webbläsaren', () => {
+    expect(suggestedBillingCountry({ language: 'sv', navigatorLanguages: ['en-US'] })).toBe('US')
+    expect(suggestedBillingCountry({ language: 'de', navigatorLanguages: ['de-AT'] })).toBe('')
     expect(suggestedBillingCountry({ language: 'en', navigatorLanguages: ['en'] })).toBe('')
+    expect(suggestedBillingCountry({ navigatorLanguages: ['es-ES'] })).toBe('ES')
   })
 })
 

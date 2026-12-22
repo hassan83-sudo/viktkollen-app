@@ -20,6 +20,7 @@ function HomeSection({
   goalsHabits,
   healthSnapshot,
   isAdmin = false,
+  initialTrial,
   isAiSpeaking,
   isAuthenticated,
   isListening,
@@ -110,7 +111,7 @@ function HomeSection({
         resetKey={healthSnapshot.date}
         title={t('overviewError')}
       >
-        <StartPlanGate isAdmin={isAdmin} onChoosePlan={() => onNavigateSection?.('abonnemang')}>
+        <StartPlanGate initialTrial={initialTrial} isAdmin={isAdmin} onChoosePlan={() => onNavigateSection?.('abonnemang')}>
         <OverviewDashboard
           adaptiveCoachFeedback={adaptiveCoachFeedback}
           calorieGoal={calorieGoal}

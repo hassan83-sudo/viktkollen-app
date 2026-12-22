@@ -31,14 +31,14 @@ describe('explicit trial offer', () => {
     vi.stubGlobal('fetch', fetcher)
     render(<TrialOffer onStarted={onStarted} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Start 30 days free' }))
-    expect(await screen.findByText(/free trial is unavailable/)).toBeTruthy()
+    expect(await screen.findByText(/Access is unavailable/)).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
     expect(onStarted).not.toHaveBeenCalled()
   })
   it('does not show a start action when the initial location is restricted', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 403, json: async () => ({ error: { code: 'RESIDENCE_LOCATION_MISMATCH' } }) })))
     render(<TrialOffer />)
-    expect(await screen.findByText(/free trial is unavailable/)).toBeTruthy()
+    expect(await screen.findByText(/Access is unavailable/)).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
   })
   it('hides the action for an account that has already used its trial', async () => {

@@ -23,6 +23,8 @@ import './App.css'
 import AuthPanel from './components/AuthPanel.jsx'
 import MarketAccessGate from './components/MarketAccessGate.jsx'
 import AppLoadingScreen from './components/app/AppLoadingScreen.jsx'
+import TrialLocationBlockScreen from './components/billing/TrialLocationBlockScreen.jsx'
+import { useTrialLocationGate } from './components/billing/useTrialLocationGate.js'
 import BottomNavigation from './components/app/BottomNavigation.jsx'
 import LazySectionFallback from './components/app/LazySectionFallback.jsx'
 import OnboardingScreen from './components/app/OnboardingScreen.jsx'
@@ -925,15 +927,26 @@ function App() {
   const authStatus = useMemo(() => getAuthStatus(), [])
   const authUserId = getAuthSessionUserId(authSession)
   const [isBillingAdmin, setIsBillingAdmin] = useState(false)
+  const [billingAdminScope, setBillingAdminScope] = useState('')
   useEffect(() => {
     let cancelled = false
     loadIsBillingAdmin().then((value) => {
-      if (!cancelled) setIsBillingAdmin(value === true)
+      if (!cancelled) {
+        setIsBillingAdmin(value === true)
+        setBillingAdminScope(authUserId)
+      }
     })
     return () => {
       cancelled = true
     }
   }, [authUserId])
+  const trialLocation = useTrialLocationGate({
+    userId: authUserId,
+    token: authSession?.access_token,
+    residence: authSession?.user?.user_metadata?.residence_country,
+    region: authSession?.user?.user_metadata?.residence_region,
+    enabled: !(isBillingAdmin && billingAdminScope === authUserId),
+  })
   const userDataScope = useMemo(() => userDataRepository.createUserDataScopeFromAuth({
     authLoading,
     userId: authUserId,
@@ -3157,6 +3170,13 @@ function App() {
     )
   }
 
+  // A location denial replaces the complete app shell, before any navigation
+  // or settings, onboarding, dashboard and support components can mount.
+  if (trialLocation.status === 'checking') {
+    return <main className="app-shell"><p role="status">Checking access…</p></main>
+  }
+  if (trialLocation.status === 'blocked') return <TrialLocationBlockScreen />
+
   if (!isBillingAdmin && !evaluateMarketAccess(authSession.user).ok) {
     return (
       <>
@@ -3361,6 +3381,7 @@ function App() {
         )}
         {activeAppSection === 'home' && (
           <HomeSection
+            initialTrial={trialLocation.result}
             activeSection={activeAppSection}
             adaptiveCoachFeedback={adaptiveCoachFeedback}
             calorieGoal={nutritionGoals?.calories}

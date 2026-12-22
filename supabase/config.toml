@@ -7,4 +7,4 @@ require_current_password = true
 
 [auth.email.template.confirmation]
 content_path = "./supabase/templates/confirmation.html"
-subject = """{{ if eq .Data.locale "en" }}Confirm your email for Viktkollen{{ else }}{{ if eq .Data.locale "ar" }}أكد بريدك الإلكتروني في فيكتكولن{{ else }}{{ if eq .Data.locale "es" }}Confirma tu correo de Viktkollen{{ else }}{{ if eq .Data.locale "zh-CN" }}确认你的 Viktkollen 邮箱{{ else }}{{ if eq .Data.locale "zh-TW" }}確認你的 Viktkollen 電子郵件{{ else }}Bekräfta din e-post till Viktkollen{{ end }}{{ end }}{{ end }}{{ end }}{{ end }}"""
+subject = """{{ if eq .Data.locale "en" }}Confirm your email for InfoOnTheGo{{ else }}{{ if eq .Data.locale "ar" }}أكد بريدك الإلكتروني في InfoOnTheGo{{ else }}{{ if eq .Data.locale "es" }}Confirma tu correo de InfoOnTheGo{{ else }}{{ if eq .Data.locale "zh-CN" }}确认你的 InfoOnTheGo 邮箱{{ else }}{{ if eq .Data.locale "zh-TW" }}確認你的 InfoOnTheGo 電子郵件{{ else }}Bekräfta din e-post till InfoOnTheGo{{ end }}{{ end }}{{ end }}{{ end }}{{ end }}"""

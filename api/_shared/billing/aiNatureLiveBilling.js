@@ -257,6 +257,7 @@ export async function executeAiNatureMeteredOperation({
     quantity: AI_NATURE_BILLING.quantity,
     recordUsage: runtime.recordUsage,
     requireDurableDispatch: true,
+    overlapPriorCheckWithEvaluate: true,
     reserve: (input) => runtime.quota.reserveQuota(input),
     rollback: (input) => runtime.quota.rollbackReservation(input),
     unit: AI_NATURE_BILLING.unit,

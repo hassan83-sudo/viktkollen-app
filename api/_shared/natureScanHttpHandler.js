@@ -5,7 +5,7 @@ import { aiRouteErrorCodes, mapGatewayErrorCode, sendSafeAiError, setNoStoreHead
 import { checkAiRouteRateLimit } from './aiRateLimiter.js'
 import { createImageFingerprint, runDedupedAiRequest } from './aiRequestDeduper.js'
 import { sendAppAccessDenied } from './appAccess.js'
-import { runMeteredNatureScan, SCAN_QUOTA_EXHAUSTED } from './billing/natureScanBilling.js'
+import { prefetchNatureScanBillingRuntime, runMeteredNatureScan, SCAN_QUOTA_EXHAUSTED } from './billing/natureScanBilling.js'
 import { verifySupabaseUser } from './verifySupabaseUser.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
 import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
@@ -329,8 +329,13 @@ export function natureScanStreamIdentity(text) {
   return result.state === 'identified' ? result : null
 }
 
-// Keep other categories on low detail. Only an unrecognized national flag
-// merits a second, high-detail attempt within the same request and timeout.
+// High image detail is the default: in the 30-image benchmark it found 10/23
+// species instead of 6/23 and all 4 flags instead of 0/4, for ~0.1 s more.
+export const NATURE_IMAGE_DETAIL = 'high'
+
+// With low detail, an unrecognized national flag merits a second, high-detail
+// attempt within the same request and timeout. Not needed when the first
+// attempt already uses high detail.
 export function needsFlagDetailRetry(value) {
   return value?.category === 'flag' && value?.status === 'uncertain'
 }
@@ -362,9 +367,9 @@ async function callOpenAi(image, onTextDelta, onProviderAttempt) {
       type: 'photo',
     })
   }
-  let result = await request('low', REQUEST_TIMEOUT_MS)
+  let result = await request(NATURE_IMAGE_DETAIL, REQUEST_TIMEOUT_MS)
   const remaining = REQUEST_TIMEOUT_MS - (Date.now() - started)
-  if (result.ok && needsFlagDetailRetry(result.value) && remaining > 3000) {
+  if (NATURE_IMAGE_DETAIL !== 'high' && result.ok && needsFlagDetailRetry(result.value) && remaining > 3000) {
     console.info('[api/nature-scan-analysis] Retrying uncertain flag at high detail')
     const retry = await request('high', remaining)
     if (retry.ok) result = retry
@@ -389,7 +394,7 @@ export default async function handler(request, response) {
   const requestId = `nature-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const started = performance.now()
   const elapsed = () => Math.round(performance.now() - started)
-  const timing = { authMs: null, uploadParsedMs: null, consentVerifiedMs: null, billingStartMs: null, providerStartMs: null, firstProviderTextMs: null, identityParsedMs: null, progressWriteMs: null, completedMs: null }
+  const timing = { authMs: null, uploadParsedMs: null, consentVerifiedMs: null, billingStartMs: null, billingRuntimeMs: null, billingStoreReadMs: null, billingInspectMs: null, billingReserveMs: null, billingClaimMs: null, billingPreDispatchMs: null, providerStartMs: null, firstProviderTextMs: null, identityParsedMs: null, progressWriteMs: null, completedMs: null }
   let providerAttempts = 0
   let textDeltaCount = 0
   let deduped = false
@@ -425,6 +430,10 @@ export default async function handler(request, response) {
     return safeError(response, 403, 'corsBlocked', 'Origin is not allowed.', false, requestId)
   }
 
+  // The billing controls (feature switch, provider, cost rows) do not depend on
+  // the user, so they are read while the sign-in is verified. They are only
+  // used after every check below has passed; nothing is reserved or billed here.
+  const billingRuntime = getHeader(request, 'authorization') ? prefetchNatureScanBillingRuntime() : null
   const auth = await verifySupabaseUser(request, { requestId })
   timing.authMs = elapsed()
   if (!auth.authenticated) {
@@ -496,6 +505,8 @@ export default async function handler(request, response) {
     const metered = await runMeteredNatureScan({
       clientAttemptId,
       requestId,
+      runtime: billingRuntime,
+      timing,
       user: auth.user,
       run: () => {
         const { promise: providerPromise, deduped: reusedRequest } = runDedupedAiRequest({
@@ -510,7 +521,7 @@ export default async function handler(request, response) {
         console.info('[api/nature-scan-analysis] Provider request started', {
           clientAttemptId,
           modelName: NATURE_MODEL,
-          imageDetail: 'low',
+          imageDetail: NATURE_IMAGE_DETAIL,
           requestId,
           upstreamRequestStarted: true,
         })

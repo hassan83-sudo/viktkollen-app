@@ -22,6 +22,36 @@ export function setNatureScanBillingRuntimeForTests(resolver) {
   runtimeResolver = resolver || resolveAiNatureBillingRuntime
 }
 
+/** Start reading the billing controls early; never throws. */
+export function prefetchNatureScanBillingRuntime() {
+  return Promise.resolve().then(() => runtimeResolver()).catch(() => ({ ok: false, code: 'DURABLE_STORE_UNAVAILABLE' }))
+}
+
+// Measures each database step before the AI call, without changing what runs.
+function timedRuntime(runtime, timing) {
+  const add = (key, startedAt) => {
+    timing[key] = (timing[key] || 0) + Math.round(performance.now() - startedAt)
+  }
+  const wrap = (key, fn) => async (...args) => {
+    const startedAt = performance.now()
+    try { return await fn(...args) } finally { add(key, startedAt) }
+  }
+  const store = runtime.operationStore
+  return {
+    ...runtime,
+    quota: {
+      ...runtime.quota,
+      inspectQuota: wrap('billingInspectMs', runtime.quota.inspectQuota),
+      reserveQuota: wrap('billingReserveMs', runtime.quota.reserveQuota),
+    },
+    operationStore: store ? {
+      ...store,
+      get: wrap('billingStoreReadMs', store.get),
+      claimDispatch: wrap('billingClaimMs', store.claimDispatch),
+    } : store,
+  }
+}
+
 /**
  * Kör `run` (själva AI-anropet) inom skanningskvoten.
  * Returnerar { ok: true, result } eller { ok: false, status, code, retryable }.
@@ -29,8 +59,11 @@ export function setNatureScanBillingRuntimeForTests(resolver) {
  * befintliga felhantering gäller. Bara identifierade svar dras från kvoten;
  * blockerade och osäkra svar rullas tillbaka.
  */
-export async function runMeteredNatureScan({ user, clientAttemptId = '', requestId, run }) {
-  const runtime = await runtimeResolver()
+export async function runMeteredNatureScan({ user, clientAttemptId = '', requestId, run, runtime: prefetched = null, timing = null }) {
+  const startedAt = performance.now()
+  const resolved = await (prefetched || runtimeResolver())
+  if (timing) timing.billingRuntimeMs = Math.round(performance.now() - startedAt)
+  const runtime = timing && resolved?.ok ? timedRuntime(resolved, timing) : resolved
   if (!runtime?.ok || runtime.featureControl?.mode !== 'ENABLED' || !runtime.providerControls?.length) {
     return { ok: false, status: 503, code: 'FEATURE_LOCKED', retryable: true }
   }
@@ -46,6 +79,7 @@ export async function runMeteredNatureScan({ user, clientAttemptId = '', request
     userId: user.id,
     executeProvider: async ({ markDispatched }) => {
       const claim = await markDispatched()
+      if (timing) timing.billingPreDispatchMs = Math.round(performance.now() - startedAt)
       if (claim?.result !== DISPATCH_CAS_RESULT.FIRST_DISPATCH) {
         return { ok: false, providerRequestStarted: false, code: 'alreadyDispatched' }
       }

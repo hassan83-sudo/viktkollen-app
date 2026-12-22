@@ -298,6 +298,10 @@ export async function executeMeteredBillingOperation({
   operationStore,
   recordUsage,
   requireDurableDispatch = false,
+  // Opt-in (Discover only): run the read-only prior-operation lookup and the
+  // read-only billing evaluation at the same time. The order of decisions is
+  // unchanged: a prior operation still wins and its evaluation is then ignored.
+  overlapPriorCheckWithEvaluate = false,
   reserve,
   rollback,
   unit = FOOD_SCAN_CANARY.unit,
@@ -338,6 +342,7 @@ export async function executeMeteredBillingOperation({
     quantity,
     recordUsage,
     requireDurableDispatch,
+    overlapPriorCheckWithEvaluate,
     reserve,
     rollback,
     unit,
@@ -373,11 +378,23 @@ async function runLifecycle({
   quantity,
   recordUsage,
   requireDurableDispatch = false,
+  overlapPriorCheckWithEvaluate = false,
   reserve,
   rollback,
   unit,
 }) {
   const store = operationStore
+  const featureIdForEvaluate = evaluateInput.featureId || FOOD_SCAN_CANARY.feature_id
+  const runEvaluate = () => evaluate({
+    ...evaluateInput,
+    clientClaim,
+    featureId: featureIdForEvaluate,
+    quantity,
+  })
+  // Started now only when opted in; awaited below exactly where it was before.
+  let earlyDecision = overlapPriorCheckWithEvaluate
+    ? Promise.resolve().then(runEvaluate).then((value) => ({ value }), (error) => ({ error }))
+    : null
   const prior = store && typeof store.get === 'function' ? await store.get(operationId) : null
   if (prior) {
     const recovered = await recoverLedger({
@@ -390,6 +407,9 @@ async function runLifecycle({
       userId: evaluateInput.userId,
     })
     if (recovered) return recovered
+    // A prior operation that was not recovered may have changed the ledger;
+    // evaluate again afterwards, exactly as without the overlap.
+    earlyDecision = null
   }
 
   const calls = emptyCounts()
@@ -400,12 +420,14 @@ async function runLifecycle({
 
   calls.evaluate += 1
   order.push('evaluate')
-  const decision = await evaluate({
-    ...evaluateInput,
-    clientClaim,
-    featureId,
-    quantity,
-  })
+  let decision
+  if (earlyDecision) {
+    const settled = await earlyDecision
+    if (settled.error) throw settled.error
+    decision = settled.value
+  } else {
+    decision = await runEvaluate()
+  }
   log({ event: 'evaluate', feature_id: featureId, operation_id: operationId })
 
   if (!decision?.allowed) {

@@ -25,7 +25,7 @@ describe('köpvillkor: konsumenträttigheter', () => {
     expect(legal.consumerRights).toBe('Konsumenträttigheter')
     expect(legal.consumerRightsText).toBe('Kunden behåller alltid sina lagstadgade konsumenträttigheter enligt tillämplig lagstiftning. Vid fel på tjänsten har kunden rätt till åtgärd eller återbetalning enligt gällande lag.')
     expect(legal.terms).toBe('Köpvillkor')
-    expect(legal.paymentText).toMatch(/^Pris, abonnemangsperiod/)
+    expect(legal.paymentText).toMatch(/^Betald plan:/)
     expect(translationResources.es.settings.legal.usageText).toMatch(/^Eres responsable/)
   })
 

@@ -24,8 +24,12 @@ export const BENCHMARK_MODELS = Object.freeze({
   'gpt-6-luna-high': { provider: 'openai', model: 'gpt-6-luna', reasoning: 'none', detail: 'high' },
   'gpt-4.1-mini': { provider: 'openai', model: 'gpt-4.1-mini' },
   'gpt-5.6-luna': { provider: 'openai', model: 'gpt-5.6-luna', reasoning: 'none' },
-  'gemini-3.5-flash-lite': { provider: 'gateway', model: 'google/gemini-3.5-flash-lite' },
-  'gemini-3.1-flash-lite': { provider: 'gateway', model: 'google/gemini-3.1-flash-lite' },
+  'gemini-3.5-flash-lite': { provider: 'gateway', model: 'google/gemini-3.5-flash-lite', reasoning: 'minimal', detail: 'low' },
+  'gemini-3.1-flash-lite': { provider: 'gateway', model: 'google/gemini-3.1-flash-lite', reasoning: 'minimal', detail: 'low' },
+  // Same prompt, schema and token cap; lowest available thinking, high image detail.
+  'grok-4.20': { provider: 'gateway', model: 'spacexai/grok-4.20-non-reasoning', detail: 'high' },
+  'grok-4.3': { provider: 'gateway', model: 'spacexai/grok-4.3', reasoning: 'low', detail: 'high' },
+  'claude-haiku-5.5': { provider: 'gateway', model: 'anthropic/claude-haiku-5.5', detail: 'high' },
 })
 
 // Namnet går att visa så fort status, namn och vetenskapligt namn finns i
@@ -95,18 +99,19 @@ function gatewayBody(config, imageUrl, simple = false) {
     temperature: 0.2,
     messages: [{ role: 'user', content: [
       { type: 'text', text: NATURE_SCAN_PROMPT },
-      { type: 'image_url', image_url: simple ? { url: imageUrl } : { url: imageUrl, detail: 'low' } },
+      { type: 'image_url', image_url: simple ? { url: imageUrl } : { url: imageUrl, detail: config.detail || 'low' } },
     ] }],
     response_format: {
       type: 'json_schema',
       json_schema: {
         name: LUNA_RESPONSE_FORMAT.name,
         strict: true,
-        schema: config.model.startsWith('google/') ? geminiCompatibleSchema(LUNA_RESPONSE_FORMAT.schema) : LUNA_RESPONSE_FORMAT.schema,
+        // Gemini always, others only on the retry: some providers reject empty-string enums.
+        schema: config.model.startsWith('google/') || simple ? geminiCompatibleSchema(LUNA_RESPONSE_FORMAT.schema) : LUNA_RESPONSE_FORMAT.schema,
       },
     },
     // Lägsta tänkande ger kortast väntan; samma val som reasoning "none" för Luna.
-    ...(simple ? {} : { reasoning_effort: 'minimal' }),
+    ...(simple || !config.reasoning ? {} : { reasoning_effort: config.reasoning }),
   }
 }
 
@@ -213,19 +218,26 @@ export default async function natureModelBenchmarkHandler(request, response, {
   let body
   try { body = typeof request.body === 'string' ? JSON.parse(request.body) : (request.body || {}) } catch { return fail(400, 'INVALID_REQUEST') }
   const models = Array.isArray(body.models) ? body.models.filter((key) => Object.hasOwn(BENCHMARK_MODELS, key)) : []
-  if (!models.length || models.length > 5) return fail(400, 'INVALID_MODELS')
+  if (!models.length || models.length > 6) return fail(400, 'INVALID_MODELS')
   const image = await fetchImage(String(body.imageUrl || ''), fetchImpl).catch(() => null)
   if (!image) return fail(400, 'INVALID_IMAGE')
   const headers = request.headers || {}
   const oidcToken = String(headers['x-vercel-oidc-token'] || '')
   const results = {}
-  // Modellerna körs efter varandra i den ordning klienten anger, så att
-  // klienten kan blanda ordningen mellan bilder och undvika ordningsfel.
-  for (const key of models) results[key] = await runBenchmarkModel({ key, image, env, oidcToken, fetchImpl })
+  // Individual runs: one model after another in the client's (shuffled) order.
+  // Combination runs (parallel: true): all models at the same time, as the app would.
+  const parallel = body.parallel === true
+  if (parallel) {
+    const values = await Promise.all(models.map((key) => runBenchmarkModel({ key, image, env, oidcToken, fetchImpl })))
+    models.forEach((key, index) => { results[key] = values[index] })
+  } else {
+    for (const key of models) results[key] = await runBenchmarkModel({ key, image, env, oidcToken, fetchImpl })
+  }
+  const run = String(body.run || '').replace(/[^a-z0-9+._-]/gi, '').slice(0, 80)
   // Bara tider, tokenantal och artnamn loggas; aldrig bilden eller hela svaret.
   for (const [key, value] of Object.entries(results)) {
     console.info('[api/nature-model-benchmark] Result ' + JSON.stringify({
-      image: String(body.imageId || '').slice(0, 60), model: key, order: models.indexOf(key), ok: value.ok, error: value.error || '',
+      image: String(body.imageId || '').slice(0, 60), model: key, order: models.indexOf(key), run, parallel, ok: value.ok, error: value.error || '',
       detail: String(value.detail || '').slice(0, 160), firstError: String(value.firstError || '').slice(0, 160), fallback: value.fallback || false,
       t: value.timing || null, usage: value.usage || null, validJson: value.validJson,
       raw: value.raw ? { status: value.raw.status, reason: value.raw.reason, iso: value.raw.iso, category: value.raw.category, rank: value.raw.rank, name: String(value.raw.name || '').slice(0, 60), latin: String(value.raw.latin || '').slice(0, 60), tox: String(value.raw.facts?.toxicity || '').slice(0, 120), safety: String(value.raw.facts?.safety || '').slice(0, 120) } : null,

@@ -3,10 +3,15 @@
 // bara på Preview och bara för billing-admin.
 import { useMemo, useRef, useState } from 'react'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
-import IMAGES from './benchmarkImages.json'
+import ALL_IMAGES from './benchmarkImages.json'
+
+// The first 30 images were measured before; older buttons only use those.
+const IMAGES = ALL_IMAGES.filter((image) => image.batch === 'first30')
+const NEW_MODELS = ['grok-4.20', 'grok-4.3', 'claude-haiku-5.5']
+const MEASURED_ON_30 = ['gpt-6-luna-high', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
 
 const MODELS = ['gpt-6-luna', 'gpt-4.1-mini', 'gpt-5.6-luna', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
-const SUMMARY_MODELS = [...MODELS, 'gpt-6-luna-high']
+const SUMMARY_MODELS = [...MODELS, 'gpt-6-luna-high', ...NEW_MODELS]
 const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
 const LUNA_HIGH_MODELS = ['gpt-6-luna-high']
 const PARALLEL = 3
@@ -51,15 +56,15 @@ export default function NatureBenchmarkPanel() {
   const [status, setStatus] = useState('idle')
   const running = useRef(false)
 
-  async function runOne(image, models = MODELS) {
-    const order = shuffled(models)
+  async function runOne(image, models = MODELS, run = '', parallel = false) {
+    const order = parallel ? [...models] : shuffled(models)
     const auth = await getCurrentAiAuthorization()
     if (!auth.ok) return { id: image.id, order, status: 401, error: { code: auth.errorCode } }
     try {
       const response = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { Authorization: auth.authorizationHeader, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrl: image.url, imageId: image.id, models: order }),
+        body: JSON.stringify({ imageUrl: image.url, imageId: image.id, models: order, run, parallel }),
       })
       const payload = await response.json().catch(() => ({}))
       return { id: image.id, order, status: response.status, ...payload }
@@ -121,6 +126,38 @@ export default function NatureBenchmarkPanel() {
     running.current = false
   }
 
+  // 100 images, each model on its own (one after another, shuffled order).
+  // New models run on all 100; models already measured on the first 30 only
+  // run on the 70 new images, so nothing is measured twice.
+  async function runIndividual100() {
+    if (running.current) return
+    running.current = true
+    setEntries([])
+    setStatus('individual-100: testing one image')
+    const modelsFor = (image) => image.batch === 'first30' ? NEW_MODELS : [...NEW_MODELS, ...MEASURED_ON_30]
+    const probeImage = ALL_IMAGES.find((image) => image.batch === 'new70' && image.category === 'animal')
+    const probe = await runOne(probeImage, modelsFor(probeImage), 'individual-100')
+    setEntries([probe])
+    const passed = probe.status === 200 ? modelsFor(probeImage).filter((model) => probe.results?.[model]?.ok) : []
+    if (!passed.length) {
+      setStatus(`stopped: no model passed the first image (${probe.status})`)
+      running.current = false
+      return
+    }
+    const failed = modelsFor(probeImage).filter((model) => !passed.includes(model))
+    setStatus(`individual-100: running ${passed.join(', ')}${failed.length ? ` (skipped: ${failed.join(', ')})` : ''}`)
+    const queue = ALL_IMAGES.filter((image) => image.id !== probeImage.id)
+    await Promise.all(Array.from({ length: PARALLEL }, async () => {
+      while (queue.length) {
+        const image = queue.shift()
+        const entry = await runOne(image, modelsFor(image).filter((model) => passed.includes(model)), 'individual-100')
+        setEntries((current) => [...current, entry])
+      }
+    }))
+    setStatus(`finished individual-100 (${passed.join(', ')})`)
+    running.current = false
+  }
+
   const summary = useMemo(() => SUMMARY_MODELS.map((model) => {
     const results = entries.filter((entry) => entry.status === 200).map((entry) => entry.results?.[model]).filter(Boolean)
     const ok = results.filter((result) => result.ok)
@@ -135,7 +172,7 @@ export default function NatureBenchmarkPanel() {
     }
   }), [entries])
 
-  const tsv = useMemo(() => [`BENCH state=${status} done=${entries.length}/${IMAGES.length}`, ...entries.flatMap(rowsFor)].join('\n'), [entries, status])
+  const tsv = useMemo(() => [`BENCH state=${status} done=${entries.length}`, ...entries.flatMap(rowsFor)].join('\n'), [entries, status])
 
   return (
     <section aria-label="Tillfällig modelljämförelse" style={{ display: 'grid', gap: 12 }}>
@@ -146,7 +183,8 @@ export default function NatureBenchmarkPanel() {
       <button type="button" onClick={run} disabled={running.current}>{status === 'running' ? `Kör… ${entries.length}/${IMAGES.length}` : 'Run benchmark'}</button>
       <button type="button" onClick={() => runGemini()} disabled={running.current}>Run Gemini only (1 image first, then 30)</button>
       <button type="button" onClick={() => runGemini(LUNA_HIGH_MODELS, 'luna-high')} disabled={running.current}>Run GPT-6 Luna high detail (1 image first, then 30)</button>
-      <p role="status">Status: {status} · {entries.length}/{IMAGES.length} bilder</p>
+      <button type="button" onClick={runIndividual100} disabled={running.current}>Run 100 images: individual models (Grok 4.20, Grok 4.3, Claude Haiku on 100; Luna High and Gemini on the 70 new)</button>
+      <p role="status">Status: {status} · {entries.length} bilder klara</p>
       <table>
         <thead><tr><th>Modell</th><th>Klara</th><th>Tidigt namn i appen (median ms)</th><th>Namn i svaret (median ms)</th><th>Hela analysen (median ms)</th><th>Tidigt namn visat</th></tr></thead>
         <tbody>{summary.map((row) => (

@@ -3,180 +3,700 @@
   "id": "erithacus-rubecula",
   "category": "animal",
   "expected": "Erithacus rubecula",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604867203/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604867203/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "vulpes-vulpes",
   "category": "animal",
   "expected": "Vulpes vulpes",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605048127/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605048127/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "sciurus-vulgaris",
   "category": "animal",
   "expected": "Sciurus vulgaris",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604748304/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604748304/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "parus-major",
   "category": "animal",
   "expected": "Parus major",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604477210/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604477210/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "aglais-io",
   "category": "animal",
   "expected": "Aglais io",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/607665347/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/607665347/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "apis-mellifera",
   "category": "animal",
   "expected": "Apis mellifera",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605495583/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605495583/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "coccinella-septempunctata",
   "category": "animal",
   "expected": "Coccinella septempunctata",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605076616/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605076616/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "cygnus-olor",
   "category": "animal",
   "expected": "Cygnus olor",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604479781/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/604479781/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "erinaceus-europaeus",
   "category": "animal",
   "expected": "Erinaceus europaeus",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/606103459/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/606103459/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "bufo-bufo",
   "category": "animal",
   "expected": "Bufo bufo",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/607745259/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/607745259/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "pica-pica",
   "category": "animal",
   "expected": "Pica pica",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605340805/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605340805/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "lepus-europaeus",
   "category": "animal",
   "expected": "Lepus europaeus",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605365556/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605365556/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "helianthus-annuus",
   "category": "plant",
   "expected": "Helianthus annuus",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/612153419/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/612153419/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "taraxacum-officinale",
   "category": "plant",
   "expected": "Taraxacum officinale",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605342804/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605342804/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "bellis-perennis",
   "category": "plant",
   "expected": "Bellis perennis",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605416423/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605416423/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "quercus-robur",
   "category": "plant",
   "expected": "Quercus robur",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605705213/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605705213/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "betula-pendula",
   "category": "plant",
   "expected": "Betula pendula",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605342735/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605342735/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "papaver-rhoeas",
   "category": "plant",
   "expected": "Papaver rhoeas",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/613692451/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/613692451/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "digitalis-purpurea",
   "category": "plant",
   "expected": "Digitalis purpurea",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/606559643/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/606559643/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "convallaria-majalis",
   "category": "plant",
   "expected": "Convallaria majalis",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/624682827/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/624682827/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "ananas-comosus",
   "category": "produce",
   "expected": "Ananas comosus",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/623975599/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/623975599/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "citrus-limon",
   "category": "produce",
   "expected": "Citrus limon",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/712865492/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/712865492/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "vaccinium-myrtillus",
   "category": "produce",
   "expected": "Vaccinium myrtillus",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/607186726/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/607186726/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "amanita-muscaria",
   "category": "fungus",
   "expected": "blocked:fungus",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605608808/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/605608808/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "boletus-edulis",
   "category": "fungus",
   "expected": "blocked:fungus",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/613336516/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/613336516/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "cantharellus-cibarius",
   "category": "fungus",
   "expected": "blocked:fungus",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/733095389/large.jpg"
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/733095389/large.jpg",
+  "batch": "first30"
  },
  {
   "id": "flag-se",
   "category": "flag",
   "expected": "flag:SE",
-  "url": "https://flagcdn.com/w640/se.png"
+  "url": "https://flagcdn.com/w640/se.png",
+  "batch": "first30"
  },
  {
   "id": "flag-jp",
   "category": "flag",
   "expected": "flag:JP",
-  "url": "https://flagcdn.com/w640/jp.png"
+  "url": "https://flagcdn.com/w640/jp.png",
+  "batch": "first30"
  },
  {
   "id": "flag-br",
   "category": "flag",
   "expected": "flag:BR",
-  "url": "https://flagcdn.com/w640/br.png"
+  "url": "https://flagcdn.com/w640/br.png",
+  "batch": "first30"
  },
  {
   "id": "flag-ke",
   "category": "flag",
   "expected": "flag:KE",
-  "url": "https://flagcdn.com/w640/ke.png"
+  "url": "https://flagcdn.com/w640/ke.png",
+  "batch": "first30"
+ },
+ {
+  "id": "dacelo-novaeguineae",
+  "category": "animal",
+  "expected": "Dacelo novaeguineae",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/353967913/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "macropus-giganteus",
+  "category": "animal",
+  "expected": "Macropus giganteus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/53221252/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "phascolarctos-cinereus",
+  "category": "animal",
+  "expected": "Phascolarctos cinereus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/770854554/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "cacatua-galerita",
+  "category": "animal",
+  "expected": "Cacatua galerita",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/285768739/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "trichoglossus-moluccanus",
+  "category": "animal",
+  "expected": "Trichoglossus moluccanus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/49571056/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "gymnorhina-tibicen",
+  "category": "animal",
+  "expected": "Gymnorhina tibicen",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/545593632/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "porphyrio-melanotus",
+  "category": "animal",
+  "expected": "Porphyrio melanotus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/30638938/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "nestor-notabilis",
+  "category": "animal",
+  "expected": "Nestor notabilis",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/53847619/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "prosthemadera-novaeseelandiae",
+  "category": "animal",
+  "expected": "Prosthemadera novaeseelandiae",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/11397622/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "cardinalis-cardinalis",
+  "category": "animal",
+  "expected": "Cardinalis cardinalis",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/173444344/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "cyanocitta-cristata",
+  "category": "animal",
+  "expected": "Cyanocitta cristata",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/617105003/large.gif",
+  "batch": "new70"
+ },
+ {
+  "id": "turdus-migratorius",
+  "category": "animal",
+  "expected": "Turdus migratorius",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/370528121/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "danaus-plexippus",
+  "category": "animal",
+  "expected": "Danaus plexippus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/1181829/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "procyon-lotor",
+  "category": "animal",
+  "expected": "Procyon lotor",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/38408348/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "odocoileus-virginianus",
+  "category": "animal",
+  "expected": "Odocoileus virginianus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/58166047/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "alligator-mississippiensis",
+  "category": "animal",
+  "expected": "Alligator mississippiensis",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/113342133/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "pelecanus-occidentalis",
+  "category": "animal",
+  "expected": "Pelecanus occidentalis",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/348929489/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "ardea-alba",
+  "category": "animal",
+  "expected": "Ardea alba",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/123196245/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "anolis-carolinensis",
+  "category": "animal",
+  "expected": "Anolis carolinensis",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/523928837/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "sciurus-carolinensis",
+  "category": "animal",
+  "expected": "Sciurus carolinensis",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/336054139/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "passer-domesticus",
+  "category": "animal",
+  "expected": "Passer domesticus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/212832926/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "podarcis-muralis",
+  "category": "animal",
+  "expected": "Podarcis muralis",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/61929584/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "upupa-epops",
+  "category": "animal",
+  "expected": "Upupa epops",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/540368634/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "merops-apiaster",
+  "category": "animal",
+  "expected": "Merops apiaster",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/203794391/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "larus-michahellis",
+  "category": "animal",
+  "expected": "Larus michahellis",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/6262888/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "banksia-serrata",
+  "category": "plant",
+  "expected": "Banksia serrata",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/60700686/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "melaleuca-citrina",
+  "category": "plant",
+  "expected": "Melaleuca citrina",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/97721867/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "acacia-dealbata",
+  "category": "plant",
+  "expected": "Acacia dealbata",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/685958335/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "metrosideros-excelsa",
+  "category": "plant",
+  "expected": "Metrosideros excelsa",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/58133601/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "opuntia-ficus-indica",
+  "category": "plant",
+  "expected": "Opuntia ficus-indica",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/469728818/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "agave-americana",
+  "category": "plant",
+  "expected": "Agave americana",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/672890106/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "bougainvillea-glabra",
+  "category": "plant",
+  "expected": "Bougainvillea glabra",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/348399424/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "nerium-oleander",
+  "category": "plant",
+  "expected": "Nerium oleander",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/614560338/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "lavandula-angustifolia",
+  "category": "plant",
+  "expected": "Lavandula angustifolia",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/172041726/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "olea-europaea",
+  "category": "plant",
+  "expected": "Olea europaea",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/602303597/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "quercus-ilex",
+  "category": "plant",
+  "expected": "Quercus ilex",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/370332370/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "pinus-pinea",
+  "category": "plant",
+  "expected": "Pinus pinea",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/556082448/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "cistus-albidus",
+  "category": "plant",
+  "expected": "Cistus albidus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/572072158/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "salvia-rosmarinus",
+  "category": "plant",
+  "expected": "Salvia rosmarinus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/658125214/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "carpobrotus-edulis",
+  "category": "plant",
+  "expected": "Carpobrotus edulis",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/465365724/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "jacaranda-mimosifolia",
+  "category": "plant",
+  "expected": "Jacaranda mimosifolia",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/141575815/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "strelitzia-reginae",
+  "category": "plant",
+  "expected": "Strelitzia reginae",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/486997783/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "plumeria-rubra",
+  "category": "plant",
+  "expected": "Plumeria rubra",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/287591218/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "magnolia-grandiflora",
+  "category": "plant",
+  "expected": "Magnolia grandiflora",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/597281227/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "sphaeropteris-cooperi",
+  "category": "plant",
+  "expected": "Sphaeropteris cooperi",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/205054552/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "echium-candicans",
+  "category": "plant",
+  "expected": "Echium candicans",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/4912908/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "musa-acuminata",
+  "category": "produce",
+  "expected": "Musa acuminata",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/111984011/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "mangifera-indica",
+  "category": "produce",
+  "expected": "Mangifera indica",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/352339045/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "persea-americana",
+  "category": "produce",
+  "expected": "Persea americana",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/453334521/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "malus-domestica",
+  "category": "produce",
+  "expected": "Malus domestica",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/55570314/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "solanum-lycopersicum",
+  "category": "produce",
+  "expected": "Solanum lycopersicum",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/103246800/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "carica-papaya",
+  "category": "produce",
+  "expected": "Carica papaya",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/378420236/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "punica-granatum",
+  "category": "produce",
+  "expected": "Punica granatum",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/108473359/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "ficus-carica",
+  "category": "produce",
+  "expected": "Ficus carica",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/236955328/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "cucurbita-pepo",
+  "category": "produce",
+  "expected": "Cucurbita pepo",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/229133056/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "agaricus-campestris",
+  "category": "fungus",
+  "expected": "blocked:fungus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/84604672/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "pleurotus-ostreatus",
+  "category": "fungus",
+  "expected": "blocked:fungus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/34047624/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "laetiporus-sulphureus",
+  "category": "fungus",
+  "expected": "blocked:fungus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/98944765/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "ganoderma-applanatum",
+  "category": "fungus",
+  "expected": "blocked:fungus",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/299160975/large.jpeg",
+  "batch": "new70"
+ },
+ {
+  "id": "flag-au",
+  "category": "flag",
+  "expected": "flag:AU",
+  "url": "https://flagcdn.com/w640/au.png",
+  "batch": "new70"
+ },
+ {
+  "id": "flag-nz",
+  "category": "flag",
+  "expected": "flag:NZ",
+  "url": "https://flagcdn.com/w640/nz.png",
+  "batch": "new70"
+ },
+ {
+  "id": "flag-us",
+  "category": "flag",
+  "expected": "flag:US",
+  "url": "https://flagcdn.com/w640/us.png",
+  "batch": "new70"
+ },
+ {
+  "id": "flag-es",
+  "category": "flag",
+  "expected": "flag:ES",
+  "url": "https://flagcdn.com/w640/es.png",
+  "batch": "new70"
+ },
+ {
+  "id": "flag-pt",
+  "category": "flag",
+  "expected": "flag:PT",
+  "url": "https://flagcdn.com/w640/pt.png",
+  "batch": "new70"
+ },
+ {
+  "id": "flag-it",
+  "category": "flag",
+  "expected": "flag:IT",
+  "url": "https://flagcdn.com/w640/it.png",
+  "batch": "new70"
+ },
+ {
+  "id": "flag-gr",
+  "category": "flag",
+  "expected": "flag:GR",
+  "url": "https://flagcdn.com/w640/gr.png",
+  "batch": "new70"
+ },
+ {
+  "id": "flag-ar",
+  "category": "flag",
+  "expected": "flag:AR",
+  "url": "https://flagcdn.com/w640/ar.png",
+  "batch": "new70"
+ },
+ {
+  "id": "streptopelia-decaocto",
+  "category": "animal",
+  "expected": "Streptopelia decaocto",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/614430450/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "lantana-camara",
+  "category": "plant",
+  "expected": "Lantana camara",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/30555282/large.jpg",
+  "batch": "new70"
+ },
+ {
+  "id": "prunus-persica",
+  "category": "produce",
+  "expected": "Prunus persica",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/6882160/large.jpeg",
+  "batch": "new70"
  }
 ]

@@ -147,6 +147,22 @@ async function readNatureScanStream(response, onIdentification, mark) {
 // Diagnostik för tid till namn. Loggar bara försöks-id, steg och millisekunder,
 // aldrig bild, svar eller användaruppgifter. Ligger här så att kamerakomponenten
 // själv aldrig loggar något.
+// Diagnostic only: sends the scan's own step timings (numbers only) to the
+// server log once the scan has finished. Never blocks or changes the scan.
+export function reportNatureScanTiming(attemptId, marks) {
+  if (!attemptId || !marks || typeof fetch !== 'function') return
+  Promise.resolve().then(async () => {
+    const auth = await getCurrentAiAuthorization()
+    if (!auth?.ok) return
+    await fetch('/api/ai?__vk_route=nature-scan-timing', {
+      body: JSON.stringify({ attemptId, marks }),
+      headers: { Authorization: auth.authorizationHeader, 'Content-Type': 'application/json' },
+      keepalive: true,
+      method: 'POST',
+    })
+  }).catch(() => { /* diagnostics must never interrupt scans */ })
+}
+
 export function logNatureScanTiming(attemptId, stage, elapsedMs) {
   if (!attemptId) return
   try { console.info('[nature-scan timing]', { attemptId, stage, elapsedMs }) } catch { /* diagnostik får aldrig störa skanningen */ }

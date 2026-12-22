@@ -154,7 +154,7 @@ export function NatureScanTime({ elapsedMs }) {
   return <p className="nature-source">Scan time: {(elapsedMs / 1000).toFixed(1)} s</p>
 }
 
-function FlagResult({ decision, loadingFacts, elapsedMs }) {
+function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
   const cities = (decision.cities || []).map((city) => `${city.name} ${formatCount(city.population)} (${city.year})`).join('\n')
   const rows = [
     ['Country', decision.name],
@@ -175,6 +175,7 @@ function FlagResult({ decision, loadingFacts, elapsedMs }) {
         </div>
       </div>
       {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
+      {resultActions}
       {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>
       {rows.map(([label, value]) => (
         <div className="nature-fact" key={label}>
@@ -188,9 +189,9 @@ function FlagResult({ decision, loadingFacts, elapsedMs }) {
   )
 }
 
-export function NatureResult({ decision, reference, loadingFacts = false, elapsedMs, splitDetails = false }) {
+export function NatureResult({ decision, reference, loadingFacts = false, elapsedMs, splitDetails = false, resultActions = null }) {
   if (!decision) return null
-  if (decision.kind === 'flag') return <FlagResult decision={decision} loadingFacts={loadingFacts} elapsedMs={elapsedMs} />
+  if (decision.kind === 'flag') return <FlagResult decision={decision} loadingFacts={loadingFacts} elapsedMs={elapsedMs} resultActions={resultActions} />
 
   if (decision.state !== 'identified') {
     const uncertain = decision.state === 'uncertain'
@@ -229,8 +230,8 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
     if (!facts[key]) return null
     return <div className="nature-fact" key={key}><h4>{FACT_LABELS[key]}</h4><p>{facts[key]}</p></div>
   }
-  const visibleFactKeys = splitDetails ? factKeys.slice(0, 3) : factKeys
-  const deferredFactKeys = splitDetails ? factKeys.slice(3) : []
+  const visibleFactKeys = splitDetails ? [] : factKeys
+  const deferredFactKeys = splitDetails ? factKeys : []
 
   const resultBody = (
     <>
@@ -260,7 +261,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
 
   return splitDetails ? (
     <>
-      <section className="nature-result nature-result-primary" aria-live="polite">
+      <section className="nature-result nature-result-primary" style={{ minHeight: '42dvh' }} aria-live="polite">
         <div className="nature-result-head">
           {!group ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
           <div className="nature-result-names"><h3 className="nature-result-name">{decision.name}</h3>{decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}</div>
@@ -268,6 +269,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
         {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
         {resultBody}
       </section>
+      {resultActions}
       <section className="nature-result nature-result-details" aria-live="polite">{detailBody}</section>
     </>
   ) : (

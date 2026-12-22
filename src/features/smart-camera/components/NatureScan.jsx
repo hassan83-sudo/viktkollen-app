@@ -292,6 +292,15 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     }
   }
 
+  const middleActions = decision?.state === 'identified' && !busy && !askingConsent && !earlyIdentity ? (
+    <>
+      {feedbackContext ? <NatureScanFeedback context={feedbackContext} /> : null}
+      <div className="nature-actions">
+        <button className="nature-secondary-button" type="button" onClick={startPhotograph}>{copy.again}</button>
+      </div>
+    </>
+  ) : null
+
   return (
     <div className="smart-camera-nature">
       <input
@@ -308,7 +317,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
           <NatureResult decision={decision} reference={reference} elapsedMs={totalElapsedMs} splitDetails />
         </div>
       ) : (
-        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} elapsedMs={totalElapsedMs} splitDetails />
+        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} elapsedMs={totalElapsedMs} splitDetails resultActions={middleActions} />
       )}
       {busy ? (
         <div className="nature-identifying" role="status" aria-live="polite">
@@ -319,10 +328,10 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         </div>
       ) : notice && <p className="smart-camera-note" role="status">{notice}</p>}
       {!busy && !askingConsent && feedbackContext && !decision ? <NatureScanTime elapsedMs={totalElapsedMs} /> : null}
-      {!busy && !askingConsent && feedbackContext ? <NatureScanFeedback context={feedbackContext} /> : null}
+      {!busy && !askingConsent && feedbackContext && !middleActions ? <NatureScanFeedback context={feedbackContext} /> : null}
       {askingConsent ? (
         <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} rememberConsent={rememberConsent} onRememberChange={setRememberConsent} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />
-      ) : !busy && !earlyIdentity ? (
+      ) : !busy && !earlyIdentity && !middleActions ? (
         <div className="nature-actions">
           {decision ? (
             <button className="nature-secondary-button" type="button" onClick={startPhotograph}>{copy.again}</button>

@@ -15,7 +15,7 @@ set enabled_for_sale = false,
     version = version + 1,
     updated_at = pg_catalog.now()
 where plan_id in ('plan.prelim.sek.month.04', 'plan.prelim.sek.month.09')
-  and enabled_for_sale = true;
+  and enabled_for_sale is true;
 
 update billing.cost_thresholds
 set enabled = false,

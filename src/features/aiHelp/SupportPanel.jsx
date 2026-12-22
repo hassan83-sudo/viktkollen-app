@@ -102,7 +102,7 @@ function QueueSection({ title, queue, emptyLabel, previousLabel, nextLabel, onPa
     <h4>{title}</h4>
     <p>Väntande: {queue?.waiting ?? 0}. Sida {page} av {pageCount}.</p>
     {tickets.length === 0 && <p>{emptyLabel}</p>}
-    {tickets.map((ticket) => <Ticket key={`${ticket.id}:${ticket.version}`} ticket={ticket} admin={admin} chrome={chrome} busy={busy} eligible={eligible || ticket.category === 'billing'} onCommand={onCommand} />)}
+    {tickets.map((ticket) => <Ticket key={`${ticket.id}:${ticket.version}`} ticket={ticket} admin={admin} chrome={chrome} busy={busy} eligible={eligible || ticket.category === 'billing' || ticket.category === 'request_more_scans'} onCommand={onCommand} />)}
     <button type="button" className="secondary-button" disabled={busy || page <= 1} onClick={() => onPage(page - 1)}>{previousLabel}</button>
     <button type="button" className="secondary-button" disabled={busy || page >= pageCount} onClick={() => onPage(page + 1)}>{nextLabel}</button>
   </div>
@@ -319,14 +319,14 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
         {['paid', 'free'].sort((a, b) => Number(b === data.next?.lane) - Number(a === data.next?.lane)).map(lane => <QueueSection key={lane} title={lane === 'paid' ? 'Betalande kunder' : 'Gratisanvändare'} queue={data.queues[lane]} emptyLabel="Inga väntande ärenden." previousLabel={lane === 'paid' ? 'Föregående betalande' : 'Föregående gratis'} nextLabel={lane === 'paid' ? 'Nästa betalande' : 'Nästa gratis'} onPage={lane === 'paid' ? setPagePaid : setPageFree} admin={admin} chrome={chrome} busy={busy || loading} eligible={data?.eligible === true} onCommand={command} />)}
       </> : <>
         {data?.tickets?.length === 0 && <p>{chrome.empty}</p>}
-        {(data?.tickets || []).map((ticket) => <Ticket key={`${ticket.id}:${ticket.version}`} ticket={ticket} admin={admin} chrome={chrome} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing'} onCommand={command} />)}
+        {(data?.tickets || []).map((ticket) => <Ticket key={`${ticket.id}:${ticket.version}`} ticket={ticket} admin={admin} chrome={chrome} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing' || ticket.category === 'request_more_scans'} onCommand={command} />)}
       </>}
     </>}
     {opened && !admin && <>
       {(loadFailed || notice) && <p role="status">{loadFailed ? chrome.error : notice}</p>}
       <div className="support-my-tickets" aria-label={chrome.myTickets}>
         {data?.tickets?.length === 0 && <p>{chrome.empty}</p>}
-        {customerTickets.map((ticket) => <CustomerTicket key={ticket.id} ticket={ticket} userId={userId} chrome={chrome} language={language} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing'} onCommand={command} />)}
+        {customerTickets.map((ticket) => <CustomerTicket key={ticket.id} ticket={ticket} userId={userId} chrome={chrome} language={language} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing' || ticket.category === 'request_more_scans'} onCommand={command} />)}
       </div>
       {newTicketForm}
       {hoursBlock}

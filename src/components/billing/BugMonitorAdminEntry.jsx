@@ -18,7 +18,7 @@ const ADMIN_SECTIONS=[
  {id:'users',title:'Användare',description:'Konton och behörigheter',symbol:'◎'},
  {id:'system',title:'Systemstatus',description:'Säkerhet och tekniska fel',symbol:'⌁'},
 ]
-const CATEGORY_LABELS={billing:'Betalning och abonnemang',technical:'Tekniskt fel',account:'Mitt konto',other:'Appen och funktioner'}
+const CATEGORY_LABELS={billing:'Betalning och abonnemang',technical:'Tekniskt fel',account:'Mitt konto',other:'Appen och funktioner',request_more_scans:'Request more scans'}
 const STATUS_LABELS={open:'Nytt',in_progress:'Öppet',answered:'Svarat',resolved:'Klart'}
 
 function ticketsWithLane(data){

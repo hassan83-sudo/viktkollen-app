@@ -13,6 +13,7 @@ const migrations = [
   '../../../supabase/migrations/20261128080300_support_billing_access.sql',
   '../../../supabase/migrations/20261129151000_support_queue_lanes.sql',
   '../../../supabase/migrations/20261130083020_support_priority_queues.sql',
+  '../../../supabase/migrations/20261222123000_support_request_more_scans.sql',
 ]
 
 async function call(kind, actor, action, body = {}) {
@@ -230,5 +231,14 @@ describe('support queue lanes', () => {
     expect(list.waiting).toEqual({ paid: 0, free: 1, total: 1 })
     expect(list.queues.free.tickets[0].queueNumber).toBe(1)
     expect(await call('customer', free, 'create', { requestId: randomUUID(), category: 'technical', message: 'Annat' })).toMatchObject({ code: 'PAID_SUPPORT_REQUIRED' })
+  })
+
+  it('lets a free customer request more scans in the free queue', async () => {
+    const created = await call('customer', free, 'create', { requestId: randomUUID(), category: 'request_more_scans', message: 'Requested scans: 900\n\nWorkshop.' })
+    expect(created.ok).toBe(true)
+    expect(created.ticket.category).toBe('request_more_scans')
+    expect(created.ticket.priority).toBe('high')
+    const list = await call('admin', admin, 'list')
+    expect(list.waiting).toEqual({ paid: 0, free: 1, total: 1 })
   })
 })

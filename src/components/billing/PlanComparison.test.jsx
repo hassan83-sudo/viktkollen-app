@@ -76,7 +76,7 @@ describe('PlanComparison', () => {
     expect(screen.getByText('AI Ear')).toBeTruthy()
     expect(screen.getAllByText('Unlimited')).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /buy|select plan|upgrade|change subscription/i })).toBeNull()
-    expect(container.querySelectorAll('button')).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Request more scans' })).toBeTruthy()
     expect(container.textContent).not.toMatch(/plan\.free|plan\.prelim|ai\.text\.request|food\.scan|body\.scan|ai\.eye\.analysis|tts\.request|gps_standard|ready_avatar|smart_ai/)
     expect(screen.queryByText('99 kr')).toBeNull()
   })

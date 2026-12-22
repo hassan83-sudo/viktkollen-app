@@ -14,6 +14,7 @@ import BillingCountryPicker from './BillingCountryPicker.jsx'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
+import MoreScansRequest from './MoreScansRequest.jsx'
 import { PUBLIC_PAID_PLAN_ID, TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
 import { confirmAiAction } from '../../features/aiHelp/aiHelpClient.js'
 import { getCurrentAiAuthorization, hasSameAiAuthUser } from '../../services/ai/aiAuthTransport.js'
@@ -303,6 +304,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                 )
               })}
             </ul>
+            <MoreScansRequest isAuthenticated={isAuthenticated} />
             {paid && plans.every((plan) => plan.current || plan.complimentary || !plan.forSale) && <p>{t('billing.noOtherPaidPlans')}</p>}
             {change.target && paid && <div className="app-information">
               <p>{change.target === 'plan.free' ? t('billing.switchFreeConfirm') : t('billing.switchPaidConfirm', { price: plans.find((plan) => !plan.complimentary && plan.forSale)?.priceText })}</p>

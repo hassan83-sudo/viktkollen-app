@@ -88,7 +88,7 @@ export default async function supportHandler(request, response) {
     } catch { return fail(503, 'SUPPORT_UNAVAILABLE') }
   }
   const command = {
-    category: ['billing', 'technical', 'account', 'other'].includes(body.category) ? body.category : 'other',
+    category: ['billing', 'technical', 'account', 'other', 'request_more_scans'].includes(body.category) ? body.category : 'other',
     message, requestId: body.requestId, ticketId: body.ticketId,
     priority: body.priority, status: body.status, version: body.version,
   }

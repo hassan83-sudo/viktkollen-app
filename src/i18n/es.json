@@ -1893,6 +1893,10 @@
       "trialStarting": "Iniciando periodo de prueba…",
       "trialStart": "Empieza 30 días gratis",
       "trialDescription": "Todas las funciones de la suscripción y un total de 5 escaneos de comida y Descubrir la naturaleza durante 30 días. Un periodo de prueba por cuenta. Sin datos de pago, sin permanencia y sin cobro automático. Se conserva la información guardada.",
+      "purchaseNumber": "Número de compra",
+      "copyPurchaseNumber": "Copiar número de compra",
+      "purchaseNumberCopied": "Copiado",
+      "purchasedOn": "Comprado el {{date}}",
       "checkoutStatus": {
         "cancelled": "La compra no se completó: el pago se canceló o caducó. No se registró ninguna suscripción.",
         "failed": "El pago ha fallado. No se registró ninguna suscripción. Puedes intentarlo de nuevo.",

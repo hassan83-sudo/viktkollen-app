@@ -10,7 +10,7 @@ import {
 import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
-const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the USA. You can read the full Purchase Terms & Privacy under Settings after signing in.'
+const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the US. You can read the full Purchase Terms & Privacy under Settings after signing in.'
 const PASSWORD_RECOVERY_EVENT = 'viktkollen:password-recovery'
 const PASSWORD_RECOVERY_STORAGE_KEY = 'viktkollen.passwordRecovery'
 

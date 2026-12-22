@@ -47,6 +47,13 @@ it('uses Spanish copy for Argentina and closes the form when switching account t
   expect(screen.getByRole('button', { name: /Botón de Arrepentimiento/ }).getAttribute('aria-expanded')).toBe('false')
 })
 
+it('uses US rather than USA in the create-account hosting note', () => {
+  renderPanel()
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(screen.getByText(/EU and the US/)).toBeTruthy()
+  expect(screen.queryByText(/the USA/)).toBeNull()
+})
+
 it('detects Argentina from es-AR but not from other Spanish locales', () => {
   expect(isArgentinaVisitor({ language: 'es-AR', languages: ['es-AR'] })).toBe(true)
   expect(isArgentinaVisitor({ language: 'es-ES', languages: ['es-ES'] })).toBe(false)

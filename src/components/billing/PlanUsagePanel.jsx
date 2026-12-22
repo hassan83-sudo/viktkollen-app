@@ -2,6 +2,7 @@ import { Component, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isCustomerVisibleQuotaMeter } from '../../services/customerSurface.js'
 import { supabase } from '../../services/supabaseClient.js'
+import CopyablePurchaseNumber from './CopyablePurchaseNumber.jsx'
 import './PlanUsagePanel.css'
 
 
@@ -165,6 +166,15 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
           {accessLabel ? (
             <p aria-label={t('billing.accessUntil', { date: accessLabel })}>{t('billing.accessUntil', { date: accessLabel })}</p>
           ) : null}
+          {Array.isArray(snapshot.purchases) ? snapshot.purchases.map((purchase) => (
+            <CopyablePurchaseNumber
+              key={purchase.checkout_id}
+              checkoutId={purchase.checkout_id}
+              copiedLabel={t('billing.purchaseNumberCopied')}
+              copyLabel={t('billing.copyPurchaseNumber')}
+              purchasedAtLabel={`${t('billing.purchaseNumber')} · ${t('billing.purchasedOn', { date: formatQuotaReset(purchase.purchased_at, language) || purchase.purchased_at })}`}
+            />
+          )) : null}
           {quotas.length ? (
             <ul className="plan-usage-list">
               {quotas.map((row) => (row.ownerUnlimited ? (

@@ -468,6 +468,7 @@ const sv = {
       trialStartFailed: 'Provperioden kunde inte startas. Försök igen.', trialStarted: 'Din provperiod har startat. Den slutar automatiskt efter 30 dagar.',
       trialStarting: 'Startar provperiod…', trialStart: 'Starta 30 dagar gratis',
       trialDescription: 'Alla abonnemangsfunktioner och totalt 5 skanningar för mat och AI Natur under 30 dagar. Endast en provperiod per konto. Inga betalningsuppgifter, ingen bindningstid och ingen automatisk debitering. Sparad information behålls.',
+      purchaseNumber: 'Köpnummer', copyPurchaseNumber: 'Kopiera köpnummer', purchaseNumberCopied: 'Kopierat', purchasedOn: 'Köpt {{date}}',
       checkoutStatus: { cancelled: 'Köpet slutfördes inte: betalningen avbröts eller gick ut. Inget abonnemang har registrerats.', failed: 'Betalningen misslyckades. Inget abonnemang har registrerats. Du kan försöka igen.', paid: 'Betalningen är bekräftad.', pending: 'Väntar på bekräftelse från SumUp …', review: 'Betalningen behöver kontrolleras manuellt innan planen kan aktiveras. Kontakta supporten om det inte löser sig.', slow: 'Betalningen är ännu inte bekräftad. Det kan ta en stund. Du kan kontrollera igen.', unknown: 'Betalningsstatus kunde inte hämtas just nu.', planUntil: 'Planen gäller till {{date}}.', checkAgain: 'Kontrollera igen' },
     },
     legal: {
@@ -2559,6 +2560,7 @@ const en = {
       trialStartFailed: 'The trial could not be started. Please try again.', trialStarted: 'Your trial has started. It will end automatically after 30 days.',
       trialStarting: 'Starting trial…', trialStart: 'Start 30 days free',
       trialDescription: 'All subscription features and a total of 5 food and Discover Nature scans for 30 days. One trial per account. No payment details, no contract period and no automatic charge. Your saved information is retained.',
+      purchaseNumber: 'Purchase number', copyPurchaseNumber: 'Copy purchase number', purchaseNumberCopied: 'Copied', purchasedOn: 'Purchased {{date}}',
       checkoutStatus: { cancelled: 'The purchase was not completed: the payment was cancelled or expired. No subscription was registered.', failed: 'The payment failed. No subscription was registered. You can try again.', paid: 'Payment confirmed.', pending: 'Waiting for confirmation from SumUp…', review: 'The payment must be reviewed manually before the plan can be activated. Contact support if this is not resolved.', slow: 'The payment has not been confirmed yet. This may take a little while. You can check again.', unknown: 'Payment status could not be retrieved right now.', planUntil: 'Your plan is active until {{date}}.', checkAgain: 'Check again' },
     },
     legal: {

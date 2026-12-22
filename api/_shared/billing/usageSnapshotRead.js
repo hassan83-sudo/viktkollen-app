@@ -120,12 +120,31 @@ export async function readPostgresUsageSnapshot(client, userId) {
   })
 }
 
+export async function listConsumedPurchases(client, userId) {
+  if (!client || !userId) return []
+  const { data, error } = await client
+    .schema('billing')
+    .from('checkout_intents')
+    .select('checkout_id, consumed_at')
+    .eq('user_id', userId)
+    .eq('status', 'consumed')
+    .neq('plan_id', 'plan.free')
+    .order('consumed_at', { ascending: false })
+  if (error || !Array.isArray(data)) return []
+  return data
+    .filter((row) => typeof row?.checkout_id === 'string' && row.checkout_id)
+    .map((row) => ({ checkout_id: row.checkout_id, purchased_at: row.consumed_at || '' }))
+}
+
 export async function readUsageSnapshot(userId) {
   if (testReader) return testReader(userId)
   const client = createSupabaseAdminClient()
   if (!client) return null
   try {
-    return await readPostgresUsageSnapshot(client, userId)
+    const snapshot = await readPostgresUsageSnapshot(client, userId)
+    if (!snapshot) return null
+    const purchases = await listConsumedPurchases(client, userId)
+    return { ...snapshot, purchases }
   } catch {
     return null
   }

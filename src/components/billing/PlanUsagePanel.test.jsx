@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PlanUsagePanel from './PlanUsagePanel.jsx'
 import { changeAppLanguage } from '../../i18n/index.js'
@@ -104,6 +104,24 @@ describe('PlanUsagePanel', () => {
     expect(screen.getByText('2 of 5 used')).toBeTruthy()
     expect(screen.getByText('3 remaining')).toBeTruthy()
     expect(container.textContent).not.toMatch(/[ÅÄÖåäö]/)
+    await changeAppLanguage('sv')
+  })
+
+  it('shows a copyable purchase number from the same checkout id used for withdrawal', async () => {
+    await changeAppLanguage('en')
+    const writeText = vi.fn()
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    mockSnapshot({
+      ok: true,
+      snapshot: {
+        ...snapshot,
+        purchases: [{ checkout_id: 'chk_abc123', purchased_at: '2026-12-14T09:00:00.000Z' }],
+      },
+    })
+    render(<PlanUsagePanel isAuthenticated />)
+    expect(await screen.findByText(/chk_abc123/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy purchase number' }))
+    expect(writeText).toHaveBeenCalledWith('chk_abc123')
     await changeAppLanguage('sv')
   })
 

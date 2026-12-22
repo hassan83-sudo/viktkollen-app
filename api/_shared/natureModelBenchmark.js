@@ -2,7 +2,7 @@
 // Kör exakt samma prompt, svarsschema, bildstorlek och token-tak som
 // produktionsvägen, men låter administratören välja modell och bild-URL från
 // en kort lista öppet licensierade källor. Inga bilder eller modelltexter loggas.
-import { COMBINATION_STRATEGIES, runCombination } from './natureModelCombination.js'
+import { COMBINATION_STRATEGIES, runCombination, runLunaPreview } from './natureModelCombination.js'
 import { requireBillingAdmin } from './billing/admin.js'
 import { setNoStoreHeaders } from './aiRouteErrors.js'
 import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
@@ -197,8 +197,16 @@ async function fetchImage(url, fetchImpl) {
   let parsed
   try { parsed = new URL(url) } catch { return null }
   if (parsed.protocol !== 'https:' || !IMAGE_HOSTS.has(parsed.hostname)) return null
-  const response = await fetchImpl(parsed, { redirect: 'error' })
-  if (!response.ok) return null
+  let response = null
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 800 * attempt))
+    response = await fetchImpl(parsed, { redirect: 'error', headers: { 'User-Agent': 'InfoOnTheGo-benchmark/1.0 (support@appsonthego.se)' } })
+    if (response.status !== 429 && response.status < 500) break
+  }
+  if (!response.ok) {
+    console.info('[api/nature-model-benchmark] Image fetch failed ' + JSON.stringify({ host: parsed.hostname, status: response.status }))
+    return null
+  }
   const contentType = String(response.headers.get('content-type') || '').split(';')[0].trim()
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) return null
   const data = Buffer.from(await response.arrayBuffer())
@@ -232,7 +240,9 @@ export default async function natureModelBenchmarkHandler(request, response, {
   const strategy = COMBINATION_STRATEGIES.includes(body.strategy) ? body.strategy : ''
   let combination = null
   if (strategy) {
-    combination = await runCombination(strategy, models, (key) => runBenchmarkModel({ key, image, env, oidcToken, fetchImpl }))
+    const runModel = (key) => runBenchmarkModel({ key, image, env, oidcToken, fetchImpl })
+    if (strategy === 'luna-preview' && (models.length !== 2 || models[0] !== 'gpt-6-luna-high')) return fail(400, 'INVALID_MODELS')
+    combination = strategy === 'luna-preview' ? await runLunaPreview(models, runModel) : await runCombination(strategy, models, runModel)
     Object.assign(results, combination.results)
   } else if (parallel) {
     const values = await Promise.all(models.map((key) => runBenchmarkModel({ key, image, env, oidcToken, fetchImpl })))
@@ -255,6 +265,11 @@ export default async function natureModelBenchmarkHandler(request, response, {
     console.info('[api/nature-model-benchmark] Combo ' + JSON.stringify({
       image: String(body.imageId || '').slice(0, 60), run, strategy, models, used: combination.used, wallMs: combination.wallMs,
       final: { kind: combination.final.kind, key: String(combination.final.key || '').slice(0, 60), name: String(combination.final.name || '').slice(0, 60) },
+      ...(combination.preliminary ? {
+        preliminary: { kind: combination.preliminary.kind, key: String(combination.preliminary.key || '').slice(0, 60) },
+        preliminaryMs: combination.preliminaryMs, lunaDoneMs: combination.lunaDoneMs,
+        finalParallel: { kind: combination.finalParallel.kind, key: String(combination.finalParallel.key || '').slice(0, 60) },
+      } : {}),
     }))
   }
   return response.status(200).json({ ok: true, imageBytes: image.data.length, results, combination: combination ? { used: combination.used, wallMs: combination.wallMs, final: combination.final } : null })

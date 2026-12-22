@@ -9,6 +9,13 @@ import ALL_IMAGES from './benchmarkImages.json'
 const IMAGES = ALL_IMAGES.filter((image) => image.batch === 'first30')
 const NEW_MODELS = ['grok-4.20', 'grok-4.3', 'claude-haiku-5.5', 'gemini-3.6-flash']
 const MEASURED_ON_30 = ['gpt-6-luna-high', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+// Luna High always included: as fast preliminary name with a verifier (both in parallel),
+// and as main model with the other model as fallback (sequential).
+const LUNA_PARTNERS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'grok-4.20', 'claude-haiku-5.5']
+const LUNA_COMBINATIONS = LUNA_PARTNERS.flatMap((partner) => [
+  { run: `luna-preview-${partner}`, strategy: 'luna-preview', models: ['gpt-6-luna-high', partner] },
+  { run: `luna-fallback-${partner}`, strategy: 'fallback', models: ['gpt-6-luna-high', partner] },
+])
 // The most promising combinations from the offline analysis of the 113-image run; models in priority order.
 const COMBINATIONS = [
   { run: 'combo-fallback-gem36-grok420', strategy: 'fallback', models: ['gemini-3.6-flash', 'grok-4.20'] },
@@ -137,6 +144,42 @@ export default function NatureBenchmarkPanel() {
   // 100 images, each model on its own (one after another, shuffled order).
   // New models run on all 100; models already measured on the first 30 only
   // run on the 70 new images, so nothing is measured twice.
+  async function runLunaCombinations() {
+    if (running.current) return
+    running.current = true
+    setEntries([])
+    const images = ALL_IMAGES.filter((image) => !image.url.endsWith('.gif'))
+    const withRetry = async (image, combo) => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const entry = await runOne(image, combo.models, combo.run, false, combo.strategy)
+        if (entry.status !== 400 || entry.error?.code !== 'INVALID_IMAGE') return entry
+        await new Promise((resolve) => setTimeout(resolve, 2000 * (attempt + 1)))
+      }
+      return runOne(image, combo.models, combo.run, false, combo.strategy)
+    }
+    setStatus('luna combinations: testing one image')
+    const probe = await Promise.all(LUNA_COMBINATIONS.slice(0, 2).map((combo) => withRetry(images[0], combo)))
+    setEntries(probe)
+    if (probe.some((entry) => entry.status !== 200 || !entry.combination)) {
+      setStatus(`stopped: a combination failed on the first image (${probe.map((entry) => entry.status).join(', ')})`)
+      running.current = false
+      return
+    }
+    // One image at a time, at most three requests at once, so image hosts are not hammered.
+    for (const [index, image] of images.entries()) {
+      setStatus(`luna combinations: ${index + 1}/${images.length}`)
+      const queue = [...LUNA_COMBINATIONS]
+      await Promise.all(Array.from({ length: 3 }, async () => {
+        while (queue.length) {
+          const entry = await withRetry(image, queue.shift())
+          setEntries((current) => [...current, entry])
+        }
+      }))
+    }
+    setStatus(`finished luna combinations (${images.length} images × ${LUNA_COMBINATIONS.length})`)
+    running.current = false
+  }
+
   async function runCombinations() {
     if (running.current) return
     running.current = true
@@ -214,6 +257,7 @@ export default function NatureBenchmarkPanel() {
       <button type="button" onClick={run} disabled={running.current}>{status === 'running' ? `Kör… ${entries.length}/${IMAGES.length}` : 'Run benchmark'}</button>
       <button type="button" onClick={() => runGemini()} disabled={running.current}>Run Gemini only (1 image first, then 30)</button>
       <button type="button" onClick={() => runGemini(LUNA_HIGH_MODELS, 'luna-high')} disabled={running.current}>Run GPT-6 Luna high detail (1 image first, then 30)</button>
+      <button type="button" onClick={runLunaCombinations} disabled={running.current}>Run Luna High combinations (5 partners × 2 strategies × 112 images)</button>
       <button type="button" onClick={runCombinations} disabled={running.current}>Run combination tests (5 combinations × 112 images)</button>
       <button type="button" onClick={runIndividual100} disabled={running.current}>Run 113 images: individual models (Grok 4.20, Grok 4.3, Claude Haiku 5.5, Gemini 3.6 Flash on all; Luna High and Gemini 3.5/3.1 only on the 83 new)</button>
       <p role="status">Status: {status} · {entries.length} bilder klara</p>

@@ -1,7 +1,7 @@
 // Preview-only benchmark: how several models together turn into one answer.
 // Not used by Production. Each strategy returns the final answer and the time until it was decided.
 
-export const COMBINATION_STRATEGIES = ['fallback', 'parallel', 'verify', 'majority']
+export const COMBINATION_STRATEGIES = ['fallback', 'parallel', 'verify', 'majority', 'luna-preview']
 
 const LEVEL = { none: 0, coarse: 1, genus: 2, species: 3, flag: 3, fungus: 9 }
 
@@ -76,4 +76,33 @@ export async function runCombination(strategy, models, runModel, now = () => per
   const used = models.filter((key) => Object.hasOwn(results, key))
   const final = decideCombination(strategy, used.map((key) => answerOf(results[key])))
   return { results, used, final, wallMs: Math.round(now() - started) }
+}
+
+// Luna as fast main model, the other model as verifier, both started at the same time.
+// models = [luna, other]. Luna's name can be shown early, but only as preliminary;
+// the final answer comes when the other model is done. Two final rules are logged:
+// parallel (the other model decides, Luna only fills in) and verify (a species is shown
+// only when both agree, otherwise the genus or "uncertain").
+export async function runLunaPreview(models, runModel, now = () => performance.now()) {
+  const started = now()
+  const [luna, other] = models
+  let lunaDoneMs = null
+  const values = await Promise.all([
+    runModel(luna).then((value) => { lunaDoneMs = Math.round(now() - started); return value }),
+    runModel(other),
+  ])
+  const results = { [luna]: values[0], [other]: values[1] }
+  const lunaAnswer = answerOf(values[0])
+  const otherAnswer = answerOf(values[1])
+  const preliminary = lunaAnswer.kind === 'none' ? { kind: 'none' } : lunaAnswer
+  return {
+    results,
+    used: [luna, other],
+    preliminary,
+    preliminaryMs: lunaAnswer.kind === 'none' ? null : (values[0]?.timing?.nameAvailableMs ?? lunaDoneMs),
+    lunaDoneMs,
+    final: decideCombination('verify', [otherAnswer, lunaAnswer]),
+    finalParallel: decideCombination('parallel', [otherAnswer, lunaAnswer]),
+    wallMs: Math.round(now() - started),
+  }
 }

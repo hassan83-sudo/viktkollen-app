@@ -106,6 +106,18 @@ describe('Nature scan result', () => {
     expect(screen.queryByText('Habitat')).toBeNull()
   })
 
+  it.each([false, true])('labels a group example photo and its enlarged view (splitDetails=%s)', (splitDetails) => {
+    const group = { ...robin, kind: 'group', name: 'Salmon', latin: 'Salmonidae', facts: { habitat: 'Species-specific habitat.' } }
+    render(<NatureResult decision={group} reference={{ status: 'ready', example: true, image, facts: [] }} splitDetails={splitDetails} />)
+    expect(screen.getByText(natureResultCopy.exampleImage)).toBeTruthy()
+    expect(screen.getByText(natureResultCopy.neverRely)).toBeTruthy()
+    expect(screen.queryByText('Habitat')).toBeNull()
+    expect(screen.getByText(/A. Photographer/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Enlarge example photo of Salmon' }))
+    const dialog = screen.getByRole('dialog', { name: 'Example photo of Salmon' })
+    expect(dialog.textContent).toContain(natureResultCopy.exampleImage)
+  })
+
   it('works without a reference photo and explains a name mismatch', () => {
     render(<NatureResult decision={robin} reference={{ status: 'mismatch' }} />)
     expect(screen.getByText(natureResultCopy.mismatch)).toBeTruthy()

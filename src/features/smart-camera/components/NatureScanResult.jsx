@@ -53,7 +53,7 @@ export function NatureConsent({ busy = false, hasPendingPhoto = false, rememberC
         <h4>What Viktkollen saves</h4>
         <p>Viktkollen does not save your photo or the identification result.</p>
         <h4>Reference photos and facts (GBIF)</h4>
-        <p>When a species is identified, only its scientific name is looked up in GBIF (gbif.org) in Denmark to find a reference photo and facts. Your photo is never sent to GBIF. The reference photo loads from the website where it was published, so GBIF and that website receive your IP address.</p>
+        <p>When a species or group is identified, only its scientific name is looked up in GBIF (gbif.org) in Denmark to find a reference photo and, for species, facts. Your photo is never sent to GBIF. The reference photo loads from the website where it was published, so GBIF and that website receive your IP address.</p>
         <h4>Full privacy information</h4>
         <p>
           {'Read our '}
@@ -82,7 +82,7 @@ export function NatureConsent({ busy = false, hasPendingPhoto = false, rememberC
   )
 }
 
-function ReferenceLightbox({ image, name, onClose }) {
+function ReferenceLightbox({ image, name, example, onClose }) {
   const closeRef = useRef(null)
   useEffect(() => {
     closeRef.current?.focus()
@@ -96,8 +96,9 @@ function ReferenceLightbox({ image, name, onClose }) {
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [onClose])
   return (
-    <div className="nature-lightbox" role="dialog" aria-modal="true" aria-label={`Reference photo of ${name}`} onClick={onClose}>
-      <img alt={`Reference photo of ${name}`} referrerPolicy="no-referrer" src={image.url} />
+    <div className="nature-lightbox" role="dialog" aria-modal="true" aria-label={`${example ? 'Example photo' : 'Reference photo'} of ${name}`} onClick={onClose}>
+      <img alt={`${example ? 'Example photo' : 'Reference photo'} of ${name}`} referrerPolicy="no-referrer" src={image.url} />
+      {example ? <p className="nature-uncertain">{natureResultCopy.exampleImage}</p> : null}
       <p className="nature-credit" onClick={(event) => event.stopPropagation()}>
         {`${natureResultCopy.credit}: ${image.creator}, `}
         <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
@@ -126,7 +127,7 @@ function ReferenceThumb({ name, reference }) {
   if (!image?.url || failed) return <div className="nature-ref-thumb" style={{ visibility: 'hidden' }} aria-hidden="true" />
   return (
     <>
-      <button className="nature-ref-thumb" type="button" aria-label={natureResultCopy.enlarge(name)} onClick={() => setOpen(true)}>
+      <button className="nature-ref-thumb" type="button" aria-label={reference.example ? `Enlarge example photo of ${name}` : natureResultCopy.enlarge(name)} onClick={() => setOpen(true)}>
         <img
           alt=""
           decoding="async"
@@ -144,7 +145,7 @@ function ReferenceThumb({ name, reference }) {
           }}
         />
       </button>
-      {open ? <ReferenceLightbox image={{ ...image, url: src }} name={name} onClose={() => setOpen(false)} /> : null}
+      {open ? <ReferenceLightbox image={{ ...image, url: src }} name={name} example={reference.example} onClose={() => setOpen(false)} /> : null}
     </>
   )
 }
@@ -213,11 +214,12 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
   const conservation = !group && category === 'animal' && reference?.status === 'ready'
     ? (reference.facts || []).find((fact) => /^Conservation status/.test(fact.label))
     : null
-  const image = reference?.status === 'ready' ? reference.image : null
+  const eligibleReference = group === Boolean(reference?.example) ? reference : null
+  const image = eligibleReference?.status === 'ready' ? eligibleReference.image : null
   // An early reference photo may show next to the early name; the thumb column
   // is always reserved, so the name keeps its position.
-  const headerReference = loadingFacts && reference?.status !== 'ready' ? { status: 'loading' } : reference
-  const factKeys = FACT_ORDER[category] || []
+  const headerReference = !group && loadingFacts && eligibleReference?.status !== 'ready' ? { status: 'loading' } : eligibleReference
+  const factKeys = group ? (safetyKey ? [safetyKey] : []) : FACT_ORDER[category] || []
   const renderFact = (key) => {
     if (key === safetyKey) {
       return (
@@ -236,7 +238,8 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
   const resultBody = (
     <>
       {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
-      {reference?.status === 'mismatch' ? <p className="nature-uncertain" role="note">{natureResultCopy.mismatch}</p> : null}
+      {group && image ? <p className="nature-uncertain" role="note">{natureResultCopy.exampleImage}</p> : null}
+      {eligibleReference?.status === 'mismatch' ? <p className="nature-uncertain" role="note">{group ? natureResultCopy.groupMismatch : natureResultCopy.mismatch}</p> : null}
       {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>
         {decision.detail ? <div className="nature-fact"><h4>About</h4><p>{decision.detail}</p></div> : null}
         {visibleFactKeys.map(renderFact)}
@@ -263,7 +266,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
     <>
       <section className="nature-result nature-result-primary" style={{ minHeight: '42dvh' }} aria-live="polite">
         <div className="nature-result-head">
-          {!group ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
+          {(!group || headerReference?.status === 'loading' || image) ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
           <div className="nature-result-names"><h3 className="nature-result-name">{decision.name}</h3>{decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}</div>
         </div>
         {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
@@ -275,7 +278,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
   ) : (
     <section className="nature-result" aria-live="polite">
       <div className="nature-result-head">
-        {!group ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
+        {(!group || headerReference?.status === 'loading' || image) ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
         <div className="nature-result-names">
           <h3 className="nature-result-name">{decision.name}</h3>
           {decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}
@@ -283,7 +286,8 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
       </div>
       {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
       {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
-      {reference?.status === 'mismatch' ? <p className="nature-uncertain" role="note">{natureResultCopy.mismatch}</p> : null}
+      {group && image ? <p className="nature-uncertain" role="note">{natureResultCopy.exampleImage}</p> : null}
+      {eligibleReference?.status === 'mismatch' ? <p className="nature-uncertain" role="note">{group ? natureResultCopy.groupMismatch : natureResultCopy.mismatch}</p> : null}
       {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>
         {decision.detail ? (
           <div className="nature-fact">

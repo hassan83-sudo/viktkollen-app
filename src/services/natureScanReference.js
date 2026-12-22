@@ -1,5 +1,5 @@
 // Nature scan reference lookup (no AI).
-// After a species has been identified, only its scientific name is sent to
+// After a species or group has been identified, only its scientific name is sent to
 // GBIF (https://www.gbif.org) to find one reference photo and a few facts.
 // Only photos licensed CC0 1.0 or CC BY 4.0 are used, and the photographer
 // and licence are always returned so the UI can credit them.
@@ -73,6 +73,19 @@ export function exactSpeciesKey(match, requestedName) {
   return String(usageKey)
 }
 
+// Only a directly identified genus or family may supply an example photo.
+export function exactGroupKey(match, requestedName, category) {
+  if (!match || !['GENUS', 'FAMILY'].includes(match.rank)) return ''
+  if (match.matchType !== 'EXACT' || match.status !== 'ACCEPTED' || match.synonym === true) return ''
+  if (!(Number(match.confidence) >= minimumMatchConfidence)) return ''
+  if (clean(match.canonicalName, 120).toLowerCase() !== requestedName.toLowerCase()) return ''
+  const kingdom = category === 'animal' ? 'Animalia' : ['plant', 'produce'].includes(category) ? 'Plantae' : ''
+  if (!kingdom || match.kingdom !== kingdom) return ''
+  const key = Number(match.usageKey)
+  if (!Number.isInteger(key) || key <= 0 || Number(match[match.rank === 'GENUS' ? 'genusKey' : 'familyKey']) !== key) return ''
+  return String(key)
+}
+
 export function licenseFor(value) {
   const text = clean(value, 200)
   if (!text) return null
@@ -94,14 +107,18 @@ function displayImageUrl(value) {
  * the observation record is never used for the photo. With taxonKey, only records
  * of exactly that verified species are used.
  */
-export function pickReferencePhoto(occurrences = [], taxonKey = 0) {
-  return eligiblePhotos(occurrences, taxonKey).next().value ?? null
+export function pickReferencePhoto(occurrences = [], taxonKey = 0, groupRank = '') {
+  return eligiblePhotos(occurrences, taxonKey, groupRank).next().value ?? null
 }
 
-function* eligiblePhotos(occurrences, taxonKey) {
+function* eligiblePhotos(occurrences, taxonKey, groupRank) {
   const wanted = Number(taxonKey) || 0
   for (const occurrence of Array.isArray(occurrences) ? occurrences : []) {
-    if (wanted && Number(occurrence?.speciesKey) !== wanted && Number(occurrence?.taxonKey) !== wanted) continue
+    if (groupRank) {
+      // The record must belong to the verified group, not just the search result.
+      const lineageKey = groupRank === 'GENUS' ? 'genusKey' : 'familyKey'
+      if (!wanted || Number(occurrence?.[lineageKey]) !== wanted) continue
+    } else if (wanted && Number(occurrence?.speciesKey) !== wanted && Number(occurrence?.taxonKey) !== wanted) continue
     for (const media of Array.isArray(occurrence?.media) ? occurrence.media : []) {
       if (media?.type && media.type !== 'StillImage') continue
       const license = licenseFor(media?.license)
@@ -150,11 +167,11 @@ export function thumbnailScore(data) {
   return score / centre.length
 }
 
-async function selectPhoto(records, key, signal) {
-  const first = pickReferencePhoto(records, key)
+async function selectPhoto(records, key, signal, groupRank = '') {
+  const first = pickReferencePhoto(records, key, groupRank)
   if (!first || typeof Image === 'undefined' || typeof document === 'undefined') return first
   const candidates = new Map()
-  for (const photo of eligiblePhotos(records, key)) {
+  for (const photo of eligiblePhotos(records, key, groupRank)) {
     if (!/^https:\/\/inaturalist-open-data\.s3\.amazonaws\.com\/photos\/\d+\/medium\.(jpe?g|png)$/i.test(photo.url)) continue
     candidates.set(photo.url, photo)
     if (candidates.size === 3) break
@@ -274,17 +291,20 @@ export function clearNatureReferenceCache() {
  * With commonName, a species whose GBIF English names do not match it resolves to
  * { ok: false, reason: 'name_mismatch' }, so no photo or facts of another species are shown.
  */
-export async function lookupNatureReference(scientificName, { commonName = '', fetchImpl, signal } = {}) {
-  const outcome = await lookupReference(scientificName, { fetchImpl, signal })
+export async function lookupNatureReference(scientificName, { commonName = '', kind = 'species', category = '', fetchImpl, signal } = {}) {
+  const outcome = await lookupReference(scientificName, { kind, category, fetchImpl, signal })
   if (!outcome.ok || !commonName) return outcome
   if (!commonNameMatches(commonName, outcome.englishNames || [])) return { ok: false, reason: 'name_mismatch' }
   return outcome
 }
 
-async function lookupReference(scientificName, { fetchImpl, signal } = {}) {
-  const name = normalizeScientificName(scientificName)
+async function lookupReference(scientificName, { kind, category, fetchImpl, signal } = {}) {
+  const group = kind === 'group'
+  const groupName = String(scientificName || '').trim()
+  const name = group ? (/^[A-Z][a-z]+$/.test(groupName) ? groupName : '') : normalizeScientificName(scientificName)
   if (!name) return { ok: false, reason: 'no_scientific_name' }
-  if (cache.has(name)) return cache.get(name)
+  const cacheKey = group ? `group:${category}:${name}` : name
+  if (cache.has(cacheKey)) return cache.get(cacheKey)
   const doFetch = fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null)
   if (!doFetch) return { ok: false, reason: 'fetch_unavailable' }
 
@@ -297,10 +317,10 @@ async function lookupReference(scientificName, { fetchImpl, signal } = {}) {
 
   try {
     const match = await getJson(doFetch, `/species/match?name=${encodeURIComponent(name)}&strict=true`, requestSignal)
-    const taxonKey = exactSpeciesKey(match, name)
+    const taxonKey = group ? exactGroupKey(match, name, category) : exactSpeciesKey(match, name)
     if (!taxonKey) {
       const outcome = { ok: false, reason: 'uncertain_match' }
-      remember(name, outcome)
+      remember(cacheKey, outcome)
       return outcome
     }
     const key = encodeURIComponent(taxonKey)
@@ -310,17 +330,18 @@ async function lookupReference(scientificName, { fetchImpl, signal } = {}) {
     const [preferred, occurrences, iucn, vernacular] = await Promise.all([
       getJson(doFetch, `${photoQuery}&datasetKey=${INATURALIST_DATASET_KEY}&limit=${INATURALIST_LIMIT}`, requestSignal).catch(() => null),
       getJson(doFetch, `${photoQuery}&limit=${FALLBACK_LIMIT}`, requestSignal).catch(() => null),
-      getJson(doFetch, `/species/${key}/iucnRedListCategory`, requestSignal).catch(() => null),
+      group ? null : getJson(doFetch, `/species/${key}/iucnRedListCategory`, requestSignal).catch(() => null),
       getJson(doFetch, `/species/${key}/vernacularNames?limit=300`, requestSignal).catch(() => null),
     ])
+    const groupRank = group ? match.rank : ''
     const outcome = {
       englishNames: englishNamesFrom(vernacular),
-      facts: factsFromMatch(match, iucn),
-      image: (await selectPhoto(preferred?.results, taxonKey, requestSignal)) || pickReferencePhoto(occurrences?.results, taxonKey),
+      facts: group ? [] : factsFromMatch(match, iucn),
+      image: (await selectPhoto(preferred?.results, taxonKey, requestSignal, groupRank)) || pickReferencePhoto(occurrences?.results, taxonKey, groupRank),
       ok: true,
       taxonKey: Number(taxonKey),
     }
-    remember(name, outcome)
+    remember(cacheKey, outcome)
     return outcome
   } catch (error) {
     return { ok: false, reason: requestSignal?.aborted ? 'aborted' : (error?.name || 'network_error') }

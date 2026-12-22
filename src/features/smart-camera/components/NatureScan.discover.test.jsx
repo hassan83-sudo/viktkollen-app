@@ -145,6 +145,20 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.getByRole('button', { name: 'Enlarge reference photo of European robin' })).toBeTruthy()
   })
 
+  it('looks up an identified group as an example and settles scan timing when its image loads', async () => {
+    const group = { state: 'identified', kind: 'group', category: 'animal', name: 'Salmon', latin: 'Salmonidae' }
+    analyzeNatureScanPhoto.mockImplementationOnce(async () => ({ ok: true, result: group }))
+    lookupNatureReference.mockImplementationOnce(async () => ({ ok: true, facts: [], image: { url: 'https://example.com/salmon.jpg', creator: 'Photographer' } }))
+    await act(async () => { render(<NatureScan initialPhoto={new File(['x'], 'salmon.jpg', { type: 'image/jpeg' })} />) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
+    expect(lookupNatureReference).toHaveBeenCalledWith('Salmonidae', expect.objectContaining({ kind: 'group', category: 'animal', commonName: 'Salmon' }))
+    const thumb = screen.getByRole('button', { name: 'Enlarge example photo of Salmon' })
+    expect(screen.getByText('Example image – exact species not confirmed.')).toBeTruthy()
+    expect(screen.queryByText(/Scan time:/)).toBeNull()
+    fireEvent.load(thumb.querySelector('img'))
+    expect(screen.getByText(/Scan time:/)).toBeTruthy()
+  })
+
   it('discards the photo without analysis when the user cancels', async () => {
     const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
     await act(async () => { render(<NatureScan initialPhoto={photo} />) })

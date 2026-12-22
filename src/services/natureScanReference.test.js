@@ -145,6 +145,51 @@ describe('natureScanReference', () => {
     expect(failed.ok).toBe(false)
   })
 
+  describe('example photos for identified groups', () => {
+    const family = { canonicalName: 'Salmonidae', rank: 'FAMILY', matchType: 'EXACT', status: 'ACCEPTED', confidence: 99, kingdom: 'Animalia', usageKey: 10, familyKey: 10 }
+    const photo = { creator: 'Photographer', identifier: 'https://example.org/salmon.jpg', license: 'CC BY 4.0' }
+    const options = { kind: 'group', category: 'animal', commonName: 'Salmon' }
+    const vernacular = { results: [{ language: 'eng', vernacularName: 'Salmon' }] }
+
+    it('uses only licensed photos belonging to the exact family, without species facts', async () => {
+      const fetchImpl = gbifFetch({ match: family, vernacular, occurrences: { results: [
+        { familyKey: 11, speciesKey: 10, media: [photo] },
+        { familyKey: 10, speciesKey: 20, media: [{ ...photo, license: 'CC BY NC 4.0' }] },
+        { familyKey: 10, speciesKey: 21, media: [photo] },
+      ] } })
+      const outcome = await lookupNatureReference('Salmonidae', { ...options, fetchImpl })
+      expect(outcome).toMatchObject({ ok: true, facts: [], image: { url: photo.identifier, licenseLabel: 'CC BY 4.0' } })
+      expect(fetchImpl.mock.calls.some(([url]) => url.includes('iucnRedListCategory'))).toBe(false)
+    })
+
+    it('accepts a verified genus with a matching observation lineage', async () => {
+      const fetchImpl = gbifFetch({ match: { ...family, canonicalName: 'Salmo', rank: 'GENUS', genusKey: 10 }, vernacular,
+        occurrences: { results: [{ genusKey: 10, media: [photo] }] } })
+      expect(await lookupNatureReference('Salmo', { ...options, fetchImpl })).toMatchObject({ ok: true, image: { url: photo.identifier } })
+    })
+
+    it.each([{ matchType: 'FUZZY' }, { confidence: 89 }, { kingdom: 'Plantae' }, { rank: 'SPECIES' }, { familyKey: 11 }, { status: 'DOUBTFUL' }])('rejects unverified group matches: %j', async (override) => {
+      const fetchImpl = gbifFetch({ match: { ...family, ...override }, vernacular })
+      expect(await lookupNatureReference('Salmonidae', { ...options, fetchImpl })).toEqual({ ok: false, reason: 'uncertain_match' })
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not guess a group from an absent or species-level scientific name', async () => {
+      const fetchImpl = gbifFetch()
+      for (const name of ['', 'Salmo salar']) {
+        expect(await lookupNatureReference(name, { ...options, fetchImpl })).toEqual({ ok: false, reason: 'no_scientific_name' })
+      }
+      expect(fetchImpl).not.toHaveBeenCalled()
+    })
+
+    it('does not show unrelated or unlicensed photos', async () => {
+      const fetchImpl = gbifFetch({ match: family, vernacular, occurrences: { results: [
+        { familyKey: 11, media: [photo] }, { familyKey: 10, media: [{ ...photo, license: '' }] }
+      ] } })
+      expect(await lookupNatureReference('Salmonidae', { ...options, fetchImpl })).toMatchObject({ ok: true, image: null, facts: [] })
+    })
+  })
+
   describe('only an exact, certain match of the same species is accepted', () => {
     const uncertainMatches = [
       ['a fuzzy match, even to the right species', { matchType: 'FUZZY', confidence: 94 }],

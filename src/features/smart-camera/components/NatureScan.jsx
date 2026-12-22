@@ -115,30 +115,32 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   }
 
   function loadReference(result, timing) {
-    // Only a species-level result gets a species reference photo and GBIF facts.
-    if (result?.state !== 'identified' || result.kind !== 'species' || !result.latin) {
+    // Only a named species or a securely identified group can get a reference.
+    if (result?.state !== 'identified' || !['species', 'group'].includes(result.kind) || !result.latin) {
       stopReference()
       settleScan(timing, 'referenceSettled')
       return
     }
     // Already looking up (or done with) this species from the early name.
-    if (referenceLatinRef.current === result.latin) return
+    const referenceKey = `${result.kind}:${result.category}:${result.latin}:${result.name}`
+    if (referenceLatinRef.current === referenceKey) return
     stopReference()
     if (timing) timing.referenceSettled = false
-    referenceLatinRef.current = result.latin
+    referenceLatinRef.current = referenceKey
     const controller = typeof AbortController === 'undefined' ? null : new AbortController()
     referenceRunRef.current = controller
-    setReference({ status: 'loading' })
+    const example = result.kind === 'group'
+    setReference({ status: 'loading', example })
     recordTiming(timing, 'reference_started')
-    lookupNatureReference(result.latin, { commonName: result.name, signal: controller?.signal }).then((outcome) => {
+    lookupNatureReference(result.latin, { commonName: result.name, kind: result.kind, category: result.category, signal: controller?.signal }).then((outcome) => {
       if (referenceRunRef.current !== controller) return
       referenceRunRef.current = null
       recordTiming(timing, 'reference_lookup_finished')
       if (outcome.ok) {
-        setReference({ facts: outcome.facts || [], image: outcome.image, status: 'ready', onImageSettled: () => settleScan(timing, 'referenceSettled') })
+        setReference({ facts: example ? [] : outcome.facts || [], image: outcome.image, example, status: 'ready', onImageSettled: () => settleScan(timing, 'referenceSettled') })
         if (!outcome.image?.url) settleScan(timing, 'referenceSettled')
       } else {
-        setReference(outcome.reason === 'name_mismatch' ? { status: 'mismatch' } : null)
+        setReference(outcome.reason === 'name_mismatch' ? { status: 'mismatch', example } : null)
         settleScan(timing, 'referenceSettled')
       }
     })
@@ -155,7 +157,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   function agreeAndOpenCamera() {
     setConsentGiven(rememberConsent)
     if (rememberConsent) {
-      try { window.localStorage.setItem('viktkollen:nature-scan-consent', '1') } catch {}
+      try { window.localStorage.setItem('viktkollen:nature-scan-consent', '1') } catch { /* Storage may be unavailable; continue without saved consent. */ }
     }
     setAskingConsent(false)
     const pending = pendingCanvasRef.current

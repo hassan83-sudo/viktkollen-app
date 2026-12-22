@@ -9,7 +9,7 @@ import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisC
 import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
 
 const NATURE_MODEL = 'gpt-6-luna'
-const LUNA_RESPONSE_FORMAT = {
+export const LUNA_RESPONSE_FORMAT = {
   "type": "json_schema",
   "name": "nature_scan_result",
   "strict": true,
@@ -142,7 +142,7 @@ const LUNA_RESPONSE_FORMAT = {
 export const NATURE_SCAN_ANALYSIS_TIMEOUT_MS = 30000
 const MAX_IMAGE_SIZE_BYTES = Number(process.env.NATURE_SCAN_MAX_FILE_BYTES || 8 * 1024 * 1024)
 const REQUEST_TIMEOUT_MS = Number(process.env.NATURE_SCAN_TIMEOUT_MS || NATURE_SCAN_ANALYSIS_TIMEOUT_MS)
-const MAX_OUTPUT_TOKENS = 1100
+export const MAX_OUTPUT_TOKENS = 1100
 const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp']
 
 export const config = {

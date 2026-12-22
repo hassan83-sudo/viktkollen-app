@@ -1,0 +1,190 @@
+// Modelljämförelse för naturskanningen. Endast Preview och endast billing-admin.
+// Kör exakt samma prompt, svarsschema, bildstorlek och token-tak som
+// produktionsvägen, men låter administratören välja modell och bild-URL från
+// en kort lista öppet licensierade källor. Inga bilder eller modelltexter loggas.
+import { requireBillingAdmin } from './billing/admin.js'
+import { setNoStoreHeaders } from './aiRouteErrors.js'
+import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
+import { LUNA_RESPONSE_FORMAT, MAX_OUTPUT_TOKENS, natureScanStreamIdentity } from './natureScanHttpHandler.js'
+
+const OPENAI_URL = 'https://api.openai.com/v1/responses'
+const GATEWAY_URL = 'https://ai-gateway.vercel.sh/v1/chat/completions'
+const TIMEOUT_MS = 45000
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024
+const IMAGE_HOSTS = new Set([
+  'inaturalist-open-data.s3.amazonaws.com',
+  'static.inaturalist.org',
+  'flagcdn.com',
+  'upload.wikimedia.org',
+])
+
+export const BENCHMARK_MODELS = Object.freeze({
+  'gpt-6-luna': { provider: 'openai', model: 'gpt-6-luna', reasoning: 'none' },
+  'gpt-4.1-mini': { provider: 'openai', model: 'gpt-4.1-mini' },
+  'gpt-4.1-nano': { provider: 'openai', model: 'gpt-4.1-nano' },
+  'gemini-3.5-flash-lite': { provider: 'gateway', model: 'google/gemini-3.5-flash-lite' },
+  'gemini-3.1-flash-lite': { provider: 'gateway', model: 'google/gemini-3.1-flash-lite' },
+})
+
+// Namnet går att visa så fort status, namn och vetenskapligt namn finns i
+// strömmen, oavsett i vilken ordning modellen skriver fälten.
+export function nameAvailable(text) {
+  const status = /"status"\s*:\s*"(identified|flag|blocked|uncertain)"/.exec(text)?.[1]
+  if (status === 'flag') return /"iso"\s*:\s*"[A-Za-z]{2}"/.test(text)
+  if (status !== 'identified') return false
+  return /"name"\s*:\s*"(?:[^"\\]|\\.)+"/.test(text) && /"latin"\s*:\s*"(?:[^"\\]|\\.)*"/.test(text)
+}
+
+async function* sseEvents(response) {
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const chunks = buffer.split(/\n\n/)
+    buffer = chunks.pop() || ''
+    for (const chunk of chunks) {
+      const data = chunk.split('\n').filter((line) => line.startsWith('data:')).map((line) => line.slice(5).trim()).join('\n')
+      if (!data || data === '[DONE]') continue
+      try { yield JSON.parse(data) } catch { /* ignorera trasiga rader */ }
+    }
+  }
+}
+
+function openAiBody(config, imageUrl) {
+  return {
+    input: [{ role: 'user', content: [
+      { type: 'input_text', text: NATURE_SCAN_PROMPT },
+      { type: 'input_image', detail: 'low', image_url: imageUrl },
+    ] }],
+    max_output_tokens: MAX_OUTPUT_TOKENS,
+    model: config.model,
+    store: false,
+    stream: true,
+    ...(config.reasoning ? { reasoning: { effort: config.reasoning } } : { temperature: 0.2 }),
+    text: { format: LUNA_RESPONSE_FORMAT },
+  }
+}
+
+function gatewayBody(config, imageUrl) {
+  return {
+    model: config.model,
+    stream: true,
+    stream_options: { include_usage: true },
+    max_tokens: MAX_OUTPUT_TOKENS,
+    temperature: 0.2,
+    messages: [{ role: 'user', content: [
+      { type: 'text', text: NATURE_SCAN_PROMPT },
+      { type: 'image_url', image_url: { url: imageUrl, detail: 'low' } },
+    ] }],
+    response_format: {
+      type: 'json_schema',
+      json_schema: { name: LUNA_RESPONSE_FORMAT.name, strict: true, schema: LUNA_RESPONSE_FORMAT.schema },
+    },
+    // Lägsta tänkande ger kortast väntan; samma val som reasoning "none" för Luna.
+    providerOptions: { google: { thinkingConfig: { thinkingLevel: 'minimal' } } },
+  }
+}
+
+export async function runBenchmarkModel({ key, image, env = process.env, oidcToken = '', fetchImpl = fetch }) {
+  const config = BENCHMARK_MODELS[key]
+  const dataUrl = `data:${image.contentType};base64,${image.data.toString('base64')}`
+  const isOpenAi = config.provider === 'openai'
+  const token = isOpenAi ? env.OPENAI_API_KEY : (env.AI_GATEWAY_API_KEY || oidcToken || env.VERCEL_OIDC_TOKEN)
+  if (!token) return { ok: false, error: isOpenAi ? 'openai_not_configured' : 'gateway_not_configured' }
+  const timing = { headersMs: null, firstTextMs: null, appIdentityMs: null, nameAvailableMs: null, completeMs: null }
+  const started = performance.now()
+  const elapsed = () => Math.round(performance.now() - started)
+  let text = ''
+  let usage = null
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  try {
+    const response = await fetchImpl(isOpenAi ? OPENAI_URL : GATEWAY_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(isOpenAi ? openAiBody(config, dataUrl) : gatewayBody(config, dataUrl)),
+      signal: controller.signal,
+    })
+    timing.headersMs = elapsed()
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '')
+      return { ok: false, error: `http_${response.status}`, detail: detail.slice(0, 300), timing }
+    }
+    for await (const event of sseEvents(response)) {
+      let delta = ''
+      if (isOpenAi) {
+        if (event.type === 'response.output_text.delta') delta = event.delta || ''
+        if (event.type === 'response.completed') usage = event.response?.usage || null
+        if (event.type === 'response.failed' || event.type === 'error') return { ok: false, error: 'provider_failed', timing }
+      } else {
+        delta = event.choices?.[0]?.delta?.content || ''
+        if (event.usage) usage = event.usage
+      }
+      if (!delta) continue
+      text += delta
+      if (timing.firstTextMs === null) timing.firstTextMs = elapsed()
+      if (timing.appIdentityMs === null && natureScanStreamIdentity(text)) timing.appIdentityMs = elapsed()
+      if (timing.nameAvailableMs === null && nameAvailable(text)) timing.nameAvailableMs = elapsed()
+    }
+    timing.completeMs = elapsed()
+  } catch (error) {
+    return { ok: false, error: error?.name === 'AbortError' ? 'timeout' : 'network', timing }
+  } finally {
+    clearTimeout(timer)
+  }
+  let raw = null
+  try { raw = JSON.parse(text) } catch { /* bedöms som ogiltigt svar nedan */ }
+  const inputTokens = usage?.input_tokens ?? usage?.prompt_tokens ?? null
+  const outputTokens = usage?.output_tokens ?? usage?.completion_tokens ?? null
+  return {
+    ok: true,
+    validJson: raw !== null,
+    raw,
+    result: publicNatureScanResult(decisionFromModel(text)).result,
+    timing,
+    usage: { inputTokens, outputTokens, reasoningTokens: usage?.output_tokens_details?.reasoning_tokens ?? usage?.completion_tokens_details?.reasoning_tokens ?? null },
+  }
+}
+
+async function fetchImage(url, fetchImpl) {
+  let parsed
+  try { parsed = new URL(url) } catch { return null }
+  if (parsed.protocol !== 'https:' || !IMAGE_HOSTS.has(parsed.hostname)) return null
+  const response = await fetchImpl(parsed, { redirect: 'error' })
+  if (!response.ok) return null
+  const contentType = String(response.headers.get('content-type') || '').split(';')[0].trim()
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) return null
+  const data = Buffer.from(await response.arrayBuffer())
+  if (!data.length || data.length > MAX_IMAGE_BYTES) return null
+  return { contentType, data }
+}
+
+export default async function natureModelBenchmarkHandler(request, response, {
+  env = process.env,
+  fetchImpl = fetch,
+  requireAdmin = requireBillingAdmin,
+} = {}) {
+  setNoStoreHeaders(response)
+  const fail = (status, code) => response.status(status).json({ ok: false, error: { code } })
+  if (env.VERCEL_ENV !== 'preview') return fail(404, 'NOT_FOUND')
+  if (request.method !== 'POST') return fail(405, 'INVALID_REQUEST')
+  const admin = await requireAdmin(request).catch(() => null)
+  if (!admin?.ok) return fail(admin?.status || 403, 'FORBIDDEN')
+  let body
+  try { body = typeof request.body === 'string' ? JSON.parse(request.body) : (request.body || {}) } catch { return fail(400, 'INVALID_REQUEST') }
+  const models = Array.isArray(body.models) ? body.models.filter((key) => Object.hasOwn(BENCHMARK_MODELS, key)) : []
+  if (!models.length || models.length > 5) return fail(400, 'INVALID_MODELS')
+  const image = await fetchImage(String(body.imageUrl || ''), fetchImpl).catch(() => null)
+  if (!image) return fail(400, 'INVALID_IMAGE')
+  const headers = request.headers || {}
+  const oidcToken = String(headers['x-vercel-oidc-token'] || '')
+  const results = {}
+  // Modellerna körs efter varandra i den ordning klienten anger, så att
+  // klienten kan blanda ordningen mellan bilder och undvika ordningsfel.
+  for (const key of models) results[key] = await runBenchmarkModel({ key, image, env, oidcToken, fetchImpl })
+  console.info('[api/nature-model-benchmark] Completed', { models, imageBytes: image.data.length, outcomes: Object.fromEntries(Object.entries(results).map(([key, value]) => [key, value.ok ? 'ok' : value.error])) })
+  return response.status(200).json({ ok: true, imageBytes: image.data.length, results })
+}

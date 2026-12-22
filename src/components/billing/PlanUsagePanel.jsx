@@ -169,6 +169,9 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
           {accessLabel ? (
             <p aria-label={t('billing.accessUntil', { date: accessLabel })}>{t('billing.accessUntil', { date: accessLabel })}</p>
           ) : null}
+          {snapshot.subscriptionStatus === 'PAST_DUE' ? (
+            <p className="form-error" role="alert">{t('billing.renewalPaymentFailed')}</p>
+          ) : null}
           {Array.isArray(snapshot.purchases) ? snapshot.purchases.map((purchase) => (
             <CopyablePurchaseNumber
               key={purchase.checkout_id}

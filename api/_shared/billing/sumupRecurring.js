@@ -461,7 +461,8 @@ export function createSumUpRecurring({
   }
 
   async function applySuccess(subscription, attempt, checkout) {
-    const nextEnd = addUtcMonths(new Date(subscription.current_period_end), 1).toISOString()
+    const periodEndMs = new Date(subscription.current_period_end).getTime()
+    const nextEnd = new Date(periodEndMs + (30 * 24 * 60 * 60 * 1000)).toISOString()
     const applied = await lifecycle.applyTrustedRenewal({
       current_period_end: nextEnd,
       external_event_id: `ok_${attempt.reference}`,

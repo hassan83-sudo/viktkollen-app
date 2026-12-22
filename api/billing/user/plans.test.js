@@ -76,6 +76,7 @@ describe('GET /api/billing/plans', () => {
     expect(current.quotas.map((row) => row.limit)).toEqual([20, 5, 3, 25])
     expect(response.body.comparison.plans.find((plan) => plan.priceText === '12 kr/mån').quotas.map((row) => row.limit)).toEqual([90, 150, 10, 100])
     expect(response.body.comparison.plans.filter((plan) => plan.forSale)).toEqual([])
+    expect(response.body.public_auto_renew_available).toBe(false)
     expect(JSON.stringify(response.body)).not.toMatch(/plan\.free|plan\.prelim|ai\.text\.request|Köp|checkout|service_role/)
   })
 

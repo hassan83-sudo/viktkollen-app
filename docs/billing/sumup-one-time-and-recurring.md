@@ -17,7 +17,7 @@ SumUp har ingen prenumerationsresurs. En förnyelse kräver ett separat flöde s
 3. Förnyelsen görs senare med det sparade instrumentet, serverns pris och en egen referens per period. Hosted Checkout används inte för förnyelsen.
 4. Varje försök måste vara idempotent. En oklar timeout får inte bli en andra debitering.
 5. Förnyelsearbetaren ska vara avstängd tills Live-identiteten är verifierad och staging-migreringarna är godkända för Production. Ingen extra riktig betalning ska göras för att prova förnyelse.
-6. Periodregeln måste väljas medvetet. Engångsköpet ger exakt 30 dagar. Den befintliga förnyelsekoden räknar en kalendermånad.
+6. Public paid plans use exactly 30 days from the verified payment instant for setup and each successful renewal.
 
 Engångsköpet kan därför tas i bruk utan att återkommande debitering slås på.
 

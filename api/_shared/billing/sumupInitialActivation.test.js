@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { getPlanById } from '../../../src/services/billing/planCatalog.js'
 import { createProviderRegistry } from './paymentProviderContract.js'
 import { handleWebhookRequest, ingestProviderWebhook } from './providerWebhookIngress.js'
-import { createSumUpCheckoutAdapter, sumUpMonthPeriod } from './providers/sumup.js'
+import { createSumUpCheckoutAdapter, sumUpThirtyDayPeriod } from './providers/sumup.js'
 import { createServerSubscriptionRpcCaller, mapBillingRpcError } from './subscriptionRpcCaller.js'
 import {
   activateVerifiedSumUpSetup,
@@ -30,7 +30,7 @@ const MERCHANT = 'MTEST01'
 const INTENT = 'chk_setup_1'
 const NOW = new Date('2026-09-27T12:00:00.000Z')
 const PAID_AT = '2026-09-27T09:00:00.000Z'
-const PERIOD = sumUpMonthPeriod(new Date(PAID_AT))
+const PERIOD = sumUpThirtyDayPeriod(new Date(PAID_AT))
 const FINGERPRINT = instrumentFingerprint(TOKEN)
 const OTHER_FINGERPRINT = instrumentFingerprint(OTHER_TOKEN)
 

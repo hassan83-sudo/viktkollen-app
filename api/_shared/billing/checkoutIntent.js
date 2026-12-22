@@ -19,13 +19,14 @@ import {
   createOneTimeIntentReader,
   hostedCheckoutUrls,
   isValidHostedCheckoutUrl,
-  oneTimeCheckoutMode,
-  oneTimeCheckoutStatus,
-  SUMUP_CONFIRMED_LIVE_MERCHANT_CODE,
-  sumUpMerchantCode,
-  sumUpMerchantIdentityAccepted,
-  sumUpSandboxSignal,
+  publicAutoRenewCheckoutEnabled,
+  verifySumUpHostedMerchantIdentity,
 } from './sumupOneTimeCheckout.js'
+import {
+  beginSumUpRecurringCheckout,
+  createRecurringCheckoutPorts,
+  sumUpHostedCheckoutStatus,
+} from './sumupRecurringCheckout.js'
 import { createServerSubscriptionRpcCaller } from './subscriptionRpcCaller.js'
 
 const PLAN_ID_RE = /^[A-Za-z0-9._-]{1,80}$/
@@ -33,6 +34,7 @@ let saleReaderOverride = null
 let checkoutAdapterOverride = null
 let checkoutPortsOverride = null
 let oneTimePortsOverride = null
+let recurringPortsOverride = null
 
 export function setCheckoutSaleReaderForTests(reader = null) {
   saleReaderOverride = typeof reader === 'function' ? reader : null
@@ -48,6 +50,10 @@ export function setCheckoutPortsForTests(ports = null) {
 
 export function setOneTimeCheckoutPortsForTests(ports = null) {
   oneTimePortsOverride = ports || null
+}
+
+export function setRecurringCheckoutPortsForTests(ports = null) {
+  recurringPortsOverride = ports || null
 }
 
 export function getCheckoutAdapter() {
@@ -99,6 +105,7 @@ export async function beginCheckout({
   env = process.env,
   isBillingAdmin = lookupBillingAdmin,
   oneTimePorts,
+  recurringPorts,
   ports = checkoutPortsOverride || createServerCheckoutIntentPorts(),
   readSale = saleReaderOverride || defaultReadSale,
   requestIpCountry = '',
@@ -144,7 +151,13 @@ export async function beginCheckout({
   const ipCountry = normalizeCountryCode(requestIpCountry)
   const ipRegion = ipCountry && regionRequired(ipCountry) ? normalizeRegionCode(ipCountry, requestIpRegion) : ''
   const paymentMode = input.payment_mode == null ? 'one_time' : input.payment_mode
-  if (paymentMode !== 'one_time') return fail('UNSUPPORTED_PAYMENT_MODE', 400)
+  if (paymentMode !== 'one_time' && paymentMode !== 'recurring') return fail('UNSUPPORTED_PAYMENT_MODE', 400)
+  if (paymentMode === 'recurring' && !publicAutoRenewCheckoutEnabled(env)) {
+    return fail('RECURRING_NOT_AVAILABLE', 503, { validated: true })
+  }
+  if (paymentMode === 'recurring' && input.auto_renew_consent !== true) {
+    return fail('AUTO_RENEW_CONSENT_REQUIRED', 400)
+  }
   const planId = String(input.plan_id || planIdFromOfferKey(input.offer_key)).trim()
   if (!isPublicPaidPlan(planId)) return fail('INVALID_PLAN', 400)
   if (!PLAN_ID_RE.test(planId) || planId === 'plan.free') return fail('INVALID_PLAN', 400)
@@ -180,6 +193,20 @@ export async function beginCheckout({
   const adapter = getCheckoutAdapter()
   if (!adapter) return fail('PROVIDER_NOT_CONFIGURED', 503, { validated: true })
   if (adapter.provider === SUMUP_PROVIDER) {
+    if (paymentMode === 'recurring') {
+      return beginSumUpRecurringCheckout({
+        adapter,
+        countryCode,
+        env,
+        ipCountry,
+        ipRegion,
+        planId,
+        regionCode,
+        amountMinor: plan.price_minor,
+        ports: recurringPorts || recurringPortsOverride || createRecurringCheckoutPorts(),
+        userId,
+      })
+    }
     return beginSumUpOneTimeCheckout({
       adapter,
       countryCode,
@@ -245,42 +272,9 @@ export async function beginCheckout({
 async function beginSumUpOneTimeCheckout({
   adapter, amountMinor, countryCode, env, ipCountry = '', ipRegion = '', planId, ports, regionCode = '', userId,
 }) {
-  const identity = oneTimeCheckoutMode(env)
-  if (!identity.ok) {
-    return fail(identity.code, identity.code === 'LIVE_IDENTITY_REQUIRED' ? 403 : 503, { validated: true })
-  }
-  const identityCode = identity.mode === 'live' ? 'LIVE_IDENTITY_REQUIRED' : 'SANDBOX_IDENTITY_REQUIRED'
-  if (typeof adapter?.transport?.retrieveMerchant !== 'function' || !adapter.merchantCode) {
-    return fail(identityCode, 403, { validated: true })
-  }
-  let merchant
-  try {
-    merchant = await adapter.transport.retrieveMerchant(adapter.merchantCode)
-  } catch {
-    return fail(identityCode, 403, { validated: true })
-  }
-  let account = null
-  const confirmedOmission = identity.mode === 'live'
-    && sumUpSandboxSignal(merchant) === 'absent'
-    && sumUpMerchantCode(merchant) === SUMUP_CONFIRMED_LIVE_MERCHANT_CODE
-    && adapter.merchantCode === SUMUP_CONFIRMED_LIVE_MERCHANT_CODE
-  if (confirmedOmission && typeof adapter.transport.retrieveCurrentMerchant === 'function') {
-    try {
-      account = await adapter.transport.retrieveCurrentMerchant()
-    } catch {
-      // SumUp no longer documents /v0.1/me as the merchant guarantee.
-      // A successful body that contradicts MB8SGFBR is refused below.
-      // A transport failure leaves the documented v1 merchant check in place.
-      account = null
-    }
-  }
-  if (!sumUpMerchantIdentityAccepted({
-    account,
-    configuredCode: adapter.merchantCode,
-    merchant,
-    mode: identity.mode,
-  })) {
-    return fail(identityCode, 403, { validated: true })
+  const merchantIdentity = await verifySumUpHostedMerchantIdentity(adapter, env)
+  if (!merchantIdentity.ok) {
+    return fail(merchantIdentity.code, merchantIdentity.status, { validated: true })
   }
   if (typeof ports?.open !== 'function' || typeof ports?.bind !== 'function' || typeof ports?.cancel !== 'function') {
     return fail('DURABLE_UNAVAILABLE', 503, { validated: true })
@@ -441,7 +435,7 @@ export async function handleCheckoutStatusRequest(request, response, { callRpcFa
   if (!adapter || adapter.provider !== SUMUP_PROVIDER || typeof callRpc !== 'function') {
     return response.status(503).json({ accessGranted: false, error: { code: 'PROVIDER_NOT_CONFIGURED' }, ok: false, requestId, state: 'unknown' })
   }
-  const result = await oneTimeCheckoutStatus({
+  const result = await sumUpHostedCheckoutStatus({
     callRpc,
     checkoutId: String(input.checkout_id || ''),
     merchantCode: adapter.merchantCode,

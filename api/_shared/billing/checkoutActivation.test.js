@@ -9,6 +9,7 @@ import {
   setCheckoutAdapterForTests,
   setCheckoutPortsForTests,
   setCheckoutSaleReaderForTests,
+  setRecurringCheckoutPortsForTests,
 } from './checkoutIntent.js'
 import { createProviderRegistry } from './paymentProviderContract.js'
 import { createProviderEventProcessor, createMemoryCheckoutIntents, createMemoryProviderBindings, createMemoryProviderInbox } from './providerEventProcessor.js'
@@ -72,6 +73,7 @@ afterEach(() => {
   setCheckoutAdapterForTests(null)
   setCheckoutPortsForTests(null)
   setCheckoutSaleReaderForTests(null)
+  setRecurringCheckoutPortsForTests(null)
 })
 
 describe('BILL-9B durable checkout activation', () => {
@@ -97,22 +99,42 @@ describe('BILL-9B durable checkout activation', () => {
       async createIntent() { calls.push('create') },
     })
     await expect(beginCheckout({
-      body: { billing_country: 'SE', enabled_for_sale: true, plan_id: 'plan.free', user_id: OTHER },
+      body: { billing_country: 'ES', enabled_for_sale: true, plan_id: 'plan.free', user_id: OTHER },
       userId: USER,
     })).resolves.toMatchObject({ code: 'INVALID_PLAN' })
     expect(calls).toEqual([])
   })
 
-  it('rejects recurring mode on the one-time hosted checkout endpoint', async () => {
-    const result = await beginCheckout({
-      body: { billing_country: 'SE', plan_id: PAID, payment_mode: 'recurring' },
+  it('refuses public recurring checkout until operations enable it', async () => {
+    const blocked = await beginCheckout({
+      body: { billing_country: 'ES', auto_renew_consent: true, plan_id: PAID, payment_mode: 'recurring' },
+      env: { BILLING_PUBLIC_AUTO_RENEW_ENABLED: 'false' },
       userId: USER,
     })
-    expect(result).toMatchObject({
+    expect(blocked).toMatchObject({
       accessGranted: false,
-      code: 'UNSUPPORTED_PAYMENT_MODE',
+      code: 'RECURRING_NOT_AVAILABLE',
+      status: 503,
+      validated: true,
+    })
+  })
+
+  it('requires explicit auto-renew consent before recurring checkout', async () => {
+    const withoutConsent = await beginCheckout({
+      body: { billing_country: 'ES', plan_id: PAID, payment_mode: 'recurring' },
+      env: { BILLING_PUBLIC_AUTO_RENEW_ENABLED: 'true' },
+      userId: USER,
+    })
+    expect(withoutConsent).toMatchObject({
+      accessGranted: false,
+      code: 'AUTO_RENEW_CONSENT_REQUIRED',
       status: 400,
     })
+    const wrongMode = await beginCheckout({
+      body: { billing_country: 'ES', plan_id: PAID, payment_mode: 'subscription' },
+      userId: USER,
+    })
+    expect(wrongMode).toMatchObject({ code: 'UNSUPPORTED_PAYMENT_MODE', status: 400 })
   })
 
   it('marks a verified one-time purchase to end without renewal', async () => {
@@ -248,7 +270,7 @@ describe('BILL-9B durable checkout activation', () => {
       createIntent: (input) => db.createIntent(input),
     })
     const pending = await beginCheckout({
-      body: { billing_country: 'SE', plan_id: PAID, provider_subscription_ref: 'client_sub', user_id: OTHER },
+      body: { billing_country: 'ES', plan_id: PAID, provider_subscription_ref: 'client_sub', user_id: OTHER },
       userId: USER,
     })
     expect(pending).toMatchObject({

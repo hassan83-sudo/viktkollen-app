@@ -334,6 +334,16 @@ function parseJson(rawBody) {
   }
 }
 
+export const SUMUP_PAID_PERIOD_MS = 30 * 24 * 60 * 60 * 1000
+
+/** Public paid plans: exactly 30 days from the verified payment instant. */
+export function sumUpThirtyDayPeriod(current) {
+  const start = new Date(current)
+  if (Number.isNaN(start.getTime())) return null
+  const end = new Date(start.getTime() + SUMUP_PAID_PERIOD_MS)
+  return { end: end.toISOString(), start: start.toISOString() }
+}
+
 export function sumUpMonthPeriod(current) {
   const start = new Date(current)
   const end = new Date(start.getTime())

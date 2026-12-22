@@ -9,7 +9,10 @@ import { executeUserBillingIntent } from '../../_shared/billing/userLifecycleInt
 import { lookupBillingAdmin, requireBillingAdmin } from '../../_shared/billing/admin.js'
 import { listFeatureAccess } from '../../_shared/featureAccess.js'
 import { getConfiguredSumUpAdapter } from '../../_shared/billing/providers/sumup.js'
-import { classifySumUpMerchantIdentity } from '../../_shared/billing/sumupOneTimeCheckout.js'
+import {
+  classifySumUpMerchantIdentity,
+  publicAutoRenewCheckoutEnabled,
+} from '../../_shared/billing/sumupOneTimeCheckout.js'
 import { readPlanComparison } from '../../_shared/billing/planComparisonRead.js'
 import { readUsageSnapshot } from '../../_shared/billing/usageSnapshotRead.js'
 import { applyOwnerFoodScanStatus, resolveFoodScanOwnerStatus } from '../../_shared/billing/foodScanOwnerExemption.js'
@@ -257,6 +260,7 @@ async function handlePlans(request, response, auth, requestId) {
     })
   }
   return response.status(200).json({
+    public_auto_renew_available: publicAutoRenewCheckoutEnabled(),
     comparison,
     ok: true,
     requestId,

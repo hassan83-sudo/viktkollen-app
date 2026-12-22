@@ -111,13 +111,17 @@ export async function readPostgresUsageSnapshot(client, userId) {
   const reservations = await listRows(
     client.schema('billing').from('quota_reservations').select('feature, unit, status, quantity, actual_quantity, expires_at, period_start, plan_id, created_at').eq('user_id', userId),
   )
-  return buildUsageSnapshot({
+  const snapshot = buildUsageSnapshot({
     accessPeriodEnd: planId === 'plan.free' ? null : subscription?.current_period_end,
     entitlements,
     period,
     plan: { id: plan.plan_id, price_minor: plan.price_minor },
     reservations,
   })
+  if (snapshot && subscription?.status === 'PAST_DUE') {
+    snapshot.subscriptionStatus = 'PAST_DUE'
+  }
+  return snapshot
 }
 
 export async function listConsumedPurchases(client, userId) {

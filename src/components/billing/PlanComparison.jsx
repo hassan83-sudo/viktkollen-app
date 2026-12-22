@@ -76,8 +76,10 @@ function presentPlan(plan, t, language, isAdmin) {
 
 function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin = false }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
-  const [remote, setRemote] = useState({ authKey, comparison: null, status: 'idle' })
+  const [remote, setRemote] = useState({ authKey, autoRenewCheckoutAvailable: false, comparison: null, status: 'idle' })
   const [checkout, setCheckout] = useState({ pending: null, error: '' })
+  const [paymentMode, setPaymentMode] = useState('one_time')
+  const [autoRenewConsent, setAutoRenewConsent] = useState(false)
   const [change, setChange] = useState({ target: null, busy: false, notice: '' })
   const { t, i18n } = useTranslation('settings')
   const language = i18n?.resolvedLanguage || i18n?.language || 'sv'
@@ -92,11 +94,15 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   const [reloadKey, setReloadKey] = useState(0)
   useAppUpdateBlock('payment', Boolean(checkout.pending) || change.busy)
 
-  async function buyOnce(offerKey) {
+  async function buyPlan(offerKey) {
     if (!supabase || checkout.pending) return
     if (!countryReady) {
       const regionMissing = isPaymentCountryEnabled(billingCountry) && regionRequired(billingCountry)
       setCheckout({ pending: null, error: t(regionMissing ? 'billing.regionBeforePayment' : 'billing.countryBeforePayment') })
+      return
+    }
+    if (paymentMode === 'recurring' && !autoRenewConsent) {
+      setCheckout({ pending: null, error: t('billing.autoRenewConsentRequired') })
       return
     }
     setCheckout({ pending: offerKey, error: '' })
@@ -111,7 +117,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
           billing_country: billingCountry,
           ...(billingRegion ? { billing_region: billingRegion } : {}),
           offer_key: offerKey,
-          payment_mode: 'one_time',
+          payment_mode: paymentMode,
+          ...(paymentMode === 'recurring' ? { auto_renew_consent: true } : {}),
         }),
       })
       const payload = await response.json().catch(() => null)
@@ -164,7 +171,11 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       }).catch(() => null)
       const subscriptionPayload = await subscriptionResponse?.json().catch(() => null)
       if (cancelled) return
-      setRemote({ authKey: 'in', comparison: payload.comparison, status: 'ready',
+      setRemote({
+        authKey: 'in',
+        autoRenewCheckoutAvailable: payload?.public_auto_renew_available === true,
+        comparison: payload.comparison,
+        status: 'ready',
         subscription: subscriptionResponse?.ok && subscriptionPayload?.ok === true && subscriptionPayload.accessGranted === true
           ? subscriptionPayload.subscription : null,
         userScope: data?.session?.user?.id || '',
@@ -179,6 +190,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   }, [authLoading, isAuthenticated, reloadKey])
 
   const comparison = remote.authKey === authKey ? remote.comparison : null
+  const autoRenewCheckoutAvailable = remote.authKey === authKey && remote.autoRenewCheckoutAvailable === true
   const subscription = remote.authKey === authKey ? remote.subscription : null
   const paid = subscription?.status === 'ACTIVE' && Boolean(subscription?.plan_id)
     && !['plan.free', TRIAL_PLAN_ID].includes(subscription.plan_id)
@@ -230,7 +242,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
         <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => setReloadKey((value) => value + 1)} />
       ) : null}
       {isAuthenticated && !paid && <TrialOffer onStarted={() => setReloadKey((value) => value + 1)} />}
-      <p>{t(isAdmin ? 'billing.freePlanIntro' : 'billing.customerPlanIntro')}</p>
+      <p>{t(isAdmin ? 'billing.freePlanIntro' : (
+        autoRenewCheckoutAvailable ? 'billing.customerPlanIntroWithAutoRenew' : 'billing.customerPlanIntro'
+      ))}</p>
         {billingCountry === 'US' && billingRegion === 'US-FL' ? (
           <p role="note"><strong>Florida consumer cancellation rights:</strong> You may cancel your purchase without penalty or obligation within 3 business days of the purchase date and receive a full refund. You may also cancel if, on a doctor's order, you cannot physically receive the services or if the services cease to be offered as stated. For these additional reasons, a proportionate charge for services already used may apply. To request cancellation, email support@appsonthego.se with the subject Florida cancellation and include your purchase reference and purchase date. We handle eligible refunds manually. Any refund required under Florida law will be issued within 20 days after receiving your cancellation notice.</p>
         ) : null}
@@ -240,7 +254,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
             <a href="#contract-withdrawal">Botón de Arrepentimiento</a>
           </div>
         ) : null}
-        {isAuthenticated && billingCountry ? <CountryPurchaseNotice country={billingCountry} /> : null}
+        {isAuthenticated && billingCountry ? (
+          <CountryPurchaseNotice country={billingCountry} offerAutoRenewal={autoRenewCheckoutAvailable} />
+        ) : null}
         {isAuthenticated ? (
           <BillingCountryPicker
             language={language}
@@ -262,6 +278,49 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
         {state === 'unavailable' ? <p role="status">{t('billing.compareUnavailable')}</p> : null}
         {state === 'ready' && plans.length ? (
           <>
+            {!paid && autoRenewCheckoutAvailable ? (
+              <fieldset className="plan-payment-mode">
+                <legend>{t('billing.paymentModeLabel')}</legend>
+                <label className="plan-payment-mode-option">
+                  <input
+                    type="radio"
+                    name="payment-mode"
+                    checked={paymentMode === 'one_time'}
+                    onChange={() => {
+                      setPaymentMode('one_time')
+                      setAutoRenewConsent(false)
+                      setCheckout({ pending: null, error: '' })
+                    }}
+                  />
+                  <span>{t('billing.oneTime30Days')}</span>
+                </label>
+                <label className="plan-payment-mode-option">
+                  <input
+                    type="radio"
+                    name="payment-mode"
+                    checked={paymentMode === 'recurring'}
+                    onChange={() => {
+                      setPaymentMode('recurring')
+                      setCheckout({ pending: null, error: '' })
+                    }}
+                  />
+                  <span>{t('billing.autoRenew30Days')}</span>
+                </label>
+                {paymentMode === 'recurring' ? (
+                  <label className="plan-payment-mode-consent">
+                    <input
+                      type="checkbox"
+                      checked={autoRenewConsent}
+                      onChange={(event) => {
+                        setAutoRenewConsent(event.target.checked)
+                        setCheckout({ pending: null, error: '' })
+                      }}
+                    />
+                    <span>{t('billing.autoRenewConsent')}</span>
+                  </label>
+                ) : null}
+              </fieldset>
+            ) : null}
             <ul className="plan-compare-list">
               {plans.map((plan) => {
                 const quotaText = plan.quotas.map((row) => `${row.label} ${formatCount(row.limit, language)}`).join(', ')
@@ -284,8 +343,12 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                       )
                     ) : null}
                     {!paid && plan.forSale && !plan.current && plan.offerKey ? (
-                      <button type="button" disabled={checkout.pending !== null || !countryReady} onClick={() => buyOnce(plan.offerKey)}>
-                        {checkout.pending === plan.offerKey ? t('billing.openingSumUp') : t('billing.oneTime30Days')}
+                      <button type="button" disabled={checkout.pending !== null || !countryReady} onClick={() => buyPlan(plan.offerKey)}>
+                        {checkout.pending === plan.offerKey
+                          ? t('billing.openingSumUp')
+                          : paymentMode === 'recurring'
+                            ? t('billing.autoRenew30Days')
+                            : t('billing.oneTime30Days')}
                       </button>
                     ) : null}
                     {plan.complete ? (

@@ -14,6 +14,12 @@ export const ONE_TIME_TTL_SECONDS = 30 * 60
 export const STAGING_SUPABASE_REF = 'armtslzspuebmlysnooq'
 export const PRODUCTION_SUPABASE_REF = 'bxmdlckrlwzdtcxnsqqr'
 export const LIVE_CHECKOUT_ENV = 'BILLING_SUMUP_LIVE_ENABLED'
+/** Off until operations enable customer auto-renewal after E2E verification. */
+export const PUBLIC_AUTO_RENEW_ENV = 'BILLING_PUBLIC_AUTO_RENEW_ENABLED'
+
+export function publicAutoRenewCheckoutEnabled(env = process.env) {
+  return env?.[PUBLIC_AUTO_RENEW_ENV] === 'true'
+}
 
 const PRODUCTION_APP_HOSTS = new Set([
   'viktkollen-app.vercel.app',
@@ -136,6 +142,52 @@ export function sumUpMerchantIdentityAccepted(input) {
 /** Preview checkout may use only the staging project. Production is refused while Live is off. */
 export function stagingSupabaseReady(env = process.env) {
   return oneTimeCheckoutMode(env).mode === 'sandbox'
+}
+
+/**
+ * Same merchant and Supabase identity gate for one-time and public auto-renew
+ * hosted checkout. Does not grant access.
+ */
+export async function verifySumUpHostedMerchantIdentity(adapter, env = process.env) {
+  const identity = oneTimeCheckoutMode(env)
+  if (!identity.ok) {
+    return {
+      ok: false,
+      code: identity.code,
+      status: identity.code === 'LIVE_IDENTITY_REQUIRED' ? 403 : 503,
+    }
+  }
+  const identityCode = identity.mode === 'live' ? 'LIVE_IDENTITY_REQUIRED' : 'SANDBOX_IDENTITY_REQUIRED'
+  if (typeof adapter?.transport?.retrieveMerchant !== 'function' || !adapter.merchantCode) {
+    return { ok: false, code: identityCode, status: 403 }
+  }
+  let merchant
+  try {
+    merchant = await adapter.transport.retrieveMerchant(adapter.merchantCode)
+  } catch {
+    return { ok: false, code: identityCode, status: 403 }
+  }
+  let account = null
+  const confirmedOmission = identity.mode === 'live'
+    && sumUpSandboxSignal(merchant) === 'absent'
+    && sumUpMerchantCode(merchant) === SUMUP_CONFIRMED_LIVE_MERCHANT_CODE
+    && adapter.merchantCode === SUMUP_CONFIRMED_LIVE_MERCHANT_CODE
+  if (confirmedOmission && typeof adapter.transport.retrieveCurrentMerchant === 'function') {
+    try {
+      account = await adapter.transport.retrieveCurrentMerchant()
+    } catch {
+      account = null
+    }
+  }
+  if (!sumUpMerchantIdentityAccepted({
+    account,
+    configuredCode: adapter.merchantCode,
+    merchant,
+    mode: identity.mode,
+  })) {
+    return { ok: false, code: identityCode, status: 403 }
+  }
+  return { ok: true, mode: identity.mode }
 }
 
 const CHECKOUT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

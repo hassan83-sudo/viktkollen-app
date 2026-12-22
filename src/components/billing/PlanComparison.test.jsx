@@ -86,7 +86,7 @@ describe('PlanComparison', () => {
     mockComparison({ comparison, ok: true })
     const { container } = render(<PlanComparison isAuthenticated />)
 
-    expect(await screen.findByText(/Free: 5 Discover Nature scans/)).toBeTruthy()
+    expect(await screen.findByText(/Free: 5 scans/)).toBeTruthy()
     expect(screen.getByText('Free')).toBeTruthy()
     expect(screen.getByText('SEK 12/month')).toBeTruthy()
     expect(screen.getByText('SEK 49/month')).toBeTruthy()
@@ -140,11 +140,11 @@ describe('PlanComparison', () => {
       return { json: async () => ({ comparison: { plans: [plan] }, ok: true }), ok: true, status: 200 }
     }))
     render(<PlanComparison isAuthenticated />)
-    await screen.findByRole('button', { name: 'Pay once – 30 days, no renewal' })
+    await screen.findByRole('button', { name: 'One-time payment – 30 days, no automatic renewal' })
     fireEvent.change(screen.getByLabelText('Which country do you live in?'), { target: { value: 'ES' } })
     expect(screen.getByText(/Precio: SEK 12 por 30 days/)).toBeTruthy()
     expect(screen.getByText(/sin renovación automática/)).toBeTruthy()
-    fireEvent.click(await screen.findByRole('button', { name: 'Pay once – 30 days, no renewal' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'One-time payment – 30 days, no automatic renewal' }))
     await waitFor(() => {
       expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/page-1')
     })
@@ -153,6 +153,49 @@ describe('PlanComparison', () => {
     expect(checkoutCall[1].headers.Authorization).toBe('Bearer session-token')
   })
 
+  it('sends recurring checkout when auto-renewal is consented', async () => {
+    const plan = {
+      ...comparison.plans.find((row) => row.priceText === '12 kr/mån'),
+      forSale: true,
+      offerKey: 'sek-1200',
+    }
+    getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
+  openHostedCheckout.mockClear()
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (String(url) === '/api/billing/checkout') {
+        return {
+          json: async () => ({ hostedCheckoutUrl: 'https://checkout.sumup.com/pay/page-2' }),
+          ok: true,
+          status: 202,
+        }
+      }
+      return {
+        json: async () => ({
+          public_auto_renew_available: true,
+          comparison: { plans: [plan] },
+          ok: true,
+        }),
+        ok: true,
+        status: 200,
+      }
+    }))
+    render(<PlanComparison isAuthenticated />)
+    await screen.findByRole('button', { name: 'One-time payment – 30 days, no automatic renewal' })
+    fireEvent.click(screen.getByRole('radio', { name: /Auto-renewal/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to automatic renewal/ }))
+    fireEvent.change(screen.getByLabelText('Which country do you live in?'), { target: { value: 'ES' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Auto-renewal – charged every 30 days until you cancel' }))
+    await waitFor(() => {
+      expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/page-2')
+    })
+    const checkoutCall = vi.mocked(fetch).mock.calls.find((call) => call[0] === '/api/billing/checkout')
+    expect(JSON.parse(checkoutCall[1].body)).toEqual({
+      auto_renew_consent: true,
+      billing_country: 'ES',
+      offer_key: 'sek-1200',
+      payment_mode: 'recurring',
+    })
+  })
 
   it('kräver en öppen delstat för USA och skickar regionen', async () => {
     const plan = {
@@ -174,7 +217,7 @@ describe('PlanComparison', () => {
     }))
     await changeAppLanguage('sv')
     render(<PlanComparison isAuthenticated />)
-    const buy = await screen.findByRole('button', { name: 'Pay once – 30 days, no renewal' })
+    const buy = await screen.findByRole('button', { name: 'One-time payment – 30 days, no automatic renewal' })
     fireEvent.change(screen.getByLabelText('Which country do you live in?'), { target: { value: 'US' } })
     expect(buy.disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Which state do you live in?'), { target: { value: 'US-TX' } })

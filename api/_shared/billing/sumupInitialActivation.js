@@ -2,7 +2,7 @@ import { getPlanById } from '../../../src/services/billing/planCatalog.js'
 import {
   minorUnitsFromSumUpAmount,
   SUMUP_PROVIDER,
-  sumUpMonthPeriod,
+  sumUpThirtyDayPeriod,
 } from './providers/sumup.js'
 import { instrumentFingerprint, sumUpCustomerIdForUser } from './sumupRecurring.js'
 
@@ -312,7 +312,8 @@ export async function activateVerifiedSumUpSetup({
   if (Number.isNaN(paidAt.getTime())) return failure('PAYMENT_BINDING_UNAVAILABLE')
   const fingerprint = instrumentFingerprint(checkout.payment_instrument?.token)
   if (!fingerprint) return failure('UNVERIFIED_INSTRUMENT')
-  const period = sumUpMonthPeriod(paidAt)
+  const period = sumUpThirtyDayPeriod(paidAt)
+  if (!period) return failure('PAYMENT_BINDING_UNAVAILABLE')
   const applied = await callRpc(SUMUP_INITIAL_ACTIVATION_RPC, {
     p_checkout_id: intent.checkoutId,
     p_instrument_fingerprint: fingerprint,
@@ -327,6 +328,7 @@ export async function activateVerifiedSumUpSetup({
   return {
     accessGranted: true,
     assignmentPlanId: applied.assignment_plan_id,
+    currentPeriodEnd: applied.current_period_end,
     ok: true,
     planId: applied.plan_id,
     subscriptionId: applied.subscription_id,

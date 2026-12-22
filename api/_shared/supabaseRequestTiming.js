@@ -89,7 +89,7 @@ export function markSupabaseTiming(name) {
 
 /** Runs `fn` while recording Supabase calls; `report` receives a safe summary. */
 export async function withSupabaseRequestTiming(fn, report, { matchOrigin = isSupabaseOrigin } = {}) {
-  let histogram = null
+  let histogram
   try {
     subscribeOnce()
     histogram = monitorEventLoopDelay({ resolution: 10 })

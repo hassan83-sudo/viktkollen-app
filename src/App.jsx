@@ -3487,7 +3487,9 @@ function App() {
           <AppSection activeSection={activeAppSection} id="tips" label="Tips & Updates">
             <article className="panel">
               <h2>Tips &amp; Updates</h2>
-              <p>No updates yet.</p>
+              <h3>Display &amp; Layout</h3>
+              <p>On some devices, content may appear too large or slightly misaligned. If this happens, you can adjust the view by pinching or spreading two fingers on the screen to zoom in or out.</p>
+              <p>We are continuously working to improve the layout across different devices and screen sizes.</p>
             </article>
           </AppSection>
         )}

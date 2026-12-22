@@ -330,7 +330,6 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
       </div>
       {newTicketForm}
       {hoursBlock}
-      <p>{chrome.policy}</p>
     </>}
   </section>
 }

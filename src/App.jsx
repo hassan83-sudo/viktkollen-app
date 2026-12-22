@@ -9,7 +9,6 @@ import NoticesSection from './components/sections/NoticesSection.jsx'
 import JourneySection from './features/journey/JourneySection.jsx'
 import { commitHelpSectionOpen, isAiHelpSectionAllowed } from './features/aiHelp/aiHelpTools.js'
 import PlaceSection from './components/sections/PlaceSection.jsx'
-import AiHelpPanel from './features/aiHelp/AiHelpPanel.jsx'
 import SupportInboxButton from './features/aiHelp/SupportInboxButton.jsx'
 import SupportPanel from './features/aiHelp/SupportPanel.jsx'
 import ProgressSection from './components/sections/ProgressSection.jsx'
@@ -3466,7 +3465,6 @@ function App() {
               <h2>Customer service</h2>
               <p>Get help with the app, subscriptions, payments and your account.</p>
               <SupportPanel key={authUserId || 'guest'} userId={authUserId} initiallyOpened />
-              <AiHelpPanel />
             </article>
           </AppSection>
         )}

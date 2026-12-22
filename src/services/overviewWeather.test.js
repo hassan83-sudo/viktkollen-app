@@ -1,13 +1,33 @@
-import { describe, expect, it } from 'vitest'
-import { defaultWeatherLocation, mapOpenMeteoWeather } from './overviewWeather.js'
+import { describe, expect, it, vi } from 'vitest'
+import { loadOverviewWeather, mapOpenMeteoWeather } from './overviewWeather.js'
 
 describe('overviewWeather', () => {
-  it('defaults to Helsingborg coordinates', () => {
-    expect(defaultWeatherLocation).toMatchObject({
-      city: 'Helsingborg',
-      latitude: 56.0467,
-      longitude: 12.6945,
-    })
+  it('does not request weather without the device location', async () => {
+    const fetchImpl = vi.fn()
+    await expect(loadOverviewWeather({ fetchImpl })).rejects.toThrow('location_required')
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('uses the device coordinates only', async () => {
+    const geolocation = {
+      getCurrentPosition: (resolve) => resolve({ coords: { latitude: -33.87, longitude: 151.21 } }),
+    }
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ current: { temperature_2m: 25, weather_code: 0 } }),
+    }))
+    const result = await loadOverviewWeather({ preferDevice: true, geolocation, fetchImpl })
+    const url = fetchImpl.mock.calls[0][0]
+    expect(url.searchParams.get('latitude')).toBe('-33.87')
+    expect(url.searchParams.get('longitude')).toBe('151.21')
+    expect(result.hasLiveWeather).toBe(true)
+  })
+
+  it('does not fetch a fallback city when location is denied', async () => {
+    const fetchImpl = vi.fn()
+    const geolocation = { getCurrentPosition: (_resolve, reject) => reject() }
+    await expect(loadOverviewWeather({ preferDevice: true, geolocation, fetchImpl })).rejects.toThrow('geolocation_denied')
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 
   it('maps Open-Meteo payload into live weather facts without fake zeros', () => {

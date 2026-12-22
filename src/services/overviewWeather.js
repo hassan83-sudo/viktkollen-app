@@ -1,9 +1,3 @@
-export const defaultWeatherLocation = {
-  city: 'Helsingborg',
-  latitude: 56.0467,
-  longitude: 12.6945,
-}
-
 const weatherByCode = {
   0: { condition: 'Klart', icon: '☀️' },
   1: { condition: 'Mestadels klart', icon: '🌤' },
@@ -143,16 +137,9 @@ export async function loadOverviewWeather({
   geolocation,
   includeHourly = false,
 } = {}) {
-  if (preferDevice) {
-    try {
-      const coords = await requestDeviceLocation(geolocation)
-      return fetchOpenMeteoWeather({ ...coords, city: 'Din plats' }, fetchImpl, { includeHourly })
-    } catch {
-      // Fall back to a real city forecast instead of leaving weather disconnected.
-    }
-  }
-
-  return fetchOpenMeteoWeather(defaultWeatherLocation, fetchImpl, { includeHourly })
+  if (!preferDevice) throw new Error('location_required')
+  const coords = await requestDeviceLocation(geolocation)
+  return fetchOpenMeteoWeather({ ...coords, city: 'Din plats' }, fetchImpl, { includeHourly })
 }
 
 export function requestDeviceLocation(geolocation = typeof navigator === 'undefined' ? null : navigator.geolocation) {

@@ -338,7 +338,7 @@ function OverviewLiveMeta({
   const { t } = useTranslation('home')
   const weather = liveContext.weather
   const hasWeatherDetails = Boolean(weather.hasLiveWeather)
-  const city = hasWeatherDetails && weather.city && weather.city !== 'Vald stad' ? weather.city : ''
+  const city = hasWeatherDetails && weather.city && weather.city !== 'Vald stad' && weather.city !== 'Din plats' ? weather.city : ''
   const weatherRowPending = !hasWeatherDetails && weatherPending
   const weatherFailed = !hasWeatherDetails && !weatherPending
   const metaRef = useRef(null)
@@ -416,7 +416,7 @@ function OverviewLiveMeta({
               {weatherStatus || t('weatherNotConnected')}
             </span>
             <button className="overview-weather-connect" type="button" onClick={onConnectWeather}>
-              {t('connectWeather')}
+              {t('myLocation')}
             </button>
           </>
         )}
@@ -1378,10 +1378,12 @@ function OverviewDashboard({
     setWeatherAnnouncement(t('home:fetchingWeather'))
     try {
       const nextWeather = await loadOverviewWeather({ preferDevice: true })
+      if (!nextWeather.hasLiveWeather) throw new Error('weather_unavailable')
       setWeather(nextWeather)
       setWeatherStatus('')
       setWeatherAnnouncement(t('home:weatherUpdated'))
     } catch {
+      setWeather(createFallbackWeatherContext())
       setWeatherStatus(t('home:weatherFetchFailed'))
       setWeatherAnnouncement(t('home:weatherFetchFailed'))
     }
@@ -1416,26 +1418,17 @@ function OverviewDashboard({
   useEffect(() => {
     let cancelled = false
 
-    loadOverviewWeather({ preferDevice: false }).then((nextWeather) => {
-      if (!cancelled) {
+    getWeatherPermissionState().then(async (permissionState) => {
+      if (cancelled || permissionState !== 'granted') return
+      const nextWeather = await loadOverviewWeather({ preferDevice: true })
+      if (!cancelled && nextWeather.hasLiveWeather) {
         setWeather(nextWeather)
         setWeatherStatus('')
       }
     }).catch(() => {
       if (!cancelled) setWeatherStatus(t('home:weatherNotConnected'))
-    })
-      .finally(() => {
-        if (!cancelled) setWeatherPending(false)
-      })
-
-    getWeatherPermissionState().then(async (permissionState) => {
-      if (cancelled || permissionState !== 'granted') return
-      try {
-        const nextWeather = await loadOverviewWeather({ preferDevice: true })
-        if (!cancelled) setWeather(nextWeather)
-      } catch {
-        // Keep the city forecast already loaded.
-      }
+    }).finally(() => {
+      if (!cancelled) setWeatherPending(false)
     })
 
     return () => {

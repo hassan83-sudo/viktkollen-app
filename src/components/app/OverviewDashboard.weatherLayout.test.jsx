@@ -46,9 +46,15 @@ function headerStructure(container) {
 describe('Home weather header layout', () => {
   let container
   let root
+  let permissionsDescriptor
 
   beforeEach(async () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+    permissionsDescriptor = Object.getOwnPropertyDescriptor(navigator, 'permissions')
+    Object.defineProperty(navigator, 'permissions', {
+      configurable: true,
+      value: { query: vi.fn(async () => ({ state: 'granted' })) },
+    })
     // jsdom saknar layout: sidhuvudet "mäter" 185 px medan vädret laddas.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect() {
       const height = this.classList?.contains('overview-live-meta') ? 185 : 0
@@ -64,6 +70,8 @@ describe('Home weather header layout', () => {
     act(() => root.unmount())
     container.remove()
     vi.restoreAllMocks()
+    if (permissionsDescriptor) Object.defineProperty(navigator, 'permissions', permissionsDescriptor)
+    else delete navigator.permissions
   })
 
   it('reserves the final weather rows while loading, invisibly, so Home does not jump when weather arrives', async () => {

@@ -7,6 +7,7 @@ import { createImageFingerprint, runDedupedAiRequest } from './aiRequestDeduper.
 import { sendAppAccessDenied } from './appAccess.js'
 import { prefetchNatureScanBillingRuntime, runMeteredNatureScan, SCAN_QUOTA_EXHAUSTED } from './billing/natureScanBilling.js'
 import { verifySupabaseUser } from './verifySupabaseUser.js'
+import { withSupabaseRequestTiming } from './supabaseRequestTiming.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
 import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
 
@@ -390,8 +391,22 @@ async function callOpenAi(image, onTextDelta, onProviderAttempt) {
   return publicNatureScanResult(decisionFromModel(raw)).result
 }
 
+// Diagnostic only: logs how long each Supabase call in this request took
+// (service, table or function name, status, timings). No keys, ids or user data.
 export default async function handler(request, response) {
+  const diagnostic = { requestId: '' }
+  return withSupabaseRequestTiming(
+    () => handleNatureScan(request, response, diagnostic),
+    (summary) => {
+      if (!diagnostic.requestId || !summary.callCount) return
+      console.info(`[api/nature-scan-analysis] Supabase timing ${JSON.stringify({ requestId: diagnostic.requestId, ...summary })}`)
+    },
+  )
+}
+
+async function handleNatureScan(request, response, diagnostic) {
   const requestId = `nature-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  diagnostic.requestId = requestId
   const started = performance.now()
   const elapsed = () => Math.round(performance.now() - started)
   const timing = { authMs: null, uploadParsedMs: null, consentVerifiedMs: null, billingStartMs: null, billingRuntimeMs: null, billingStoreReadMs: null, billingInspectMs: null, billingReserveMs: null, billingClaimMs: null, billingPreDispatchMs: null, providerStartMs: null, firstProviderTextMs: null, identityParsedMs: null, progressWriteMs: null, completedMs: null }

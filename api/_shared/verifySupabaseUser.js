@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { noteSupabaseClientCreated } from './supabaseRequestTiming.js'
 import { readMarketAccessMetadata } from '../../src/services/marketAccess.js'
 import { aiRouteErrorCodes, makeSafeAiRouteError } from './aiRouteErrors.js'
 
@@ -38,12 +39,15 @@ function createSupabaseVerifier(env = process.env) {
     return async () => ({ error: { code: 'authUnavailable' } })
   }
 
+  const started = performance.now()
   const client = createClient(config.url, config.anonKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
     },
   })
+  // Diagnostic only: counts client creations during a timed request.
+  noteSupabaseClientCreated(performance.now() - started)
 
   return async (token) => {
     const { data, error } = await client.auth.getUser(token)

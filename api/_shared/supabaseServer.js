@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { noteSupabaseClientCreated } from './supabaseRequestTiming.js'
 
 let adminClientOverride = undefined
 
@@ -15,12 +16,16 @@ export function createSupabaseAdminClient(env = process.env) {
   const config = getSupabaseAdminConfig(env)
   if (!config.url || !config.serviceRoleKey) return null
 
-  return createClient(config.url, config.serviceRoleKey, {
+  const started = performance.now()
+  const client = createClient(config.url, config.serviceRoleKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
     },
   })
+  // Diagnostic only: counts client creations during a timed request.
+  noteSupabaseClientCreated(performance.now() - started)
+  return client
 }
 
 export function setSupabaseAdminClientForTests(client) {

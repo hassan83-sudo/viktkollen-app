@@ -33,8 +33,8 @@ describe('PWA V2 contract', () => {
   it('defines an installable Swedish manifest', () => {
     const manifest = JSON.parse(rootFile('public/manifest.webmanifest'))
 
-    expect(manifest.name).toBe('Viktkollen')
-    expect(manifest.short_name).toBe('Viktkollen')
+    expect(manifest.name).toBe('InfoOnTheGo')
+    expect(manifest.short_name).toBe('InfoOnTheGo')
     expect(manifest.lang).toBe('sv')
     expect(manifest.display).toBe('standalone')
     expect(manifest.start_url).toBe('/')

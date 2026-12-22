@@ -124,10 +124,13 @@ export async function resolveAiNatureBillingRuntime() {
     const quota = sharedFoodScanQuota(createQuotaEngine({
       backend: createPostgresQuotaBackend(createSupabaseBillingRpcQuery(client)),
     }))
-    const featureControl = await readControlRow(client, 'feature_controls', 'feature_id', AI_NATURE_BILLING.feature_id)
-    const providerRow = await readControlRow(client, 'provider_controls', 'provider_id', AI_NATURE_BILLING.provider_id)
-    const { data: thresholds, error: thresholdsError } = await client.schema('billing')
-      .from('cost_thresholds').select('*').eq('enabled', true)
+    // The three control reads are independent, so they run at the same time
+    // instead of one after another. Any failure still stops the scan.
+    const [featureControl, providerRow, { data: thresholds, error: thresholdsError }] = await Promise.all([
+      readControlRow(client, 'feature_controls', 'feature_id', AI_NATURE_BILLING.feature_id),
+      readControlRow(client, 'provider_controls', 'provider_id', AI_NATURE_BILLING.provider_id),
+      client.schema('billing').from('cost_thresholds').select('*').eq('enabled', true),
+    ])
     if (thresholdsError) throw thresholdsError
     const costGuard = await collectCostThresholdSummaries({
       catalog: aiNatureCostCatalog,

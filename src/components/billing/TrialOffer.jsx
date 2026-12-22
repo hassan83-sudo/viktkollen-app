@@ -6,6 +6,7 @@ export default function TrialOffer({ onStarted }) {
   const { t } = useTranslation('settings')
   const [state, setState] = useState('checking')
   const [message, setMessage] = useState('')
+  const [confirmation, setConfirmation] = useState(null)
   useEffect(() => {
     let active = true
     async function load() {
@@ -27,9 +28,16 @@ export default function TrialOffer({ onStarted }) {
       const auth = await getCurrentAiAuthorization()
       if (!auth.ok) throw new Error(t('billing.trialLogin'))
       const response = await fetch('/api/billing/trial', {
-        method: 'POST', headers: { Authorization: auth.authorizationHeader },
+        method: 'POST', headers: { Authorization: auth.authorizationHeader,
+          ...(confirmation ? { 'x-viktkollen-residence-confirmation': confirmation.key } : {}),
+        },
       })
       const data = await response.json()
+      if (response.status === 409 && data.error?.code === 'RESIDENCE_CONFIRMATION_REQUIRED' && data.confirmation?.key) {
+        setConfirmation(data.confirmation)
+        setState('eligible')
+        return
+      }
       if (!response.ok || !data.ok) {
         const errorKeys = {
           EMAIL_PASSWORD_REQUIRED: 'trialEmailRequired',
@@ -40,6 +48,7 @@ export default function TrialOffer({ onStarted }) {
         const errorKey = errorKeys[data.error?.code]
         throw new Error(errorKey ? t(`billing.${errorKey}`) : t('billing.trialStartFailed'))
       }
+      setConfirmation(null)
       setState('started')
       setMessage(t('billing.trialStarted'))
       window.dispatchEvent(new Event('viktkollen:subscription-changed'))
@@ -52,8 +61,12 @@ export default function TrialOffer({ onStarted }) {
 
   return <>
     {['eligible', 'starting'].includes(state) && <div>
+      {confirmation && <p role="alert">
+        Your connection appears to be in {confirmation.ipLocation}, but you selected {confirmation.residenceLocation} as your residence.
+        If you live in {confirmation.residenceLocation}, confirm below. If not, do not start the trial and contact support.
+      </p>}
       <button type="button" disabled={state === 'starting'} onClick={start}>
-        {state === 'starting' ? t('billing.trialStarting') : t('billing.trialStart')}
+        {state === 'starting' ? t('billing.trialStarting') : confirmation ? 'Confirm residence and start trial' : t('billing.trialStart')}
       </button>
       <p>{t('billing.trialDescription')}</p>
     </div>}

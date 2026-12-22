@@ -80,7 +80,7 @@ export async function handleContractWithdrawal(request, response, {
     return fail(response, 405, 'METHOD_NOT_ALLOWED')
   }
   try {
-    const auth = await verify(request, { env })
+    const auth = await verify(request, { env, allowBlocked: true })
     const db = createClient(env)?.schema('billing')
     if (!db) return fail(response, 503, 'WITHDRAWAL_UNAVAILABLE')
     if (!auth.authenticated) {

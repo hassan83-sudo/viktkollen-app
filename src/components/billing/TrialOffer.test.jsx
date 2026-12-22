@@ -23,6 +23,27 @@ describe('explicit trial offer', () => {
     expect(await screen.findByText(/Your trial has started/)).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
   })
+  it('requires a new click to confirm the residence mismatch', async () => {
+    const onStarted = vi.fn()
+    const fetcher = vi.fn(async (_url, init = {}) => {
+      if (init.method !== 'POST') return { ok: true, json: async () => ({ trial: { eligible: true } }) }
+      if (!init.headers['x-viktkollen-residence-confirmation']) return {
+        status: 409, ok: false, json: async () => ({
+          error: { code: 'RESIDENCE_CONFIRMATION_REQUIRED' },
+          confirmation: { key: 'ES:SE', residenceLocation: 'ES', ipLocation: 'SE' },
+        }),
+      }
+      return { ok: true, json: async () => ({ ok: true }) }
+    })
+    vi.stubGlobal('fetch', fetcher)
+    render(<TrialOffer onStarted={onStarted} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Start 30 days free' }))
+    const confirmButton = await screen.findByRole('button', { name: 'Confirm residence and start trial' })
+    expect(onStarted).not.toHaveBeenCalled()
+    fireEvent.click(confirmButton)
+    await waitFor(() => expect(onStarted).toHaveBeenCalledOnce())
+    expect(fetcher.mock.calls.at(-1)[1].headers['x-viktkollen-residence-confirmation']).toBe('ES:SE')
+  })
   it('hides the action for an account that has already used its trial', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ trial: { eligible: false, used: true } }) })))
     render(<TrialOffer />)

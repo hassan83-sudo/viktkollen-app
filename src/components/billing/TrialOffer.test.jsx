@@ -23,26 +23,23 @@ describe('explicit trial offer', () => {
     expect(await screen.findByText(/Your trial has started/)).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
   })
-  it('requires a new click to confirm the residence mismatch', async () => {
+  it('removes the start action after a mismatch and never offers an override', async () => {
     const onStarted = vi.fn()
-    const fetcher = vi.fn(async (_url, init = {}) => {
-      if (init.method !== 'POST') return { ok: true, json: async () => ({ trial: { eligible: true } }) }
-      if (!init.headers['x-viktkollen-residence-confirmation']) return {
-        status: 409, ok: false, json: async () => ({
-          error: { code: 'RESIDENCE_CONFIRMATION_REQUIRED' },
-          confirmation: { key: 'ES:SE', residenceLocation: 'ES', ipLocation: 'SE' },
-        }),
-      }
-      return { ok: true, json: async () => ({ ok: true }) }
-    })
+    const fetcher = vi.fn(async (_url, init = {}) => init.method !== 'POST'
+      ? { ok: true, json: async () => ({ trial: { eligible: true } }) }
+      : { status: 403, ok: false, json: async () => ({ error: { code: 'RESIDENCE_LOCATION_MISMATCH' } }) })
     vi.stubGlobal('fetch', fetcher)
     render(<TrialOffer onStarted={onStarted} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Start 30 days free' }))
-    const confirmButton = await screen.findByRole('button', { name: 'Confirm residence and start trial' })
+    expect(await screen.findByText(/free trial is unavailable/)).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
     expect(onStarted).not.toHaveBeenCalled()
-    fireEvent.click(confirmButton)
-    await waitFor(() => expect(onStarted).toHaveBeenCalledOnce())
-    expect(fetcher.mock.calls.at(-1)[1].headers['x-viktkollen-residence-confirmation']).toBe('ES:SE')
+  })
+  it('does not show a start action when the initial location is restricted', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 403, json: async () => ({ error: { code: 'RESIDENCE_LOCATION_MISMATCH' } }) })))
+    render(<TrialOffer />)
+    expect(await screen.findByText(/free trial is unavailable/)).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
   })
   it('hides the action for an account that has already used its trial', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ trial: { eligible: false, used: true } }) })))

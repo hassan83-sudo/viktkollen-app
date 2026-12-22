@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 import TrialOffer from './TrialOffer.jsx'
+import { isLocationRestriction, LOCATION_RESTRICTION_MESSAGE } from './trialLocationRestriction.js'
 
 export default function StartPlanGate({ children, isAdmin = false, onChoosePlan }) {
   const { t } = useTranslation('settings')
@@ -27,6 +28,7 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan 
       if (!active) return
       if (trialBody?.error?.code === 'ACCOUNT_BLOCKED') setState('blocked')
       else if (entitled || trialBody?.trial?.used) setState('ready')
+      else if (isLocationRestriction(trialBody?.error?.code)) setState('location-blocked')
       else setState(trialBody?.trial?.eligible ? 'choose' : 'choose')
     }
     load().catch(() => { if (active) setState('choose') })
@@ -37,6 +39,7 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan 
     return <p role="status">{t('billing.loading')}</p>
   }
   if (state === 'blocked') return <p role="alert">Account access is restricted. Contact customer support.</p>
+  if (state === 'location-blocked') return <p role="alert">{LOCATION_RESTRICTION_MESSAGE}</p>
   if (state === 'ready') return children
 
   return (

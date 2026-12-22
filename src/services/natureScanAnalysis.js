@@ -144,6 +144,14 @@ async function readNatureScanStream(response, onIdentification, mark) {
   }
 }
 
+// Diagnostik för tid till namn. Loggar bara försöks-id, steg och millisekunder,
+// aldrig bild, svar eller användaruppgifter. Ligger här så att kamerakomponenten
+// själv aldrig loggar något.
+export function logNatureScanTiming(attemptId, stage, elapsedMs) {
+  if (!attemptId) return
+  try { console.info('[nature-scan timing]', { attemptId, stage, elapsedMs }) } catch { /* diagnostik får aldrig störa skanningen */ }
+}
+
 export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, onIdentification, attemptId, onTiming } = {}) {
   const started = performance.now()
   const mark = (stage) => {

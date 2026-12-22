@@ -8,6 +8,8 @@ import {
   signUpWithEmail,
 } from '../services/authService.js'
 import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
+import EligibilityFields from './eligibility/EligibilityFields.jsx'
+import { eligibilityChoiceComplete } from '../services/billing/customerEligibility.js'
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
 const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the US. You can read the full Purchase Terms & Privacy under Settings after signing in.'
@@ -60,6 +62,7 @@ function AuthPanel({
   const [formNotice, setFormNotice] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [eligibility, setEligibility] = useState({ adultConfirmed: false, country: '', region: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [showWithdrawal, setShowWithdrawal] = useState(false)
   const [resetLoading, setResetLoading] = useState(false)
@@ -197,11 +200,16 @@ function AuthPanel({
         setFormError('The passwords do not match.')
         return
       }
+      if (!eligibilityChoiceComplete(eligibility)) {
+        setFormError('Choose your country and confirm that you are 18 or older.')
+        return
+      }
       setResetLoading(true)
       const { data, error } = await signUpWithEmail({
         email: normalizedEmail,
         password,
         languageCode: getActiveLanguageCode(),
+        eligibility,
       })
       setResetLoading(false)
 
@@ -320,6 +328,8 @@ function AuthPanel({
               <input type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter the password again" disabled={!isConfigured || isBusy} required />
             </label>
           )}
+
+          {isSigningUp && <EligibilityFields value={eligibility} onChange={setEligibility} disabled={!isConfigured || isBusy} />}
 
           {isSigningUp && <p className="welcome-note">{SIGN_UP_PRIVACY_NOTE}</p>}
 

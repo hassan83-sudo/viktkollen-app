@@ -290,6 +290,7 @@ async function beginSumUpOneTimeCheckout({
   } catch (error) {
     if (error?.code === 'active_period_exists') return fail('ACTIVE_PERIOD_EXISTS', 409, { validated: true })
     if (error?.code === 'checkout_in_progress') return fail('CHECKOUT_IN_PROGRESS', 409, { validated: true })
+    if (error?.code === 'customer_not_eligible') return fail('CUSTOMER_NOT_ELIGIBLE', 403, { validated: true })
     if (error?.code === 'invalid_checkout_intent') return fail('INVALID_PLAN', 400)
     return fail('DURABLE_UNAVAILABLE', 503, { validated: true })
   }

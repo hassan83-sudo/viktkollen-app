@@ -13,7 +13,8 @@ export default function TrialOffer({ onStarted }) {
       if (!auth.ok) return
       const response = await fetch('/api/billing/trial', { headers: { Authorization: auth.authorizationHeader } })
       const data = await response.json()
-      if (active) setState(response.ok && data.trial?.eligible ? 'eligible' : 'unavailable')
+      const ended = data.trial?.used && data.trial?.endsAt && Date.parse(data.trial.endsAt) <= Date.now()
+      if (active) setState(response.ok && data.trial?.eligible ? 'eligible' : ended ? 'used' : 'unavailable')
     }
     load().catch(() => { if (active) setState('unavailable') })
     return () => { active = false }
@@ -36,6 +37,7 @@ export default function TrialOffer({ onStarted }) {
           TRIAL_ALREADY_USED: 'trialAlreadyUsed',
           ACTIVE_PERIOD_EXISTS: 'trialActivePeriod',
           CHECKOUT_IN_PROGRESS: 'trialCheckoutInProgress',
+          CUSTOMER_NOT_ELIGIBLE: 'trialNotEligible',
         }
         const errorKey = errorKeys[data.error?.code]
         throw new Error(errorKey ? t(`billing.${errorKey}`) : t('billing.trialStartFailed'))
@@ -52,11 +54,13 @@ export default function TrialOffer({ onStarted }) {
 
   return <>
     {['eligible', 'starting'].includes(state) && <div>
+      <p><strong>{t('billing.trialNotStarted')}</strong></p>
       <button type="button" disabled={state === 'starting'} onClick={start}>
         {state === 'starting' ? t('billing.trialStarting') : t('billing.trialStart')}
       </button>
       <p>{t('billing.trialDescription')}</p>
     </div>}
+    {state === 'used' && <p>{t('billing.trialUsed')}</p>}
     {message && <p role="status">{message}</p>}
   </>
 }

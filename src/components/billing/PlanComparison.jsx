@@ -215,6 +215,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
         : 'loading'
   const plans = Array.isArray(comparison?.plans)
     ? comparison.plans.map((plan) => presentPlan(plan, t, language, isAdmin)).filter(Boolean)
+      // Gratisplanen har inga skanningar utan provperiod; den visas bara för den som har en betald plan (byte tillbaka).
+      .filter((plan) => isAdmin || paid || !plan.complimentary)
     : []
   const unlimited = []
   for (const plan of plans) {
@@ -228,8 +230,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       {returnedCheckoutId && isAuthenticated ? (
         <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => setReloadKey((value) => value + 1)} />
       ) : null}
-      <details open={billingCountry === 'AR' || undefined}>
-        <summary id="plan-compare-title">{t(paid ? 'billing.changeSubscription' : 'billing.compareTitle')}</summary>
+      <div>
+        <h3 id="plan-compare-title">{t('billing.plansTitle')}</h3>
         {isAuthenticated && !paid && <TrialOffer onStarted={() => setReloadKey((value) => value + 1)} />}
         <p>{t(isAdmin ? 'billing.freePlanIntro' : 'billing.customerPlanIntro')}</p>
         {billingCountry === 'US' && billingRegion === 'US-FL' ? (
@@ -327,7 +329,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
             ) : null}
           </>
         ) : null}
-      </details>
+      </div>
     </section>
   )
 }

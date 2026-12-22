@@ -14,6 +14,7 @@ export async function accountTrial({ userId, start = false, client = createSupab
       if (error) {
         if (CONFLICTS.has(error.message)) return { ok: false, status: 409, code: error.message.toUpperCase() }
         if (error.message === 'email_password_required') return { ok: false, status: 403, code: 'EMAIL_PASSWORD_REQUIRED' }
+        if (error.message === 'customer_not_eligible') return { ok: false, status: 403, code: 'CUSTOMER_NOT_ELIGIBLE' }
         throw error
       }
       if (!data || data.status !== 'TRIALING' || data.plan_id !== 'plan.trial.30days') throw new Error('invalid_trial')

@@ -20,6 +20,7 @@ import {
 } from '../../_shared/billing/bodyScanOwnerExemption.js'
 import { verifySupabaseUser } from '../../_shared/verifySupabaseUser.js'
 import { accountTrial } from '../../_shared/billing/accountTrial.js'
+import { customerEligibility } from '../../_shared/billing/customerEligibility.js'
 import { isEntitledStatus } from '../../../src/services/billing/effectivePlan.js'
 
 function legacyCompatibilityEntitlement(userId) {
@@ -43,6 +44,7 @@ function legacyCompatibilityEntitlement(userId) {
 
 const PUBLIC_OPS = Object.freeze({
   '/api/billing/trial': 'trial',
+  '/api/billing/eligibility': 'eligibility',
   '/api/billing/quota': 'quota',
   '/api/billing/subscription': 'subscription',
   '/api/billing/plans': 'plans',
@@ -53,6 +55,7 @@ const PUBLIC_OPS = Object.freeze({
 
 const POST_OPS = Object.freeze({
   '/api/billing/trial': 'start_trial',
+  '/api/billing/eligibility': 'set_eligibility',
   '/api/billing/plan-change': 'plan_change',
   '/api/billing/checkout': 'checkout',
   '/api/billing/checkout/status': 'checkout_status',
@@ -62,7 +65,7 @@ const POST_OPS = Object.freeze({
   '/api/billing/cancel-undo': 'undo_cancel',
 })
 
-const INTERNAL_OPS = Object.freeze(['quota', 'subscription', 'entitlements', 'plans', 'usage', 'capability', 'sumup_live_check', 'trial'])
+const INTERNAL_OPS = Object.freeze(['quota', 'subscription', 'entitlements', 'plans', 'usage', 'capability', 'sumup_live_check', 'trial', 'eligibility'])
 
 function header(request, name) {
   const headers = request?.headers || {}
@@ -415,6 +418,23 @@ export default async function handler(request, response) {
     return response.status(result.status).json({
       ok: result.ok,
       ...(result.ok ? { trial: result.trial, subscription: result.subscription } : { error: { code: result.code } }),
+      requestId,
+    })
+  }
+  if (postOperation === 'set_eligibility' || resolveUserBillingOperation(request) === 'eligibility') {
+    if (!['GET', 'POST'].includes(request.method)) {
+      response.setHeader('Allow', 'GET, POST')
+      return response.status(405).json({ ok: false, error: { code: 'INVALID_REQUEST' } })
+    }
+    const eligibilityAuth = await verifySupabaseUser(request, { requestId })
+    if (!eligibilityAuth.authenticated) return response.status(eligibilityAuth.status).json({ ok: false, error: eligibilityAuth.error })
+    const result = await customerEligibility({
+      body: request.method === 'POST' ? request.body : null,
+      userId: eligibilityAuth.user.id,
+    })
+    return response.status(result.status).json({
+      ok: result.ok,
+      ...(result.ok ? { eligibility: result.eligibility } : { error: { code: result.code } }),
       requestId,
     })
   }

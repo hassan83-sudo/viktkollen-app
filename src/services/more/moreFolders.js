@@ -2,9 +2,9 @@ export const moreHubFolders = [
   {
     id: 'abonnemang',
     accent: 'purple',
-    description: 'Plan, kvot, provperiod och uppsägning',
+    description: 'Plan, scans, free trial and cancellation',
     icon: '★',
-    title: 'Abonnemang',
+    title: 'Subscriptions',
   },
   {
     id: 'mal-framsteg',

@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import { useScanAccess } from './useScanAccess.js'
 
 const CATEGORIES = [
   { icon: 'paw', label: 'Animals, birds, fish & insects' },
@@ -65,8 +66,27 @@ function CameraIcon() {
 // Discover (home): one tap on Scan opens the phone camera directly. The photo is
 // handed to the existing Nature scan, which still asks for consent before anything
 // is sent for analysis.
-export default function DiscoverCard({ onPhoto }) {
+const TRIAL_ERRORS = {
+  CUSTOMER_NOT_ELIGIBLE: 'Confirm that you are 18 or older and choose a country where Info on the go is available.',
+  TRIAL_ALREADY_USED: 'Your free trial has already been used. Choose a paid plan to keep scanning.',
+  ACTIVE_PERIOD_EXISTS: 'You already have an active plan.',
+  CHECKOUT_IN_PROGRESS: 'You have a payment in progress. Complete it or wait for it to expire.',
+}
+
+export default function DiscoverCard({ onPhoto, isAdmin = false, onChoosePlan }) {
   const inputRef = useRef(null)
+  const access = useScanAccess({ isAdmin })
+  const [trialBusy, setTrialBusy] = useState(false)
+  const [trialMessage, setTrialMessage] = useState('')
+
+  async function startTrial() {
+    if (trialBusy) return
+    setTrialBusy(true)
+    setTrialMessage('')
+    const result = await access.startTrial().catch(() => ({ ok: false }))
+    setTrialBusy(false)
+    setTrialMessage(result.ok ? 'Your free 30 days have started: 5 scans, no automatic charge.' : TRIAL_ERRORS[result.code] || 'The free trial could not be started. Please try again.')
+  }
 
   function openCamera() {
     const input = inputRef.current
@@ -123,10 +143,26 @@ export default function DiscoverCard({ onPhoto }) {
         type="file"
         onChange={handleChange}
       />
-      <button className="discover-scan-button" type="button" onClick={openCamera}>
-        <CameraIcon />
-        <span>Scan</span>
-      </button>
+      {access.status === 'allowed' ? (
+        <button className="discover-scan-button" type="button" onClick={openCamera}>
+          <CameraIcon />
+          <span>Scan</span>
+        </button>
+      ) : null}
+      {access.status === 'none' ? (
+        <div className="discover-start-options" role="group" aria-label="Get started">
+          {access.trialAvailable ? (
+            <button className="discover-scan-button" type="button" onClick={startTrial} disabled={trialBusy}>
+              <span>{trialBusy ? 'Starting…' : 'Start 30 days free'}</span>
+            </button>
+          ) : null}
+          <button className="discover-scan-button discover-plan-button" type="button" onClick={() => onChoosePlan?.()}>
+            <span>Choose a paid plan</span>
+          </button>
+          {access.trialAvailable ? <p className="discover-start-note">5 scans for 30 days. No payment details and no automatic charge.</p> : null}
+        </div>
+      ) : null}
+      {trialMessage ? <p className="discover-start-note" role="status">{trialMessage}</p> : null}
     </section>
   )
 }

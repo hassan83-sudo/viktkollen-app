@@ -174,7 +174,7 @@ export function subscribeToAuthChanges(onChange) {
   }
 }
 
-export async function signUpWithEmail({ email, password, languageCode } = {}) {
+export async function signUpWithEmail({ email, password, languageCode, eligibility = null } = {}) {
   if (!supabase) {
     return getAuthUnavailableResult()
   }
@@ -185,7 +185,8 @@ export async function signUpWithEmail({ email, password, languageCode } = {}) {
     email,
     password,
     options: {
-      data: { locale },
+      // Info on the go: 18+ och land sparas på servern vid första inloggningen.
+      data: eligibility ? { locale, signup_eligibility: eligibility } : { locale },
     },
   })
 }

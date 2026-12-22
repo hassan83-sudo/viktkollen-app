@@ -1523,6 +1523,8 @@ function OverviewDashboard({
 
       <section className="overview-home-section" aria-label={t('home:startAria')}>
         <DiscoverCard
+          isAdmin={isAdmin}
+          onChoosePlan={() => onNavigateSection?.('more', 'abonnemang')}
           onPhoto={(file) => {
             setBodyScanOpen(false)
             setNaturePhoto(file)

@@ -19622,3 +19622,40 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   .nature-consent .nature-actions { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
   .nature-consent .nature-actions button { min-height: 44px; padding: 8px; border-radius: 12px; font-size: 0.95rem; }
 }
+
+/* Info on the go: nya kunder väljer gratisperiod eller betald plan innan Scan. */
+.discover-start-options {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0;
+}
+
+.discover-start-options .discover-scan-button,
+#app-section-home.is-active .discover-start-options .discover-scan-button { margin: 0 auto; }
+
+.discover-start-options .discover-plan-button,
+#app-section-home.is-active .discover-start-options .discover-plan-button {
+  background: transparent;
+  color: var(--discover-mint);
+  border: 1px solid rgba(105, 245, 180, 0.6);
+  box-shadow: none;
+}
+
+.discover-start-note {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.eligibility-age {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.eligibility-age input {
+  margin-top: 3px;
+  flex: none;
+}

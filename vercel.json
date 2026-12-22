@@ -43,6 +43,14 @@
       "destination": "/api/ai?__vk_route=wardrobe-background"
     },
     {
+      "source": "/api/billing/eligibility",
+      "destination": "/api/billing/user?__vk_route=eligibility"
+    },
+    {
+      "source": "/api/billing/eligibility/",
+      "destination": "/api/billing/user?__vk_route=eligibility"
+    },
+    {
       "source": "/api/billing/trial",
       "destination": "/api/billing/user?__vk_route=start_trial"
     },

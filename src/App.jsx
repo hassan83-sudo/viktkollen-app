@@ -22,6 +22,8 @@ import AppSection from './components/app/AppSection.jsx'
 import SocialRoom from './features/social/components/SocialRoom.jsx'
 import './App.css'
 import AuthPanel from './components/AuthPanel.jsx'
+import EligibilityScreen from './components/eligibility/EligibilityScreen.jsx'
+import { useCustomerEligibility } from './components/eligibility/useCustomerEligibility.js'
 import AppLoadingScreen from './components/app/AppLoadingScreen.jsx'
 import BottomNavigation from './components/app/BottomNavigation.jsx'
 import LazySectionFallback from './components/app/LazySectionFallback.jsx'
@@ -921,6 +923,7 @@ function App() {
   const [authLoading, setAuthLoading] = useState(true)
   const [authNotice, setAuthNotice] = useState('')
   const [authSession, setAuthSession] = useState(null)
+  const customerEligibility = useCustomerEligibility(authSession)
   const authStatus = useMemo(() => getAuthStatus(), [])
   const authUserId = getAuthSessionUserId(authSession)
   const [isBillingAdmin, setIsBillingAdmin] = useState(false)
@@ -3153,6 +3156,14 @@ function App() {
         />
       </>
     )
+  }
+
+  // Info on the go: 18+ och godkänt land krävs innan appen kan användas.
+  if (customerEligibility.status === 'checking') {
+    return <AppLoadingScreen />
+  }
+  if (customerEligibility.status === 'required') {
+    return <EligibilityScreen user={authSession.user} onSubmit={customerEligibility.submit} onSignOut={handleSignOut} />
   }
 
   if (showOnboarding) {

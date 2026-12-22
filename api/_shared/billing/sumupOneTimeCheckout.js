@@ -182,7 +182,7 @@ export function createOneTimeCheckoutPorts({ client } = {}) {
     if (error) {
       const message = String(error.message || '')
       const wrapped = new Error(message)
-      wrapped.code = ['active_period_exists', 'checkout_in_progress', 'country_not_supported', 'invalid_checkout_intent',
+      wrapped.code = ['active_period_exists', 'checkout_in_progress', 'country_not_supported', 'customer_not_eligible', 'invalid_checkout_intent',
         'provider_checkout_conflict', 'region_not_supported', 'tax_review_required']
         .includes(message) ? message : 'checkout_intent_failed'
       throw wrapped

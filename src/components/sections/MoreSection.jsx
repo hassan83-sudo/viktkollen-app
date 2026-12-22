@@ -375,8 +375,7 @@ function MoreSection({
           <article className="panel account-settings-panel" id="abonnemang">
             <div className="panel-heading">
               <div>
-                <p className="eyebrow">{t('more.heading')}</p>
-                <h2>{t('billing.compareTitle')}</h2>
+                <h2>Subscriptions</h2>
               </div>
             </div>
             <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
@@ -555,6 +554,8 @@ function AccountInformation({ isAdmin, t }) {
       <p>{t('legal.paymentText')}</p>
       <h4>{t('legal.usage')}</h4>
       <p>{t('legal.usageText')}</p>
+      <h4>{t('legal.eligibility')}</h4>
+      <p>{t('legal.eligibilityText')}</p>
       <h4>{t('legal.consumerRights')}</h4>
       <p>{t('legal.consumerRightsText')}</p>
       <h4>{t('legal.contact')}</h4>

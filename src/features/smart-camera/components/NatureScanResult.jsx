@@ -43,7 +43,7 @@ export function NatureConsent({ busy = false, hasPendingPhoto = false, rememberC
     <div className="nature-consent">
       <p className="nature-consent-lead">Your photo is sent to OpenAI for identification.</p>
       <div className="nature-consent-fact"><span className="nature-consent-icon" aria-hidden="true">⌑</span><div><h4>Privacy</h4><p>Used only to identify what it shows.<br />Not saved in the app.</p></div></div>
-      <div className="nature-consent-fact"><span className="nature-consent-icon" aria-hidden="true">⌁</span><div><h4>Safety</h4><p>The result can be incorrect, and some images cannot be identified.<br />Do not eat, touch or handle anything based only on the identification.</p></div></div>
+      <div className="nature-consent-fact"><span className="nature-consent-icon" aria-hidden="true">⌁</span><div><h4>Safety</h4><p>AI may provide incorrect information or fail to identify certain images.<br />Do not eat, touch or handle anything based only on the identification.</p></div></div>
       <details className="nature-consent-more">
         <summary>Learn more</summary>
         <h4>How your photo is handled</h4>
@@ -155,6 +155,10 @@ export function NatureScanTime({ elapsedMs }) {
   return <p className="nature-source">Scan time: {(elapsedMs / 1000).toFixed(1)} s</p>
 }
 
+function NatureAiNotice() {
+  return <p className="nature-source" role="note">AI-generated results may be incorrect. For informational and educational purposes only.</p>
+}
+
 function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
   const cities = (decision.cities || []).map((city) => `${city.name} ${formatCount(city.population)} (${city.year})`).join('\n')
   const rows = [
@@ -176,6 +180,7 @@ function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
         </div>
       </div>
       {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
+      <NatureAiNotice />
       {resultActions}
       {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>
       {rows.map(([label, value]) => (
@@ -203,6 +208,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
         </h3>
         {uncertain ? <p className="nature-uncertain">{natureResultCopy.uncertainText}</p> : null}
         <NatureScanTime elapsedMs={elapsedMs} />
+        <NatureAiNotice />
       </section>
     )
   }
@@ -270,6 +276,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           <div className="nature-result-names"><h3 className="nature-result-name">{decision.name}</h3>{decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}</div>
         </div>
         {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
+        <NatureAiNotice />
         {resultBody}
       </section>
       {resultActions}
@@ -285,6 +292,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
         </div>
       </div>
       {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
+      <NatureAiNotice />
       {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
       {group && image ? <p className="nature-uncertain" role="note">{natureResultCopy.exampleImage}</p> : null}
       {eligibleReference?.status === 'mismatch' ? <p className="nature-uncertain" role="note">{group ? natureResultCopy.groupMismatch : natureResultCopy.mismatch}</p> : null}

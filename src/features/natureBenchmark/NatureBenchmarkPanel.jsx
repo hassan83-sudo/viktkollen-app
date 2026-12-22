@@ -6,7 +6,9 @@ import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 import IMAGES from './benchmarkImages.json'
 
 const MODELS = ['gpt-6-luna', 'gpt-4.1-mini', 'gpt-5.6-luna', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+const SUMMARY_MODELS = [...MODELS, 'gpt-6-luna-high']
 const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+const LUNA_HIGH_MODELS = ['gpt-6-luna-high']
 const PARALLEL = 3
 const ENDPOINT = '/api/ai?__vk_route=nature-model-benchmark'
 
@@ -91,21 +93,21 @@ export default function NatureBenchmarkPanel() {
 
   // Gemini only: one image per model first; the 30 images run only for the
   // Gemini models that passed. The GPT models are not run again.
-  async function runGemini() {
+  async function runGemini(candidates = GEMINI_MODELS, label = 'gemini') {
     if (running.current) return
     running.current = true
     setEntries([])
-    setStatus('gemini: testing one image')
+    setStatus(`${label}: testing one image`)
     const probeImage = IMAGES.find((image) => !image.id.startsWith('flag')) || IMAGES[0]
-    const probe = await runOne(probeImage, GEMINI_MODELS)
+    const probe = await runOne(probeImage, candidates)
     setEntries([probe])
-    const passed = probe.status === 200 ? GEMINI_MODELS.filter((model) => probe.results?.[model]?.ok) : []
+    const passed = probe.status === 200 ? candidates.filter((model) => probe.results?.[model]?.ok) : []
     if (!passed.length) {
-      setStatus(`stopped: no Gemini model passed the first image (${probe.status})`)
+      setStatus(`stopped: no ${label} model passed the first image (${probe.status})`)
       running.current = false
       return
     }
-    setStatus(`gemini: running 30 images for ${passed.join(', ')}`)
+    setStatus(`${label}: running 30 images for ${passed.join(', ')}`)
     const queue = IMAGES.filter((image) => image.id !== probeImage.id)
     await Promise.all(Array.from({ length: PARALLEL }, async () => {
       while (queue.length) {
@@ -113,11 +115,11 @@ export default function NatureBenchmarkPanel() {
         setEntries((current) => [...current, entry])
       }
     }))
-    setStatus(`finished (gemini: ${passed.join(', ')})`)
+    setStatus(`finished (${label}: ${passed.join(', ')})`)
     running.current = false
   }
 
-  const summary = useMemo(() => MODELS.map((model) => {
+  const summary = useMemo(() => SUMMARY_MODELS.map((model) => {
     const results = entries.filter((entry) => entry.status === 200).map((entry) => entry.results?.[model]).filter(Boolean)
     const ok = results.filter((result) => result.ok)
     return {
@@ -140,7 +142,8 @@ export default function NatureBenchmarkPanel() {
         <p>30 testbilder × 5 modeller = 150 analyser. Samma prompt, schema och token-tak som produktionen.</p>
       </div>
       <button type="button" onClick={run} disabled={running.current}>{status === 'running' ? `Kör… ${entries.length}/${IMAGES.length}` : 'Run benchmark'}</button>
-      <button type="button" onClick={runGemini} disabled={running.current}>Run Gemini only (1 image first, then 30)</button>
+      <button type="button" onClick={() => runGemini()} disabled={running.current}>Run Gemini only (1 image first, then 30)</button>
+      <button type="button" onClick={() => runGemini(LUNA_HIGH_MODELS, 'luna-high')} disabled={running.current}>Run GPT-6 Luna high detail (1 image first, then 30)</button>
       <p role="status">Status: {status} · {entries.length}/{IMAGES.length} bilder</p>
       <table>
         <thead><tr><th>Modell</th><th>Klara</th><th>Tidigt namn i appen (median ms)</th><th>Namn i svaret (median ms)</th><th>Hela analysen (median ms)</th><th>Tidigt namn visat</th></tr></thead>

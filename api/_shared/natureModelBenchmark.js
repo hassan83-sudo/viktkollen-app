@@ -20,6 +20,8 @@ const IMAGE_HOSTS = new Set([
 
 export const BENCHMARK_MODELS = Object.freeze({
   'gpt-6-luna': { provider: 'openai', model: 'gpt-6-luna', reasoning: 'none' },
+  // Same as Production, but with high image detail instead of low.
+  'gpt-6-luna-high': { provider: 'openai', model: 'gpt-6-luna', reasoning: 'none', detail: 'high' },
   'gpt-4.1-mini': { provider: 'openai', model: 'gpt-4.1-mini' },
   'gpt-5.6-luna': { provider: 'openai', model: 'gpt-5.6-luna', reasoning: 'none' },
   'gemini-3.5-flash-lite': { provider: 'gateway', model: 'google/gemini-3.5-flash-lite' },
@@ -57,7 +59,7 @@ function openAiBody(config, imageUrl) {
   return {
     input: [{ role: 'user', content: [
       { type: 'input_text', text: NATURE_SCAN_PROMPT },
-      { type: 'input_image', detail: 'low', image_url: imageUrl },
+      { type: 'input_image', detail: config.detail || 'low', image_url: imageUrl },
     ] }],
     max_output_tokens: MAX_OUTPUT_TOKENS,
     model: config.model,
@@ -147,7 +149,11 @@ export async function runBenchmarkModel({ key, image, env = process.env, oidcTok
       if (isOpenAi) {
         if (event.type === 'response.output_text.delta') delta = event.delta || ''
         if (event.type === 'response.completed') usage = event.response?.usage || null
-        if (event.type === 'response.failed' || event.type === 'error') return { ok: false, error: 'provider_failed', timing }
+        if (event.type === 'response.failed' || event.type === 'error') {
+          // Keep the provider's own reason so failures can be explained.
+          const reason = event.response?.error || event.error || { message: event.message, code: event.code }
+          return { ok: false, error: 'provider_failed', detail: String(JSON.stringify(reason) || '').slice(0, 300), timing }
+        }
       } else {
         delta = event.choices?.[0]?.delta?.content || ''
         if (event.usage) usage = event.usage

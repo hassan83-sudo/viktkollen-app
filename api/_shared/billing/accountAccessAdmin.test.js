@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { accountAccessAdmin } from './accountAccessAdmin.js'
-import { trialCountryRestriction } from './trialCountryConfirmation.js'
+import { resolveTrialCountryRestriction, trialCountryRestriction } from './trialCountryConfirmation.js'
+import { SCAN_OWNER_USER_ID } from './scanOwnerAccounts.js'
 const actorId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
 const targetId = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
 function fixture({ admin = false, roleError = null } = {}) {
@@ -43,5 +44,17 @@ describe('trial residence restriction', () => {
     expect(trialCountryRestriction(user, { 'x-vercel-ip-country': 'US', 'x-vercel-ip-country-region': 'CA' }, production)).toBe('RESIDENCE_LOCATION_MISMATCH')
     expect(trialCountryRestriction(user, { 'x-vercel-ip-country': 'US' }, production)).toBe('RESIDENCE_LOCATION_UNAVAILABLE')
     expect(trialCountryRestriction(user, { 'x-vercel-ip-country': 'US', 'x-vercel-ip-country-region': 'TX' }, production)).toBeNull()
+  })
+  it('exempts the owner account and server-verified billing admins from IP checks', async () => {
+    const headers = { 'x-vercel-ip-country': 'SE' }
+    const owner = { id: SCAN_OWNER_USER_ID, email: 'hassan83@live.se', emailConfirmed: true, residenceCountry: 'ES' }
+    expect(await resolveTrialCountryRestriction(owner, headers, production)).toBeNull()
+    const customer = { id: actorId, residenceCountry: 'ES' }
+    expect(await resolveTrialCountryRestriction(customer, headers, production)).toBe('RESIDENCE_LOCATION_MISMATCH')
+    expect(await resolveTrialCountryRestriction(
+      customer,
+      headers,
+      { ...production, isBillingAdmin: async () => true },
+    )).toBeNull()
   })
 })

@@ -6863,6 +6863,40 @@ body.vk-body-scan-session .bottom-nav {
   }
 }
 
+.trial-location-block-screen {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  width: 100%;
+  max-width: none;
+  min-height: 100svh;
+  margin: 0;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 50px)
+    20px
+    calc(env(safe-area-inset-bottom, 0px) + 24px);
+  box-sizing: border-box;
+  background: var(--vk-bg);
+  color: var(--vk-text);
+}
+
+.trial-location-block-copy {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  max-width: 36rem;
+}
+
+.trial-location-block-copy p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.trial-location-block-sign-out {
+  justify-self: start;
+  max-width: 36rem;
+}
+
 .welcome-shell,
 .onboarding-shell {
   display: grid;

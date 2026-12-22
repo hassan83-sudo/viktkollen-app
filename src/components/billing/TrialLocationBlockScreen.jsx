@@ -1,9 +1,20 @@
-import { LOCATION_RESTRICTION_MESSAGE } from './trialLocationRestriction.js'
+import { TRIAL_LOCATION_BLOCK_COPY } from './trialLocationRestriction.js'
 
-export default function TrialLocationBlockScreen() {
+export default function TrialLocationBlockScreen({ onBackToSignIn }) {
   return (
-    <main className="app-shell">
-      <p role="alert">{LOCATION_RESTRICTION_MESSAGE}</p>
+    <main className="trial-location-block-screen">
+      <div className="trial-location-block-copy" role="alert">
+        {TRIAL_LOCATION_BLOCK_COPY.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="secondary-button trial-location-block-sign-out"
+        onClick={() => onBackToSignIn?.()}
+      >
+        Back to sign in
+      </button>
     </main>
   )
 }

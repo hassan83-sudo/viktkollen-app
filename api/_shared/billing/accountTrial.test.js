@@ -5,6 +5,7 @@ import handler from '../../billing/user/index.js'
 import { setSupabaseAuthVerifierForTests } from '../verifySupabaseUser.js'
 import { clearSupabaseAdminClientForTests, setSupabaseAdminClientForTests } from '../supabaseServer.js'
 import { checkFeatureAccess } from '../featureAccess.js'
+import { SCAN_OWNER_USER_ID } from './scanOwnerAccounts.js'
 import { executeUserBillingIntent } from './userLifecycleIntent.js'
 
 const USER = '11111111-1111-4111-8111-111111111111'
@@ -34,6 +35,28 @@ describe('account trial server boundary', () => {
     expect(response.statusCode).toBe(200)
     expect(response.body.subscription).toMatchObject({ status: 'TRIALING', plan_id: 'plan.trial.30days' })
     expect(rpc).toHaveBeenCalledExactlyOnceWith('start_account_trial', { p_user_id: USER })
+  })
+  it('lets the owner pass IP checks without matching connection country', async () => {
+    setSupabaseAuthVerifierForTests(async () => ({
+      user: { id: SCAN_OWNER_USER_ID, email: 'hassan83@live.se', email_confirmed_at: '2026-01-01', user_metadata: { age_confirmed_18: true, residence_country: 'ES' } },
+    }))
+    const rpc = vi.fn()
+    setSupabaseAdminClientForTests({ schema: () => ({ rpc, from: table => {
+      const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: null }), then: resolve => Promise.resolve({ data: [] }).then(resolve) }
+      return q
+    } }) })
+    expect(await call({ method: 'GET', headers: { 'x-vercel-ip-country': 'SE' } })).toMatchObject({ statusCode: 200 })
+    expect(rpc).not.toHaveBeenCalled()
+  })
+  it('lets a verified billing admin pass IP checks without matching connection country', async () => {
+    setBillingAdminControlsForTests({ hasBillingAdmin: async () => true })
+    const rpc = vi.fn()
+    setSupabaseAdminClientForTests({ schema: () => ({ rpc, from: table => {
+      const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: null }), then: resolve => Promise.resolve({ data: [] }).then(resolve) }
+      return q
+    } }) })
+    expect(await call({ method: 'GET', headers: { 'x-vercel-ip-country': 'SE' } })).toMatchObject({ statusCode: 200 })
+    expect(rpc).not.toHaveBeenCalled()
   })
   it('rejects mismatching IP country even with the former confirmation header', async () => {
     const rpc = vi.fn(async () => ({ data: trial }))

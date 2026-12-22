@@ -25,6 +25,7 @@ import MarketAccessGate from './components/MarketAccessGate.jsx'
 import AppLoadingScreen from './components/app/AppLoadingScreen.jsx'
 import TrialLocationBlockScreen from './components/billing/TrialLocationBlockScreen.jsx'
 import { useTrialLocationGate } from './components/billing/useTrialLocationGate.js'
+import { isScanOwnerUserId } from '../api/_shared/billing/scanOwnerAccounts.js'
 import BottomNavigation from './components/app/BottomNavigation.jsx'
 import LazySectionFallback from './components/app/LazySectionFallback.jsx'
 import OnboardingScreen from './components/app/OnboardingScreen.jsx'
@@ -945,7 +946,7 @@ function App() {
     token: authSession?.access_token,
     residence: authSession?.user?.user_metadata?.residence_country,
     region: authSession?.user?.user_metadata?.residence_region,
-    enabled: !(isBillingAdmin && billingAdminScope === authUserId),
+    enabled: !(isBillingAdmin && billingAdminScope === authUserId) && !isScanOwnerUserId(authUserId),
   })
   const userDataScope = useMemo(() => userDataRepository.createUserDataScopeFromAuth({
     authLoading,
@@ -3175,7 +3176,7 @@ function App() {
   if (trialLocation.status === 'checking') {
     return <main className="app-shell"><p role="status">Checking access…</p></main>
   }
-  if (trialLocation.status === 'blocked') return <TrialLocationBlockScreen />
+  if (trialLocation.status === 'blocked') return <TrialLocationBlockScreen onBackToSignIn={handleSignOut} />
 
   if (!isBillingAdmin && !evaluateMarketAccess(authSession.user).ok) {
     return (

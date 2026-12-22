@@ -27,4 +27,22 @@ describe('appAccess', () => {
     expect(response.status).toHaveBeenCalledWith(403)
     expect(response.json).toHaveBeenCalledWith({ error: { code: 'COUNTRY_NOT_SUPPORTED' }, ok: false, requestId: 'r2' })
   })
+
+  it('skips the administrator lookup when age and country already allow access', async () => {
+    const response = { status: vi.fn(() => response), json: vi.fn(() => response) }
+    const isBillingAdmin = vi.fn(async () => false)
+    const customer = { user: { id: 'customer-2', ageConfirmed18: true, residenceCountry: 'ES' } }
+    expect(await sendAppAccessDenied(response, customer, 'r3', { isBillingAdmin })).toBe(false)
+    expect(isBillingAdmin).not.toHaveBeenCalled()
+    expect(response.status).not.toHaveBeenCalled()
+  })
+
+  it('still asks for administrators when age or country would deny, and denies non-admins', async () => {
+    const response = { status: vi.fn(() => response), json: vi.fn(() => response) }
+    const isBillingAdmin = vi.fn(async () => false)
+    const minor = { user: { id: 'customer-3', ageConfirmed18: false, residenceCountry: 'ES' } }
+    expect(await sendAppAccessDenied(response, minor, 'r4', { isBillingAdmin })).toBe(true)
+    expect(isBillingAdmin).toHaveBeenCalledWith('customer-3')
+    expect(response.json).toHaveBeenCalledWith({ error: { code: 'AGE_REQUIRED' }, ok: false, requestId: 'r4' })
+  })
 })

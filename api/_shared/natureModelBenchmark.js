@@ -68,6 +68,22 @@ function openAiBody(config, imageUrl) {
   }
 }
 
+// Gemini rejects enum lists that contain an empty string. For Gemini only, such
+// enums become plain strings with the allowed values in the description; the
+// app's own parser still validates every value afterwards.
+export function geminiCompatibleSchema(node) {
+  if (Array.isArray(node)) return node.map(geminiCompatibleSchema)
+  if (!node || typeof node !== 'object') return node
+  const copy = {}
+  for (const [key, value] of Object.entries(node)) copy[key] = geminiCompatibleSchema(value)
+  if (Array.isArray(copy.enum) && copy.enum.includes('')) {
+    const allowed = copy.enum.filter((value) => value !== '')
+    delete copy.enum
+    copy.description = `${copy.description ? `${copy.description} ` : ''}One of: ${allowed.join(', ')}, or an empty string.`
+  }
+  return copy
+}
+
 function gatewayBody(config, imageUrl, simple = false) {
   return {
     model: config.model,
@@ -81,7 +97,11 @@ function gatewayBody(config, imageUrl, simple = false) {
     ] }],
     response_format: {
       type: 'json_schema',
-      json_schema: { name: LUNA_RESPONSE_FORMAT.name, strict: true, schema: LUNA_RESPONSE_FORMAT.schema },
+      json_schema: {
+        name: LUNA_RESPONSE_FORMAT.name,
+        strict: true,
+        schema: config.model.startsWith('google/') ? geminiCompatibleSchema(LUNA_RESPONSE_FORMAT.schema) : LUNA_RESPONSE_FORMAT.schema,
+      },
     },
     // Lägsta tänkande ger kortast väntan; samma val som reasoning "none" för Luna.
     ...(simple ? {} : { reasoning_effort: 'minimal' }),

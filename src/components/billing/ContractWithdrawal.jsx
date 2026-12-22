@@ -101,9 +101,10 @@ export default function ContractWithdrawal({ isAuthenticated, language: language
       {!form && isAuthenticated && <button type="button" disabled={busy} onClick={open}>{t.title}</button>}
       {!isAuthenticated && !result && (
         <form onSubmit={(event) => { event.preventDefault(); if (!busy && !confirming) setConfirming(true) }}>
-          <label>{t.email}<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={confirming || busy} autoComplete="email" /></label>
-          <label>{t.contract}<input value={checkoutId} onChange={(event) => setCheckoutId(event.target.value)} required disabled={confirming || busy} autoComplete="off" /></label>
-          <label>{t.name}<input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required disabled={confirming || busy} autoComplete="name" /></label>
+          <input type="email" aria-label={t.emailField} placeholder={t.emailField} value={email} onChange={(event) => setEmail(event.target.value)} required disabled={confirming || busy} autoComplete="email" />
+          <input aria-label={t.purchaseReference} placeholder={t.purchaseReference} value={checkoutId} onChange={(event) => setCheckoutId(event.target.value)} required disabled={confirming || busy} autoComplete="off" aria-describedby="withdrawal-reference-help" />
+          <input aria-label={t.name} placeholder={t.name} value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required disabled={confirming || busy} autoComplete="name" />
+          <p id="withdrawal-reference-help">{t.purchaseReferenceHelp}</p>
           {!confirming ? <button type="submit" disabled={busy || !name.trim() || !email.trim() || !checkoutId.trim()}>{t.review}</button> : (
             <><p>{t.confirmQuestion}</p><button type="button" disabled={busy} onClick={submit}>{t.confirm}</button>{' '}<button type="button" disabled={busy} onClick={() => setConfirming(false)}>{t.back}</button></>
           )}

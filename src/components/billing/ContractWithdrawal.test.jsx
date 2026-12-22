@@ -40,6 +40,20 @@ it('shows Spanish public-form copy when language is es', () => {
   expect(screen.getByLabelText('Tu nombre')).toBeTruthy()
 })
 
+it('shows accessible placeholders for the public form and keeps them when a field is cleared', () => {
+  vi.stubEnv('VITE_BILLING_WITHDRAWAL_PRODUCTION_ENABLED', 'true')
+  render(<ContractWithdrawal isAuthenticated={false} language="en" />)
+  const email = screen.getByPlaceholderText('Email address')
+  expect(email).toBe(screen.getByLabelText('Email address'))
+  expect(screen.getByPlaceholderText('Purchase reference number')).toBe(screen.getByLabelText('Purchase reference number'))
+  expect(screen.getByPlaceholderText('Your name')).toBe(screen.getByLabelText('Your name'))
+  fireEvent.change(email, { target: { value: 'test@example.com' } })
+  expect(email.value).toBe('test@example.com')
+  fireEvent.change(email, { target: { value: '' } })
+  expect(email.value).toBe('')
+  expect(email.placeholder).toBe('Email address')
+})
+
 it('does not expose the action when the Preview feature flag is off', () => {
   vi.stubEnv('VITE_BILLING_WITHDRAWAL_STAGING_ENABLED', 'false')
   render(<ContractWithdrawal isAuthenticated />)

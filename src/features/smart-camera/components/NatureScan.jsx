@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
-import { analyzeNatureScanPhoto } from '../../../services/natureScanAnalysis.js'
+import { analyzeNatureScanPhoto, logNatureScanTiming } from '../../../services/natureScanAnalysis.js'
 import { lookupNatureReference } from '../../../services/natureScanReference.js'
 import NatureScanFeedback from './NatureScanFeedback.jsx'
 import { NatureConsent, NatureResult, NatureScanTime } from './NatureScanResult.jsx'
@@ -77,7 +77,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     if (!timing?.attemptId || scanTimingRef.current !== timing || Object.hasOwn(timing.marks, stage)) return
     const elapsedMs = ms ?? Math.round(performance.now() - timing.diagnosticStarted)
     timing.marks[stage] = elapsedMs
-    console.info('[nature-scan timing]', { attemptId: timing.attemptId, stage, elapsedMs })
+    logNatureScanTiming(timing.attemptId, stage, elapsedMs)
   }
 
   // Measure when React has committed the early or final name, rather than only

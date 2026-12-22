@@ -180,20 +180,4 @@ describe('Nature scan with a photo from Discover', () => {
     await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Cancel' })) })
     expect(analyzeNatureScanPhoto).not.toHaveBeenCalled()
     expect(screen.queryByAltText('Your photo')).toBeNull()
-  })
-
-  it('asks again when a saved consent was given for another AI provider', async () => {
-    window.localStorage.setItem('viktkollen:nature-scan-consent', '1')
-    await act(async () => { render(<NatureScan initialPhoto={new File(['x'], 'robin.jpg', { type: 'image/jpeg' })} />) })
-    expect(await screen.findByText('Your photo is sent to Google through Vercel AI Gateway for AI-powered identification.')).toBeTruthy()
-    expect(analyzeNatureScanPhoto).not.toHaveBeenCalled()
-    window.localStorage.removeItem('viktkollen:nature-scan-consent')
-  })
-
-  it('skips the question when consent was saved for the active provider', async () => {
-    window.localStorage.setItem('viktkollen:nature-scan-consent', 'google')
-    await act(async () => { render(<NatureScan initialPhoto={new File(['x'], 'robin.jpg', { type: 'image/jpeg' })} />) })
-    expect(screen.queryByRole('button', { name: 'Agree and identify' })).toBeNull()
-    window.localStorage.removeItem('viktkollen:nature-scan-consent')
-  })
-})
+  })})

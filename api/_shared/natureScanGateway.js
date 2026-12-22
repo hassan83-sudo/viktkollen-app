@@ -116,7 +116,7 @@ export async function callGatewayNatureJson({
   } finally {
     clearTimeout(timer)
   }
-  let value = null
+  let value
   try { value = JSON.parse(text) } catch {
     return failure('invalidProviderResponse', { parseErrorCode: text ? 'malformedProviderJson' : 'emptyProviderBody' })
   }

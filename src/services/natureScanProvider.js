@@ -18,3 +18,10 @@ const PROVIDERS = Object.freeze({
 export function natureScanProvider(modelId = NATURE_SCAN_ACTIVE_MODEL) {
   return PROVIDERS[modelId] || PROVIDERS[NATURE_SCAN_ACTIVE_MODEL]
 }
+
+// The saved "Don't show again" value is the provider the consent was given
+// for. It only counts for that provider; the old value '1' meant OpenAI.
+export const NATURE_CONSENT_STORAGE_KEY = 'viktkollen:nature-scan-consent'
+export function savedNatureConsentIsValid(storedValue, modelId = NATURE_SCAN_ACTIVE_MODEL) {
+  return Boolean(storedValue) && storedValue === natureScanProvider(modelId).providerKey
+}

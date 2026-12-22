@@ -9,6 +9,14 @@ import ALL_IMAGES from './benchmarkImages.json'
 const IMAGES = ALL_IMAGES.filter((image) => image.batch === 'first30')
 const NEW_MODELS = ['grok-4.20', 'grok-4.3', 'claude-haiku-5.5', 'gemini-3.6-flash']
 const MEASURED_ON_30 = ['gpt-6-luna-high', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+// The most promising combinations from the offline analysis of the 113-image run; models in priority order.
+const COMBINATIONS = [
+  { run: 'combo-fallback-gem36-grok420', strategy: 'fallback', models: ['gemini-3.6-flash', 'grok-4.20'] },
+  { run: 'combo-fallback-gem35-haiku', strategy: 'fallback', models: ['gemini-3.5-flash-lite', 'claude-haiku-5.5'] },
+  { run: 'combo-parallel-gem36-haiku', strategy: 'parallel', models: ['gemini-3.6-flash', 'claude-haiku-5.5'] },
+  { run: 'combo-verify-gem36-grok420', strategy: 'verify', models: ['gemini-3.6-flash', 'grok-4.20'] },
+  { run: 'combo-majority-gem35-grok420-luna', strategy: 'majority', models: ['gemini-3.5-flash-lite', 'grok-4.20', 'gpt-6-luna-high'] },
+]
 
 const MODELS = ['gpt-6-luna', 'gpt-4.1-mini', 'gpt-5.6-luna', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
 const SUMMARY_MODELS = [...MODELS, 'gpt-6-luna-high', ...NEW_MODELS]
@@ -56,15 +64,15 @@ export default function NatureBenchmarkPanel() {
   const [status, setStatus] = useState('idle')
   const running = useRef(false)
 
-  async function runOne(image, models = MODELS, run = '', parallel = false) {
-    const order = parallel ? [...models] : shuffled(models)
+  async function runOne(image, models = MODELS, run = '', parallel = false, strategy = '') {
+    const order = parallel || strategy ? [...models] : shuffled(models)
     const auth = await getCurrentAiAuthorization()
     if (!auth.ok) return { id: image.id, order, status: 401, error: { code: auth.errorCode } }
     try {
       const response = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { Authorization: auth.authorizationHeader, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrl: image.url, imageId: image.id, models: order, run, parallel }),
+        body: JSON.stringify({ imageUrl: image.url, imageId: image.id, models: order, run, parallel, ...(strategy ? { strategy } : {}) }),
       })
       const payload = await response.json().catch(() => ({}))
       return { id: image.id, order, status: response.status, ...payload }
@@ -129,6 +137,29 @@ export default function NatureBenchmarkPanel() {
   // 100 images, each model on its own (one after another, shuffled order).
   // New models run on all 100; models already measured on the first 30 only
   // run on the 70 new images, so nothing is measured twice.
+  async function runCombinations() {
+    if (running.current) return
+    running.current = true
+    setEntries([])
+    const images = ALL_IMAGES.filter((image) => !image.url.endsWith('.gif'))
+    setStatus('combinations: testing one image')
+    const probe = await Promise.all(COMBINATIONS.map((combo) => runOne(images[0], combo.models, combo.run, false, combo.strategy)))
+    setEntries(probe)
+    if (probe.some((entry) => entry.status !== 200 || !entry.combination)) {
+      setStatus(`stopped: a combination failed on the first image (${probe.map((entry) => entry.status).join(', ')})`)
+      running.current = false
+      return
+    }
+    // One image at a time; its five combinations run side by side as separate requests.
+    for (const [index, image] of images.slice(1).entries()) {
+      setStatus(`combinations: ${index + 2}/${images.length}`)
+      const batch = await Promise.all(COMBINATIONS.map((combo) => runOne(image, combo.models, combo.run, false, combo.strategy)))
+      setEntries((current) => [...current, ...batch])
+    }
+    setStatus(`finished combinations (${images.length} images × ${COMBINATIONS.length})`)
+    running.current = false
+  }
+
   async function runIndividual100() {
     if (running.current) return
     running.current = true
@@ -183,6 +214,7 @@ export default function NatureBenchmarkPanel() {
       <button type="button" onClick={run} disabled={running.current}>{status === 'running' ? `Kör… ${entries.length}/${IMAGES.length}` : 'Run benchmark'}</button>
       <button type="button" onClick={() => runGemini()} disabled={running.current}>Run Gemini only (1 image first, then 30)</button>
       <button type="button" onClick={() => runGemini(LUNA_HIGH_MODELS, 'luna-high')} disabled={running.current}>Run GPT-6 Luna high detail (1 image first, then 30)</button>
+      <button type="button" onClick={runCombinations} disabled={running.current}>Run combination tests (5 combinations × 112 images)</button>
       <button type="button" onClick={runIndividual100} disabled={running.current}>Run 113 images: individual models (Grok 4.20, Grok 4.3, Claude Haiku 5.5, Gemini 3.6 Flash on all; Luna High and Gemini 3.5/3.1 only on the 83 new)</button>
       <p role="status">Status: {status} · {entries.length} bilder klara</p>
       <table>

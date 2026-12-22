@@ -2,6 +2,7 @@
 // Kör exakt samma prompt, svarsschema, bildstorlek och token-tak som
 // produktionsvägen, men låter administratören välja modell och bild-URL från
 // en kort lista öppet licensierade källor. Inga bilder eller modelltexter loggas.
+import { COMBINATION_STRATEGIES, runCombination } from './natureModelCombination.js'
 import { requireBillingAdmin } from './billing/admin.js'
 import { setNoStoreHeaders } from './aiRouteErrors.js'
 import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
@@ -228,7 +229,12 @@ export default async function natureModelBenchmarkHandler(request, response, {
   // Individual runs: one model after another in the client's (shuffled) order.
   // Combination runs (parallel: true): all models at the same time, as the app would.
   const parallel = body.parallel === true
-  if (parallel) {
+  const strategy = COMBINATION_STRATEGIES.includes(body.strategy) ? body.strategy : ''
+  let combination = null
+  if (strategy) {
+    combination = await runCombination(strategy, models, (key) => runBenchmarkModel({ key, image, env, oidcToken, fetchImpl }))
+    Object.assign(results, combination.results)
+  } else if (parallel) {
     const values = await Promise.all(models.map((key) => runBenchmarkModel({ key, image, env, oidcToken, fetchImpl })))
     models.forEach((key, index) => { results[key] = values[index] })
   } else {
@@ -238,12 +244,18 @@ export default async function natureModelBenchmarkHandler(request, response, {
   // Bara tider, tokenantal och artnamn loggas; aldrig bilden eller hela svaret.
   for (const [key, value] of Object.entries(results)) {
     console.info('[api/nature-model-benchmark] Result ' + JSON.stringify({
-      image: String(body.imageId || '').slice(0, 60), model: key, order: models.indexOf(key), run, parallel, ok: value.ok, error: value.error || '',
+      image: String(body.imageId || '').slice(0, 60), model: key, order: models.indexOf(key), run, parallel, strategy, ok: value.ok, error: value.error || '',
       detail: String(value.detail || '').slice(0, 160), firstError: String(value.firstError || '').slice(0, 160), fallback: value.fallback || false,
       t: value.timing || null, usage: value.usage || null, validJson: value.validJson,
       raw: value.raw ? { status: value.raw.status, reason: value.raw.reason, iso: value.raw.iso, category: value.raw.category, rank: value.raw.rank, name: String(value.raw.name || '').slice(0, 60), latin: String(value.raw.latin || '').slice(0, 60), tox: String(value.raw.facts?.toxicity || '').slice(0, 120), safety: String(value.raw.facts?.safety || '').slice(0, 120) } : null,
       res: value.result ? { state: value.result.state, kind: value.result.kind, name: String(value.result.name || '').slice(0, 60), latin: String(value.result.latin || '').slice(0, 60), tox: String(value.result.facts?.toxicity || '').slice(0, 120), safety: String(value.result.facts?.safety || '').slice(0, 120) } : null,
     }))
   }
-  return response.status(200).json({ ok: true, imageBytes: image.data.length, results })
+  if (combination) {
+    console.info('[api/nature-model-benchmark] Combo ' + JSON.stringify({
+      image: String(body.imageId || '').slice(0, 60), run, strategy, models, used: combination.used, wallMs: combination.wallMs,
+      final: { kind: combination.final.kind, key: String(combination.final.key || '').slice(0, 60), name: String(combination.final.name || '').slice(0, 60) },
+    }))
+  }
+  return response.status(200).json({ ok: true, imageBytes: image.data.length, results, combination: combination ? { used: combination.used, wallMs: combination.wallMs, final: combination.final } : null })
 }

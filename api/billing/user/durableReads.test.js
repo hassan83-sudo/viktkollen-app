@@ -7,11 +7,16 @@ import { setSupabaseAuthVerifierForTests } from '../../_shared/verifySupabaseUse
 import { clearSupabaseAdminClientForTests, setSupabaseAdminClientForTests } from '../../_shared/supabaseServer.js'
 import { summarizeQuotaReservations } from '../../_shared/billing/quotaRead.js'
 import { setBodyScanOwnerExemptionDepsForTests } from '../../_shared/billing/bodyScanOwnerExemption.js'
+import { setBillingAdminControlsForTests } from '../../_shared/billing/admin.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const USER = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'
 const NOW = new Date('2026-09-26T12:00:00.000Z')
+const verifiedTestUser = {
+  id: USER,
+  user_metadata: { age_confirmed_18: true, residence_country: 'ES' },
+}
 
 function fakeBillingClient(tables, calls) {
   return {
@@ -180,9 +185,10 @@ describe('BILL-7X1 durable billing reads', () => {
     calls = []
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
+    setBillingAdminControlsForTests({ hasBillingAdmin: async () => false })
     setSupabaseAuthVerifierForTests(async (token) => (
       token === 'valid-token'
-        ? { user: { id: USER } }
+        ? { user: verifiedTestUser }
         : { error: { message: 'invalid jwt' } }
     ))
     setSupabaseAdminClientForTests(fakeBillingClient(tablesFor(), calls))
@@ -192,6 +198,7 @@ describe('BILL-7X1 durable billing reads', () => {
     vi.useRealTimers()
     setSupabaseAuthVerifierForTests(null)
     clearSupabaseAdminClientForTests()
+    setBillingAdminControlsForTests(undefined)
   })
 
   it.each([
@@ -338,7 +345,7 @@ describe('owner unlimited body.scan quota read', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
-    setSupabaseAuthVerifierForTests(async () => ({ user: { id: USER } }))
+    setSupabaseAuthVerifierForTests(async () => ({ user: verifiedTestUser }))
     setSupabaseAdminClientForTests(fakeBillingClient(tablesFor(), []))
   })
 

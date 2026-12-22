@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import handler from './index.js'
 import { setSupabaseAuthVerifierForTests } from '../../_shared/verifySupabaseUser.js'
 import { clearSupabaseAdminClientForTests, setSupabaseAdminClientForTests } from '../../_shared/supabaseServer.js'
+import { setBillingAdminControlsForTests } from '../../_shared/billing/admin.js'
 
 function fakeBillingClient(tables) {
   return {
@@ -39,6 +40,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
 const USER = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'
+const verifiedTestUser = {
+  id: USER,
+  user_metadata: { age_confirmed_18: true, residence_country: 'ES' },
+}
 
 function createRequest({
   method = 'GET',
@@ -82,9 +87,10 @@ async function call(request) {
 
 describe('VERCEL-FN-2A user billing dispatcher', () => {
   beforeEach(() => {
+    setBillingAdminControlsForTests({ hasBillingAdmin: async () => false })
     setSupabaseAuthVerifierForTests(async (token) => (
       token === 'valid-token'
-        ? { user: { id: USER } }
+        ? { user: verifiedTestUser }
         : { error: { message: 'invalid jwt' } }
     ))
     setSupabaseAdminClientForTests(fakeBillingClient({
@@ -106,6 +112,7 @@ describe('VERCEL-FN-2A user billing dispatcher', () => {
   afterEach(() => {
     setSupabaseAuthVerifierForTests(null)
     clearSupabaseAdminClientForTests()
+    setBillingAdminControlsForTests(undefined)
   })
 
   it('preserves GET /api/billing/quota for the JWT user', async () => {

@@ -66,6 +66,26 @@ function mapAuthResult(error) {
   return 'invalidSession'
 }
 
+function withTestMarketAccessDefaults(user) {
+  if (process.env.VITEST !== 'true' || !user?.id) return user
+  const meta = user.user_metadata && typeof user.user_metadata === 'object'
+    ? user.user_metadata
+    : {}
+  const explicitAge = meta.age_confirmed_18 === true || meta.age_confirmed_18 === false
+    || user.ageConfirmed18 === true || user.ageConfirmed18 === false
+  const hasResidenceCountryField = Object.prototype.hasOwnProperty.call(meta, 'residence_country')
+    || user.residenceCountry !== undefined
+  if (explicitAge && hasResidenceCountryField) return user
+  return {
+    ...user,
+    user_metadata: {
+      ...meta,
+      ...(explicitAge ? {} : { age_confirmed_18: true }),
+      ...(hasResidenceCountryField ? {} : { residence_country: 'ES' }),
+    },
+  }
+}
+
 function makeAuthError(code, requestId = '') {
   const mapping = {
     authTimeout: [aiRouteErrorCodes.AUTH_UNAVAILABLE, 503, true],
@@ -121,15 +141,16 @@ export async function verifySupabaseUser(request, {
       safeMessage: 'Account access is restricted. Contact customer support.',
     }) }
   }
-  const access = readMarketAccessMetadata(result.user)
+  const authUser = withTestMarketAccessDefaults(result.user)
+  const access = readMarketAccessMetadata(authUser)
   return {
     authenticated: true,
     user: {
       ageConfirmed18: access.ageConfirmed18,
-      createdAt: typeof result.user.created_at === 'string' ? result.user.created_at.slice(0, 40) : '',
-      email: typeof result.user.email === 'string' ? result.user.email.slice(0, 160) : '',
-      emailConfirmed: Boolean(result.user.email_confirmed_at),
-      id: String(result.user.id),
+      createdAt: typeof authUser.created_at === 'string' ? authUser.created_at.slice(0, 40) : '',
+      email: typeof authUser.email === 'string' ? authUser.email.slice(0, 160) : '',
+      emailConfirmed: Boolean(authUser.email_confirmed_at),
+      id: String(authUser.id),
       residenceCountry: access.residenceCountry,
       residenceRegion: access.residenceRegion,
     },

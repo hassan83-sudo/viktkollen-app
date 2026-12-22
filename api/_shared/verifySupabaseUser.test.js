@@ -77,6 +77,7 @@ describe('verifySupabaseUser', () => {
           email_confirmed_at: '2026-01-02T00:00:00Z',
           id: 'user-a',
           recovery_token: 'reset-code',
+          user_metadata: { age_confirmed_18: false, residence_country: '' },
         },
       }),
     })

@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const analyzeNatureScanPhoto = vi.fn(async () => ({ ok: true, result: { state: 'uncertain', detail: 'Not sure' } }))
 
-vi.mock('../../../services/natureScanAnalysis.js', () => ({ analyzeNatureScanPhoto, logNatureScanTiming: vi.fn() }))
+const reportNatureScanTiming = vi.fn()
+vi.mock('../../../services/natureScanAnalysis.js', () => ({ analyzeNatureScanPhoto, logNatureScanTiming: vi.fn(), reportNatureScanTiming }))
 const lookupNatureReference = vi.fn(async () => ({ ok: false }))
 vi.mock('../../../services/natureScanReference.js', () => ({ lookupNatureReference }))
 
@@ -122,6 +123,19 @@ describe('Nature scan with a photo from Discover', () => {
     clock.mockReturnValue(20000)
     fireEvent.load(thumb.querySelector('img'))
     expect(screen.getByText('Scan time: 8.8 s')).toBeTruthy()
+  })
+
+  it('reports only the scan step timings once the scan has finished', async () => {
+    reportNatureScanTiming.mockClear()
+    analyzeNatureScanPhoto.mockImplementationOnce(async () => ({ ok: true, result: { state: 'uncertain', detail: 'Not sure' } }))
+    await act(async () => { render(<NatureScan initialPhoto={new File(['x'], 'robin.jpg', { type: 'image/jpeg' })} />) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
+    expect(reportNatureScanTiming).toHaveBeenCalledTimes(1)
+    const [attemptId, marks] = reportNatureScanTiming.mock.calls[0]
+    expect(attemptId).toMatch(/^nature-/)
+    expect(Object.values(marks).every((value) => Number.isFinite(value))).toBe(true)
+    expect(marks).toHaveProperty('scan_finished')
+    expect(marks).toHaveProperty('scan_time_shown_ms')
   })
 
   it('starts the reference photo lookup from the early name and reuses it for the final result', async () => {

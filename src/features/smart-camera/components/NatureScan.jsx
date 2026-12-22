@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
-import { analyzeNatureScanPhoto, logNatureScanTiming } from '../../../services/natureScanAnalysis.js'
+import { analyzeNatureScanPhoto, logNatureScanTiming, reportNatureScanTiming } from '../../../services/natureScanAnalysis.js'
 import { lookupNatureReference } from '../../../services/natureScanReference.js'
 import NatureScanFeedback from './NatureScanFeedback.jsx'
 import { NatureConsent, NatureResult, NatureScanTime } from './NatureScanResult.jsx'
@@ -111,7 +111,9 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     if (!timing || scanTimingRef.current !== timing || timing.finished) return
     timing.finished = true
     recordTiming(timing, 'scan_finished')
-    setTotalElapsedMs(timing.preparationMs + Math.max(0, Date.now() - timing.analysisStarted))
+    const shownMs = timing.preparationMs + Math.max(0, Date.now() - timing.analysisStarted)
+    setTotalElapsedMs(shownMs)
+    if (timing.attemptId && timing.marks) reportNatureScanTiming(timing.attemptId, { ...timing.marks, scan_time_shown_ms: shownMs })
   }
 
   function loadReference(result, timing) {
@@ -137,7 +139,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       referenceRunRef.current = null
       recordTiming(timing, 'reference_lookup_finished')
       if (outcome.ok) {
-        setReference({ facts: example ? [] : outcome.facts || [], image: outcome.image, example, status: 'ready', onImageSettled: () => settleScan(timing, 'referenceSettled') })
+        setReference({ facts: example ? [] : outcome.facts || [], image: outcome.image, example, status: 'ready', onImageSettled: () => { recordTiming(timing, 'reference_image_settled'); settleScan(timing, 'referenceSettled') } })
         if (!outcome.image?.url) settleScan(timing, 'referenceSettled')
       } else {
         setReference(outcome.reason === 'name_mismatch' ? { status: 'mismatch', example } : null)

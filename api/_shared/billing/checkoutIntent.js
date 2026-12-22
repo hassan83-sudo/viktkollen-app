@@ -398,7 +398,7 @@ export async function handleCheckoutRequest(request, response) {
   if (!auth.authenticated) {
     return response.status(auth.status).json({ error: auth.error, ok: false })
   }
-  if (sendAppAccessDenied(response, auth, requestId)) return response
+  if (await sendAppAccessDenied(response, auth, requestId)) return response
   const result = await beginCheckout({
     body: request.body,
     requestIpCountry: request.headers?.['x-vercel-ip-country'],

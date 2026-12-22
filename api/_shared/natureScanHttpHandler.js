@@ -4,6 +4,8 @@ import {
 import { aiRouteErrorCodes, mapGatewayErrorCode, sendSafeAiError, setNoStoreHeaders } from './aiRouteErrors.js'
 import { checkAiRouteRateLimit } from './aiRateLimiter.js'
 import { createImageFingerprint, runDedupedAiRequest } from './aiRequestDeduper.js'
+import { sendAppAccessDenied } from './appAccess.js'
+import { runMeteredNatureScan, SCAN_QUOTA_EXHAUSTED } from './billing/natureScanBilling.js'
 import { verifySupabaseUser } from './verifySupabaseUser.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
 import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
@@ -417,6 +419,9 @@ export default async function handler(request, response) {
     })
   }
 
+  // Info on the go: 18+ och godkänt land (administratörer undantagna).
+  if (await sendAppAccessDenied(response, auth, requestId)) return response
+
   if (!contentType.includes('multipart/form-data')) {
     return safeError(response, 415, 'invalidContentType', 'Send the image as multipart/form-data.', false, requestId)
   }
@@ -468,19 +473,44 @@ export default async function handler(request, response) {
         sendEvent({ type: 'progress', result })
       }
     } : undefined
-    const { promise: providerPromise } = runDedupedAiRequest({
-      fingerprint: createImageFingerprint(image),
-      route: 'natureScan',
-      userId: auth.user.id,
-    }, () => callOpenAi(image, onTextDelta))
-    console.info('[api/nature-scan-analysis] Provider request started', {
+    // Skanningen dras från kundens skanningskvot (delas med matskanning).
+    const metered = await runMeteredNatureScan({
       clientAttemptId,
-      modelName: NATURE_MODEL,
-      imageDetail: 'low',
       requestId,
-      upstreamRequestStarted: true,
+      user: auth.user,
+      run: () => {
+        const { promise: providerPromise } = runDedupedAiRequest({
+          fingerprint: createImageFingerprint(image),
+          route: 'natureScan',
+          userId: auth.user.id,
+        }, () => callOpenAi(image, onTextDelta))
+        console.info('[api/nature-scan-analysis] Provider request started', {
+          clientAttemptId,
+          modelName: NATURE_MODEL,
+          imageDetail: 'low',
+          requestId,
+          upstreamRequestStarted: true,
+        })
+        return providerPromise
+      },
     })
-    const result = await providerPromise
+    if (!metered.ok) {
+      const quotaExhausted = metered.code === SCAN_QUOTA_EXHAUSTED
+      const error = {
+        code: metered.code,
+        retryable: metered.retryable,
+        safeMessage: quotaExhausted
+          ? 'No scans left. Start your free 30 days or choose a plan in Subscriptions.'
+          : 'The scan could not be completed right now.',
+      }
+      console.warn('[api/nature-scan-analysis] Scan not billed', { clientAttemptId, code: metered.code, requestId })
+      if (wantsStream && streamStarted) {
+        sendEvent({ type: 'error', ok: false, requestId, error })
+        return response.end()
+      }
+      return response.status(metered.status).json({ ok: false, requestId, error })
+    }
+    const result = metered.result
     console.info('[api/nature-scan-analysis] Analysis completed', {
       clientAttemptId,
       requestCompleted: true,

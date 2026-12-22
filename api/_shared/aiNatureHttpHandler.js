@@ -47,7 +47,7 @@ export default async function handler(request, response) {
   }
   const auth = await verifySupabaseUser(request, { requestId })
   if (!auth.authenticated) return response.status(auth.status).json({ ok: false, error: auth.error })
-  if (sendAppAccessDenied(response, auth, requestId)) return response
+  if (await sendAppAccessDenied(response, auth, requestId)) return response
   const ownerUnlimited = isUnlimitedScanAccount(auth.user)
   if (!ownerUnlimited) {
     const trialState = await accountTrial({ userId: auth.user.id })

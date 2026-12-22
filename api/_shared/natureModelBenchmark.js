@@ -26,6 +26,7 @@ export const BENCHMARK_MODELS = Object.freeze({
   'gpt-5.6-luna': { provider: 'openai', model: 'gpt-5.6-luna', reasoning: 'none' },
   'gemini-3.5-flash-lite': { provider: 'gateway', model: 'google/gemini-3.5-flash-lite', reasoning: 'minimal', detail: 'low' },
   'gemini-3.1-flash-lite': { provider: 'gateway', model: 'google/gemini-3.1-flash-lite', reasoning: 'minimal', detail: 'low' },
+  'gemini-3.6-flash': { provider: 'gateway', model: 'google/gemini-3.6-flash', reasoning: 'minimal', detail: 'low' },
   // Same prompt, schema and token cap; lowest available thinking, high image detail.
   'grok-4.20': { provider: 'gateway', model: 'spacexai/grok-4.20-non-reasoning', detail: 'high' },
   'grok-4.3': { provider: 'gateway', model: 'spacexai/grok-4.3', reasoning: 'low', detail: 'high' },
@@ -218,7 +219,7 @@ export default async function natureModelBenchmarkHandler(request, response, {
   let body
   try { body = typeof request.body === 'string' ? JSON.parse(request.body) : (request.body || {}) } catch { return fail(400, 'INVALID_REQUEST') }
   const models = Array.isArray(body.models) ? body.models.filter((key) => Object.hasOwn(BENCHMARK_MODELS, key)) : []
-  if (!models.length || models.length > 6) return fail(400, 'INVALID_MODELS')
+  if (!models.length || models.length > 7) return fail(400, 'INVALID_MODELS')
   const image = await fetchImage(String(body.imageUrl || ''), fetchImpl).catch(() => null)
   if (!image) return fail(400, 'INVALID_IMAGE')
   const headers = request.headers || {}

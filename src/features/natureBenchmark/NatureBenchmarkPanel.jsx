@@ -7,7 +7,7 @@ import ALL_IMAGES from './benchmarkImages.json'
 
 // The first 30 images were measured before; older buttons only use those.
 const IMAGES = ALL_IMAGES.filter((image) => image.batch === 'first30')
-const NEW_MODELS = ['grok-4.20', 'grok-4.3', 'claude-haiku-5.5']
+const NEW_MODELS = ['grok-4.20', 'grok-4.3', 'claude-haiku-5.5', 'gemini-3.6-flash']
 const MEASURED_ON_30 = ['gpt-6-luna-high', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
 
 const MODELS = ['gpt-6-luna', 'gpt-4.1-mini', 'gpt-5.6-luna', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
@@ -183,7 +183,7 @@ export default function NatureBenchmarkPanel() {
       <button type="button" onClick={run} disabled={running.current}>{status === 'running' ? `Kör… ${entries.length}/${IMAGES.length}` : 'Run benchmark'}</button>
       <button type="button" onClick={() => runGemini()} disabled={running.current}>Run Gemini only (1 image first, then 30)</button>
       <button type="button" onClick={() => runGemini(LUNA_HIGH_MODELS, 'luna-high')} disabled={running.current}>Run GPT-6 Luna high detail (1 image first, then 30)</button>
-      <button type="button" onClick={runIndividual100} disabled={running.current}>Run 100 images: individual models (Grok 4.20, Grok 4.3, Claude Haiku on 100; Luna High and Gemini on the 70 new)</button>
+      <button type="button" onClick={runIndividual100} disabled={running.current}>Run 113 images: individual models (Grok 4.20, Grok 4.3, Claude Haiku 5.5, Gemini 3.6 Flash on all; Luna High and Gemini 3.5/3.1 only on the 83 new)</button>
       <p role="status">Status: {status} · {entries.length} bilder klara</p>
       <table>
         <thead><tr><th>Modell</th><th>Klara</th><th>Tidigt namn i appen (median ms)</th><th>Namn i svaret (median ms)</th><th>Hela analysen (median ms)</th><th>Tidigt namn visat</th></tr></thead>

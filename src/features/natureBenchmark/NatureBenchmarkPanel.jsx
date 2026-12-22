@@ -103,7 +103,9 @@ export default function NatureBenchmarkPanel() {
     setEntries([probe])
     const passed = probe.status === 200 ? candidates.filter((model) => probe.results?.[model]?.ok) : []
     if (!passed.length) {
-      setStatus(`stopped: no ${label} model passed the first image (${probe.status})`)
+      // Show the provider's own reason on the page, not only in the server log.
+      const reasons = candidates.map((model) => `${model}: ${probe.results?.[model]?.error || 'no result'} ${cut(probe.results?.[model]?.detail, 160)}`).join(' | ')
+      setStatus(`stopped: no ${label} model passed the first image (${probe.status}) — ${reasons}`)
       running.current = false
       return
     }

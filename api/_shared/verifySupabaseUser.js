@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { noteSupabaseClientCreated } from './supabaseRequestTiming.js'
 import { readMarketAccessMetadata } from '../../src/services/marketAccess.js'
+import { previewMarketExceptionActive } from '../../src/services/previewMarketException.js'
 import { aiRouteErrorCodes, makeSafeAiRouteError } from './aiRouteErrors.js'
 
 const DEFAULT_AUTH_TIMEOUT_MS = 5000
@@ -155,6 +156,12 @@ export async function verifySupabaseUser(request, {
       email: typeof authUser.email === 'string' ? authUser.email.slice(0, 160) : '',
       emailConfirmed: Boolean(authUser.email_confirmed_at),
       id: String(authUser.id),
+      // Staging-only test account exception; app_metadata comes from Supabase Auth.
+      previewMarketException: previewMarketExceptionActive({
+        appMetadata: result.user.app_metadata,
+        residenceCountry: access.residenceCountry,
+        supabaseUrl: getSupabaseServerConfig(env).url,
+      }),
       residenceCountry: access.residenceCountry,
       residenceRegion: access.residenceRegion,
     },

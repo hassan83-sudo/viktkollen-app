@@ -11,6 +11,7 @@ import {
   suggestedBillingCountry,
 } from '../../services/billing/billingCountries.js'
 import BillingCountryPicker from './BillingCountryPicker.jsx'
+import { clientPreviewMarketException, PREVIEW_MARKET_EXCEPTION_COUNTRY, previewExceptionCountryAllowed } from '../../services/previewMarketException.js'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
@@ -133,7 +134,20 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     navigatorLanguages: typeof navigator === 'undefined' ? [] : navigator.languages,
   }))
   const [billingRegion, setBillingRegion] = useState('')
+  // Staging test account only (see previewMarketException.js). The server checks it again.
+  const [marketException, setMarketException] = useState(false)
+  useEffect(() => {
+    if (!isAuthenticated || !supabase) return undefined
+    let active = true
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active || !clientPreviewMarketException(data?.session?.user)) return
+      setMarketException(true)
+      setBillingCountry((current) => current || PREVIEW_MARKET_EXCEPTION_COUNTRY)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [isAuthenticated])
   const countryReady = isPaymentMarketEnabled(billingCountry, billingRegion)
+    || previewExceptionCountryAllowed(marketException, billingCountry)
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
   const [reloadKey, setReloadKey] = useState(0)
   useAppUpdateBlock('payment', Boolean(checkout.pending) || change.busy)
@@ -346,6 +360,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
         ) : null}
         {isAuthenticated ? (
           <BillingCountryPicker
+            extraCountries={marketException ? [PREVIEW_MARKET_EXCEPTION_COUNTRY] : []}
             language={language}
             value={billingCountry}
             region={billingRegion}

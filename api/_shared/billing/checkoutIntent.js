@@ -3,6 +3,7 @@ import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../aiRout
 import { sendAppAccessDenied } from '../appAccess.js'
 import { verifySupabaseUser } from '../verifySupabaseUser.js'
 import { readServerPlanSale } from './userLifecycleIntent.js'
+import { previewExceptionCountryAllowed } from '../../../src/services/previewMarketException.js'
 import { lookupBillingAdmin } from './admin.js'
 import { getPlanById, isBillingAdminOnlyPlan, isPublicPaidPlan, listActivePlans } from '../../../src/services/billing/planCatalog.js'
 import {
@@ -107,6 +108,7 @@ export async function beginCheckout({
   oneTimePorts,
   recurringPorts,
   ports = checkoutPortsOverride || createServerCheckoutIntentPorts(),
+  previewMarketException = false,
   readSale = saleReaderOverride || defaultReadSale,
   requestIpCountry = '',
   requestIpRegion = '',
@@ -140,7 +142,10 @@ export async function beginCheckout({
 
   // Bosättningsland: kundens val, kontrolleras mot servern och databasens landspolicy.
   const countryCode = normalizeCountryCode(input.billing_country)
-  if (!isPaymentCountryEnabled(countryCode)) return fail('COUNTRY_NOT_SUPPORTED', 403)
+  if (!isPaymentCountryEnabled(countryCode)
+    && !previewExceptionCountryAllowed(previewMarketException, countryCode)) {
+    return fail('COUNTRY_NOT_SUPPORTED', 403)
+  }
   // Delstat/provins (USA, Kanada): krävs, måste vara öppen och kontrolleras igen i databasen.
   const rawRegion = String(input.billing_region || '').trim()
   const regionCode = regionRequired(countryCode) ? normalizeRegionCode(countryCode, rawRegion) : ''
@@ -395,6 +400,7 @@ export async function handleCheckoutRequest(request, response) {
   if (await sendAppAccessDenied(response, auth, requestId)) return response
   const result = await beginCheckout({
     body: request.body,
+    previewMarketException: auth.user.previewMarketException === true,
     requestIpCountry: request.headers?.['x-vercel-ip-country'],
     requestIpRegion: request.headers?.['x-vercel-ip-country-region'],
     userId: auth.user.id,

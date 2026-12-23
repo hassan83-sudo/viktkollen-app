@@ -47,6 +47,7 @@ import {
   subscribeToAuthChanges,
 } from './services/authService.js'
 import { evaluateMarketAccess } from './services/marketAccess.js'
+import { clientPreviewMarketException } from './services/previewMarketException.js'
 import { createDashboardData } from './services/dashboardService.js'
 import { clearSharedAnalyticsCache } from './services/sharedAnalyticsCache.js'
 import { beginAccountScope } from './services/accountSession.js'
@@ -3179,7 +3180,7 @@ function App() {
   }
   if (trialLocation.status === 'blocked') return <TrialLocationBlockScreen onBackToSignIn={handleSignOut} />
 
-  if (!isBillingAdmin && !evaluateMarketAccess(authSession.user).ok) {
+  if (!isBillingAdmin && !evaluateMarketAccess(authSession.user, { previewMarketException: clientPreviewMarketException(authSession.user) }).ok) {
     return (
       <>
         <PwaExperience />

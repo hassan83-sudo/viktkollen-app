@@ -4,6 +4,7 @@ import {
   normalizeRegionCode,
   regionRequired,
 } from './billing/billingCountries.js'
+import { previewExceptionCountryAllowed } from './previewMarketException.js'
 
 export function readMarketAccessMetadata(source = {}) {
   const data = source && typeof source === 'object'
@@ -20,10 +21,16 @@ export function readMarketAccessMetadata(source = {}) {
   }
 }
 
-export function evaluateMarketAccess(source = {}) {
+export function evaluateMarketAccess(source = {}, { previewMarketException = false } = {}) {
   const access = readMarketAccessMetadata(source)
   if (!access.ageConfirmed18) {
     return { ...access, ok: false, code: 'AGE_REQUIRED' }
+  }
+  // Only the staging test account (see previewMarketException.js); set by the
+  // server from Supabase Auth, or passed by the browser for display.
+  const exception = previewMarketException === true || source?.previewMarketException === true
+  if (previewExceptionCountryAllowed(exception, access.residenceCountry)) {
+    return { ...access, ok: true, code: '' }
   }
   if (!isPaymentMarketEnabled(access.residenceCountry, access.residenceRegion)) {
     return { ...access, ok: false, code: 'COUNTRY_NOT_SUPPORTED' }

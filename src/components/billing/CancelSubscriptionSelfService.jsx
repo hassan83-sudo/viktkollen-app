@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 import { confirmScheduleCancel } from '../../features/aiHelp/aiHelpClient.js'
+import { onBillingChanged } from '../../services/billing/billingChanged.js'
 
 export default function CancelSubscriptionSelfService({ isAuthenticated = false }) {
   const { t } = useTranslation('settings')
@@ -9,6 +10,8 @@ export default function CancelSubscriptionSelfService({ isAuthenticated = false 
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState('')
   const [status, setStatus] = useState('loading')
+  const [reloadKey, setReloadKey] = useState(0)
+  useEffect(() => onBillingChanged(() => setReloadKey((value) => value + 1)), [])
 
   useEffect(() => {
     if (!isAuthenticated) return undefined
@@ -29,7 +32,7 @@ export default function CancelSubscriptionSelfService({ isAuthenticated = false 
     }
     load().catch(() => { if (active) setStatus('none') })
     return () => { active = false }
-  }, [isAuthenticated])
+  }, [isAuthenticated, reloadKey])
 
   async function cancel() {
     if (busy) return

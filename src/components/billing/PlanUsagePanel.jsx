@@ -1,4 +1,5 @@
 import { Component, useEffect, useState } from 'react'
+import { onBillingChanged } from '../../services/billing/billingChanged.js'
 import { useTranslation } from 'react-i18next'
 import { isCustomerVisibleQuotaMeter } from '../../services/customerSurface.js'
 import { supabase } from '../../services/supabaseClient.js'
@@ -89,6 +90,9 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
   if (remote.authKey !== authKey) {
     setRemote({ authKey, snapshot: null, status: 'idle' })
   }
+  // Reload after a confirmed purchase, trial start or plan change elsewhere on the page.
+  const [reloadKey, setReloadKey] = useState(0)
+  useEffect(() => onBillingChanged(() => setReloadKey((value) => value + 1)), [])
 
   useEffect(() => {
     if (authLoading || !isAuthenticated) return undefined
@@ -125,7 +129,7 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
     return () => {
       cancelled = true
     }
-  }, [authLoading, isAuthenticated])
+  }, [authLoading, isAuthenticated, reloadKey])
 
   const snapshot = remote.authKey === authKey ? remote.snapshot : null
   const state = authLoading

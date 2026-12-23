@@ -19444,16 +19444,19 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   #app-section-home.is-active .discover-scan-button { margin: 14px auto 18px; }
   .discover-hero {
     min-height: 96px;
-    max-height: max(96px, calc(100vh - 470px));
-    max-height: max(96px, calc(100svh - 470px));
+    max-height: max(96px, calc(100vh - 480px));
+    max-height: max(96px, calc(100svh - 480px));
   }
 }
 @media (max-height: 600px) {
   .discover-categories { gap: 6px; }
   .discover-categories li { font-size: 0.98rem; }
+  .discover-scan-button,
+  #app-section-home.is-active .discover-scan-button { margin: 10px auto 16px; }
   .discover-hero {
-    max-height: max(96px, calc(100vh - 440px));
-    max-height: max(96px, calc(100svh - 440px));
+    min-height: 84px;
+    max-height: max(84px, calc(100vh - 470px));
+    max-height: max(84px, calc(100svh - 470px));
   }
 }
 @media (max-width: 340px) {

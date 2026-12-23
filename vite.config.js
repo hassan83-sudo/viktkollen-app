@@ -44,6 +44,7 @@ export function loadServerOnlyDevEnv(mode, envLoader = loadEnv) {
     'VOICE_AI_MODEL',
     'VOICE_IDLE_TIMEOUT_MS',
     'VOICE_MAX_SESSION_MS',
+    'AI_GATEWAY_API_KEY',
     'NUTRITION_PHOTO_MODEL',
     'OPENAI_MODEL',
     'OPENAI_PHOTO_MODEL',

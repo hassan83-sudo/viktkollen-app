@@ -35,7 +35,7 @@ describe('nutritionRemoteConsent', () => {
     grantNutritionRemoteConsent('user-a', { storage })
 
     expect(readNutritionRemoteConsent('user-a', { storage }).granted).toBe(true)
-    expect(readNutritionRemoteConsent('user-a', { storage }).version).toBe('nutrition-photo-remote-v1')
+    expect(readNutritionRemoteConsent('user-a', { storage }).version).toBe('nutrition-photo-remote-v2')
   })
 
   it('does not leak consent between users or logout fallback scope', () => {

@@ -1,7 +1,5 @@
-import {
-  callOpenAiJson,
-  getAiGatewayConfig,
-} from '../_shared/openaiGateway.js'
+import { getAiGatewayConfig } from '../_shared/openaiGateway.js'
+import { callGatewayFoodJson, FOOD_SCAN_GEMINI_MODEL, foodScanGatewayToken } from '../_shared/foodScanGateway.js'
 import { extractStreamingIngredientNames } from '../../src/services/nutritionPhotoStreamingIngredients.js'
 import { aiRouteErrorCodes, mapGatewayErrorCode, sendSafeAiError, setNoStoreHeaders } from '../_shared/aiRouteErrors.js'
 import { personBlockedHttpError, personBlockedProviderResult, providerFoundPerson } from '../_shared/personInImageCheck.js'
@@ -41,7 +39,7 @@ import {
   nutritionMidpointsFromEstimate,
 } from '../../src/services/nutritionPhotoEstimates.js'
 
-const DEFAULT_MODEL = 'gpt-4.1-mini'
+const DEFAULT_MODEL = FOOD_SCAN_GEMINI_MODEL
 export const NUTRITION_PHOTO_ANALYSIS_TIMEOUT_MS = 45000
 export const NUTRITION_PHOTO_MAX_COMPONENTS = 12
 // Kompakt svar: identitet, tillagning, gram och reservvärde per 100 g (ca 60-80
@@ -537,33 +535,23 @@ function beginIngredientStream(response, requestId) {
   writeSseEvent(response, { ok: true, requestId, type: 'started' })
 }
 
-async function callOpenAi(image, mealType, {
+async function callFoodScanModel(image, mealType, {
   accessToken = '',
   onIngredient,
   requestId,
-  usageRepository,
-  userId,
+  token,
 } = {}) {
-  if (!process.env.OPENAI_API_KEY) {
+  if (!token) {
     const error = new Error('missing_configuration')
     error.code = 'serverConfiguration'
     throw error
   }
 
   const imageUrl = `data:${image.contentType};base64,${image.data.toString('base64')}`
-  const config = getAiGatewayConfig('photo')
   let seenNames = []
-  const result = await callOpenAiJson({
-    feature: 'food.scan',
-    input: [{
-          content: [
-            { text: createPrompt(mealType), type: 'input_text' },
-            { detail: 'high', image_url: imageUrl, type: 'input_image' },
-          ],
-          role: 'user',
-    }],
+  const result = await callGatewayFoodJson({
+    imageUrl,
     maxOutputTokens: NUTRITION_PHOTO_MAX_OUTPUT_TOKENS,
-    model: config.model || DEFAULT_MODEL,
     ...(typeof onIngredient === 'function'
       ? {
           onTextDelta: async (partialText) => {
@@ -576,11 +564,10 @@ async function callOpenAi(image, mealType, {
           },
         }
       : {}),
+    prompt: createPrompt(mealType),
     requestId,
     timeoutMs: REQUEST_TIMEOUT_MS,
-    type: 'photo',
-    usageRepository,
-    userId,
+    token,
   })
 
   if (!result.ok) {
@@ -687,7 +674,7 @@ export default async function handler(request, response) {
     const image = parsedRequest.parsed.files.image
     const imageError = validateImage(image)
     if (imageError) return safeError(response, imageError.status, imageError.code, imageError.message, false, requestId)
-    // Verified before any OpenAI call, in every environment (no NODE_ENV
+    // Verified before any provider call, in every environment (no NODE_ENV
     // bypass). The token is read from a dedicated header - never a form
     // field, JSON field, URL or query parameter.
     const consentToken = getHeader(request, 'x-viktkollen-consent-token')
@@ -704,7 +691,8 @@ export default async function handler(request, response) {
       console.warn('[api/nutrition-photo-analysis] Analysis consent rejected', { reason: consent.reason, requestId })
       return safeError(response, 403, 'consentRequired', undefined, false, requestId)
     }
-    if (!process.env.OPENAI_API_KEY) {
+    const gatewayToken = foodScanGatewayToken(process.env, request.headers || {})
+    if (!gatewayToken) {
       return sendSafeAiError(response, {
         code: aiRouteErrorCodes.PROVIDER_NOT_CONFIGURED,
         requestId,
@@ -779,7 +767,7 @@ export default async function handler(request, response) {
           fingerprint: createImageFingerprint(image),
           route: 'nutritionPhoto',
           userId: auth.user.id,
-        }, () => callOpenAi(image, parsedRequest.parsed.fields.mealType, {
+        }, () => callFoodScanModel(image, parsedRequest.parsed.fields.mealType, {
           accessToken: verifySupabaseUserInternals.getBearerToken(request).token || '',
           ...(streamStarted
             ? {
@@ -792,12 +780,11 @@ export default async function handler(request, response) {
               }
             : {}),
           requestId: operationId,
-          usageRepository: runtime.usageRepository,
-          userId: auth.user.id,
+          token: gatewayToken,
         }))
         console.info('[api/nutrition-photo-analysis] Provider request started', {
           clientAttemptId,
-          modelName: getAiGatewayConfig('photo').model || DEFAULT_MODEL,
+          modelName: DEFAULT_MODEL,
           operationId,
           requestId,
           streamIngredients: streamStarted === true,
@@ -826,7 +813,7 @@ export default async function handler(request, response) {
                     ? 'rateLimited'
                     : 'providerUnavailable',
             ),
-            modelName: getAiGatewayConfig('photo').model || DEFAULT_MODEL,
+            modelName: DEFAULT_MODEL,
             networkError: error?.networkError === true,
             fetchErrorCauseCode: safeText(error?.fetchErrorCauseCode, '', 80),
             fetchErrorCauseMessage: safeText(error?.fetchErrorCauseMessage, '', 180),
@@ -951,7 +938,7 @@ export default async function handler(request, response) {
       aborted: error?.aborted === true,
       clientAttemptId,
       code,
-      modelName: getAiGatewayConfig('photo').model || DEFAULT_MODEL,
+      modelName: DEFAULT_MODEL,
       networkError: error?.networkError === true,
       fetchErrorCauseCode: safeText(error?.fetchErrorCauseCode, '', 80),
       fetchErrorCauseMessage: safeText(error?.fetchErrorCauseMessage, '', 180),

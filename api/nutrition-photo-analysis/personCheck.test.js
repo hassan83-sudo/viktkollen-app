@@ -64,7 +64,7 @@ function providerAnswers(value) {
 describe('Matskanning: server-side person check', () => {
   let runtime
   beforeEach(() => {
-    process.env.OPENAI_API_KEY = 'test-key'
+    process.env.AI_GATEWAY_API_KEY = 'test-key'
     resetAiRequestDeduperForTests()
     setAiRateLimitAdapterForTests()
     setSupabaseAuthVerifierForTests(async (token) => (token === 'valid-token' ? { user: { id: USER_ID } } : { error: { message: 'invalid' } }))
@@ -72,7 +72,7 @@ describe('Matskanning: server-side person check', () => {
     vi.spyOn(console, 'info').mockImplementation(() => {})
   })
   afterEach(() => {
-    delete process.env.OPENAI_API_KEY
+    delete process.env.AI_GATEWAY_API_KEY
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
     setSupabaseAuthVerifierForTests(null)
@@ -91,7 +91,7 @@ describe('Matskanning: server-side person check', () => {
     expect(res.statusCode).toBe(422)
     expect(res.body.error).toMatchObject({ code: 'PERSON_DETECTED', retryable: false, safeMessage: MESSAGE })
     expect(res.body.analysis).toBeUndefined()
-    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('openai'))).toHaveLength(1)
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('ai-gateway.vercel.sh'))).toHaveLength(1)
     expect(await used()).toBe(0)
   })
 
@@ -131,8 +131,8 @@ describe('Matskanning: server-side person check', () => {
   it('asks the existing analysis call for the person check, with the person flag first', async () => {
     const fetchMock = providerAnswers({ containsPerson: true })
     await handler(request(consentHeaders()), response())
-    const [, init] = fetchMock.mock.calls.find(([url]) => String(url).includes('openai'))
-    const prompt = JSON.parse(init.body).input[0].content[0].text
+    const [, init] = fetchMock.mock.calls.find(([url]) => String(url).includes('ai-gateway.vercel.sh'))
+    const prompt = JSON.parse(init.body).messages[0].content[0].text
     expect(prompt).toContain('containsPerson')
     expect(prompt).toContain('{"containsPerson":false,"items":[')
     expect(prompt).toContain('Do not recognise, identify or describe any person.')

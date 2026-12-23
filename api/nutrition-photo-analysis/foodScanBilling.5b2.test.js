@@ -144,7 +144,7 @@ describe('BILL-5B2 food.scan live canary wiring', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks()
-    process.env = { ...originalEnv, OPENAI_API_KEY: 'test-key', ANALYSIS_CONSENT_SECRET: TEST_SECRET }
+    process.env = { ...originalEnv, AI_GATEWAY_API_KEY: 'test-key', ANALYSIS_CONSENT_SECRET: TEST_SECRET }
     resetAiRequestDeduperForTests()
     setAiRateLimitAdapterForTests()
     setSupabaseAuthVerifierForTests(async (token) => (
@@ -366,24 +366,15 @@ describe('BILL-5B2 food.scan live canary wiring', () => {
     const response = await callRoute(createRequest({ body: multipartBody(), headers: consentHeaders() }))
     expect(response.statusCode).toBe(200)
     const operationId = createFoodScanOperationId({ clientAttemptId: ATTEMPT, userId: USER_ID })
-    expect(store.size).toBe(2)
+    expect(store.size).toBe(1)
     const quotaRow = store.get(operationId)
-    const telemetry = store.get(`provider.${operationId}`)
     expect(quotaRow.unit).toBe('requests')
     expect(quotaRow.quantity).toBe(1)
     expect(quotaRow.cost_basis).toBe('UNAVAILABLE')
-    expect(telemetry.event_id).not.toBe(operationId)
-    expect(telemetry.reference_id).toBe(operationId)
-    expect(telemetry.unit).toBe('tokens')
-    expect(telemetry.metadata.input_tokens).toBe(11)
-    expect(telemetry.metadata.output_tokens).toBe(7)
-    expect(telemetry.metadata.total_tokens).toBe(18)
-    expect(telemetry.metadata.usage_basis).toBe('MEASURED')
-    expect(telemetry.cost_basis).toBe('UNAVAILABLE')
     expect(JSON.stringify([...store.values()])).not.toMatch(/base64|Lunch|consent|Bearer |test-key/)
-    const replay = await usageRepository.insert(telemetry)
+    const replay = await usageRepository.insert(quotaRow)
     expect(replay.duplicate).toBe(true)
-    expect(store.size).toBe(2)
+    expect(store.size).toBe(1)
     expect([...store.values()].filter((row) => row.unit === 'requests')).toHaveLength(1)
   })
 

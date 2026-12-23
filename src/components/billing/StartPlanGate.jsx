@@ -2,17 +2,26 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 import TrialOffer from './TrialOffer.jsx'
-import { lastStartPlanDecision, rememberStartPlanDecision } from './startPlanDecision.js'
-import { isLocationRestriction, LOCATION_RESTRICTION_MESSAGE, notifyLocationRestriction } from './trialLocationRestriction.js'
+import { decideStartPlan, lastStartPlanDecision, peekPrefetchedSubscription, rememberStartPlanDecision, takePrefetchedSubscription } from './startPlanDecision.js'
+import { LOCATION_RESTRICTION_MESSAGE, notifyLocationRestriction } from './trialLocationRestriction.js'
 
-function initialState(isAdmin, userId) {
+function initialState(isAdmin, userId, initialTrial) {
   if (isAdmin) return 'ready'
-  return lastStartPlanDecision(userId) || 'checking'
+  const remembered = lastStartPlanDecision(userId)
+  if (remembered) return remembered
+  // Both server answers are already here for this account: decide at once.
+  const prefetchedSubscription = peekPrefetchedSubscription(userId)
+  if (initialTrial && prefetchedSubscription) {
+    const decided = decideStartPlan(initialTrial, prefetchedSubscription)
+    // A location block also notifies the app, which happens in load().
+    if (decided !== 'location-blocked') return decided
+  }
+  return 'checking'
 }
 
 export default function StartPlanGate({ children, isAdmin = false, onChoosePlan, initialTrial, userId = '' }) {
   const { t } = useTranslation('settings')
-  const [state, setState] = useState(() => initialState(isAdmin, userId))
+  const [state, setState] = useState(() => initialState(isAdmin, userId, initialTrial))
   useEffect(() => { rememberStartPlanDecision(userId, state) }, [userId, state])
 
   useEffect(() => {
@@ -26,28 +35,27 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan,
       }
       // Never reuse another account's answer.
       if (userId && auth.userScope && auth.userScope !== userId && active) setState('checking')
-      const [trialBody, subscriptionResponse] = await Promise.all([
+      const readSubscription = () => fetch('/api/billing/subscription', { headers: { Authorization: auth.authorizationHeader } })
+        .then(response => response.json().catch(() => null))
+      // Only an answer read for this same account; a failed read is asked again.
+      const prefetched = auth.userScope && auth.userScope === userId ? takePrefetchedSubscription(userId) : null
+      const [trialBody, subscriptionBody] = await Promise.all([
         initialTrial ?? fetch('/api/billing/trial', { headers: { Authorization: auth.authorizationHeader } }).then(response => response.json().catch(() => null)),
-        fetch('/api/billing/subscription', { headers: { Authorization: auth.authorizationHeader } }),
+        prefetched ? prefetched.then(body => body || readSubscription()) : readSubscription(),
       ])
-      const subscriptionBody = await subscriptionResponse.json().catch(() => null)
-      const entitled = subscriptionBody?.accessGranted === true
-        || ['TRIALING', 'ACTIVE'].includes(subscriptionBody?.subscription?.status)
       if (!active) return
-      if (trialBody?.error?.code === 'ACCOUNT_BLOCKED') setState('blocked')
-      else if (entitled || trialBody?.trial?.used) setState('ready')
-      else if (isLocationRestriction(trialBody?.error?.code)) {
-        notifyLocationRestriction(auth.userScope)
-        setState('location-blocked')
-      }
-      else setState(trialBody?.trial?.eligible ? 'choose' : 'choose')
+      const decided = decideStartPlan(trialBody, subscriptionBody)
+      if (decided === 'location-blocked') notifyLocationRestriction(auth.userScope)
+      setState(decided)
     }
     load().catch(() => { if (active) setState('choose') })
     return () => { active = false }
   }, [isAdmin, initialTrial, userId])
 
+  // Admins are let through even when the admin answer came after the gate started.
+  if (isAdmin) return children
   if (state === 'checking') {
-    return <p role="status">{t('billing.loading')}</p>
+    return <p className="start-plan-pending" role="status">{t('billing.loading')}</p>
   }
   if (state === 'blocked') return <p role="alert">Account access is restricted. Contact customer support.</p>
   if (state === 'location-blocked') return <p role="alert">{LOCATION_RESTRICTION_MESSAGE}</p>

@@ -25,6 +25,8 @@ import MarketAccessGate from './components/MarketAccessGate.jsx'
 import AppLoadingScreen from './components/app/AppLoadingScreen.jsx'
 import TrialLocationBlockScreen from './components/billing/TrialLocationBlockScreen.jsx'
 import { useTrialLocationGate } from './components/billing/useTrialLocationGate.js'
+import { clearStartPlanCaches, lastStartPlanDecision, prefetchStartPlanSubscription } from './components/billing/startPlanDecision.js'
+import { warmHomeImages } from './services/homeImageWarmup.js'
 import { isScanOwnerUserId } from '../api/_shared/billing/scanOwnerAccounts.js'
 import BottomNavigation from './components/app/BottomNavigation.jsx'
 import LazySectionFallback from './components/app/LazySectionFallback.jsx'
@@ -950,6 +952,18 @@ function App() {
     region: authSession?.user?.user_metadata?.residence_region,
     enabled: !(isBillingAdmin && billingAdminScope === authUserId) && !isScanOwnerUserId(authUserId),
   })
+  // Home's start gate needs the subscription answer; ask for it now, in
+  // parallel with the location check above, instead of one round-trip later.
+  // Sign-out or another account drops every earlier answer first.
+  const authAccessToken = authSession?.access_token || ''
+  useEffect(() => {
+    clearStartPlanCaches(authUserId)
+    if (!authUserId || !authAccessToken) return
+    // Already answered in this session (e.g. a token refresh): Home rechecks itself.
+    if (lastStartPlanDecision(authUserId)) return
+    prefetchStartPlanSubscription(authUserId, authAccessToken)
+    void warmHomeImages()
+  }, [authUserId, authAccessToken])
   const userDataScope = useMemo(() => userDataRepository.createUserDataScopeFromAuth({
     authLoading,
     userId: authUserId,

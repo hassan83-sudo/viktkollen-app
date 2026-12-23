@@ -10956,6 +10956,18 @@ body:has(#app-section-home.is-active) {
   overflow: visible;
 }
 
+/* Background, scan card, picture and buttons appear in the same frame: no
+   background while the start gate waits for the server, and the start view
+   stays invisible (700 ms at most) while its pictures finish loading. */
+#app-section-home.is-active:has(.start-plan-pending),
+#app-section-home.is-active:has(> .home-start-pending) {
+  background-image: none;
+}
+
+#app-section-home.is-active:has(> .home-start-pending) > * {
+  visibility: hidden;
+}
+
 #app-section-home.is-active,
 #app-section-home.is-active * {
   min-width: 0;

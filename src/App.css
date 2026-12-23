@@ -19443,6 +19443,8 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   .discover-scan-button,
   #app-section-home.is-active .discover-scan-button { margin: 14px auto 18px; }
   .discover-hero {
+    /* Keep the full width: only the height gets shorter, the photo is cropped. */
+    width: 100%;
     min-height: 96px;
     max-height: max(96px, calc(100vh - 480px));
     max-height: max(96px, calc(100svh - 480px));

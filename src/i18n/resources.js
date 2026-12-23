@@ -1924,7 +1924,7 @@ const sv = {
       consentGranted: 'Du har tidigare godkänt att bilden får analyseras med AI.',
       revokeConsent: 'Återkalla samtycke',
       consentLabel:
-        'Jag godkänner att bilden skickas till tillfällig AI-analys. Originalbilden sparas inte och jag granskar resultatet innan sparning.',
+        'Jag godkänner att bilden skickas till Google via Vercel AI Gateway för tillfällig AI-analys. Originalbilden sparas inte och jag granskar resultatet innan sparning.',
       analyzing: 'Analyserar måltiden…',
       analyzeFood: 'Analysera maten',
       aiNotWorking: 'AI-analys fungerar inte?',
@@ -1936,7 +1936,7 @@ const sv = {
       liveCameraNote:
         'Livekamera kräver normalt HTTPS eller localhost i Safari. På HTTP-LAN används filväljaren med kamera/bildbibliotek som fallback.',
       privacyNote:
-        'Bilden skickas bara tillfälligt för analys. Ingen profil, historik eller kontoinformation skickas med.',
+        'Bilden skickas tillfälligt till Google via Vercel AI Gateway för analys. Ingen profil, historik eller kontoinformation skickas med.',
       developerInfo: 'Utvecklarinfo',
       remoteDebugAria: 'Remote debug',
       connectionStatus: 'Status: {{status}}',
@@ -4034,7 +4034,7 @@ const en = {
       consentGranted: 'You previously allowed this image to be analyzed with AI.',
       revokeConsent: 'Revoke consent',
       consentLabel:
-        'I allow the image to be sent for temporary AI analysis. The original image is not saved and I review the result before saving.',
+        'I allow the image to be sent to Google through Vercel AI Gateway for temporary AI analysis. The original image is not saved and I review the result before saving.',
       analyzing: 'Analyzing the meal…',
       analyzeFood: 'Analyze food',
       aiNotWorking: 'AI analysis not working?',
@@ -4046,7 +4046,7 @@ const en = {
       liveCameraNote:
         'Live camera normally requires HTTPS or localhost in Safari. On HTTP LAN, the file picker with camera/photo library is used as a fallback.',
       privacyNote:
-        'The image is only sent temporarily for analysis. No profile, history or account information is sent with it.',
+        'The image is sent temporarily to Google through Vercel AI Gateway for analysis. No profile, history or account information is sent with it.',
       developerInfo: 'Developer info',
       remoteDebugAria: 'Remote debug',
       connectionStatus: 'Status: {{status}}',

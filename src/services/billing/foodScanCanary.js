@@ -6,7 +6,7 @@ const CLIENT_ATTEMPT_RE = /^[A-Za-z0-9._-]{8,80}$/
 
 /**
  * Confirmed from api/nutrition-photo-analysis/index.js:
- * callOpenAiJson({ feature: 'food.scan', type: 'photo' }).
+ * callGatewayFoodJson({ Gemini 3.5 Flash-Lite via Vercel AI Gateway }).
  * timeout_ms must stay aligned with NUTRITION_PHOTO_ANALYSIS_TIMEOUT_MS.
  */
 export const FOOD_SCAN_CANARY = Object.freeze({

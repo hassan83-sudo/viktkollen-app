@@ -1,4 +1,4 @@
-export const nutritionRemoteConsentVersion = 'nutrition-photo-remote-v1'
+export const nutritionRemoteConsentVersion = 'nutrition-photo-remote-v2'
 export const nutritionRemoteConsentStoragePrefix = 'viktkollen.nutritionRemoteAnalysisConsent'
 
 function storageFromWindow(storage) {

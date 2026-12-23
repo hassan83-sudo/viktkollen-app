@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 const STATUS_LABELS = Object.freeze({ open: 'Open', investigating: 'Investigating', resolved: 'Resolved' })
+const EMAIL_STATE_LABELS = { pending: 'Väntar', sending: 'Skickas', failed: 'Misslyckades' }
 const SEVERITY_LABELS = Object.freeze({ critical: 'Kritisk', warning: 'Varning', info: 'Info' })
 const PAYMENT_STATUSES = Object.freeze(['PAID', 'FAILED', 'EXPIRED', 'PENDING', 'NOT_STARTED', 'PROCESSING', 'RESERVED', 'TEST'])
 
@@ -140,7 +141,7 @@ export default function PaymentMonitoringAdmin({ token, fetcher = fetch }) {
                   <td>{formatAmount(item.amountMinor, item.currency)}</td>
                   <td>{item.errorCode || '–'}</td>
                   <td>{item.paymentStatus || '–'}</td>
-                  <td>{item.email ? (item.email.state === 'sent' ? `Skickat ${formatTime(item.email.sentAt)}` : item.email.state) : '–'}</td>
+                  <td>{item.email ? (item.email.state === 'sent' ? `Skickat ${formatTime(item.email.sentAt)}` : (EMAIL_STATE_LABELS[item.email.state] || item.email.state)) : '–'}</td>
                   <td>
                     <select aria-label={`Status för ${item.title}`} value={item.status} disabled={Boolean(busy)} onChange={(event) => post('set_status', { incidentId: item.incidentId, status: event.target.value })}>
                       {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

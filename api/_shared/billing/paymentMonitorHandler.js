@@ -167,6 +167,8 @@ export async function handlePaymentMonitorAdmin(request, response, {
     else result = { ok: false, status: 400, code: 'INVALID_REQUEST' }
   }
   if (!result.ok) return response.status(result.status || 503).json({ ok: false, error: { code: result.code }, requestId })
-  const { ok: _ok, status, ...payload } = result
-  return response.status(status || 200).json({ ok: true, requestId, ...payload })
+  const payload = { ...result }
+  delete payload.ok
+  delete payload.status
+  return response.status(result.status || 200).json({ ok: true, requestId, ...payload })
 }

@@ -32,7 +32,7 @@ function fakeClient(seed = {}) {
         for (const row of rows()) Object.assign(row, payload)
         return { data: null, error: null }
       }
-      return { data: rows(), error: null }
+      return { data: rows().map((row) => ({ ...row })), error: null }
     }
     const api = {
       select: () => api,
@@ -58,7 +58,7 @@ function fakeClient(seed = {}) {
         const done = { data: row, error: null }
         return { select: () => ({ single: () => Promise.resolve(done) }), then: (resolve) => resolve(done) }
       },
-      maybeSingle: () => Promise.resolve({ data: rows()[0] || null, error: null }),
+      maybeSingle: () => Promise.resolve({ data: rows()[0] ? { ...rows()[0] } : null, error: null }),
       then: (resolve, reject) => Promise.resolve(exec()).then(resolve, reject),
     }
     return api

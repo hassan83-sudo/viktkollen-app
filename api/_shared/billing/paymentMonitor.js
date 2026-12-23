@@ -237,15 +237,17 @@ async function readRows(query) {
 export async function readPaymentSnapshot({ client, sumup = null, now = Date.now() } = {}) {
   const billing = client.schema('billing')
   const since = new Date(now - LOOKBACK_DAYS * 24 * HOUR).toISOString()
-  const [intents, renewals, subscriptions, instruments, saleRecords, saleFailures, plans] = await Promise.all([
-    readRows(billing.from('checkout_intents').select('checkout_id,user_id,plan_id,provider,provider_checkout_ref,status,created_at,updated_at,consumed_at,expires_at').gte('created_at', since).limit(500)),
-    readRows(billing.from('sumup_renewal_attempts').select('checkout_reference,subscription_id,period_end,status,created_at,updated_at').gte('created_at', since).limit(500)),
-    readRows(billing.from('subscriptions').select('subscription_id,user_id,plan_id,status,current_period_end,cancel_at_period_end,pending_plan_id').eq('status', 'ACTIVE').limit(1000)),
-    readRows(billing.from('sumup_recurring_instruments').select('subscription_id,status').limit(1000)),
-    readRows(billing.from('sale_records').select('id,source,source_ref,user_id,provider_checkout_ref,paid_at,currency,amount_incl_minor,created_at').gte('created_at', since).limit(1000)),
-    readRows(billing.from('sale_record_failures').select('id,source,source_ref,error,created_at').gte('created_at', since).limit(200)),
-    readRows(billing.from('plans').select('plan_id,price_minor,currency')),
-  ])
+  // One security-definer read; the service role cannot read these tables directly.
+  const { data, error } = await billing.rpc('payment_monitor_snapshot', { p_since: since })
+  if (error || !data || typeof data !== 'object') throw Object.assign(new Error('store_read_failed'), { code: 'STORE_READ_FAILED' })
+  const list = (value) => (Array.isArray(value) ? value : [])
+  const intents = list(data.intents)
+  const renewals = list(data.renewals)
+  const subscriptions = list(data.subscriptions)
+  const instruments = list(data.instruments)
+  const saleRecords = list(data.sales)
+  const saleFailures = list(data.saleFailures)
+  const plans = list(data.plans)
   const checkoutStatuses = new Map()
   let lookups = 0
   let lookupErrors = 0

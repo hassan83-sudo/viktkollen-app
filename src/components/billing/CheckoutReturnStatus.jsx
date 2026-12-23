@@ -56,6 +56,10 @@ export default function CheckoutReturnStatus({ checkoutId, onPaid, fetchImpl = f
   const [round, setRound] = useState(0)
   const polls = useRef(0)
   const active = useRef(true)
+  // The parent may pass a new onPaid on every render. Keeping it in a ref stops
+  // a new function from restarting the status check (an endless loop after payment).
+  const onPaidRef = useRef(onPaid)
+  useEffect(() => { onPaidRef.current = onPaid }, [onPaid])
   useAppUpdateBlock('payment', status.state === 'pending')
 
   const check = useCallback(async () => {
@@ -73,10 +77,10 @@ export default function CheckoutReturnStatus({ checkoutId, onPaid, fetchImpl = f
     }
     setStatus({ state: result.state, currentPeriodEnd: result.currentPeriodEnd || '' })
     if (result.state === 'pending') return 'again'
-    if (result.state === 'paid') onPaid?.()
+    if (result.state === 'paid') onPaidRef.current?.()
     if (['paid', 'cancelled', 'failed'].includes(result.state)) clearReturnParam()
     return 'stop'
-  }, [checkoutId, fetchImpl, onPaid])
+  }, [checkoutId, fetchImpl])
 
   useEffect(() => {
     active.current = true

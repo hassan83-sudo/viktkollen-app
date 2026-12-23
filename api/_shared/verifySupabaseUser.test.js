@@ -87,6 +87,7 @@ describe('verifySupabaseUser', () => {
       email: 'owner@example.test',
       emailConfirmed: true,
       id: 'user-a',
+      previewMarketException: false,
       residenceCountry: '',
       residenceRegion: '',
     })

@@ -166,6 +166,12 @@ function billingClient(rows, database) {
               const data = rows.filter((row) => filters.every(([column, value]) => row[column] === value))
               return Promise.resolve({ data, error: null }).then(resolve, reject)
             },
+            // Fresh single-row read just before a charge (cancellation race guard).
+            async maybeSingle() {
+              queries.push({ filters, single: true, table })
+              const data = rows.filter((row) => filters.every(([column, value]) => row[column] === value))
+              return { data: data[0] || null, error: null }
+            },
           }
           return api
         },

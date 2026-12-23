@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PlanUsagePanel from './PlanUsagePanel.jsx'
 import { changeAppLanguage } from '../../i18n/index.js'
+import { emitBillingChanged } from '../../services/billing/billingChanged.js'
 
 const getSession = vi.fn()
 
@@ -188,6 +189,16 @@ describe('PlanUsagePanel', () => {
     expect(screen.getAllByText('5 of 5 used')).toHaveLength(2)
     expect(screen.getAllByText(/0 remaining\. Quota exhausted/).length).toBeGreaterThan(1)
     expect(screen.queryByText(/-\d+ remaining/)).toBeNull()
+  })
+
+  it('reloads the plan after a confirmed purchase elsewhere on the page', async () => {
+    mockSnapshot({ ok: true, snapshot: { ...snapshot, plan: { name: 'Testplan before', priceText: 'before' } } })
+    render(<PlanUsagePanel isAuthenticated />)
+    expect(await screen.findByText('Testplan before')).toBeTruthy()
+    mockSnapshot({ ok: true, snapshot: { ...snapshot, plan: { name: 'Testplan after', priceText: 'after' } } })
+    emitBillingChanged()
+    expect(await screen.findByText('Testplan after')).toBeTruthy()
+    expect(screen.queryByText('Testplan before')).toBeNull()
   })
 
   it('stays safe when signed out or the server fails', async () => {

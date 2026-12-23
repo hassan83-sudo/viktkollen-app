@@ -12,6 +12,7 @@ import {
 } from '../../services/billing/billingCountries.js'
 import BillingCountryPicker from './BillingCountryPicker.jsx'
 import { clientPreviewMarketException, PREVIEW_MARKET_EXCEPTION_COUNTRY, previewExceptionCountryAllowed } from '../../services/previewMarketException.js'
+import { emitBillingChanged } from '../../services/billing/billingChanged.js'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
@@ -272,6 +273,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       if (!result.ok || result.resolved !== true || result.outcome !== 'verified') throw new Error('not verified')
       setChange({ target: null, busy: false, notice: t(target === 'plan.free' ? 'billing.switchFreeSuccess' : 'billing.switchPaidSuccess') })
       setReloadKey((value) => value + 1)
+      emitBillingChanged()
     } catch {
       setChange({ target: null, busy: false, notice: t('billing.switchFailed') })
     } finally {
@@ -340,9 +342,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   return (
     <section className="app-information plan-compare" aria-label={t('subscriptionTitle')}>
       {returnedCheckoutId && isAuthenticated ? (
-        <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => setReloadKey((value) => value + 1)} />
+        <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />
       ) : null}
-      {isAuthenticated && !paid && <TrialOffer onStarted={() => setReloadKey((value) => value + 1)} />}
+      {isAuthenticated && !paid && <TrialOffer onStarted={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />}
       <p>{t(isAdmin ? 'billing.freePlanIntro' : (
         autoRenewCheckoutAvailable ? 'billing.customerPlanIntroWithAutoRenew' : 'billing.customerPlanIntro'
       ))}</p>

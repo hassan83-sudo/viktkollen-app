@@ -210,6 +210,7 @@ export function createSumUpRecurring({
   merchantCode,
   now = () => new Date(),
   readInstrumentFingerprint = null,
+  readCurrentSubscription = null,
   reserveRenewalAttempt = null,
   state = createSumUpRecurringState(),
   transport,
@@ -399,6 +400,12 @@ export function createSumUpRecurring({
     if (verified.status === 'FAILED' || verified.status === 'EXPIRED') return applyFailure(subscription, attempt)
     const instrumentToken = await oneMatchingToken(binding)
     if (!instrumentToken) return { charged: false, code: 'MISSING_INSTRUMENT', subscriptionId: subscription.subscription_id }
+    if (typeof readCurrentSubscription === 'function') {
+      const current = await readCurrentSubscription(subscription.subscription_id)
+      if (!current || !eligible(current, now()) || current.current_period_end !== subscription.current_period_end) {
+        return { charged: false, code: 'RENEWAL_NO_LONGER_ELIGIBLE', subscriptionId: subscription.subscription_id }
+      }
+    }
     markSumUpRenewalProcessing(state, {
       reference: attempt.reference,
       subscriptionId: subscription.subscription_id,
@@ -618,6 +625,12 @@ export function createSumUpRecurring({
       return { charged: false, code: 'RENEWAL_IN_PROGRESS', subscriptionId: subscription.subscription_id }
     }
     attempt.status = 'processing'
+    if (typeof readCurrentSubscription === 'function') {
+      const current = await readCurrentSubscription(subscription.subscription_id)
+      if (!current || !eligible(current, now()) || current.current_period_end !== subscription.current_period_end) {
+        return { charged: false, code: 'RENEWAL_NO_LONGER_ELIGIBLE', subscriptionId: subscription.subscription_id }
+      }
+    }
     try {
       await transport.processCheckout(verified.id, {
         customer_id: binding.customerId,

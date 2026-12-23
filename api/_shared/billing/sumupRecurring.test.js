@@ -697,6 +697,66 @@ describe('BILL-10B SumUp recurring foundation', () => {
   })
 })
 
+describe('cancellation eligibility before SumUp charge', () => {
+  it('does not debit when cancellation becomes effective during renewal', async () => {
+    const opened = await boundWorld()
+    let checks = 0
+    const recurring = createSumUpRecurring({
+      lifecycle: opened.local.lifecycle,
+      merchantCode: MERCHANT,
+      now: () => NOW,
+      state: opened.state,
+      transport: opened.transport,
+      readCurrentSubscription: async () => {
+        checks += 1
+        return { ...opened.sumup, cancel_at_period_end: true }
+      },
+    })
+    const result = await recurring.processDueRenewals({ subscriptions: [opened.sumup] })
+    expect(result.results[0].code).toBe('RENEWAL_NO_LONGER_ELIGIBLE')
+    expect(checks).toBe(1)
+    expect(opened.transport.calls.processCheckout).toBe(0)
+  })
+
+  it('keeps cancellation when SumUp finishes an already-started charge', async () => {
+    const opened = await boundWorld()
+    const originalCharge = opened.transport.processCheckout
+    opened.transport.processCheckout = async (...args) => {
+      await opened.local.lifecycle.scheduleCancelAtPeriodEnd({
+        external_event_id: 'test_cancel_during_charge',
+        subscription_id: opened.sumup.subscription_id,
+      })
+      return originalCharge(...args)
+    }
+    const recurring = createSumUpRecurring({
+      lifecycle: opened.local.lifecycle,
+      merchantCode: MERCHANT,
+      now: () => NOW,
+      state: opened.state,
+      transport: opened.transport,
+      readCurrentSubscription: async () => opened.sumup,
+    })
+    const result = await recurring.processDueRenewals({ subscriptions: [opened.sumup] })
+    expect(result.results[0].code).toBe('RENEWAL_SUCCEEDED')
+    const updated = await opened.local.subscriptions.getSubscription(opened.sumup.subscription_id)
+    expect(updated.cancel_at_period_end).toBe(true)
+  })
+
+  it('fails closed if the fresh subscription lookup fails', async () => {
+    const opened = await boundWorld()
+    const recurring = createSumUpRecurring({
+      lifecycle: opened.local.lifecycle,
+      merchantCode: MERCHANT,
+      now: () => NOW,
+      state: opened.state,
+      transport: opened.transport,
+      readCurrentSubscription: async () => { throw new Error('subscription_read_failed') },
+    })
+    await expect(recurring.processDueRenewals({ subscriptions: [opened.sumup] })).rejects.toThrow('subscription_read_failed')
+    expect(opened.transport.calls.processCheckout).toBe(0)
+  })
+})
+
 async function world(userId = USER, periodEnd = END, periodStart = START, options = {}) {
   const local = createLocalSubscriptionLifecycle({ now: () => NOW })
   const created = await local.subscriptions.createSubscription({

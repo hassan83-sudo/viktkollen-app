@@ -5,6 +5,7 @@ import { readDurableQuota } from '../billing/quotaRead.js'
 import { readDurableUserSubscription } from '../billing/subscriptionRead.js'
 import { readUsageSnapshot } from '../billing/usageSnapshotRead.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
+import { planChangeDirection } from './planChangeDirection.js'
 import { localizedAccount, localizedCancel, localizedCustomer, localizedPaymentLimit, localizedPlanChange, localizedUndoCancel } from './localizedCustomer.js'
 import { featureSteps, loginGuidance, troubleshootingLine } from '../../../src/features/aiHelp/launchGuidance.js'
 import { detectTrouble, troubleFeature } from './troubleshooting.js'
@@ -555,8 +556,8 @@ function renderSubscriptionAnswer({ context, languageCode }) {
   }
   if (subscription.pending_plan_id) {
     parts.push(swedish
-      ? `Ett planbyte till ${subscription.pending_plan_id} väntar.`
-      : `A plan change to ${subscription.pending_plan_id} is pending.`)
+      ? `En nedgradering till ${subscription.pending_plan_id} är planerad till nästa period och kan ångras under Abonnemang.`
+      : `A downgrade to ${subscription.pending_plan_id} is scheduled for the next period and can be undone under Subscription.`)
   }
   return parts.join(' ')
 }
@@ -584,8 +585,8 @@ function renderRenewalAnswer({ context, languageCode }) {
   }
   if (subscription.pending_plan_id) {
     parts.push(swedish
-      ? `Ett planbyte till ${subscription.pending_plan_id} väntar till nästa period.`
-      : `A plan change to ${subscription.pending_plan_id} waits until the next period.`)
+      ? `En nedgradering till ${subscription.pending_plan_id} väntar till nästa period och kan ångras under Abonnemang.`
+      : `A downgrade to ${subscription.pending_plan_id} waits until the next period and can be undone under Subscription.`)
   }
   if (subscription.status === 'PAST_DUE') {
     parts.push(swedish
@@ -1005,10 +1006,35 @@ export function renderPlanChangeOffer({ context, languageCode = 'sv', planId = '
       confirmation: null,
     }
   }
+  const direction = planChangeDirection(currentId, safePlanId)
+  if (direction === 'upgrade') {
+    return {
+      answer: swedish
+        ? `En uppgradering till ${safePlanId} gör du under Inställningar → Konto och app → Abonnemang. Du betalar hela priset för den nya planen direkt via SumUp och en ny 30-dagarsperiod börjar när betalningen är godkänd. Skanningar du har kvar följer med under den första perioden. Din nuvarande plan avslutas då och förnyas inte, och ingen återbetalning görs för tiden som återstår. ${unchanged(true)}`
+        : `You upgrade to ${safePlanId} under Settings → Account and app → Subscription. You pay the full price of the new plan at once through SumUp and a new 30-day period starts when the payment is approved. Scans you have left carry over to the first period. Your current plan then ends without renewal, and no refund is made for the remaining time. ${unchanged(false)}`,
+      confirmation: null,
+    }
+  }
+  if (direction === 'downgrade' && context.subscription?.cancel_at_period_end) {
+    return {
+      answer: swedish
+        ? `Din nuvarande plan förnyas inte automatiskt, så en nedgradering kan inte planeras. När perioden har slutat${context.subscription.current_period_end ? ` (${context.subscription.current_period_end})` : ''} kan du köpa ${safePlanId} under Abonnemang. ${unchanged(true)}`
+        : `Your current plan does not renew automatically, so a downgrade cannot be scheduled. When the period has ended${context.subscription.current_period_end ? ` (${context.subscription.current_period_end})` : ''} you can buy ${safePlanId} under Subscription. ${unchanged(false)}`,
+      confirmation: null,
+    }
+  }
+  if (direction !== 'downgrade') {
+    return {
+      answer: swedish
+        ? `Jag kan inte avgöra om ${safePlanId} är en uppgradering eller nedgradering. Välj planen under Inställningar → Konto och app → Abonnemang. ${unchanged(true)}`
+        : `I cannot tell whether ${safePlanId} is an upgrade or a downgrade. Choose the plan under Settings → Account and app → Subscription. ${unchanged(false)}`,
+      confirmation: null,
+    }
+  }
   return {
     answer: swedish
-      ? `Planbyte till ${safePlanId} sker först när du bekräftar knappen. Bytet gäller nästa period och planen kontrolleras då mot försäljningslistan. ${unchanged(true)}`
-      : `A change to ${safePlanId} happens only after you confirm the button. The change applies next period and the plan is checked against the sale list then. ${unchanged(false)}`,
+      ? `Nedgradering till ${safePlanId} sker först när du bekräftar knappen. Den gäller från nästa period, och din nuvarande plan och dina skanningar gäller till dess. Du kan ångra nedgraderingen under Abonnemang innan perioden slutar. ${unchanged(true)}`
+      : `A downgrade to ${safePlanId} happens only after you confirm the button. It applies from the next period, and your current plan and scans continue until then. You can undo the downgrade under Subscription before the period ends. ${unchanged(false)}`,
     confirmation: { action: 'plan_change', planId: safePlanId },
   }
 }

@@ -9,8 +9,9 @@ import { readServerPlanSale, setLifecycleIntentDepsForTests } from '../../_share
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const USER = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'
-const CURRENT = 'plan.prelim.sek.month.49'
-const TARGET = 'plan.prelim.sek.month.99'
+// A next-period change is a downgrade; upgrades are paid at once (/api/billing/upgrade).
+const CURRENT = 'plan.prelim.sek.month.99'
+const TARGET = 'plan.prelim.sek.month.49'
 
 function createRequest({
   body,

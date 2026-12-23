@@ -97,6 +97,22 @@ export async function readDurableQuota(input = {}) {
     : result
 }
 
+/** Scans carried over into this period by an upgrade (food.scan only). Display only; the database enforces. */
+export async function readPlanUpgradeBonus(billing, { featureId, periodStart, userId } = {}) {
+  if (featureId !== 'food.scan' || !periodStart || !userId) return 0
+  try {
+    const { data, error } = await billing.from('plan_upgrades')
+      .select('carry_over_scans')
+      .eq('user_id', userId)
+      .eq('status', 'applied')
+      .eq('to_period_start', periodStart)
+    if (error || !Array.isArray(data)) return 0
+    return data.reduce((sum, row) => sum + (Number.isInteger(row?.carry_over_scans) && row.carry_over_scans > 0 ? row.carry_over_scans : 0), 0)
+  } catch {
+    return 0
+  }
+}
+
 async function readCanonicalDurableQuota({
   client = createSupabaseAdminClient(),
   feature,
@@ -196,10 +212,16 @@ async function readCanonicalDurableQuota({
         unavailable: false,
       }
     }
-    const limit = entitlement.limit_value
-    if (!Number.isInteger(limit) || limit < 0) {
+    const baseLimit = entitlement.limit_value
+    if (!Number.isInteger(baseLimit) || baseLimit < 0) {
       return { quota: denied(QUOTA_STATUS.DENIED_UNKNOWN_PLAN, { feature: featureId, plan_id: plan.plan_id }), unavailable: false }
     }
+    // Scans carried over by an upgrade count in the first period of the new plan,
+    // the same way billing.reserve_quota counts them.
+    const carriedOver = period.quota_window === 'subscription'
+      ? await readPlanUpgradeBonus(billing, { featureId, periodStart: period.period_start, userId })
+      : 0
+    const limit = baseLimit + carriedOver
     const reservations = await listRows(
       billing.from('quota_reservations')
         .select('status, quantity, actual_quantity, expires_at, period_start, plan_id, created_at')
@@ -221,6 +243,7 @@ async function readCanonicalDurableQuota({
         period_start: period.period_start,
         plan_id: plan.plan_id,
         remaining,
+        ...(carriedOver > 0 ? { carried_over: carriedOver } : {}),
         reserved: usage.reserved,
         status: remaining > 0 ? QUOTA_STATUS.ALLOWED : QUOTA_STATUS.DENIED_QUOTA_EXCEEDED,
         unit: entitlement.unit,

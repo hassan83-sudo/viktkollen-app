@@ -1,3 +1,4 @@
+import { handleUpgradeRequest } from '../../_shared/billing/planUpgrade.js'
 import { handleContractWithdrawal } from '../../_shared/billing/contractWithdrawal.js'
 import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../../_shared/aiRouteErrors.js'
 import { readDurableQuota } from '../../_shared/billing/quotaRead.js'
@@ -59,6 +60,8 @@ const PUBLIC_OPS = Object.freeze({
 const POST_OPS = Object.freeze({
   '/api/billing/trial': 'start_trial',
   '/api/billing/plan-change': 'plan_change',
+  '/api/billing/plan-change/cancel': 'plan_change_clear',
+  '/api/billing/upgrade': 'upgrade',
   '/api/billing/checkout': 'checkout',
   '/api/billing/checkout/status': 'checkout_status',
   '/api/billing/sumup-sandbox': 'sumup_sandbox',
@@ -434,6 +437,7 @@ export default async function handler(request, response) {
   if (postOperation === 'withdrawal') return handleContractWithdrawal(request, response)
   if (postOperation === 'webhook') return handleWebhookRequest(request, response)
   if (postOperation === 'checkout') return handleCheckoutRequest(request, response)
+  if (postOperation === 'upgrade') return handleUpgradeRequest(request, response)
   if (postOperation === 'checkout_status') return handleCheckoutStatusRequest(request, response)
   if (postOperation === 'sumup_sandbox') return handleSumUpSandbox(request, response, requestId)
   if (postOperation) {

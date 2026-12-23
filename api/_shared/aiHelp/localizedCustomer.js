@@ -1,3 +1,4 @@
+import { planChangeDirection } from './planChangeDirection.js'
 import { loginGuidance, troubleshootingLine } from '../../../src/features/aiHelp/launchGuidance.js'
 
 // Deterministic customer facts for launch languages; no model or unverified facts are required.
@@ -13,7 +14,10 @@ const text = {
     offer: 'La cancelación solo se realizará al pulsar Confirmar cancelación. La suscripción seguirá hasta el final del período. No se ha cambiado nada.',
     undoOffer: 'La cancelación programada se retira solo al pulsar Confirmar reactivación. No se inicia un pago nuevo. No se ha cambiado nada.',
     undoNone: 'No hay una cancelación programada para deshacer.',
-    planOffer: 'El cambio de plan solo se realiza al pulsar Confirmar cambio de plan. Empieza en el siguiente período y el plan se comprueba entonces. No se ha iniciado ningún pago y no se ha cambiado nada.',
+    planOffer: 'La bajada de plan solo se realiza al pulsar Confirmar cambio de plan. Empieza en el siguiente período y tu plan actual y tus escaneos siguen hasta entonces. Puedes deshacerla en Suscripción. No se ha iniciado ningún pago y no se ha cambiado nada.',
+    planUpgrade: 'La mejora de plan se hace en Ajustes → Cuenta y app → Suscripción. Pagas el precio completo del nuevo plan al momento con SumUp y empieza un nuevo período de 30 días cuando se aprueba el pago. Los escaneos que te quedan pasan al primer período. Tu plan actual termina sin renovarse y no se reembolsa el tiempo restante. No se ha iniciado ningún pago y no se ha cambiado nada.',
+    planOneTime: 'Tu plan actual no se renueva automáticamente, así que no se puede programar una bajada. Cuando termine el período podrás comprar el plan en Suscripción. No se ha cambiado nada.',
+    planUnknown: 'No puedo saber si es una mejora o una bajada. Elige el plan en Ajustes → Cuenta y app → Suscripción. No se ha cambiado nada.',
     planSame: 'Ese ya es tu plan verificado. No se ha cambiado nada y no se ha iniciado ningún pago.',
     planMissing: 'Indica un plan existente para cambiar. No se ha iniciado ningún pago y no se ha cambiado nada.',
     unchanged: 'No se ha cambiado nada y no se ha iniciado ningún pago.',
@@ -37,7 +41,10 @@ const text = {
     offer: 'لن يتم الإلغاء إلا بعد الضغط على تأكيد إلغاء الاشتراك. يستمر الاشتراك حتى نهاية الفترة. لم يتم تغيير أي شيء.',
     undoOffer: 'يُزال الإلغاء المجدول فقط بعد الضغط على تأكيد إعادة التفعيل. لا يبدأ دفع جديد. لم يتم تغيير أي شيء.',
     undoNone: 'لا يوجد إلغاء مجدول للتراجع عنه.',
-    planOffer: 'لا يتم تغيير الخطة إلا بعد الضغط على تأكيد تغيير الخطة. يبدأ في الفترة التالية ويتم التحقق من الخطة حينها. لم يبدأ أي دفع ولم يتم تغيير أي شيء.',
+    planOffer: 'لا يتم تخفيض الخطة إلا بعد الضغط على تأكيد تغيير الخطة. يبدأ التخفيض في الفترة التالية وتستمر خطتك الحالية وعمليات المسح حتى ذلك الحين. يمكنك التراجع عنه في الاشتراك. لم يبدأ أي دفع ولم يتم تغيير أي شيء.',
+    planUpgrade: 'تتم ترقية الخطة من الإعدادات ← الحساب والتطبيق ← الاشتراك. تدفع السعر الكامل للخطة الجديدة فورًا عبر SumUp وتبدأ فترة جديدة مدتها 30 يومًا عند الموافقة على الدفع. تنتقل عمليات المسح المتبقية إلى الفترة الأولى. تنتهي خطتك الحالية دون تجديد ولا يتم استرداد المدة المتبقية. لم يبدأ أي دفع ولم يتم تغيير أي شيء.',
+    planOneTime: 'خطتك الحالية لا تتجدد تلقائيًا، لذلك لا يمكن جدولة التخفيض. عند انتهاء الفترة يمكنك شراء الخطة من الاشتراك. لم يتم تغيير أي شيء.',
+    planUnknown: 'لا أستطيع تحديد ما إذا كانت ترقية أو تخفيضًا. اختر الخطة من الإعدادات ← الحساب والتطبيق ← الاشتراك. لم يتم تغيير أي شيء.',
     planSame: 'هذه هي خطتك التي تم التحقق منها بالفعل. لم يتم تغيير أي شيء ولم يبدأ أي دفع.',
     planMissing: 'اذكر خطة موجودة للتغيير. لم يبدأ أي دفع ولم يتم تغيير أي شيء.',
     unchanged: 'لم يتم تغيير أي شيء ولم يبدأ أي دفع.',
@@ -85,6 +92,10 @@ export function localizedPlanChange(context, language, planId) {
     return { answer: `${t.planMissing} ${currentId}. ${price ? `${t.price}: ${price}.` : ''}`, confirmation: null }
   }
   if (planId === currentId) return { answer: t.planSame, confirmation: null }
+  const direction = planChangeDirection(currentId, planId)
+  if (direction === 'upgrade') return { answer: `${t.planUpgrade} ${planId}.`, confirmation: null }
+  if (direction !== 'downgrade') return { answer: t.planUnknown, confirmation: null }
+  if (context.subscription?.cancel_at_period_end) return { answer: t.planOneTime, confirmation: null }
   return { answer: `${t.planOffer} ${planId}.`, confirmation: { action: 'plan_change', planId } }
 }
 

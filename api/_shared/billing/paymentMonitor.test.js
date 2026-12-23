@@ -67,7 +67,23 @@ function fakeClient(seed = {}) {
     tables,
     schema: () => ({
       from: builder,
-      rpc: async (name) => {
+      rpc: async (name, args = {}) => {
+        if (name === 'payment_monitor_snapshot') {
+          const since = Date.parse(args.p_since)
+          const recent = (rows) => rows.filter((row) => !row.created_at || Date.parse(row.created_at) >= since).map((row) => ({ ...row }))
+          return {
+            data: {
+              intents: recent(tables.checkout_intents),
+              renewals: recent(tables.sumup_renewal_attempts),
+              subscriptions: tables.subscriptions.filter((row) => row.status === 'ACTIVE').map((row) => ({ ...row })),
+              instruments: tables.sumup_recurring_instruments.map((row) => ({ ...row })),
+              sales: recent(tables.sale_records),
+              saleFailures: recent(tables.sale_record_failures),
+              plans: tables.plans.map((row) => ({ ...row })),
+            },
+            error: null,
+          }
+        }
         if (name !== 'claim_payment_monitor_alerts') return { data: null, error: { message: 'unknown' } }
         const claimed = tables.payment_monitor_alerts.filter((row) => ['pending', 'failed'].includes(row.state) && row.attempts < 5)
         for (const row of claimed) Object.assign(row, { state: 'sending', attempts: row.attempts + 1 })

@@ -49,30 +49,30 @@ describe('PWA V2 contract', () => {
     const icons = manifest.icons || []
 
     expect(icons).toEqual(expect.arrayContaining([
-      expect.objectContaining({ src: '/icons/infoonthego-v20261222-192.png', sizes: '192x192', type: 'image/png' }),
-      expect.objectContaining({ src: '/icons/infoonthego-v20261222-512.png', sizes: '512x512', type: 'image/png' }),
-      expect.objectContaining({ src: '/icons/infoonthego-v20261222-maskable-512.png', purpose: 'maskable', sizes: '512x512', type: 'image/png' }),
+      expect.objectContaining({ src: '/icons/infoonthego-v20261223-192.png', sizes: '192x192', type: 'image/png' }),
+      expect.objectContaining({ src: '/icons/infoonthego-v20261223-512.png', sizes: '512x512', type: 'image/png' }),
+      expect.objectContaining({ src: '/icons/infoonthego-v20261223-maskable-512.png', purpose: 'maskable', sizes: '512x512', type: 'image/png' }),
     ]))
     icons.forEach((icon) => expect(icon.src).toMatch(/^\/[^/]/))
-    expect(rootStat('public/icons/infoonthego-v20261222-192.png').size).toBeGreaterThan(1000)
-    expect(rootStat('public/icons/infoonthego-v20261222-512.png').size).toBeGreaterThan(1000)
-    expect(rootStat('public/icons/infoonthego-v20261222-maskable-512.png').size).toBeGreaterThan(1000)
+    expect(rootStat('public/icons/infoonthego-v20261223-192.png').size).toBeGreaterThan(1000)
+    expect(rootStat('public/icons/infoonthego-v20261223-512.png').size).toBeGreaterThan(1000)
+    expect(rootStat('public/icons/infoonthego-v20261223-maskable-512.png').size).toBeGreaterThan(1000)
   })
 
   it('links manifest, theme color and Apple metadata in HTML', () => {
     const html = rootFile('index.html')
 
     expect(html).toContain('<html lang="sv">')
-    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest?v=20261222" />')
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest?v=20261223" />')
     expect(html).toContain('<meta name="theme-color" content="#168b9c" />')
     expect(html).toContain('<meta name="apple-mobile-web-app-capable" content="yes" />')
-    expect(html).toContain('<link rel="apple-touch-icon" sizes="180x180" href="/icons/infoonthego-v20261222-180.png" />')
+    expect(html).toContain('<link rel="apple-touch-icon" sizes="180x180" href="/icons/infoonthego-v20261223-180.png" />')
   })
 
   it('separates service worker caches and avoids dynamic data', () => {
     const serviceWorker = rootFile('public/sw.js')
 
-    expect(serviceWorker).toContain("const CACHE_VERSION = 'v7'")
+    expect(serviceWorker).toContain("const CACHE_VERSION = 'v8'")
     expect(serviceWorker).toContain('viktkollen-app-shell-')
     expect(serviceWorker).toContain('viktkollen-assets-')
     expect(serviceWorker).toContain('viktkollen-images-')
@@ -191,6 +191,6 @@ describe('PWA V2 contract', () => {
     expect(source).toContain('role="status"')
     expect(source).toContain('aria-live="polite"')
     expect(source).toContain('PWA diagnostics')
-    expect(PWA_CACHE_VERSION).toBe('v7')
+    expect(PWA_CACHE_VERSION).toBe('v8')
   })
 })

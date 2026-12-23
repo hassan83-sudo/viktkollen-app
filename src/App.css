@@ -19432,6 +19432,30 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
+/* Short screens (browser address and tool bars, small phones): keep the Scan
+   button above the bottom menu without scrolling. Heights use svh, the height
+   with the browser bars shown, so nothing jumps when the bars collapse; vh is
+   the fallback. Installed apps on regular phones are taller and unchanged. */
+@media (max-height: 760px) {
+  .discover-categories { gap: 8px; }
+  .discover-categories li { gap: 12px; grid-template-columns: 28px minmax(0, 1fr); }
+  .discover-category-icon { width: 26px; height: 26px; }
+  .discover-scan-button,
+  #app-section-home.is-active .discover-scan-button { margin: 14px auto 18px; }
+  .discover-hero {
+    min-height: 96px;
+    max-height: max(96px, calc(100vh - 470px));
+    max-height: max(96px, calc(100svh - 470px));
+  }
+}
+@media (max-height: 600px) {
+  .discover-categories { gap: 6px; }
+  .discover-categories li { font-size: 0.98rem; }
+  .discover-hero {
+    max-height: max(96px, calc(100vh - 440px));
+    max-height: max(96px, calc(100svh - 440px));
+  }
+}
 @media (max-width: 340px) {
   .discover-title,
   #app-section-home.is-active .discover-title { font-size: 1.45rem; }

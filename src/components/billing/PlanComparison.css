@@ -85,9 +85,18 @@
   box-shadow: 0 0 0 1px var(--accent, #2f8fff);
 }
 
-.plan-compare-option input {
-  margin-top: 0.2rem;
+/* The app-wide `input { width: 100% }` rule made every radio button and
+   checkbox here as wide as the card, pushing scans and price out of view. */
+.plan-compare input[type="radio"],
+.plan-compare input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  min-width: 1.15rem;
+  min-height: 0;
+  padding: 0;
+  margin: 0.2rem 0 0;
   flex: 0 0 auto;
+  accent-color: var(--accent, #2f8fff);
 }
 
 .plan-compare-option-body {

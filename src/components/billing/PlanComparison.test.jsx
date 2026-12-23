@@ -244,31 +244,28 @@ describe('PlanComparison', () => {
     })
   })
 
-  it('lets an active customer confirm a switch to Free without making a new payment', async () => {
+  it('leaves cancelling to the single cancellation section and shows a scheduled end', async () => {
     const paidComparison = buildPlanComparison({
       currentPlanId: 'plan.prelim.sek.month.12',
       plans: defaultPlanCatalog.map((plan) => ({ ...plan, enabled_for_sale: plan.price_minor > 0 })),
     })
     const subscription = { plan_id: 'plan.prelim.sek.month.12', status: 'ACTIVE', current_period_end: '2027-01-02T00:00:00Z', access_until: '2027-01-02T05:15:00Z', cancel_at_period_end: false }
     getSession.mockResolvedValue({ data: { session: { access_token: 'session-token', user: { id: 'customer' } } } })
-    const request = vi.fn(async (url, options) => {
-      if (url === '/api/ai-help') {
-        expect(JSON.parse(options.body)).toEqual({ confirmAction: 'schedule_cancel', confirmed: true })
-        subscription.cancel_at_period_end = true
-        return { ok: true, json: async () => ({ ok: true, outcome: 'verified', resolved: true }) }
-      }
+    const request = vi.fn(async (url) => {
       if (url === '/api/billing/subscription') return { ok: true, json: async () => ({ ok: true, accessGranted: true, subscription }) }
       return { ok: true, json: async () => ({ ok: true, comparison: paidComparison }) }
     })
     vi.stubGlobal('fetch', request)
     await changeAppLanguage('en')
+    const view = render(<PlanComparison isAuthenticated />)
+    await screen.findByRole('radio', { name: /150 scans/ })
+    expect(screen.queryByRole('button', { name: 'Cancel subscription' })).toBeNull()
+    view.unmount()
+
+    subscription.cancel_at_period_end = true
     render(<PlanComparison isAuthenticated />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel subscription' }))
-    expect(request.mock.calls.some(([url]) => url === '/api/ai-help')).toBe(false)
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm plan change' }))
-    expect(await screen.findByText('Your switch to Free is confirmed for the end of the paid period. No further charges will be made.')).toBeTruthy()
-    expect(request.mock.calls.some(([url]) => url === '/api/billing/checkout')).toBe(false)
     expect(await screen.findByText('Switch to Free scheduled at the end of the paid period.')).toBeTruthy()
+    expect(request.mock.calls.some(([url]) => url === '/api/ai-help' || url === '/api/billing/checkout')).toBe(false)
   })
 
   it('schedules a public paid plan change on the existing verified renewal, not a checkout', async () => {
@@ -306,5 +303,14 @@ describe('PlanComparison', () => {
     expect(css).toMatch(/overflow-x:\s*hidden/)
     expect(css).toMatch(/max-width:\s*100%/)
     expect(css).toMatch(/minmax\(0, 1fr\)/)
+  })
+
+  it('keeps radio buttons and checkboxes small instead of full width', () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'PlanComparison.css'), 'utf8')
+    const rule = css.match(/\.plan-compare input\[type="radio"\],\s*\.plan-compare input\[type="checkbox"\]\s*\{([^}]*)\}/)?.[1] || ''
+    expect(rule).toMatch(/width:\s*1\.15rem/)
+    expect(rule).toMatch(/min-height:\s*0/)
+    expect(rule).toMatch(/padding:\s*0/)
+    expect(rule).toMatch(/flex:\s*0 0 auto/)
   })
 })

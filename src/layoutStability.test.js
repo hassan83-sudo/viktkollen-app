@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const css = readFileSync(join(root, 'src/index.css'), 'utf8')
+const appCss = readFileSync(join(root, 'src/App.css'), 'utf8')
 const html = readFileSync(join(root, 'index.html'), 'utf8')
 
 describe('layout stability on phones', () => {
@@ -25,5 +26,8 @@ describe('layout stability on phones', () => {
 
   it('stops sideways sliding where overflow: clip is not supported', () => {
     expect(css).toMatch(/@supports not \(overflow-x: clip\) \{\s*html,\s*body \{\s*overflow-x: hidden;/)
+  })
+  it('gives Settings and Subscription the full app width on wide screens', () => {
+    expect(appCss).toMatch(/\.content-grid > #app-section-more\.is-active\s*\{\s*grid-column: 1 \/ -1;/)
   })
 })

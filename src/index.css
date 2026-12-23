@@ -70,6 +70,26 @@ body,
   overflow-x: clip;
 }
 
+/* Layout stability on phones (2026-12-23).
+   - text-size-adjust: iOS must not enlarge text on rotation, which looks like a zoom.
+   - touch-action: manipulation turns off double-tap zoom (accidental zoom when
+     tapping buttons or the menu quickly) but keeps pinch zoom for accessibility.
+   - The viewport keeps user zoom (no maximum-scale or user-scalable=no). */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+/* Browsers without overflow: clip (iOS before 16) would otherwise let the page
+   slide sideways. */
+@supports not (overflow-x: clip) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+}
+
 body {
   min-width: 0;
   min-height: 100vh;

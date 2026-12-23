@@ -2,11 +2,18 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 import TrialOffer from './TrialOffer.jsx'
+import { lastStartPlanDecision, rememberStartPlanDecision } from './startPlanDecision.js'
 import { isLocationRestriction, LOCATION_RESTRICTION_MESSAGE, notifyLocationRestriction } from './trialLocationRestriction.js'
 
-export default function StartPlanGate({ children, isAdmin = false, onChoosePlan, initialTrial }) {
+function initialState(isAdmin, userId) {
+  if (isAdmin) return 'ready'
+  return lastStartPlanDecision(userId) || 'checking'
+}
+
+export default function StartPlanGate({ children, isAdmin = false, onChoosePlan, initialTrial, userId = '' }) {
   const { t } = useTranslation('settings')
-  const [state, setState] = useState(isAdmin ? 'ready' : 'checking')
+  const [state, setState] = useState(() => initialState(isAdmin, userId))
+  useEffect(() => { rememberStartPlanDecision(userId, state) }, [userId, state])
 
   useEffect(() => {
     if (isAdmin) return undefined
@@ -17,6 +24,8 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan,
         if (active) setState('ready')
         return
       }
+      // Never reuse another account's answer.
+      if (userId && auth.userScope && auth.userScope !== userId && active) setState('checking')
       const [trialBody, subscriptionResponse] = await Promise.all([
         initialTrial ?? fetch('/api/billing/trial', { headers: { Authorization: auth.authorizationHeader } }).then(response => response.json().catch(() => null)),
         fetch('/api/billing/subscription', { headers: { Authorization: auth.authorizationHeader } }),
@@ -35,7 +44,7 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan,
     }
     load().catch(() => { if (active) setState('choose') })
     return () => { active = false }
-  }, [isAdmin, initialTrial])
+  }, [isAdmin, initialTrial, userId])
 
   if (state === 'checking') {
     return <p role="status">{t('billing.loading')}</p>

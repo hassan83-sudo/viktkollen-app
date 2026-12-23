@@ -11,6 +11,7 @@ import AccountAccessAdmin from './AccountAccessAdmin.jsx'
 import PlanCommercialAdmin from './PlanCommercialAdmin.jsx'
 import SumUpCheckoutInspectAdmin from './SumUpCheckoutInspectAdmin.jsx'
 import SalesSummaryAdmin from './SalesSummaryAdmin.jsx'
+import PaymentMonitoringAdmin from './PaymentMonitoringAdmin.jsx'
 import './AdminPanel.css'
 
 const ADMIN_SECTIONS=[
@@ -135,7 +136,7 @@ export default function BugMonitorAdminEntry(){
 
   <div className="admin-panel__content">
    {activePanel==='support'?<><div className="admin-panel__section-heading"><h3>Kundtjänst</h3><p>Alla köverktyg och massmeddelanden.</p></div><SupportPanel admin/></>:null}
-   {activePanel==='payments'?<><div className="admin-panel__section-heading"><h3>Betalningar och abonnemang</h3></div><SumUpCheckoutInspectAdmin/><SalesSummaryAdmin token={token}/></>:null}
+   {activePanel==='payments'?<><div className="admin-panel__section-heading"><h3>Betalningar och abonnemang</h3></div><PaymentMonitoringAdmin token={token}/><SumUpCheckoutInspectAdmin/><SalesSummaryAdmin token={token}/></>:null}
    {activePanel==='users'?<><div className="admin-panel__section-heading"><h3>Användare och behörigheter</h3></div><AccountAccessAdmin token={token}/><PlanCommercialAdmin/></>:null}
    {activePanel==='nature-feedback'?<TestFeedbackAdminPanel natureOnly/>:null}
    {activePanel==='system'?<><div className="admin-panel__section-heading"><h3>Systemstatus</h3></div><BugMonitorPanel token={token}/><SecurityCenterPanel token={token}/><TestFeedbackAdminPanel/></>:null}

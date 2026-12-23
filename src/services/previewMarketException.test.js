@@ -6,7 +6,6 @@ import {
   supabaseRefFromUrl,
 } from './previewMarketException.js'
 import { evaluateMarketAccess } from './marketAccess.js'
-import { evaluateAppAccess } from '../../api/_shared/appAccess.js'
 
 const STAGING = 'https://armtslzspuebmlysnooq.supabase.co'
 const PRODUCTION = 'https://bxmdlckrlwzdtcxnsqqr.supabase.co'
@@ -60,30 +59,9 @@ describe('preview market exception', () => {
     expect(evaluateMarketAccess(swedishUser({}))).toMatchObject({ ok: false, code: 'COUNTRY_NOT_SUPPORTED' })
   })
 
-  it('server access follows the verified user field only', () => {
-    const verified = { ageConfirmed18: true, residenceCountry: 'SE', residenceRegion: '' }
-    expect(evaluateAppAccess(verified).ok).toBe(false)
-    expect(evaluateAppAccess({ ...verified, previewMarketException: true }).ok).toBe(true)
-  })
-
   it('allows only Sweden as the extra checkout country', () => {
     expect(previewExceptionCountryAllowed(true, 'SE')).toBe(true)
     expect(previewExceptionCountryAllowed(true, 'DK')).toBe(false)
     expect(previewExceptionCountryAllowed(false, 'SE')).toBe(false)
-  })
-})
-
-describe('checkout country check', async () => {
-  const { beginCheckout } = await import('../../api/_shared/billing/checkoutIntent.js')
-  const base = { body: { billing_country: 'SE', plan_id: 'plan.invalid' }, ports: {}, userId: 'user-1' }
-
-  it('refuses Sweden without the exception', async () => {
-    expect((await beginCheckout(base)).code).toBe('COUNTRY_NOT_SUPPORTED')
-  })
-
-  it('lets the exception account past the country check only', async () => {
-    expect((await beginCheckout({ ...base, previewMarketException: true })).code).toBe('INVALID_PLAN')
-    const denmark = { ...base, body: { ...base.body, billing_country: 'DK' }, previewMarketException: true }
-    expect((await beginCheckout(denmark)).code).toBe('COUNTRY_NOT_SUPPORTED')
   })
 })

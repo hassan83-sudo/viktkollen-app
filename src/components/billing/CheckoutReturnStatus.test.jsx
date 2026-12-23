@@ -1,5 +1,6 @@
 /* @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
 import { readReturnedCheckoutId } from '../../services/billing/checkoutReturn.js'
@@ -44,6 +45,33 @@ describe('Betalningsstatus efter SumUp', () => {
     expect(screen.getByRole('status').textContent).toContain(text)
     expect(screen.queryByRole('button', { name: 'Copy purchase number' })).toBeNull()
     expect(onPaid).not.toHaveBeenCalled()
+  })
+
+  it('kontrollerar en lyckad betalning en gång även när föräldern skickar ny onPaid vid varje rendering', async () => {
+    await changeAppLanguage('en')
+    let calls = 0
+    const fetchImpl = async () => {
+      calls += 1
+      return { state: 'paid', currentPeriodEnd: '2026-11-25T10:00:00.000Z' }
+    }
+    let reloads = 0
+    function Parent() {
+      const [, setReloadKey] = useState(0)
+      return (
+        <CheckoutReturnStatus
+          checkoutId="chk_loop"
+          fetchImpl={fetchImpl}
+          onPaid={() => { reloads += 1; setReloadKey((value) => value + 1) }}
+        />
+      )
+    }
+    render(<Parent />)
+    for (let i = 0; i < 5; i += 1) {
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)) })
+    }
+    expect(screen.getByRole('status').textContent).toContain('Payment confirmed.')
+    expect(calls).toBe(1)
+    expect(reloads).toBe(1)
   })
 
   it('läser bara ett giltigt köp-id från adressen', () => {

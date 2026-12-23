@@ -161,6 +161,8 @@ export function classifyPaymentSnapshot({
       const previous = ordered[index - 1]
       const current = ordered[index]
       if (time(current.paid_at) - time(previous.paid_at) > 20 * HOUR) continue
+      // An upgrade is a new payment with another amount: not a duplicate.
+      if (Number(current.amount_incl_minor) !== Number(previous.amount_incl_minor) || current.currency !== previous.currency) continue
       found.push(incident('duplicate_charge', `duplicate_sale:${previous.id}:${current.id}`, {
         purchaseRef: `${previous.source_ref || previous.id}, ${current.source_ref || current.id}`,
         amountMinor: Number(current.amount_incl_minor),

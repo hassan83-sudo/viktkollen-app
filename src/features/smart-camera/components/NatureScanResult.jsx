@@ -196,9 +196,58 @@ function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
   )
 }
 
+function formatRange(range, unit) {
+  if (!Array.isArray(range)) return ''
+  const [low, high] = range.map((value) => Math.round(value))
+  return low === high ? `${low} ${unit}` : `${low}–${high} ${unit}`
+}
+
+// Food and drink in the same card style as the nature result.
+function MealResult({ decision, elapsedMs, resultActions }) {
+  const nutrition = decision.nutrition
+  const rows = nutrition ? [
+    ['Energy', formatRange(nutrition.calories, 'kcal')],
+    ['Protein', formatRange(nutrition.proteinG, 'g')],
+    ['Carbohydrates', formatRange(nutrition.carbsG, 'g')],
+    ['Fat', formatRange(nutrition.fatG, 'g')],
+  ].filter(([, value]) => value) : []
+  const components = (decision.components || []).map((component) => (
+    component.grams ? `${component.name} (${formatRange(component.grams, 'g')})` : component.name
+  ))
+  return (
+    <section className="nature-result nature-meal-result" aria-live="polite">
+      <div className="nature-result-head">
+        <div className="nature-result-names"><h3 className="nature-result-name">{decision.name}</h3></div>
+      </div>
+      <NatureScanTime elapsedMs={elapsedMs} />
+      <NatureAiNotice />
+      {resultActions}
+      {decision.detail ? <div className="nature-fact"><h4>About</h4><p>{decision.detail}</p></div> : null}
+      <div className="nature-fact nature-meal-nutrition">
+        <h4>{natureResultCopy.mealNutritionTitle}</h4>
+        {rows.length ? (
+          <dl className="nature-meal-nutrients">
+            {rows.map(([label, value]) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+        ) : <p>{natureResultCopy.mealNutritionUnavailable}</p>}
+        {rows.length ? <p className="nature-source">{natureResultCopy.mealNutritionNote}</p> : null}
+      </div>
+      {components.length ? <div className="nature-fact"><h4>{natureResultCopy.mealComponents}</h4><p>{components.join(', ')}</p></div> : null}
+      <div className="nature-fact is-danger">
+        <h4>{natureResultCopy.mealAllergens}</h4>
+        <p>{decision.facts?.safety || natureResultCopy.mealAllergenFallback}</p>
+      </div>
+      <p className="nature-warning">{natureResultCopy.mealNeverRely}</p>
+    </section>
+  )
+}
+
 export function NatureResult({ decision, reference, loadingFacts = false, elapsedMs, splitDetails = false, resultActions = null }) {
   if (!decision) return null
   if (decision.kind === 'flag') return <FlagResult decision={decision} loadingFacts={loadingFacts} elapsedMs={elapsedMs} resultActions={resultActions} />
+  if (decision.kind === 'meal' && decision.state === 'identified') return <MealResult decision={decision} elapsedMs={elapsedMs} resultActions={resultActions} />
 
   if (decision.state !== 'identified') {
     const uncertain = decision.state === 'uncertain'

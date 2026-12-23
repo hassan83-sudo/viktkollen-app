@@ -44,6 +44,7 @@ describe('approved customer home surface', () => {
     expect(markup).toContain('Plants, trees &amp; flowers')
     expect(markup).toContain('Fruit, berries, vegetables, nuts &amp; seeds')
     expect(markup).toContain('Country flags')
+    expect(markup).toContain('Meals, dishes &amp; drinks')
     expect(markup).toContain('discover-scan-button')
     expect(markup).toContain('capture="environment"')
     expect(markup).toContain('discover-hero-image')

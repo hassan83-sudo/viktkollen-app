@@ -11,6 +11,7 @@ import { withSupabaseRequestTiming } from './supabaseRequestTiming.js'
 import { analysisConsentPurposes, verifyAnalysisConsentToken } from './analysisConsent.js'
 import { NATURE_SCAN_PROMPT, decisionFromModel, publicNatureScanResult } from './natureScanDecision.js'
 import { callGatewayNatureJson } from './natureScanGateway.js'
+import { withMealNutrition } from './natureMealEstimate.js'
 import { NATURE_SCAN_ACTIVE_MODEL } from '../../src/services/natureScanProvider.js'
 
 // Models nature scan can use. Exactly one is active; there is no parallel
@@ -64,7 +65,6 @@ const LUNA_RESPONSE_FORMAT = {
         "enum": [
           "human",
           "fungus",
-          "food",
           ""
         ]
       },
@@ -78,6 +78,7 @@ const LUNA_RESPONSE_FORMAT = {
           "plant",
           "produce",
           "flag",
+          "meal",
           ""
         ]
       },
@@ -156,6 +157,30 @@ const LUNA_RESPONSE_FORMAT = {
       },
       "flagFacts": {
         "type": "string"
+      },
+      "meal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "bank": { "type": "string" },
+                "cat": { "type": "string" },
+                "cook": { "type": "string" },
+                "g": { "type": "array", "items": { "type": "number" } },
+                "per100": { "type": "array", "items": { "type": "number" } }
+              },
+              "required": ["name", "bank", "cat", "cook", "g", "per100"]
+            }
+          },
+          "wholeG": { "type": "array", "items": { "type": "number" } }
+        },
+        "required": ["items", "wholeG"]
       }
     },
     "required": [
@@ -168,7 +193,8 @@ const LUNA_RESPONSE_FORMAT = {
       "latin",
       "about",
       "facts",
-      "flagFacts"
+      "flagFacts",
+      "meal"
     ]
   }
 }
@@ -397,13 +423,17 @@ async function callGateway(image, onTextDelta, onProviderAttempt, gatewayToken) 
     error.code = result.error?.code === 'rateLimited' ? 'rateLimit' : result.error?.code
     throw error
   }
-  return publicNatureScanResult(decisionFromModel(JSON.stringify(result.value || {}))).result
+  return JSON.stringify(result.value || {})
 }
 
-function callNatureModel(image, onTextDelta, onProviderAttempt, gatewayToken) {
-  return NATURE_MODEL_CONFIG.provider === 'gateway'
-    ? callGateway(image, onTextDelta, onProviderAttempt, gatewayToken)
-    : callOpenAi(image, onTextDelta, onProviderAttempt)
+// One model call per photo. A meal gets its nutrition from the food bank (a
+// database lookup) before the result is returned and billed as one scan.
+async function callNatureModel(image, onTextDelta, onProviderAttempt, gatewayToken, accessToken = '') {
+  const raw = NATURE_MODEL_CONFIG.provider === 'gateway'
+    ? await callGateway(image, onTextDelta, onProviderAttempt, gatewayToken)
+    : await callOpenAi(image, onTextDelta, onProviderAttempt)
+  const decision = await withMealNutrition(decisionFromModel(raw), { accessToken })
+  return publicNatureScanResult(decision).result
 }
 
 async function callOpenAi(image, onTextDelta, onProviderAttempt) {
@@ -452,8 +482,7 @@ async function callOpenAi(image, onTextDelta, onProviderAttempt) {
     error.code = result.error?.code === 'rateLimited' ? 'rateLimit' : result.error?.code
     throw error
   }
-  const raw = typeof result.value === 'string' ? result.value : JSON.stringify(result.value || {})
-  return publicNatureScanResult(decisionFromModel(raw)).result
+  return typeof result.value === 'string' ? result.value : JSON.stringify(result.value || {})
 }
 
 // Diagnostic only: logs how long each Supabase call in this request took
@@ -597,7 +626,8 @@ async function handleNatureScan(request, response, diagnostic) {
         }, () => {
           timing.providerStartMs = elapsed()
           const gatewayToken = process.env.AI_GATEWAY_API_KEY || getHeader(request, 'x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN || ''
-          return callNatureModel(image, onTextDelta, () => { providerAttempts += 1 }, gatewayToken)
+          const accessToken = String(getHeader(request, 'authorization') || '').replace(/^Bearer\s+/i, '')
+          return callNatureModel(image, onTextDelta, () => { providerAttempts += 1 }, gatewayToken, accessToken)
         })
         deduped = reusedRequest
         console.info('[api/nature-scan-analysis] Provider request started', {

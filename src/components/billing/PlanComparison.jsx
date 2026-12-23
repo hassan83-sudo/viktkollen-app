@@ -17,7 +17,7 @@ import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
 import MoreScansRequest from './MoreScansRequest.jsx'
-import { isPublicPaidPlan, TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
+import { getPlanById, isPublicPaidPlan, TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
 import { confirmAiAction } from '../../features/aiHelp/aiHelpClient.js'
 import { getCurrentAiAuthorization, hasSameAiAuthUser } from '../../services/ai/aiAuthTransport.js'
 
@@ -41,6 +41,17 @@ function planIdFromOfferKey(offerKey) {
   const major = minor / 100
   const candidate = `plan.prelim.sek.month.${String(major).padStart(2, '0')}`
   return isPublicPaidPlan(candidate) ? candidate : ''
+}
+
+function planPriceMinor(planId) {
+  const plan = planId ? getPlanById(planId) : null
+  return Number.isInteger(plan?.price_minor) ? plan.price_minor : null
+}
+
+async function sessionToken() {
+  if (!supabase) return ''
+  const { data } = await supabase.auth.getSession()
+  return data?.session?.access_token || ''
 }
 
 function scanLimitFromPlan(plan) {
@@ -127,6 +138,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   const [planChangeConsent, setPlanChangeConsent] = useState(false)
   const [selectedOfferKey, setSelectedOfferKey] = useState('')
   const [change, setChange] = useState({ target: null, busy: false, notice: '' })
+  const [upgradeConsent, setUpgradeConsent] = useState(false)
+  const [remainingScans, setRemainingScans] = useState(null)
+  const [undo, setUndo] = useState({ busy: false, notice: '' })
   const { t, i18n } = useTranslation('settings')
   const language = i18n?.resolvedLanguage || i18n?.language || 'sv'
   // Sverige föreslås för svenska kunder; kunden kan alltid byta land.
@@ -153,7 +167,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   const [reloadKey, setReloadKey] = useState(0)
   // Reload after a cancellation or purchase confirmed elsewhere on the page.
   useEffect(() => onBillingChanged(() => setReloadKey((value) => value + 1)), [])
-  useAppUpdateBlock('payment', Boolean(checkout.pending) || change.busy)
+  useAppUpdateBlock('payment', Boolean(checkout.pending) || change.busy || undo.busy)
 
   async function buyPlan(offerKey) {
     if (!supabase || checkout.pending) return
@@ -193,6 +207,65 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       setCheckout({ pending: null, error: error.message || t('billing.paymentCouldNotStart') })
     }
   }
+  // Immediate upgrade: the full price of the new plan, paid now through SumUp.
+  async function upgradePlan(offerKey) {
+    if (!supabase || checkout.pending) return
+    if (!upgradeConsent) {
+      setCheckout({ pending: null, error: t('billing.upgradeConsentRequired') })
+      return
+    }
+    if (paymentMode === 'recurring' && !autoRenewConsent) {
+      setCheckout({ pending: null, error: t('billing.autoRenewConsentRequired') })
+      return
+    }
+    setCheckout({ pending: offerKey, error: '' })
+    try {
+      const token = await sessionToken()
+      if (!token) throw new Error(t('billing.loginToPay'))
+      const response = await fetch('/api/billing/upgrade', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          billing_country: billingCountry,
+          ...(billingRegion ? { billing_region: billingRegion } : {}),
+          offer_key: offerKey,
+          payment_mode: paymentMode,
+          ...(paymentMode === 'recurring' ? { auto_renew_consent: true } : {}),
+        }),
+      })
+      const payload = await response.json().catch(() => null)
+      const known = payload?.error?.code ? t(`billing.checkoutErrors.${payload.error.code}`, { defaultValue: '' }) : ''
+      if (response.status !== 202 && known) throw new Error(known)
+      if (response.status !== 202 || !payload?.hostedCheckoutUrl) throw new Error(t('billing.paymentCouldNotStart'))
+      const url = new URL(payload.hostedCheckoutUrl)
+      if (url.protocol !== 'https:' || url.hostname !== 'checkout.sumup.com') throw new Error(t('billing.invalidPaymentLink'))
+      openHostedCheckout(url.href)
+    } catch (error) {
+      setCheckout({ pending: null, error: error.message || t('billing.paymentCouldNotStart') })
+    }
+  }
+
+  async function undoDowngrade() {
+    if (undo.busy) return
+    setUndo({ busy: true, notice: '' })
+    try {
+      const token = await sessionToken()
+      if (!token) throw new Error('signed out')
+      const response = await fetch('/api/billing/plan-change/cancel', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: '{}',
+      })
+      const payload = await response.json().catch(() => null)
+      if (!response.ok || payload?.ok !== true) throw new Error('not confirmed')
+      setUndo({ busy: false, notice: t('billing.downgradeUndone') })
+      setReloadKey((value) => value + 1)
+      emitBillingChanged()
+    } catch {
+      setUndo({ busy: false, notice: t('billing.downgradeUndoFailed') })
+    }
+  }
+
   if (remote.authKey !== authKey) {
     setRemote({ authKey, comparison: null, status: 'idle' })
   }
@@ -232,6 +305,13 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       }).catch(() => null)
       const subscriptionPayload = await subscriptionResponse?.json().catch(() => null)
       if (cancelled) return
+      // Scans left now, shown before an upgrade (the server computes the real carry-over).
+      const quotaResponse = await fetch('/api/billing/quota?feature=food.scan', {
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => null)
+      const quotaPayload = await quotaResponse?.json().catch(() => null)
+      if (cancelled) return
+      setRemainingScans(Number.isInteger(quotaPayload?.quota?.remaining) ? quotaPayload.quota.remaining : null)
       setRemote({
         authKey: 'in',
         autoRenewCheckoutAvailable: payload?.public_auto_renew_available === true,
@@ -304,6 +384,15 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   const pendingPlanId = subscription?.pending_plan_id && isPublicPaidPlan(subscription.pending_plan_id)
     ? subscription.pending_plan_id
     : ''
+  const currentPrice = planPriceMinor(currentPaidPlanId)
+  const selectedPrice = planPriceMinor(selectedPlanId)
+  const isUpgrade = paid && Boolean(currentPaidPlanId) && selectedPlanId !== currentPaidPlanId
+    && currentPrice != null && selectedPrice != null && selectedPrice > currentPrice
+  const isDowngrade = paid && Boolean(currentPaidPlanId) && selectedPlanId !== currentPaidPlanId
+    && currentPrice != null && selectedPrice != null && selectedPrice < currentPrice
+  const pendingPlan = pendingPlanId
+    ? paidSelectablePlans.find((plan) => planIdFromOfferKey(plan.offerKey) === pendingPlanId) || null
+    : null
 
   useEffect(() => {
     if (!paidSelectablePlans.length) return
@@ -326,7 +415,11 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       await buyPlan(selectedPlan.offerKey)
       return
     }
-    if (!renewable || !selectedPlanId || selectedPlanId === currentPaidPlanId) return
+    if (isUpgrade) {
+      await upgradePlan(selectedPlan.offerKey)
+      return
+    }
+    if (!isDowngrade || !renewable || !selectedPlanId || selectedPlanId === currentPaidPlanId) return
     if (autoRenewCheckoutAvailable && !planChangeConsent) {
       setCheckout({ pending: null, error: t('billing.planChangeConsentRequired') })
       return
@@ -448,6 +541,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                             setSelectedOfferKey(plan.offerKey)
                             setCheckout({ pending: null, error: '' })
                             setChange({ target: null, busy: false, notice: '' })
+                            setUpgradeConsent(false)
                           }}
                         />
                         <span className="plan-compare-option-body">
@@ -463,7 +557,29 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                   )
                 })}
               </ul>
-              {!paid && autoRenewCheckoutAvailable ? (
+              {isUpgrade && selectedPlan ? (
+                <div className="app-information plan-upgrade-info" role="region" aria-label={t('billing.upgradeTitle')}>
+                  <h4>{t('billing.upgradeTitle')}</h4>
+                  <p>{t('billing.upgradeSummary', { price: displayMoney(selectedPlan, language) })}</p>
+                  <p>
+                    {Number.isInteger(remainingScans) && scanLimitFromPlan(selectedPlan)
+                      ? t('billing.upgradeScans', {
+                        remaining: formatCount(remainingScans, language),
+                        scans: formatCount(scanLimitFromPlan(selectedPlan), language),
+                        total: formatCount(scanLimitFromPlan(selectedPlan) + remainingScans, language),
+                      })
+                      : t('billing.upgradeScansUnknown', { scans: formatCount(scanLimitFromPlan(selectedPlan) || 0, language) })}
+                  </p>
+                  <p>{t('billing.upgradeEndsCurrent')}</p>
+                  <p>{paymentMode === 'recurring'
+                    ? t('billing.upgradeRenewalRecurring', { price: displayMoney(selectedPlan, language) })
+                    : t('billing.upgradeRenewalOneTime')}</p>
+                </div>
+              ) : null}
+              {isDowngrade && !renewable ? (
+                <p role="note">{t('billing.downgradeOneTimeInfo', { date: formatPeriodEnd(subscription?.current_period_end, language) })}</p>
+              ) : null}
+              {(!paid || isUpgrade) && autoRenewCheckoutAvailable ? (
                 <fieldset className="plan-payment-mode">
                   <legend>{t('billing.paymentMethodTitle')}</legend>
                   <label className={`plan-payment-mode-option${paymentMode === 'one_time' ? ' plan-compare-option--selected' : ''}`}>
@@ -509,7 +625,20 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                   ) : null}
                 </fieldset>
               ) : null}
-              {paid && renewable && autoRenewCheckoutAvailable && selectedPlanId && selectedPlanId !== currentPaidPlanId ? (
+              {isUpgrade ? (
+                <label className="plan-payment-mode-consent">
+                  <input
+                    type="checkbox"
+                    checked={upgradeConsent}
+                    onChange={(event) => {
+                      setUpgradeConsent(event.target.checked)
+                      setCheckout({ pending: null, error: '' })
+                    }}
+                  />
+                  <span>{t('billing.upgradeConsent')}</span>
+                </label>
+              ) : null}
+              {isDowngrade && renewable && autoRenewCheckoutAvailable ? (
                 <label className="plan-payment-mode-consent">
                   <input
                     type="checkbox"
@@ -530,19 +659,35 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                     checkout.pending !== null
                     || change.busy
                     || !countryReady
-                    || (paid && renewable && selectedPlanId === currentPaidPlanId)
-                    || (!paid && paymentMode === 'recurring' && !autoRenewConsent)
+                    || (paid && selectedPlanId === currentPaidPlanId)
+                    || (paid && !isUpgrade && !(isDowngrade && renewable))
+                    || (isUpgrade && !upgradeConsent)
+                    || ((!paid || isUpgrade) && paymentMode === 'recurring' && !autoRenewConsent)
                   }
                   onClick={() => continueWithSelection()}
                 >
                   {checkout.pending === selectedPlan.offerKey
                     ? t('billing.openingSumUp')
-                    : t('billing.continueWithPrice', { price: displayMoney(selectedPlan, language) })}
+                    : isUpgrade
+                      ? t('billing.upgradeButton', { price: displayMoney(selectedPlan, language) })
+                      : t('billing.continueWithPrice', { price: displayMoney(selectedPlan, language) })}
                 </button>
               ) : null}
               <MoreScansRequest isAuthenticated={isAuthenticated} />
               {/* Cancelling lives in CancelSubscriptionSelfService below: one button. */}
               {paid && subscription?.cancel_at_period_end ? <p>{t('billing.switchFreeScheduled')}</p> : null}
+              {paid && pendingPlan ? (
+                <div className="app-information plan-downgrade-scheduled">
+                  <p>{t('billing.downgradeScheduled', {
+                    date: formatPeriodEnd(subscription?.current_period_end, language),
+                    price: displayMoney(pendingPlan, language),
+                  })}</p>
+                  <button type="button" disabled={undo.busy} onClick={undoDowngrade}>
+                    {undo.busy ? t('billing.processing') : t('billing.downgradeUndo')}
+                  </button>
+                </div>
+              ) : null}
+              {undo.notice ? <p role="status">{undo.notice}</p> : null}
               {change.target && paid ? (
                 <div className="app-information">
                   <p>

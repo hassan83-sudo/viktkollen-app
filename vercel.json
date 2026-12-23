@@ -100,6 +100,22 @@
       "destination": "/api/billing/user?__vk_route=usage"
     },
     {
+      "source": "/api/billing/plan-change/cancel",
+      "destination": "/api/billing/user?__vk_route=plan_change_clear"
+    },
+    {
+      "source": "/api/billing/plan-change/cancel/",
+      "destination": "/api/billing/user?__vk_route=plan_change_clear"
+    },
+    {
+      "source": "/api/billing/upgrade",
+      "destination": "/api/billing/user?__vk_route=upgrade"
+    },
+    {
+      "source": "/api/billing/upgrade/",
+      "destination": "/api/billing/user?__vk_route=upgrade"
+    },
+    {
       "source": "/api/billing/plan-change",
       "destination": "/api/billing/user?__vk_route=plan_change"
     },

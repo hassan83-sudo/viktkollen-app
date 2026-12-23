@@ -2,10 +2,11 @@ import { createHash } from 'node:crypto'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { createServerSubscriptionLifecycle } from './subscriptionLifecycleServer.js'
 import { readDurableUserSubscription, toPublicSubscription } from './subscriptionRead.js'
+import { getPlanById } from '../../../src/services/billing/planCatalog.js'
 
 const OPEN_STATUS = new Set(['TRIALING', 'ACTIVE', 'PAST_DUE', 'PAUSED'])
 const PLAN_ID_RE = /^[A-Za-z0-9._-]{1,80}$/
-const ACTIONS = new Set(['plan_change', 'schedule_cancel', 'undo_cancel'])
+const ACTIONS = new Set(['plan_change', 'plan_change_clear', 'schedule_cancel', 'undo_cancel'])
 
 const ERRORS = Object.freeze({
   assignment_sync_unconfirmed: ['ASSIGNMENT_UNCONFIRMED', 503],
@@ -14,6 +15,7 @@ const ERRORS = Object.freeze({
   durable_operation_unavailable: ['DURABLE_UNAVAILABLE', 503],
   illegal_subscription_transition: ['OPERATION_NOT_ALLOWED', 409],
   inactive_plan: ['INVALID_PLAN', 400],
+  not_a_downgrade: ['NOT_A_DOWNGRADE', 409],
   invalid_pending_plan: ['INVALID_PLAN', 400],
   period_expired: ['OPERATION_NOT_ALLOWED', 409],
   subscription_not_found: ['SUBSCRIPTION_MISSING', 404],
@@ -90,7 +92,33 @@ function liveDeps() {
     lifecycle: createServerSubscriptionLifecycle({ client }).lifecycle,
     readSale: (planId) => readServerPlanSale(client, planId),
     readSubscription: (userId) => readDurableUserSubscription(userId, client),
+    async clearPlanChange({ external_event_id, subscription_id }) {
+      const { data, error } = await client.schema('billing').rpc('clear_next_period_plan_change', {
+        p_external_event_id: external_event_id,
+        p_subscription_id: subscription_id,
+      })
+      if (error) {
+        const message = String(error.message || '')
+        const wrapped = new Error(message)
+        wrapped.code = message === 'illegal subscription transition' ? 'illegal_subscription_transition'
+          : message === 'subscription_not_found' ? 'subscription_not_found' : 'billing_rpc_failed'
+        throw wrapped
+      }
+      const subscription = Array.isArray(data) ? data[0] : data
+      const { data: assignment } = await client.schema('billing').from('user_plan_assignments')
+        .select('plan_id, source').eq('user_id', subscription?.user_id || '').maybeSingle()
+      return { assignment, subscription }
+    },
   }
+}
+
+// A scheduled change at the next period is a downgrade: an upgrade is paid and
+// applied at once through /api/billing/upgrade.
+function isDowngrade(fromPlanId, toPlanId) {
+  const from = getPlanById(fromPlanId)
+  const to = getPlanById(toPlanId)
+  return Number.isInteger(from?.price_minor) && Number.isInteger(to?.price_minor)
+    && to.currency === from.currency && to.price_minor < from.price_minor
 }
 
 function confirmedIntent(result) {
@@ -161,6 +189,7 @@ export async function executeUserBillingIntent({
       if (!sale?.known || sale.active !== true || sale.enabledForSale !== true) {
         return fail('INVALID_PLAN', 400)
       }
+      if (!isDowngrade(current.subscription.plan_id, planId)) return fail('NOT_A_DOWNGRADE', 409)
       const eventId = serverEventId(action, userId, current.subscriptionId, `${planId}|${current.subscription.current_period_end || ''}`)
       const result = await deps.lifecycle.scheduleNextPeriodPlanChange({
         clientClaim: {},
@@ -168,6 +197,14 @@ export async function executeUserBillingIntent({
         plan_id: planId,
         subscription_id: current.subscriptionId,
       })
+      return confirmedIntent(result)
+    }
+
+    if (action === 'plan_change_clear') {
+      if (typeof deps.clearPlanChange !== 'function') return fail('DURABLE_UNAVAILABLE', 503)
+      const pending = String(current.subscription.pending_plan_id || '')
+      const eventId = serverEventId(action, userId, current.subscriptionId, `${pending}|${current.subscription.current_period_end || ''}|${Date.now()}`)
+      const result = await deps.clearPlanChange({ external_event_id: eventId, subscription_id: current.subscriptionId })
       return confirmedIntent(result)
     }
 

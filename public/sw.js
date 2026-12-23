@@ -1,4 +1,5 @@
-const CACHE_VERSION = 'v6'
+// v7: the approved InfoOnTheGo icon under versioned file names (2026-12-22).
+const CACHE_VERSION = 'v7'
 const APP_SHELL_CACHE = `viktkollen-app-shell-${CACHE_VERSION}`
 const ASSET_CACHE = `viktkollen-assets-${CACHE_VERSION}`
 const IMAGE_CACHE = `viktkollen-images-${CACHE_VERSION}`
@@ -8,13 +9,15 @@ const APP_SHELL_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/favicon.svg',
   '/favicon.ico',
   '/infoonthego-logo.svg',
-  '/infoonthego-icon.svg',
+  // Used by the sign-in brand mark.
   '/pwa-icon-192.png',
-  '/pwa-icon-512.png',
-  '/pwa-maskable-512.png',
+  '/icons/infoonthego-v20261222-32.png',
+  '/icons/infoonthego-v20261222-180.png',
+  '/icons/infoonthego-v20261222-192.png',
+  '/icons/infoonthego-v20261222-512.png',
+  '/icons/infoonthego-v20261222-maskable-512.png',
 ]
 
 function isSameOrigin(requestUrl) {

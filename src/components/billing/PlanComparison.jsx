@@ -11,7 +11,7 @@ import {
   suggestedBillingCountry,
 } from '../../services/billing/billingCountries.js'
 import BillingCountryPicker from './BillingCountryPicker.jsx'
-import { emitBillingChanged } from '../../services/billing/billingChanged.js'
+import { emitBillingChanged, onBillingChanged } from '../../services/billing/billingChanged.js'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
@@ -137,6 +137,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   const countryReady = isPaymentMarketEnabled(billingCountry, billingRegion)
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
   const [reloadKey, setReloadKey] = useState(0)
+  // Reload after a cancellation or purchase confirmed elsewhere on the page.
+  useEffect(() => onBillingChanged(() => setReloadKey((value) => value + 1)), [])
   useAppUpdateBlock('payment', Boolean(checkout.pending) || change.busy)
 
   async function buyPlan(offerKey) {
@@ -524,16 +526,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                 </button>
               ) : null}
               <MoreScansRequest isAuthenticated={isAuthenticated} />
-              {paid && renewable && !subscription?.cancel_at_period_end ? (
-                <button
-                  type="button"
-                  className="plan-compare-cancel-link"
-                  disabled={change.busy}
-                  onClick={() => setChange({ target: 'plan.free', busy: false, notice: '' })}
-                >
-                  {t('billing.cancelSubscription')}
-                </button>
-              ) : null}
+              {/* Cancelling lives in CancelSubscriptionSelfService below: one button. */}
               {paid && subscription?.cancel_at_period_end ? <p>{t('billing.switchFreeScheduled')}</p> : null}
               {change.target && paid ? (
                 <div className="app-information">

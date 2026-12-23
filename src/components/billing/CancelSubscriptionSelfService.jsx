@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 import { confirmScheduleCancel } from '../../features/aiHelp/aiHelpClient.js'
-import { onBillingChanged } from '../../services/billing/billingChanged.js'
+import { emitBillingChanged, onBillingChanged } from '../../services/billing/billingChanged.js'
 
 export default function CancelSubscriptionSelfService({ isAuthenticated = false }) {
   const { t } = useTranslation('settings')
@@ -27,6 +27,8 @@ export default function CancelSubscriptionSelfService({ isAuthenticated = false 
       const subscription = body?.subscription
       if (!active) return
       if (subscription?.status === 'TRIALING') setStatus('trial')
+      // Already ends at the period end: the plan section says so; no second offer.
+      else if (subscription?.cancel_at_period_end === true) setStatus('scheduled')
       else if (['ACTIVE', 'PAST_DUE', 'PAUSED'].includes(subscription?.status)) setStatus('paid')
       else setStatus('none')
     }
@@ -48,6 +50,8 @@ export default function CancelSubscriptionSelfService({ isAuthenticated = false 
       if (response.ok && response.resolved === true && response.outcome === 'verified') {
         setResult(t('billing.cancelSuccess'))
         setConfirming(false)
+        // Lets the plan section show that the plan ends at the period end.
+        emitBillingChanged()
       } else {
         setResult(t('billing.cancelNotVerified'))
       }
@@ -59,6 +63,16 @@ export default function CancelSubscriptionSelfService({ isAuthenticated = false 
   }
 
   if (!isAuthenticated) return null
+  if (status === 'scheduled') {
+    // Keep the confirmation just given; otherwise nothing more to offer.
+    if (!result) return null
+    return (
+      <section className="app-information" aria-label={t('billing.cancelTitle')}>
+        <h3>{t('billing.cancelTitle')}</h3>
+        <p role="status">{result}</p>
+      </section>
+    )
+  }
   if (status === 'none' || status === 'loading') {
     return (
       <section className="app-information" aria-label={t('billing.cancelTitle')}>

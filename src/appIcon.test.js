@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,5 +41,15 @@ describe('approved app icon under versioned names', () => {
       expect(existsSync(publicFile(url))).toBe(true)
     }
     for (const icon of manifest.icons) expect(urls).toContain(icon.src)
+  })
+  it('uses the final handwritten I icon everywhere and keeps the InfoOnTheGo name', () => {
+    const md5 = path => createHash('md5').update(readFileSync(join(root, path))).digest('hex')
+    const retired = '6dd3463cf05c0f33bbb9bfc1d1b3da12' // the earlier "Info On The Go" text icon
+    expect(existsSync(join(root, 'brand/infoonthego-app-icon-final-1254.png'))).toBe(true)
+    for (const path of ['public/pwa-icon-512.png', 'public/pwa-maskable-512.png']) expect(md5(path)).not.toBe(retired)
+    for (const icon of manifest.icons) expect(md5('public' + icon.src)).not.toBe(retired)
+    expect(manifest.name).toBe('InfoOnTheGo')
+    expect(manifest.short_name).toBe('InfoOnTheGo')
+    expect(html).toContain('<meta name="apple-mobile-web-app-title" content="InfoOnTheGo" />')
   })
 })

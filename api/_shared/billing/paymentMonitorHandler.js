@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { setNoStoreHeaders } from '../aiRouteErrors.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { requireBillingAdmin } from './admin.js'
@@ -124,16 +123,14 @@ async function setIncidentStatus(client, admin, body) {
     .update({ status, status_changed_at: changedAt, status_changed_by: admin.user.id })
     .eq('incident_id', incidentId)
   if (error) return { ok: false, status: 503, code: 'ADMIN_STORE_UNAVAILABLE' }
-  await billing.from('admin_audit').insert({
-    audit_id: `payment-monitor-${randomUUID()}`,
+  const { error: logError } = await billing.from('payment_monitor_status_log').insert({
+    incident_id: incidentId,
     admin_user_id: admin.user.id,
-    action: 'payment_monitor.status',
-    target_type: 'payment_monitor_incident',
-    target_id: incidentId,
-    reason_code: 'MANUAL_ADMIN',
-    before_safe: { status: before.status },
-    after_safe: { status },
+    status_before: before.status,
+    status_after: status,
+    changed_at: changedAt,
   })
+  if (logError) return { ok: false, status: 503, code: 'ADMIN_STORE_UNAVAILABLE' }
   return { ok: true, status: 200, incidentId, incidentStatus: status }
 }
 

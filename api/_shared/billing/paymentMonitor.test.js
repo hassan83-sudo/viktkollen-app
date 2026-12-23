@@ -18,7 +18,7 @@ function fakeClient(seed = {}) {
   const tables = {
     checkout_intents: [], sumup_renewal_attempts: [], subscriptions: [], sumup_recurring_instruments: [],
     sale_records: [], sale_record_failures: [], plans: [...plans.values()],
-    payment_monitor_incidents: [], payment_monitor_runs: [], payment_monitor_alerts: [], admin_audit: [],
+    payment_monitor_incidents: [], payment_monitor_runs: [], payment_monitor_alerts: [], payment_monitor_status_log: [],
     ...structuredClone(seed),
   }
   let runId = 0
@@ -230,7 +230,7 @@ describe('payment monitoring access', () => {
     await handlePaymentMonitorAdmin({ method: 'POST', headers: {}, body: { action: 'set_status', incidentId: list.body.incidents[0].incidentId, status: 'resolved' } }, change, { client, env, requireAdmin: admin })
     expect(change.statusCode).toBe(200)
     expect(client.tables.payment_monitor_incidents[0].status).toBe('resolved')
-    expect(client.tables.admin_audit[0]).toMatchObject({ action: 'payment_monitor.status', before_safe: { status: 'open' }, after_safe: { status: 'resolved' } })
+    expect(client.tables.payment_monitor_status_log[0]).toMatchObject({ status_before: 'open', status_after: 'resolved' })
   })
 
   it('never exposes the full account id and only accepts known filters', () => {

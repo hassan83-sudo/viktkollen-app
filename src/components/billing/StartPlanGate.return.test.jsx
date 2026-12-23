@@ -1,7 +1,8 @@
 /* @vitest-environment jsdom */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import StartPlanGate, { resetStartPlanDecisionForTests } from './StartPlanGate.jsx'
+import StartPlanGate from './StartPlanGate.jsx'
+import { resetStartPlanDecisionForTests } from './startPlanDecision.js'
 import { changeAppLanguage } from '../../i18n/index.js'
 
 let userScope = 'user-a'

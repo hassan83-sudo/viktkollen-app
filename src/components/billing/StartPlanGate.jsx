@@ -2,30 +2,12 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 import TrialOffer from './TrialOffer.jsx'
+import { lastStartPlanDecision, rememberStartPlanDecision } from './startPlanDecision.js'
 import { isLocationRestriction, LOCATION_RESTRICTION_MESSAGE, notifyLocationRestriction } from './trialLocationRestriction.js'
-
-// Home is unmounted when the customer opens another tab. Without memory the gate
-// showed "Loading subscription…" on an empty page on every return and then the
-// content jumped in. The last answer for the same account is shown at once and
-// is checked again with the server on every mount. This is display only: every
-// scan and paid feature is still checked by the server on each request.
-const lastDecision = { userId: '', state: '' }
-
-export function rememberStartPlanDecision(userId, state) {
-  if (!userId || state === 'checking') return
-  lastDecision.userId = userId
-  lastDecision.state = state
-}
-
-export function resetStartPlanDecisionForTests() {
-  lastDecision.userId = ''
-  lastDecision.state = ''
-}
 
 function initialState(isAdmin, userId) {
   if (isAdmin) return 'ready'
-  if (userId && lastDecision.userId === userId && lastDecision.state) return lastDecision.state
-  return 'checking'
+  return lastStartPlanDecision(userId) || 'checking'
 }
 
 export default function StartPlanGate({ children, isAdmin = false, onChoosePlan, initialTrial, userId = '' }) {

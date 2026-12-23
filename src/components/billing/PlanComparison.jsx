@@ -11,7 +11,7 @@ import {
   suggestedBillingCountry,
 } from '../../services/billing/billingCountries.js'
 import BillingCountryPicker from './BillingCountryPicker.jsx'
-import { clientPreviewMarketException, PREVIEW_MARKET_EXCEPTION_COUNTRY, previewExceptionCountryAllowed } from '../../services/previewMarketException.js'
+import { clientPreviewMarketException, PREVIEW_MARKET_EXCEPTION_COUNTRY, PREVIEW_MARKET_EXCEPTION_SUPABASE_REF, previewExceptionCountryAllowed, supabaseRefFromUrl } from '../../services/previewMarketException.js'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
@@ -23,6 +23,33 @@ import { getCurrentAiAuthorization, hasSameAiAuthUser } from '../../services/ai/
 
 
 const QUOTA_KEYS = Object.freeze(['ai_coach', 'food_scan', 'body_scan', 'ai_eye'])
+
+// Staging Preview only: lets a billing admin run their own due SumUp renewal
+// through the existing admin-only endpoint. Never shown with the Production project.
+const STAGING_RENEWAL_TEST = supabaseRefFromUrl(import.meta.env?.VITE_SUPABASE_URL || '') === PREVIEW_MARKET_EXCEPTION_SUPABASE_REF
+
+function StagingRenewalTest() {
+  const [result, setResult] = useState('')
+  async function run() {
+    setResult('…')
+    try {
+      const { data } = await supabase.auth.getSession()
+      const token = data?.session?.access_token
+      const response = await fetch('/api/billing/sumup-renewal', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
+      const payload = await response.json().catch(() => null)
+      setResult(`${response.status} ${JSON.stringify({ considered: payload?.considered, results: payload?.results, error: payload?.error?.code })}`)
+    } catch {
+      setResult('failed')
+    }
+  }
+  return (
+    <div className="plan-compare-country">
+      <p>Staging test: run my due renewal</p>
+      <button className="secondary-button" type="button" onClick={run}>Run my due renewal (staging)</button>
+      {result ? <p role="status">{result}</p> : null}
+    </div>
+  )
+}
 
 
 function formatCount(value, language) {
@@ -339,6 +366,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
 
   return (
     <section className="app-information plan-compare" aria-label={t('subscriptionTitle')}>
+      {STAGING_RENEWAL_TEST && isAdmin && isAuthenticated ? <StagingRenewalTest /> : null}
       {returnedCheckoutId && isAuthenticated ? (
         <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => setReloadKey((value) => value + 1)} />
       ) : null}

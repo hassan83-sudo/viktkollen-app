@@ -13678,6 +13678,12 @@ html:has(#app-section-more.is-active),
   align-content: start;
 }
 
+/* On wide screens Settings (and Subscription) sat in one of the six grid
+   columns, about 112px wide. Give it the full app width. */
+.content-grid > #app-section-more.is-active {
+  grid-column: 1 / -1;
+}
+
 .nutrition-premium-shell {
   display: grid;
   gap: 14px;

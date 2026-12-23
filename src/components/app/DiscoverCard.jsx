@@ -5,6 +5,7 @@ const CATEGORIES = [
   { icon: 'leaf', label: 'Plants, trees & flowers' },
   { icon: 'apple', label: 'Fruit, berries, vegetables, nuts & seeds' },
   { icon: 'flag', label: 'Country flags' },
+  { icon: 'meal', label: 'Meals, dishes & drinks' },
 ]
 
 function CategoryIcon({ name }) {
@@ -43,6 +44,14 @@ function CategoryIcon({ name }) {
       <svg {...common}>
         <path d="M12 7.5c-1.4-1-3.4-1.4-5-.6C4.6 8 3.8 11 4.6 14.2 5.5 17.8 8 21 10 21c.9 0 1.3-.5 2-.5s1.1.5 2 .5c2 0 4.5-3.2 5.4-6.8.8-3.2 0-6.2-2.4-7.3-1.6-.8-3.6-.4-5 .6z" />
         <path d="M12 7.5c0-2 .8-3.6 2.6-4.6" />
+      </svg>
+    )
+  }
+  if (name === 'meal') {
+    return (
+      <svg {...common}>
+        <path d="M6 2.5v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2v-7M8 2.5v19" />
+        <path d="M17 21.5V2.5c-2.2 1.2-3.5 3.8-3.5 7.2V13H17" />
       </svg>
     )
   }

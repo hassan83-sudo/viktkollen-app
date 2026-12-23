@@ -3,7 +3,7 @@ import { NATURE_SCAN_PROMPT, decisionFromModel, flagDecision, withoutSafetyClaim
 import { natureScanStreamIdentity, needsFlagDetailRetry } from '../_shared/natureScanHttpHandler.js'
 
 describe('nature scan decisions', () => {
-  it('names a species and keeps people, fungi and processed food blocked', () => {
+  it('names a species and keeps people and fungi blocked; food is no longer blocked', () => {
     expect(decisionFromModel('{"status":"identified","category":"animal","rank":"species","name":"red fox","latin":"Vulpes vulpes","about":"A wild canid.","reason":"","iso":""}')).toMatchObject({
       state: 'identified',
       kind: 'species',
@@ -18,7 +18,9 @@ describe('nature scan decisions', () => {
       detail: 'People are not identified.',
     })
     expect(decisionFromModel('{"status":"blocked","reason":"fungus"}').detail).toBe('Fungi are not included.')
-    expect(decisionFromModel('{"status":"blocked","reason":"food"}').detail).toBe('Processed foods are not identified.')
+    // Prepared food is identified as a meal now; an old food block is never shown.
+    expect(decisionFromModel('{"status":"blocked","reason":"food"}')).toMatchObject({ state: 'uncertain' })
+    expect(NATURE_SCAN_PROMPT).not.toMatch(/processed food/i)
   })
 
   it('does not guess a species name and does not block flags', () => {

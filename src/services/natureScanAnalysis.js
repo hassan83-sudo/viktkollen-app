@@ -59,6 +59,40 @@ function normalizeFacts(value) {
   return facts
 }
 
+const NUTRIENT_KEYS = ['calories', 'proteinG', 'carbsG', 'fatG']
+
+function numberRange(value, max) {
+  if (!Array.isArray(value) || value.length !== 2) return null
+  const [low, high] = value.map(Number)
+  if (!Number.isFinite(low) || !Number.isFinite(high) || low < 0 || high < low || high > max) return null
+  return [low, high]
+}
+
+// Food and drink from the same scan: a name, an estimate and allergens only.
+function normalizeMeal(result) {
+  const nutrition = {}
+  for (const key of NUTRIENT_KEYS) {
+    const value = numberRange(result.nutrition?.[key], key === 'calories' ? 10000 : 1000)
+    if (value) nutrition[key] = value
+  }
+  const components = (Array.isArray(result.components) ? result.components : []).slice(0, 8)
+    .map((component) => ({ name: shortText(component?.name, 50), grams: numberRange(component?.grams, 5000) }))
+    .filter((component) => component.name)
+  const allergens = shortText(result.facts?.safety, 320)
+  return {
+    state: 'identified',
+    kind: 'meal',
+    category: 'meal',
+    name: String(result.name),
+    latin: '',
+    detail: shortText(result.detail, 600),
+    facts: allergens ? { safety: allergens } : {},
+    nutrition: nutrition.calories ? nutrition : null,
+    components,
+    estimateConfidence: result.estimateConfidence === 'medium' ? 'medium' : 'low',
+  }
+}
+
 function normalizeResult(payload) {
   const result = payload?.result
   if (!result || typeof result.state !== 'string') return null
@@ -95,6 +129,7 @@ function normalizeResult(payload) {
   if (!result.name) {
     return { state: 'uncertain', name: '', latin: '', detail: 'Cannot be identified with certainty.' }
   }
+  if (result.kind === 'meal') return normalizeMeal(result)
   const category = ['animal', 'plant', 'produce'].includes(result.category) ? result.category : ''
   return {
     state: 'identified',

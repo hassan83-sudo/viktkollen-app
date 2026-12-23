@@ -10,4 +10,11 @@ export const natureResultCopy = {
   referenceLoading: 'Loading reference photo…',
   uncertainTitle: 'Cannot be identified with certainty',
   uncertainText: 'No species name is shown when the subject cannot be named with certainty.',
+  mealNutritionTitle: 'Estimated nutrition',
+  mealNutritionNote: 'Estimated from the photo for the visible portion. Actual values depend on recipe, portion size and ingredients.',
+  mealNutritionUnavailable: 'The nutrition could not be estimated from this photo.',
+  mealComponents: 'Visible components',
+  mealAllergens: 'Allergens',
+  mealAllergenFallback: 'Allergens cannot be confirmed from a photo. Check the ingredients if you have an allergy.',
+  mealNeverRely: 'AI estimates can be wrong. Do not rely on them for allergies, medical or dietary decisions.',
 }

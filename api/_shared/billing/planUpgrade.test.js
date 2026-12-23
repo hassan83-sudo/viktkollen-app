@@ -74,7 +74,7 @@ describe('direkt uppgradering', () => {
       return { data: null, error: { message: 'unexpected' } }
     })
     const result = await beginPlanUpgrade({
-      body: { billing_country: 'SE', offer_key: 'sek-2900', payment_mode: 'one_time', user_id: 'someone-else', price_minor: 1 },
+      body: { billing_country: 'ES', offer_key: 'sek-2900', payment_mode: 'one_time', user_id: 'someone-else', price_minor: 1 },
       ports: createUpgradeCheckoutPorts({ client }),
       userId: USER,
     })
@@ -90,7 +90,7 @@ describe('direkt uppgradering', () => {
     setupSumUp({ create: [] })
     const client = fakeClient({ data: null, error: { message: 'unexpected' } })
     const result = await beginPlanUpgrade({
-      body: { billing_country: 'SE', offer_key: 'sek-2900', payment_mode: 'recurring' },
+      body: { billing_country: 'ES', offer_key: 'sek-2900', payment_mode: 'recurring' },
       env: { BILLING_SUMUP_PUBLIC_AUTO_RENEW: 'true' },
       ports: createUpgradeCheckoutPorts({ client }),
       userId: USER,
@@ -105,7 +105,7 @@ describe('direkt uppgradering', () => {
     for (const [message, code] of [['not_an_upgrade', 'NOT_AN_UPGRADE'], ['upgrade_not_available', 'UPGRADE_NOT_AVAILABLE']]) {
       const client = fakeClient({ data: null, error: { message } })
       const result = await beginPlanUpgrade({
-        body: { billing_country: 'SE', offer_key: 'sek-1200' },
+        body: { billing_country: 'ES', offer_key: 'sek-1200' },
         ports: createUpgradeCheckoutPorts({ client }),
         userId: USER,
       })
@@ -117,7 +117,7 @@ describe('direkt uppgradering', () => {
     setupSumUp({ create: [] })
     const client = fakeClient({ data: null, error: { message: 'checkout_in_progress' } })
     const result = await beginPlanUpgrade({
-      body: { billing_country: 'SE', offer_key: 'sek-3900' },
+      body: { billing_country: 'ES', offer_key: 'sek-3900' },
       ports: createUpgradeCheckoutPorts({ client }),
       userId: USER,
     })

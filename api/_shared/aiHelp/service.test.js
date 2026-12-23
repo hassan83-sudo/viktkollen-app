@@ -739,7 +739,7 @@ describe('AI Help language and model contract', () => {
     expect(result.confirmation).toBeUndefined()
   })
 
-  it('offers a next-period plan change only after the customer names a plan', async () => {
+  it('sends an upgrade to Subscription instead of scheduling it, and only after the customer names a plan', async () => {
     const fetchImpl = vi.fn()
     const readers = {
       plan: async () => ({
@@ -763,7 +763,10 @@ describe('AI Help language and model contract', () => {
       userId: 'user-a',
     })
     expect(fetchImpl).not.toHaveBeenCalled()
-    expect(named.confirmation).toEqual({ action: 'plan_change', planId: 'plan.prelim.sek.month.07' })
+    // 4 kr → 7 kr is an upgrade: it is paid in full and starts at once under Subscription.
+    expect(named.confirmation ?? null).toBeNull()
+    expect(named.answer).toMatch(/Abonnemang/)
+    expect(named.answer).toMatch(/hela priset/)
     expect(named.answer).toMatch(/ingen betalning har startats/i)
     expect(named.answer).not.toMatch(/är bytt|har bytt/)
 

@@ -1,3 +1,4 @@
+import { readPlanUpgradeBonus } from './quotaRead.js'
 import { planIdForSubscription } from '../../../src/services/billing/paidPeriod.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { getPlanById } from '../../../src/services/billing/planCatalog.js'
@@ -111,9 +112,17 @@ export async function readPostgresUsageSnapshot(client, userId) {
   const reservations = await listRows(
     client.schema('billing').from('quota_reservations').select('feature, unit, status, quantity, actual_quantity, expires_at, period_start, plan_id, created_at').eq('user_id', userId),
   )
+  // Scans carried over by an upgrade raise the scan limit of the first period only.
+  const carriedOver = period?.quota_window === 'subscription'
+    ? await readPlanUpgradeBonus(client.schema('billing'), { featureId: 'food.scan', periodStart: period.period_start, userId })
+    : 0
   const snapshot = buildUsageSnapshot({
     accessPeriodEnd: planId === 'plan.free' ? null : subscription?.current_period_end,
-    entitlements,
+    entitlements: carriedOver > 0
+      ? entitlements.map((row) => (row?.feature === 'food.scan' && Number.isInteger(row.limit_value)
+        ? { ...row, limit_value: row.limit_value + carriedOver }
+        : row))
+      : entitlements,
     period,
     plan: { id: plan.plan_id, price_minor: plan.price_minor },
     reservations,

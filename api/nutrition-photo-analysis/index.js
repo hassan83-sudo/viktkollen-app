@@ -77,6 +77,13 @@ function getTrustedProductionHost(requestHost) {
   return TRUSTED_PRODUCTION_HOSTS.has(normalized) ? normalized : ''
 }
 
+// Git-branch Preview uses a stable alias (VERCEL_BRANCH_URL) that is not
+// VERCEL_URL. Production keeps the existing allow-list and never reads this.
+function getPreviewBranchHost(env = process.env) {
+  if (env.VERCEL_ENV !== 'preview') return ''
+  return env.VERCEL_BRANCH_URL || ''
+}
+
 function isAllowedOrigin(origin, ...allowedHosts) {
   if (!origin) return true
 
@@ -626,7 +633,12 @@ export default async function handler(request, response) {
   const contentType = getHeader(request, 'content-type')
   const origin = getHeader(request, 'origin')
   const trustedProductionHost = getTrustedProductionHost(getHeader(request, 'host'))
-  if (!isAllowedOrigin(origin, process.env.VERCEL_URL, trustedProductionHost)) {
+  const previewBranchHost = getPreviewBranchHost()
+  if (!isAllowedOrigin(origin, process.env.VERCEL_URL, trustedProductionHost, previewBranchHost)) {
+    console.warn('[api/nutrition-photo-analysis] Origin rejected', {
+      originHost: normalizeAllowedHost(origin) || 'invalid',
+      requestId,
+    })
     return safeError(response, 403, 'corsBlocked', 'Ursprunget är inte tillåtet.', false, requestId)
   }
 
@@ -991,6 +1003,7 @@ export const nutritionPhotoRouteInternals = {
   componentsFromCompactItems,
   createPrompt,
   expandCompactPayload,
+  getPreviewBranchHost,
   isAllowedOrigin,
   parseMultipart,
   validateProviderPayload,

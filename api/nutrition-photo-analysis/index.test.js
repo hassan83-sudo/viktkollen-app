@@ -355,6 +355,38 @@ describe('nutrition photo analysis API route', () => {
       expect(response.statusCode).toBe(403)
       expect(response.body.error.code).toBe('INVALID_REQUEST')
     })
+
+    it('allows the Preview git-branch alias without changing Production', async () => {
+      const branchHost = 'viktkollen-app-git-feature-food-s-6be4a5-appsonthego-s-projects.vercel.app'
+      process.env.VERCEL_ENV = 'preview'
+      process.env.VERCEL_URL = deploymentHost
+      process.env.VERCEL_BRANCH_URL = branchHost
+      const response = await callRoute(createRequest({
+        body: multipartBody(),
+        headers: {
+          host: branchHost,
+          origin: `https://${branchHost}`,
+        },
+      }))
+      expect(response.statusCode).toBe(403)
+      expect(response.body.error.code).toBe('CONSENT_REQUIRED')
+    })
+
+    it('does not treat the Preview branch alias as allowed in Production', async () => {
+      const branchHost = 'viktkollen-app-git-feature-food-s-6be4a5-appsonthego-s-projects.vercel.app'
+      process.env.VERCEL_ENV = 'production'
+      process.env.VERCEL_URL = deploymentHost
+      process.env.VERCEL_BRANCH_URL = branchHost
+      const response = await callRoute(createRequest({
+        body: multipartBody(),
+        headers: {
+          host: branchHost,
+          origin: `https://${branchHost}`,
+        },
+      }))
+      expect(response.statusCode).toBe(403)
+      expect(response.body.error.code).toBe('INVALID_REQUEST')
+    })
   })
 
   it('returns configuration error when provider key is missing', async () => {

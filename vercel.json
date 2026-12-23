@@ -136,6 +136,22 @@
       "destination": "/api/billing/admin?__vk_route=sumup_renewal"
     },
     {
+      "source": "/api/billing/payment-monitor",
+      "destination": "/api/billing/admin?__vk_route=payment_monitor"
+    },
+    {
+      "source": "/api/billing/payment-monitor/",
+      "destination": "/api/billing/admin?__vk_route=payment_monitor"
+    },
+    {
+      "source": "/api/billing/payment-monitor-admin",
+      "destination": "/api/billing/admin?__vk_route=payment_monitor_admin"
+    },
+    {
+      "source": "/api/billing/payment-monitor-admin/",
+      "destination": "/api/billing/admin?__vk_route=payment_monitor_admin"
+    },
+    {
       "source": "/api/billing/sales-summary",
       "destination": "/api/billing/admin?__vk_route=sales_summary"
     },

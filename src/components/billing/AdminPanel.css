@@ -83,3 +83,16 @@
 .admin-panel__sales-table table { border-collapse: collapse; min-width: 100%; font-size: .85rem; }
 .admin-panel__sales-table th, .admin-panel__sales-table td { padding: .35rem .5rem; border-bottom: 1px solid var(--border, rgba(126,171,205,.25)); text-align: left; white-space: nowrap; }
 .admin-panel__alert { font-weight: 700; }
+/* Payment Monitoring */
+.admin-panel__payment-monitor-status { display: grid; gap: .35rem; margin: 0; }
+.admin-panel__payment-monitor-status div { display: grid; grid-template-columns: minmax(120px, auto) 1fr; gap: .5rem; }
+.admin-panel__payment-monitor-status dt { font-weight: 700; }
+.admin-panel__payment-monitor-status dd { margin: 0; overflow-wrap: anywhere; }
+.admin-panel__payment-monitor-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.admin-panel__table-scroll { max-width: 100%; overflow-x: auto; }
+.admin-panel__payment-monitor-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.admin-panel__payment-monitor-table th,
+.admin-panel__payment-monitor-table td { padding: .4rem .5rem; border-bottom: 1px solid rgba(126, 171, 205, .2); text-align: left; vertical-align: top; }
+.admin-panel__payment-monitor-table tr.is-critical td:first-child { box-shadow: inset 3px 0 0 #ff6b6b; }
+.admin-panel__payment-monitor-table tr.is-warning td:first-child { box-shadow: inset 3px 0 0 #f5b84d; }
+.admin-panel__payment-monitor-table select { width: auto; min-height: 36px; padding: 4px 8px; }

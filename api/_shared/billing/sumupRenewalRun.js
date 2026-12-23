@@ -146,9 +146,7 @@ async function processDueRows({
       results: Array.isArray(renewed?.results) ? renewed.results : [],
       status: 200,
     }
-  } catch (error) {
-    // Preview-only diagnostics (branch claude/sumup-sandbox-test). Not for main.
-    console.error('[sumup-renewal-diag]', JSON.stringify({ code: error?.code || '', name: error?.name || '', status: error?.status || 0, message: String(error?.message || '').slice(0, 160) }))
+  } catch {
     return closed('SUMUP_RENEWAL_FAILED', 502)
   }
 }

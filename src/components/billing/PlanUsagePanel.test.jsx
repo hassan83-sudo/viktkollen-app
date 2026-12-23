@@ -192,14 +192,13 @@ describe('PlanUsagePanel', () => {
   })
 
   it('reloads the plan after a confirmed purchase elsewhere on the page', async () => {
-    mockSnapshot({ ok: true, snapshot })
+    mockSnapshot({ ok: true, snapshot: { ...snapshot, plan: { name: 'Testplan before', priceText: 'before' } } })
     render(<PlanUsagePanel isAuthenticated />)
-    await waitFor(() => expect(screen.getByText('Gratis')).toBeTruthy())
-    const paid = { ...snapshot, plan: { name: 'Plan 19', priceText: '19 kr/mån' } }
-    mockSnapshot({ ok: true, snapshot: paid })
+    expect(await screen.findByText('Testplan before')).toBeTruthy()
+    mockSnapshot({ ok: true, snapshot: { ...snapshot, plan: { name: 'Testplan after', priceText: 'after' } } })
     emitBillingChanged()
-    await waitFor(() => expect(screen.getByText('Plan 19')).toBeTruthy())
-    expect(screen.queryByText('Gratis')).toBeNull()
+    expect(await screen.findByText('Testplan after')).toBeTruthy()
+    expect(screen.queryByText('Testplan before')).toBeNull()
   })
 
   it('stays safe when signed out or the server fails', async () => {

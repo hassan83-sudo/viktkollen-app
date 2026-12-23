@@ -19444,20 +19444,21 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   .discover-scan-button,
   #app-section-home.is-active .discover-scan-button { margin: 14px auto 18px; }
 }
-@media (max-height: 760px) and (orientation: portrait) {
+@media (max-height: 760px) and (orientation: portrait), (max-height: 760px) and (min-height: 601px) {
   .discover-hero {
     /* Keep the full width: only the height gets shorter, the photo is cropped. */
     width: 100%;
     min-height: 96px;
-    max-height: max(96px, calc(100vh - 480px));
-    max-height: max(96px, calc(100svh - 480px));
+    max-height: max(96px, calc(100vh - 520px));
+    max-height: max(96px, calc(100svh - 520px));
   }
 }
 @media (max-height: 600px) {
-  .discover-categories { gap: 6px; }
-  .discover-categories li { font-size: 0.98rem; }
+  .discover-categories { gap: 3px; }
+  .discover-categories li { font-size: 0.92rem; line-height: 1.12; }
+  .discover-category-icon { width: 22px; height: 22px; }
   .discover-scan-button,
-  #app-section-home.is-active .discover-scan-button { margin: 10px auto 16px; }
+  #app-section-home.is-active .discover-scan-button { margin: 8px auto 14px; }
 }
 @media (max-height: 600px) and (orientation: portrait) {
   .discover-hero {

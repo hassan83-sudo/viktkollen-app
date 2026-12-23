@@ -25,10 +25,7 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan,
   useEffect(() => { rememberStartPlanDecision(userId, state) }, [userId, state])
 
   useEffect(() => {
-    if (isAdmin) {
-      setState('ready')
-      return undefined
-    }
+    if (isAdmin) return undefined
     let active = true
     async function load() {
       const auth = await getCurrentAiAuthorization()
@@ -55,6 +52,8 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan,
     return () => { active = false }
   }, [isAdmin, initialTrial, userId])
 
+  // Admins are let through even when the admin answer came after the gate started.
+  if (isAdmin) return children
   if (state === 'checking') {
     return <p className="start-plan-pending" role="status">{t('billing.loading')}</p>
   }

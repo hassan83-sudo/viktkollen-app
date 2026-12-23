@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import StartPlanGate from './StartPlanGate.jsx'
 import {
   clearStartPlanCaches,
@@ -113,7 +115,7 @@ it('lets an admin through when the admin answer arrives after the gate started',
 })
 
 it('keeps the home background back until the start view can appear with it', () => {
-  const css = readFileSync(new URL('../../App.css', import.meta.url), 'utf8')
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../App.css'), 'utf8')
   expect(css).toMatch(/#app-section-home\.is-active:has\(\.start-plan-pending\),\s*#app-section-home\.is-active:has\(> \.home-start-pending\)\s*\{\s*background-image: none;/)
   expect(css).toMatch(/#app-section-home\.is-active:has\(> \.home-start-pending\) > \*\s*\{\s*visibility: hidden;/)
 })

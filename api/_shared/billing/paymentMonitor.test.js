@@ -146,6 +146,15 @@ describe('payment monitoring classification', () => {
     expect(classifyPaymentSnapshot(snapshot).map((item) => item.fingerprint)).toEqual(incidents.map((item) => item.fingerprint))
   })
 
+  it('flags two equal payments within 20 hours, but not an upgrade with another amount', () => {
+    const sale = (id, amount, minutesAgo) => ({ id, source: 'checkout', source_ref: `co-${id}`, user_id: USER, paid_at: ago(minutesAgo), currency: 'SEK', amount_incl_minor: amount, created_at: ago(minutesAgo) })
+    const base = { now: NOW, plans, intents: [], renewals: [], subscriptions: [], instruments: [], saleFailures: [] }
+    const equal = classifyPaymentSnapshot({ ...base, saleRecords: [sale(1, 1200, 60), sale(2, 1200, 50)] })
+    expect(equal.filter((item) => item.kind === 'duplicate_charge')).toHaveLength(1)
+    const upgrade = classifyPaymentSnapshot({ ...base, saleRecords: [sale(3, 1200, 60), sale(4, 2900, 50)] })
+    expect(upgrade.filter((item) => item.kind === 'duplicate_charge')).toHaveLength(0)
+  })
+
   it('e-mails exactly the kinds in the alert table', () => {
     const emailed = Object.entries(PAYMENT_MONITOR_KINDS).filter(([, meta]) => meta.email).map(([kind]) => kind).sort()
     expect(emailed).toEqual(['duplicate_charge', 'paid_not_activated', 'plan_change_failed', 'renewal_failed', 'renewal_worker_failed', 'repeated_failures', 'synthetic_test', 'technical_error'])

@@ -30,4 +30,11 @@ describe('layout stability on phones', () => {
   it('gives Settings and Subscription the full app width on wide screens', () => {
     expect(appCss).toMatch(/\.content-grid > #app-section-more\.is-active\s*\{\s*grid-column: 1 \/ -1;/)
   })
+  it('keeps the Scan button above the bottom menu on short portrait screens', () => {
+    const short = appCss.match(/@media \(max-height: 760px\) and \(orientation: portrait\) \{([\s\S]*?)\n\}/)?.[1] || ''
+    expect(short).toMatch(/width: 100%/)
+    expect(short).toMatch(/max-height: max\(96px, calc\(100svh - 480px\)\)/)
+    expect(short).toMatch(/max-height: max\(96px, calc\(100vh - 480px\)\)/)
+    expect(appCss).toMatch(/@media \(max-height: 760px\) \{\s*\.discover-categories \{ gap: 8px; \}/)
+  })
 })

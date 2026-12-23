@@ -3384,6 +3384,7 @@ function App() {
         {activeAppSection === 'home' && (
           <HomeSection
             initialTrial={trialLocation.result}
+            userId={authSession?.user?.id || ''}
             activeSection={activeAppSection}
             adaptiveCoachFeedback={adaptiveCoachFeedback}
             calorieGoal={nutritionGoals?.calories}

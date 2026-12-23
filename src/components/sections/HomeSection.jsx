@@ -5,6 +5,7 @@ import AppSection from '../app/AppSection.jsx'
 import OverviewDashboard from '../app/OverviewDashboard.jsx'
 import HomeNoticeShortcuts from '../app/HomeNoticeShortcuts.jsx'
 import StartPlanGate from '../billing/StartPlanGate.jsx'
+import { useHomeImagesReady } from '../../services/homeImageWarmup.js'
 
 function HomeSection({
   activeSection,
@@ -58,6 +59,7 @@ function HomeSection({
   weights,
 }) {
   const { t } = useTranslation('home')
+  const homeImagesReady = useHomeImagesReady()
   const openNotices = (target) => {
     onNavigateSection?.('notices')
 
@@ -98,6 +100,9 @@ function HomeSection({
       id="home"
       label={t('sectionLabel')}
     >
+      {/* Keeps the start view invisible, for at most a moment, until the
+          background and the scan card's picture can appear together. */}
+      {homeImagesReady ? null : <span className="home-start-pending" hidden />}
       {isArgentinaVisitor() ? (
         <a href="#contract-withdrawal" onClick={(event) => {
           event.preventDefault()

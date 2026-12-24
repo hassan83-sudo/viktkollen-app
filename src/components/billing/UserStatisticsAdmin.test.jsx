@@ -1,7 +1,8 @@
 /* @vitest-environment jsdom */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import UserStatisticsAdmin, { conversionRate } from './UserStatisticsAdmin.jsx'
+import UserStatisticsAdmin from './UserStatisticsAdmin.jsx'
+import { conversionRate } from './userStatisticsFormat.js'
 
 const statistics = {
   generated_at: '2026-12-24T16:30:00Z',

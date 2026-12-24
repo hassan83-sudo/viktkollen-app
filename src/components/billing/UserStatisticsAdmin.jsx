@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { conversionRate } from './userStatisticsFormat.js'
 import './UserStatisticsAdmin.css'
 
 function countryName(code) {
@@ -12,12 +13,6 @@ function countryName(code) {
 
 function count(value) {
   return Number(value) || 0
-}
-
-export function conversionRate(converted, trials) {
-  const base = count(trials)
-  if (!base) return '–'
-  return `${Math.round((count(converted) / base) * 1000) / 10} %`
 }
 
 function updatedAt(value) {

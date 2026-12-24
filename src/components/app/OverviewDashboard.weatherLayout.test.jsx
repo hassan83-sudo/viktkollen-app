@@ -119,4 +119,18 @@ describe('Home weather header layout', () => {
     expect(meta.style.minHeight).toBe('185px')
     expect(meta.style.alignContent).toBe('start')
   })
+
+  it('keeps the header height when saved weather is dropped because loading fails', async () => {
+    act(() => root.unmount())
+    localStorage.setItem('viktkollen.home.weather.v1', JSON.stringify({ savedAt: Date.now(), values: { ...liveWeather, updatedAt: '10:00' } }))
+    root = createRoot(container)
+    await act(async () => root.render(<OverviewDashboard isAdmin />))
+    expect(container.querySelector('.overview-weather-row').textContent).toContain('14°C')
+
+    await act(async () => rejectWeather(new Error('weather_unavailable')))
+
+    expect(container.querySelector('.overview-weather-empty')).not.toBeNull()
+    expect(container.querySelector('.overview-live-meta').style.minHeight).toBe('185px')
+    localStorage.removeItem('viktkollen.home.weather.v1')
+  })
 })

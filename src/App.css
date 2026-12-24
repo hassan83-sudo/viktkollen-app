@@ -11237,6 +11237,51 @@ body:has(#app-section-home.is-active) {
   stroke-width: 2.7;
 }
 
+/* Date, clock and weather: crisp white text and icons on a discreet dark
+   gradient. The gradient's padding is offset by an equal negative margin,
+   so the section keeps its height and the Scan card does not move. */
+#app-section-home.is-active .overview-live-meta {
+  width: calc(100% + 16px);
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(90deg, rgba(3, 8, 20, 0.5) 0%, rgba(3, 8, 20, 0.32) 62%, rgba(3, 8, 20, 0) 100%);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+
+#app-section-home.is-active .overview-live-meta span {
+  gap: 5px;
+}
+
+#app-section-home.is-active .overview-live-meta .overview-svg-icon {
+  color: #fff;
+  stroke-width: 2.4;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
+}
+
+#app-section-home.is-active .overview-live-meta p:first-child span:not(:last-child)::after,
+#app-section-home.is-active .overview-live-meta p:nth-child(2) span:not(:last-child)::after {
+  color: #fff;
+  margin-left: 8px;
+}
+
+/* A separator only stands between two shown values: none after the clock
+   (the hidden city follows it) and none after "Weather not connected". */
+#app-section-home.is-active .overview-live-meta p:first-child span:not(:first-child)::after,
+#app-section-home.is-active .overview-live-meta p:nth-child(2) span.overview-weather-empty:not(:last-child)::after {
+  content: none;
+}
+
+#app-section-home.is-active .overview-live-meta .overview-weather-empty {
+  color: #fff;
+}
+
+#app-section-home.is-active .overview-live-meta .overview-weather-connect {
+  /* My location keeps its light blue. */
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+
 #app-section-home.is-active .overview-header-actions {
   grid-column: 2;
   grid-row: 1 / span 3;

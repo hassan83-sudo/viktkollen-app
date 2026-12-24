@@ -21,7 +21,7 @@ function PasswordVisibilityToggle({ visible, onToggle, label, disabled }) {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
         <circle cx="12" cy="12" r="3" />
-        {visible ? null : <path d="M4 4l16 16" />}
+        {visible ? <path d="M4 4l16 16" /> : null}
       </svg>
     </button>
   )
@@ -344,9 +344,9 @@ function AuthPanel({
 
           {!isResettingPassword && (
             <label className="field">
-              <span>{isChoosingNewPassword ? 'New password' : 'Password'}</span>
+              <span id="auth-password-label">{isChoosingNewPassword ? 'New password' : 'Password'}</span>
               <span className="password-input">
-                <input type={showPassword ? 'text' : 'password'} autoComplete={isChoosingNewPassword || isSigningUp ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" disabled={!isConfigured || isBusy} required />
+                <input aria-labelledby="auth-password-label" type={showPassword ? 'text' : 'password'} autoComplete={isChoosingNewPassword || isSigningUp ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" disabled={!isConfigured || isBusy} required />
                 <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword((visible) => !visible)} label={isChoosingNewPassword ? 'New password' : 'Password'} disabled={!isConfigured || isBusy} />
               </span>
             </label>
@@ -354,9 +354,9 @@ function AuthPanel({
 
           {(isChoosingNewPassword || isSigningUp) && (
             <label className="field">
-              <span>{isChoosingNewPassword ? 'Repeat new password' : 'Confirm password'}</span>
+              <span id="auth-confirm-password-label">{isChoosingNewPassword ? 'Repeat new password' : 'Confirm password'}</span>
               <span className="password-input">
-                <input type={showConfirmPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter the password again" disabled={!isConfigured || isBusy} required />
+                <input aria-labelledby="auth-confirm-password-label" type={showConfirmPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter the password again" disabled={!isConfigured || isBusy} required />
                 <PasswordVisibilityToggle visible={showConfirmPassword} onToggle={() => setShowConfirmPassword((visible) => !visible)} label={isChoosingNewPassword ? 'Repeated password' : 'Confirm password'} disabled={!isConfigured || isBusy} />
               </span>
             </label>

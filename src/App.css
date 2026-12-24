@@ -13307,14 +13307,19 @@ body:has(#app-section-home.is-active) {
 .app-shell:has(#app-section-home.is-active) .bottom-nav a.is-active {
   color: #fff;
   background:
-    radial-gradient(circle at 50% 12%, rgba(117, 151, 255, 0.45), transparent 50%),
-    linear-gradient(155deg, rgba(68, 72, 255, 0.9), rgba(35, 162, 255, 0.7));
-  box-shadow: 0 12px 26px rgba(77, 109, 255, 0.32);
+    radial-gradient(circle at 50% 12%, rgba(196, 167, 255, 0.4), transparent 50%),
+    linear-gradient(155deg, rgba(124, 58, 237, 0.95), rgba(154, 101, 255, 0.78));
+  box-shadow: 0 12px 26px rgba(139, 92, 246, 0.34);
 }
 
 .app-shell:has(#app-section-home.is-active) .bottom-nav span {
   font-size: 1.16rem;
   line-height: 1;
+}
+
+/* Menu icons about 20% larger; the unread badge keeps its own size. */
+.app-shell:has(#app-section-home.is-active) .bottom-nav span.nav-icon {
+  font-size: 1.39rem;
 }
 
 .app-shell:has(#app-section-home.is-active) .bottom-nav strong {

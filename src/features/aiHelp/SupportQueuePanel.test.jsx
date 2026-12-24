@@ -73,7 +73,7 @@ describe('support queue panel', () => {
     requestSupport.mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve }))
     render(<SupportPanel admin />)
     await waitFor(() => expect(requestSupport).toHaveBeenCalledTimes(1))
-    screen.getByRole('button', { name: 'Uppdatera ärenden' }).click()
+    screen.getByRole('button', { name: /Uppdatera ärenden|Refresh tickets/ }).click()
     await screen.findByText('Väntande totalt: 61. Betalande: 60. Gratis: 1.')
     await act(async () => { finishOld({ ...await read({}), waiting: { paid: 999, free: 0, total: 999 } }) })
     expect(screen.queryByText(/Väntande totalt: 999/)).toBeNull()

@@ -14,6 +14,7 @@ const migrations = [
   '../../../supabase/migrations/20261129151000_support_queue_lanes.sql',
   '../../../supabase/migrations/20261130083020_support_priority_queues.sql',
   '../../../supabase/migrations/20261222123000_support_request_more_scans.sql',
+  '../../../supabase/migrations/20261224120000_support_customer_redesign.sql',
 ]
 
 async function call(kind, actor, action, body = {}) {
@@ -240,5 +241,43 @@ describe('support queue lanes', () => {
     expect(created.ticket.priority).toBe('high')
     const list = await call('admin', admin, 'list')
     expect(list.waiting).toEqual({ paid: 0, free: 1, total: 1 })
+  })
+
+  it('assigns a permanent ticket number and accepts 5000-character messages including international text', async () => {
+    const created = await call('customer', paid, 'create', { requestId: randomUUID(), category: 'other', message: 'Åäö 你好' })
+    expect(created.ticket.ticket_number).toBeGreaterThanOrEqual(100)
+    await db.query("update support.tickets set updated_at=now()-interval '6 seconds' where id=$1", [created.ticket.id])
+    const long = `${'x'.repeat(4998)}Äö`
+    const reply = await call('admin', admin, 'reply', { ticketId: created.ticket.id, version: created.ticket.version, message: long })
+    expect(reply.ok).toBe(true)
+    expect(reply.ticket.thread[reply.ticket.thread.length - 1].message).toHaveLength(5000)
+    expect(await call('admin', admin, 'reply', { ticketId: created.ticket.id, version: reply.ticket.version, message: `${long}y` })).toMatchObject({ code: 'INVALID_REQUEST' })
+  })
+
+  it('lets a customer keep several waiting tickets and still list older pages', async () => {
+    const ids = []
+    for (let i = 0; i < 4; i++) {
+      await db.query("update support.tickets set updated_at=now()-interval '6 seconds' where user_id=$1", [paid])
+      const created = await call('customer', paid, 'create', { requestId: randomUUID(), category: 'other', message: `Q${i}` })
+      expect(created.ok).toBe(true)
+      ids.push(created.ticket.id)
+    }
+    const list = await call('customer', paid, 'list')
+    expect(list.tickets.length).toBeGreaterThanOrEqual(4)
+    await db.query(
+      `insert into support.tickets (user_id, request_id, category, priority, status, thread, created_at, updated_at)
+       select $1, gen_random_uuid(), 'other', 'normal', 'answered',
+         jsonb_build_array(jsonb_build_object('role','customer','message','old','at',now())),
+         now() - (g * interval '1 day'), now() - (g * interval '1 day')
+       from generate_series(1, 120) g`,
+      [paid],
+    )
+    const page1 = await call('customer', paid, 'list', { page: 1 })
+    const page2 = await call('customer', paid, 'list', { page: 2 })
+    expect(page1.pageSize).toBe(100)
+    expect(page1.tickets).toHaveLength(100)
+    expect(page2.tickets.length).toBeGreaterThan(0)
+    expect(page1.tickets[0].id).not.toBe(page2.tickets[0].id)
+    expect(page1.tickets.every(ticket => ticket.user_id === undefined)).toBe(true)
   })
 })

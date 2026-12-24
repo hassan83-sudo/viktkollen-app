@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { normalizeLanguageCode, getLanguageDefinition } from '../../i18n/languages.js'
+import { SUPPORT_MESSAGE_MAX_CHARS } from '../../../api/_shared/aiHelp/supportLimits.js'
 import { requestSupport } from './supportClient.js'
 import {
   compareCustomerTickets,
@@ -10,36 +11,74 @@ import {
   unreadSupportReplies,
 } from './supportUnread.js'
 import { refreshCustomerSupportTickets, subscribeCustomerSupportTickets } from './supportTicketPoller.js'
-import { formatSupportDateTime } from './supportPresentation.js'
+import { formatSupportTicketWhen } from './supportPresentation.js'
 import { supportChrome } from './supportChrome.js'
+import SupportMessageComposer from './SupportMessageComposer.jsx'
 import ConfirmDialog from '../../components/a11y/ConfirmDialog.jsx'
+import './SupportCustomer.css'
 
-const supportHours = {
-  "sv": [
-    "Kundtjänst – alla dagar i veckan",
-    "Vi finns vanligtvis tillgängliga mellan kl. 09.00 och 22.00.",
-    "Vi försöker svara inom 30 minuter, men ibland kan det ta upp till 24 timmar."
-  ],
-  "en": [
-    "Customer service – every day",
-    "We are usually available from 09:00 to 22:00.",
-    "We aim to reply within 30 minutes, but it may take up to 24 hours."
-  ],
-  "es": [
-    "Atención al cliente – todos los días",
-    "Normalmente estamos disponibles de 09:00 a 22:00.",
-    "Intentamos responder en 30 minutos, pero podemos tardar hasta 24 horas."
-  ],
-  "ar": [
-    "خدمة العملاء – كل أيام الأسبوع",
-    "نتوفر عادةً من الساعة 09:00 إلى 22:00.",
-    "نحاول الرد خلال 30 دقيقة، وقد يستغرق الرد حتى 24 ساعة."
-  ],
-  "zh-CN": [
-    "客户服务 – 每天开放",
-    "我们通常每天09:00至22:00提供服务。",
-    "我们尽量在30分钟内回复，但最长可能需要24小时。"
-  ]
+function ticketPublicNumber(ticket) {
+  const value = Number(ticket?.ticket_number)
+  return Number.isInteger(value) && value > 0 ? value : null
+}
+
+function ticketTitle(ticket, chrome) {
+  return ticket?.category === 'request_more_scans' ? chrome.request_more_scans : chrome.generalSupport
+}
+
+function ticketList(value) {
+  if (Array.isArray(value)) return value
+  if (Array.isArray(value?.tickets)) return value.tickets
+  return []
+}
+
+function mergeCustomerTickets(previous, incoming) {
+  const next = ticketList(incoming)
+  const seen = new Set(next.map((ticket) => ticket.id))
+  const extras = ticketList(previous).filter((ticket) => ticket?.id && !seen.has(ticket.id))
+  return [...next, ...extras]
+}
+
+function HeadsetIcon({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 14v-3a9 9 0 0 1 18 0v3M3 13h2a2 2 0 0 1 2 2v3H5a2 2 0 0 1-2-2v-3Zm18 0h-2a2 2 0 0 0-2 2v3h2a2 2 0 0 0 2-2v-3ZM17 18c0 3-3 3-5 3" />
+    </svg>
+  )
+}
+
+function SupportHoursCard() {
+  return (
+    <aside className="support-hours">
+      <div className="support-hours-head">
+        <HeadsetIcon className="support-hours-icon" />
+        <div>
+          <strong>We're here to help</strong>
+          <span className="support-hours-small">Available every day</span>
+        </div>
+      </div>
+      <div className="support-hours-row">
+        <span className="support-hours-label">
+          <svg className="support-hours-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          Support hours
+        </span>
+        <strong>09:00 – 22:00</strong>
+      </div>
+      <div className="support-hours-row">
+        <span className="support-hours-label">
+          <svg className="support-hours-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a8.5 8.5 0 1 1 16.1-4Z" />
+          </svg>
+          Target reply time
+        </span>
+        <strong>30 min</strong>
+      </div>
+      <p className="support-hours-small">Replies may sometimes take up to 24 hours.</p>
+    </aside>
+  )
 }
 
 function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
@@ -48,7 +87,7 @@ function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
   const [status, setStatus] = useState(ticket.status)
   return <article className="app-information" aria-label={`${chrome.title} ${ticket.id}`}>
     <h4>{chrome[ticket.category]} · {chrome[ticket.status]} · {chrome[ticket.priority]}</h4>
-    <small>{Number.isInteger(ticket.queueNumber) ? `Kö ${ticket.queueNumber} · ` : ''}{ticket.id} · {ticket.created_at}</small>
+    <small>{Number.isInteger(ticket.queueNumber) ? `Kö ${ticket.queueNumber} · ` : ''}{ticketPublicNumber(ticket) ? `#${ticketPublicNumber(ticket)} · ` : ''}{ticket.id} · {ticket.created_at}</small>
     {ticket.due ? <p>Gratiskön har nästa tur efter tre betalande ärenden.</p> : null}
     {ticket.thread.map((item, index) => <p key={index}><strong>{chrome[item.role]}:</strong> {item.message}</p>)}
     {admin && <form onSubmit={(event) => { event.preventDefault(); onCommand({ action: 'update', ticketId: ticket.id, version: ticket.version, priority, status }) }}>
@@ -57,7 +96,7 @@ function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
       <button className="secondary-button" disabled={busy}>{chrome.save}</button>
     </form>}
     {(admin || eligible) && <form onSubmit={async (event) => { event.preventDefault(); if (await onCommand({ action: 'reply', ticketId: ticket.id, version: ticket.version, message: reply })) setReply('') }}>
-      <label>{chrome.message}<textarea value={reply} maxLength={2000} onChange={(e) => setReply(e.target.value)} placeholder={chrome.placeholder} /></label>
+      <label>{chrome.message}<textarea value={reply} maxLength={SUPPORT_MESSAGE_MAX_CHARS} onChange={(e) => setReply(e.target.value)} placeholder={chrome.placeholder} /></label>
       <button className="secondary-button" disabled={busy || !reply.trim()}>{chrome.reply}</button>
     </form>}
   </article>
@@ -68,30 +107,52 @@ function CustomerTicket({ ticket, userId, chrome, language, onCommand, busy, eli
   const [reply, setReply] = useState('')
   const unread = unreadSupportReplies(userId, ticket)
   const status = customerTicketStatus(ticket)
+  const number = ticketPublicNumber(ticket)
   useEffect(() => {
     if (open && userId) markSupportRead(userId, ticket)
   }, [open, userId, ticket])
-  return <details className="support-ticket" data-ticket-id={ticket.id} open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary>
-      <span className="support-ticket-title">{chrome[ticket.category]}</span>
-      <span className={`support-ticket-status support-ticket-status-${status}`}>{chrome[status]}</span>
-      {unread > 0 && <span className="support-ticket-unread">{unread} {chrome.unread}</span>}
-    </summary>
-    <p className="support-ticket-when">{formatSupportDateTime(ticket.created_at, language)}</p>
-    <div className="support-thread">
-      {ticket.thread.map((item, index) => {
-        const fromYou = item.role === 'customer'
-        return <p key={index} className={fromYou ? 'support-bubble support-bubble-you' : 'support-bubble support-bubble-agent'}>
-          <strong>{fromYou ? chrome.you : chrome.agent}</strong>
-          <span>{item.message}</span>
-        </p>
-      })}
-    </div>
-    {eligible && <form onSubmit={async (event) => { event.preventDefault(); if (await onCommand({ action: 'reply', ticketId: ticket.id, version: ticket.version, message: reply })) setReply('') }}>
-      <label>{chrome.message}<textarea value={reply} maxLength={2000} onChange={(e) => setReply(e.target.value)} placeholder={chrome.replyPlaceholder} /></label>
-      <button className="secondary-button" disabled={busy || !reply.trim()}>{chrome.reply}</button>
-    </form>}
-  </details>
+  const waiting = status === 'waitingReply'
+  return (
+    <details className="support-ticket-card" data-ticket-id={ticket.id} open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        <span className="support-ticket-number">{number ? `#${number}` : '#'}</span>
+        <span className="support-ticket-copy">
+          <strong>{ticketTitle(ticket, chrome)}</strong>
+          <time dateTime={ticket.created_at || undefined}>{formatSupportTicketWhen(ticket.updated_at || ticket.created_at, language)}</time>
+        </span>
+        {unread > 0 ? <span className="support-badge support-badge-green">{unread}</span> : null}
+        <svg className="support-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </summary>
+      {open ? (
+      <div className="support-thread">
+        {(ticket.thread || []).map((item, index) => {
+          const fromYou = item.role === 'customer'
+          return (
+            <div key={index} className={fromYou ? 'support-bubble-wrap support-bubble-wrap-you' : 'support-bubble-wrap'}>
+              <span className="support-bubble-label">{fromYou ? chrome.you : chrome.agent}</span>
+              <p className="support-bubble">{item.message}</p>
+            </div>
+          )
+        })}
+        {waiting ? <div className="support-waiting-note">{chrome.waitingForReply}</div> : null}
+        {eligible ? (
+          <SupportMessageComposer
+            id={`support-reply-${ticket.id}`}
+            value={reply}
+            onChange={setReply}
+            chrome={chrome}
+            language={language}
+            busy={busy}
+            compact
+            onSubmit={async (text) => {
+              if (await onCommand({ action: 'reply', ticketId: ticket.id, version: ticket.version, message: text })) setReply('')
+            }}
+          />
+        ) : null}
+      </div>
+      ) : null}
+    </details>
+  )
 }
 
 function QueueSection({ title, queue, emptyLabel, previousLabel, nextLabel, onPage, admin, chrome, busy, eligible, onCommand }) {
@@ -112,7 +173,6 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const { i18n } = useTranslation()
   const language = normalizeLanguageCode(i18n.resolvedLanguage || i18n.language)
   const chrome = supportChrome(language)
-  const hours = supportHours[language] || supportHours.en
   const [opened, setOpened] = useState(admin || initiallyOpened)
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -120,7 +180,8 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const [notice, setNotice] = useState('')
   const [loadFailed, setLoadFailed] = useState(false)
   const [message, setMessage] = useState('')
-  const [category, setCategory] = useState('technical')
+  const [customerTab, setCustomerTab] = useState('waiting')
+  const [loadedPage, setLoadedPage] = useState(1)
   const [delayHours, setDelayHours] = useState(10)
   const [selectedTickets, setSelectedTickets] = useState([])
   const [bulkAudience, setBulkAudience] = useState('waiting')
@@ -162,12 +223,15 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
           } catch { /* Keep the pending count visible when notifications are unavailable. */ }
         }
       }
-      setData(result)
+      setData((previous) => admin ? result : { ...result, tickets: mergeCustomerTickets(previous?.tickets, result) })
       if (admin && result.queues) {
         setPagePaid(result.queues.paid.page)
         setPageFree(result.queues.free.page)
       }
-      if (!admin) publishSupportTickets(result.tickets || [])
+      if (!admin) {
+        setLoadedPage(1)
+        publishSupportTickets(result.tickets || [])
+      }
       setLoadFailed(false)
     } finally {
       if (sequence === loadSequence.current) { inFlight.current = false; if (active.current) setLoading(false) }
@@ -202,7 +266,8 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
         setLoading(false)
         return
       }
-      setData(payload)
+      setData((previous) => ({ ...payload, tickets: mergeCustomerTickets(previous?.tickets, payload) }))
+      setLoadedPage(1)
       publishSupportTickets(payload.tickets || [])
       setLoadFailed(false)
       setLoading(false)
@@ -257,23 +322,56 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
     } finally { setBusy(false) }
   }
 
-  const hoursBlock = !admin && <><p><strong>{hours[0]}</strong></p><p>{hours[1]}</p><p>{hours[2]}</p></>
-  const newTicketForm = !admin && data && <form aria-label={chrome.newTicket} onSubmit={async (event) => {
-    event.preventDefault()
+  async function sendCustomerMessage(text, extra = {}) {
     requestId.current ||= crypto.randomUUID()
-    if (await command({ action: 'create', requestId: requestId.current, category: data.eligible ? category : 'billing', message })) { setMessage(''); requestId.current = null }
-  }}>
-    <h4>{chrome.newTicket}</h4>
-    <label><select aria-label={chrome.title} disabled={busy} value={data.eligible ? category : 'billing'} onChange={(e) => { setCategory(e.target.value); requestId.current = null }}>{(data.eligible ? ['billing','technical','account','other'] : ['billing']).map((value) => <option key={value} value={value}>{chrome[value]}</option>)}</select></label>
-    <label>{chrome.message}<textarea disabled={busy} value={message} maxLength={2000} placeholder={chrome.placeholder} onChange={(e) => { setMessage(e.target.value); requestId.current = null }} /></label>
-    <button className="secondary-button" disabled={busy || !message.trim()}>{chrome.create}</button>
-  </form>
+    const sent = await command({
+      action: extra.ticketId ? 'reply' : 'create',
+      requestId: extra.ticketId ? undefined : requestId.current,
+      category: extra.ticketId ? undefined : (data?.eligible ? 'other' : 'billing'),
+      message: text,
+      ...extra,
+    })
+    if (sent) {
+      requestId.current = extra.ticketId ? requestId.current : null
+      setCustomerTab('waiting')
+    }
+    return sent
+  }
 
-  return <section className="app-information support-panel" aria-label={admin ? chrome.adminTitle : chrome.title} dir={getLanguageDefinition(language).direction} lang={language}>
-    <h3>{admin ? chrome.adminTitle : chrome.myTickets}</h3>
-    {!opened && hoursBlock}
-    {!opened && <p>{chrome.policy}</p>}
-    {!opened && <button type="button" className="secondary-button" onClick={() => setOpened(true)}>{chrome.check}</button>}
+  async function loadOlderCustomerTickets() {
+    if (busy || loading) return
+    const nextPage = loadedPage + 1
+    const result = await requestSupport({ query: { page: nextPage } })
+    if (!result?.ok) { setLoadFailed(true); return }
+    setData((previous) => {
+      const tickets = mergeCustomerTickets(result.tickets, previous?.tickets || [])
+      publishSupportTickets(tickets)
+      return { ...previous, ...result, tickets }
+    })
+    setLoadedPage(nextPage)
+  }
+
+  const waitingTickets = customerTickets.filter((ticket) => customerTicketStatus(ticket) === 'waitingReply')
+  const repliedTickets = customerTickets.filter((ticket) => customerTicketStatus(ticket) !== 'waitingReply')
+  const waitingCount = waitingTickets.length
+  const repliedUnread = repliedTickets.reduce((sum, ticket) => sum + unreadSupportReplies(userId, ticket), 0)
+  const visibleCustomerTickets = customerTab === 'waiting' ? waitingTickets : repliedTickets
+  const canCreate = Boolean(data) && (data.eligible === true)
+  const canCreateBilling = Boolean(data)
+  const showComposer = canCreate || canCreateBilling
+
+  return <section className={admin ? 'app-information support-panel' : 'support-shell'} aria-label={admin ? chrome.adminTitle : chrome.customerTitle} dir={getLanguageDefinition(language).direction} lang={language}>
+    {admin ? <h3>{chrome.adminTitle}</h3> : null}
+    {!opened && !admin && <>
+      <header className="support-heading">
+        <HeadsetIcon className="support-heading-icon" />
+        <h2>{chrome.customerTitle}</h2>
+      </header>
+      <p>{chrome.policy}</p>
+      <button type="button" className="secondary-button" onClick={() => setOpened(true)}>{chrome.check}</button>
+      <SupportHoursCard />
+    </>}
+    {!opened && admin && <button type="button" className="secondary-button" onClick={() => setOpened(true)}>{chrome.check}</button>}
     {opened && admin && <>
       <p>{chrome.policy}</p>
       <p>{chrome.notice}</p>
@@ -323,13 +421,56 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
       </>}
     </>}
     {opened && !admin && <>
-      {(loadFailed || notice) && <p role="status">{loadFailed ? chrome.error : notice}</p>}
-      <div className="support-my-tickets" aria-label={chrome.myTickets}>
-        {data?.tickets?.length === 0 && <p>{chrome.empty}</p>}
-        {customerTickets.map((ticket) => <CustomerTicket key={ticket.id} ticket={ticket} userId={userId} chrome={chrome} language={language} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing' || ticket.category === 'request_more_scans'} onCommand={command} />)}
+      <header className="support-heading">
+        <HeadsetIcon className="support-heading-icon" />
+        <h2>{chrome.customerTitle}</h2>
+      </header>
+      <div className="support-tabs" aria-label={chrome.customerTitle}>
+        <button type="button" className="support-tab" aria-pressed={customerTab === 'waiting'} onClick={() => setCustomerTab('waiting')}>
+          {chrome.waitingTab} <span className="support-badge">{waitingCount}</span>
+        </button>
+        <button type="button" className="support-tab" aria-pressed={customerTab === 'replied'} onClick={() => setCustomerTab('replied')}>
+          {chrome.repliedTab}
+          {repliedUnread > 0 ? <span className="support-badge support-badge-green">{repliedUnread}</span> : null}
+        </button>
       </div>
-      {newTicketForm}
-      {hoursBlock}
+      {(loadFailed || notice) && <p className={loadFailed ? 'support-notice support-notice-error' : 'support-notice'} role="status">{loadFailed ? chrome.error : notice}</p>}
+      <div className="support-tickets">
+        {visibleCustomerTickets.length === 0 && <p className="support-empty">{chrome.emptyFilter}</p>}
+        {visibleCustomerTickets.map((ticket) => (
+          <CustomerTicket
+            key={ticket.id}
+            ticket={ticket}
+            userId={userId}
+            chrome={chrome}
+            language={language}
+            busy={busy}
+            eligible={data?.eligible === true || ticket.category === 'billing' || ticket.category === 'request_more_scans'}
+            onCommand={async (body) => {
+              const sent = await command(body)
+              if (sent && body.action === 'reply') setCustomerTab('waiting')
+              return sent
+            }}
+          />
+        ))}
+      </div>
+      {data?.pageCount > loadedPage ? (
+        <button type="button" className="support-older" disabled={busy || loading} onClick={() => { void loadOlderCustomerTickets() }}>{chrome.olderRequests}</button>
+      ) : null}
+      {showComposer ? (
+        <SupportMessageComposer
+          id="support-new-message"
+          value={message}
+          onChange={(value) => { setMessage(value); requestId.current = null }}
+          chrome={chrome}
+          language={language}
+          busy={busy}
+          onSubmit={async (text) => {
+            if (await sendCustomerMessage(text)) setMessage('')
+          }}
+        />
+      ) : null}
+      <SupportHoursCard />
     </>}
   </section>
 }

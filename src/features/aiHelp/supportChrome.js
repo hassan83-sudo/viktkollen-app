@@ -6,7 +6,75 @@ const words = {
   ar: ['الدعم البشري', 'طلبات الدعم', 'التحقق من إمكانية الدعم', 'يمكن للمستخدمين المجانيين الحصول على الدعم البشري لمشكلات الدفع. ويمكن للمشتركين المدفوعين الحصول على الدعم البشري للمشكلات الأخرى أيضًا.', 'اشرح المشكلة. لا ترسل كلمات المرور أو أرقام البطاقات أو بيانات صحية.', 'إرسال طلب دعم', 'تحديث الطلبات', 'دفع', 'مشكلة تقنية', 'حساب', 'أخرى', 'لا توجد طلبات.', 'تم حفظ الطلب. سيظهر الرد هنا.', 'الدعم غير متاح الآن. حاول مجددًا.', 'طلبات دعم جديدة', 'تفعيل إشعارات المتصفح', 'رد', 'حفظ', 'مفتوح', 'قيد المعالجة', 'تم الرد', 'تم الحل', 'عالية', 'عادية', 'منخفضة', 'العميل', 'الدعم', 'تم تغيير الطلب. حدّث الصفحة قبل المحاولة.', 'تظهر التحديثات هنا. تتطلب الإشعارات بقاء هذه الصفحة مفتوحة. لا نعد بوقت محدد للرد.', 'طلبات كثيرة. انتظر ثم حاول مجددًا.', 'تعذر التحقق من الصلاحية.', 'الأولوية', 'الحالة', 'الرسالة', 'تم تفعيل الإشعارات.', 'تعذر تفعيل الإشعارات. تظل الطلبات الجديدة ظاهرة في قائمة الانتظار.', 'طلباتي', 'بانتظار الرد', 'مغلق', 'ردود غير مقروءة', 'طلب دعم جديد', 'أنت', 'خدمة العملاء', 'اكتب ردك هنا', 'Request more scans'],
 }
 const keys = ['title','adminTitle','check','policy','placeholder','create','refresh','billing','technical','account','other','empty','saved','error','pending','enableNotifications','reply','save','open','in_progress','answered','resolved','high','normal','low','customer','support','conflict','notice','limited','forbidden','priority','status','message','notificationsEnabled','notificationsDenied','myTickets','waitingReply','closed','unread','newTicket','you','agent','replyPlaceholder','request_more_scans']
+const customerView = {
+  en: {
+    customerTitle: 'Customer support',
+    you: 'You',
+    agent: 'Customer support',
+    waitingTab: 'Waiting',
+    repliedTab: 'Replied',
+    generalSupport: 'General support',
+    sendMessage: 'Send message',
+    writeHere: 'Write here...',
+    waitingForReply: 'Waiting for a reply',
+    emptyFilter: 'No requests here.',
+    olderRequests: 'Older requests',
+    messageLabel: 'Write your message',
+  },
+  sv: {
+    customerTitle: 'Kundtjänst',
+    waitingTab: 'Väntar',
+    repliedTab: 'Besvarade',
+    generalSupport: 'Allmän support',
+    sendMessage: 'Skicka meddelande',
+    writeHere: 'Skriv här...',
+    waitingForReply: 'Väntar på svar',
+    emptyFilter: 'Inga ärenden här.',
+    olderRequests: 'Äldre ärenden',
+    messageLabel: 'Skriv ditt meddelande',
+  },
+  es: {
+    customerTitle: 'Atención al cliente',
+    waitingTab: 'En espera',
+    repliedTab: 'Respondidas',
+    generalSupport: 'Soporte general',
+    sendMessage: 'Enviar mensaje',
+    writeHere: 'Escribe aquí...',
+    waitingForReply: 'Esperando respuesta',
+    emptyFilter: 'No hay solicitudes aquí.',
+    olderRequests: 'Solicitudes anteriores',
+    messageLabel: 'Escribe tu mensaje',
+  },
+  ar: {
+    customerTitle: 'خدمة العملاء',
+    waitingTab: 'قيد الانتظار',
+    repliedTab: 'تم الرد',
+    generalSupport: 'الدعم العام',
+    sendMessage: 'إرسال رسالة',
+    writeHere: 'اكتب هنا...',
+    waitingForReply: 'بانتظار الرد',
+    emptyFilter: 'لا توجد طلبات هنا.',
+    olderRequests: 'طلبات أقدم',
+    messageLabel: 'اكتب رسالتك',
+  },
+  'zh-CN': {
+    customerTitle: '客户支持',
+    waitingTab: '等待中',
+    repliedTab: '已回复',
+    generalSupport: '综合支持',
+    sendMessage: '发送消息',
+    writeHere: '在此输入...',
+    waitingForReply: '等待回复',
+    emptyFilter: '这里没有请求。',
+    olderRequests: '更早的请求',
+    messageLabel: '写下你的消息',
+  },
+}
+
 export function supportChrome(language) {
   const values = words[language] || words.en
-  return Object.fromEntries(keys.map((key, index) => [key, values[index]]))
+  return {
+    ...Object.fromEntries(keys.map((key, index) => [key, values[index]])),
+    ...(customerView[language] || customerView.en),
+  }
 }

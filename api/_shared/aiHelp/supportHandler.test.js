@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import handler from './supportHandler.js'
 import { verifySupabaseUser } from '../verifySupabaseUser.js'
-import { requireBillingAdmin } from '../billing/admin.js'
+import { lookupBillingAdmin, requireBillingAdmin } from '../billing/admin.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 vi.mock('../verifySupabaseUser.js', () => ({ verifySupabaseUser: vi.fn() }))
-vi.mock('../billing/admin.js', () => ({ requireBillingAdmin: vi.fn() }))
+vi.mock('../billing/admin.js', () => ({ requireBillingAdmin: vi.fn(), lookupBillingAdmin: vi.fn(() => false) }))
 vi.mock('../supabaseServer.js', () => ({ createSupabaseAdminClient: vi.fn() }))
+vi.mock('../appAccess.js', () => ({ sendAppAccessDenied: vi.fn(async () => false) }))
 const rpc = vi.fn()
 const response = () => ({ setHeader: vi.fn(), status(code) { this.statusCode = code; return this }, json(body) { this.body = body; return this } })
 beforeEach(() => {
   vi.resetAllMocks()
   verifySupabaseUser.mockResolvedValue({ authenticated: true, user: { id: 'real-user' } })
+  lookupBillingAdmin.mockReturnValue(false)
   requireBillingAdmin.mockResolvedValue({ ok: false, status: 403, error: { code: 'FORBIDDEN' } })
   createSupabaseAdminClient.mockReturnValue({ schema: () => ({ rpc }) })
   rpc.mockResolvedValue({ data: { ok: true, eligible: false, tickets: [] } })
@@ -52,6 +54,19 @@ describe('support API', () => {
     }
     expect(rpc).not.toHaveBeenCalled()
   })
+  it('accepts a 5000-character customer message and rejects a longer one', async () => {
+    const allowed = { action: 'create', requestId: '10000000-0000-4000-8000-000000000001', category: 'other', message: `Ä${'x'.repeat(4999)}` }
+    const ok = response()
+    await handler({ method: 'POST', body: allowed }, ok)
+    expect(rpc).toHaveBeenCalled()
+    expect(ok.statusCode).toBe(201)
+    rpc.mockClear()
+    const rejected = response()
+    await handler({ method: 'POST', body: { ...allowed, message: `${allowed.message}y` } }, rejected)
+    expect(rejected.statusCode).toBe(400)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
   it('fails closed for unavailable storage and ineligible free accounts', async () => {
     rpc.mockResolvedValueOnce({ data: { ok: false, code: 'PAID_SUPPORT_REQUIRED' } })
     const res = response()

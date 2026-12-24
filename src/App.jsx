@@ -3513,11 +3513,7 @@ function App() {
 
         {activeAppSection === 'support' && (
           <AppSection activeSection={activeAppSection} id="support" label="Customer service">
-            <article className="panel">
-              <h2>Customer service</h2>
-              <p>Get help with the app, subscriptions, payments and your account.</p>
-              <SupportPanel key={authUserId || 'guest'} userId={authUserId} initiallyOpened />
-            </article>
+            <SupportPanel key={authUserId || 'guest'} userId={authUserId} initiallyOpened />
           </AppSection>
         )}
 

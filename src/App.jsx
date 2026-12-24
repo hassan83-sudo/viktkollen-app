@@ -8,17 +8,14 @@ import MoreSection from './components/sections/MoreSection.jsx'
 import NoticesSection from './components/sections/NoticesSection.jsx'
 import JourneySection from './features/journey/JourneySection.jsx'
 import { commitHelpSectionOpen, isAiHelpSectionAllowed } from './features/aiHelp/aiHelpTools.js'
-import PlaceSection from './components/sections/PlaceSection.jsx'
 import SupportInboxButton from './features/aiHelp/SupportInboxButton.jsx'
 import SupportPanel from './features/aiHelp/SupportPanel.jsx'
 import ProgressSection from './components/sections/ProgressSection.jsx'
 import ReadySection from './components/sections/ReadySection.jsx'
 import WellbeingSection from './components/sections/WellbeingSection.jsx'
-import EconomySection from './components/sections/EconomySection.jsx'
 import NutritionSection from './components/sections/NutritionSection.jsx'
 import CoachSection from './components/sections/CoachSection.jsx'
 import AppSection from './components/app/AppSection.jsx'
-import SocialRoom from './features/social/components/SocialRoom.jsx'
 import './App.css'
 import AuthPanel from './components/AuthPanel.jsx'
 import MarketAccessGate from './components/MarketAccessGate.jsx'
@@ -149,6 +146,10 @@ import { getFeatureFlags, isFeatureEnabled } from './features/featureRegistry.js
 import TipsUpdatesSection from './components/sections/TipsUpdatesSection.jsx'
 
 const LaunchReadinessPanel = lazy(() => import('./components/LaunchReadinessPanel.jsx'))
+// Not needed on Home: loaded when first opened (inside the sections' Suspense).
+const PlaceSection = lazy(() => import('./components/sections/PlaceSection.jsx'))
+const EconomySection = lazy(() => import('./components/sections/EconomySection.jsx'))
+const SocialRoom = lazy(() => import('./features/social/components/SocialRoom.jsx'))
 const DataImportCenter = lazy(() => import('./components/DataImportCenter.jsx'))
 const DataExportCenter = lazy(() => import('./components/DataExportCenter.jsx'))
 const ManualAcceptanceRunner = import.meta.env.DEV
@@ -3507,11 +3508,7 @@ function App() {
 
         {activeAppSection === 'support' && (
           <AppSection activeSection={activeAppSection} id="support" label="Customer service">
-            <article className="panel">
-              <h2>Customer service</h2>
-              <p>Get help with the app, subscriptions, payments and your account.</p>
-              <SupportPanel key={authUserId || 'guest'} userId={authUserId} initiallyOpened />
-            </article>
+            <SupportPanel key={authUserId || 'guest'} userId={authUserId} initiallyOpened />
           </AppSection>
         )}
 

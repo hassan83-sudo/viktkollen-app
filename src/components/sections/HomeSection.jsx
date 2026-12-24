@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isArgentinaVisitor } from '../AuthPanel.jsx'
 import AppErrorBoundary from '../AppErrorBoundary.jsx'
@@ -6,6 +7,7 @@ import OverviewDashboard from '../app/OverviewDashboard.jsx'
 import HomeNoticeShortcuts from '../app/HomeNoticeShortcuts.jsx'
 import StartPlanGate from '../billing/StartPlanGate.jsx'
 import { useHomeImagesReady } from '../../services/homeImageWarmup.js'
+import { noteHomeStartPart } from '../../services/startTiming.js'
 
 function HomeSection({
   activeSection,
@@ -60,6 +62,9 @@ function HomeSection({
 }) {
   const { t } = useTranslation('home')
   const homeImagesReady = useHomeImagesReady()
+  useEffect(() => {
+    if (homeImagesReady) noteHomeStartPart('images')
+  }, [homeImagesReady])
   const openNotices = (target) => {
     onNavigateSection?.('notices')
 

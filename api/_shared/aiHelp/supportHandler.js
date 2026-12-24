@@ -3,6 +3,7 @@ import { sendAppAccessDenied } from '../appAccess.js'
 import { verifySupabaseUser } from '../verifySupabaseUser.js'
 import { requireBillingAdmin } from '../billing/admin.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
+import { SUPPORT_MESSAGE_MAX_CHARS, SUPPORT_REQUEST_MAX_CHARS, supportMessageLength } from './supportLimits.js'
 
 function requestParam(request, key) {
   if (request.query && Object.prototype.hasOwnProperty.call(request.query, key)) return request.query[key]
@@ -66,7 +67,7 @@ export default async function supportHandler(request, response) {
   try {
     if (request.method === 'POST') {
       const raw = typeof request.body === 'string' ? request.body : JSON.stringify(request.body || {})
-      if (raw.length > 6000) return fail(413, 'REQUEST_TOO_LARGE')
+      if (raw.length > SUPPORT_REQUEST_MAX_CHARS) return fail(413, 'REQUEST_TOO_LARGE')
       body = JSON.parse(raw)
       if (!body || Array.isArray(body) || typeof body !== 'object') return fail(400, 'INVALID_REQUEST')
     }
@@ -74,7 +75,7 @@ export default async function supportHandler(request, response) {
   const action = request.method === 'GET' ? 'list' : body.action
   if (!(isAdmin ? ['list', 'update', 'reply', 'bulk_delay'] : ['list', 'create', 'reply']).includes(action)) return fail(400, 'INVALID_REQUEST')
   const message = typeof body.message === 'string' ? body.message.trim() : ''
-  if (['create', 'reply'].includes(action) && (!message || message.length > 2000)) return fail(400, 'INVALID_REQUEST')
+  if (['create', 'reply'].includes(action) && (!message || supportMessageLength(message) > SUPPORT_MESSAGE_MAX_CHARS)) return fail(400, 'INVALID_REQUEST')
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   if (['update', 'reply'].includes(action) && !uuid.test(body.ticketId || '')) return fail(400, 'INVALID_REQUEST')
   if (['update', 'reply'].includes(action) && (!Number.isInteger(body.version) || body.version < 1)) return fail(400, 'INVALID_REQUEST')
@@ -116,6 +117,11 @@ export default async function supportHandler(request, response) {
     command.pagePaid = pagePaid
     command.pageFree = pageFree
   }
+  if (!isAdmin && action === 'list') {
+    const page = supportPage(requestParam(request, 'page') ?? body.page)
+    if (page === null) return fail(400, 'INVALID_REQUEST')
+    command.page = page
+  }
   if (historyRequested) {
     const historyPage = supportPage(requestParam(request, 'historyPage'))
     if (historyPage === null) return fail(400, 'INVALID_REQUEST')
@@ -134,7 +140,10 @@ export default async function supportHandler(request, response) {
     const { data, error } = await client.schema('support').rpc(isAdmin ? 'admin_command' : 'customer_command', {
       p_actor: auth.user.id, p_action: action, p_body: command,
     })
-    if (error || !data) return fail(503, 'SUPPORT_UNAVAILABLE')
+    if (error || !data) {
+      console.error('support_rpc_failed', { action, code: error?.code || null, message: error?.message || null })
+      return fail(503, 'SUPPORT_UNAVAILABLE')
+    }
     if (!data.ok) return fail(({ PAID_SUPPORT_REQUIRED: 403, FORBIDDEN: 403, NOT_FOUND: 404, CONFLICT: 409, RATE_LIMITED: 429 })[data.code] || 400, data.code || 'INVALID_REQUEST')
     const result = isAdmin && action === 'list' ? await enrichAdminTickets(client, data) : data
     return response.status(action === 'create' ? 201 : 200).json(result)

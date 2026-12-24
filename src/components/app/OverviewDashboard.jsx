@@ -20,6 +20,7 @@ import {
   getWeatherPermissionState,
 } from '../../services/overviewLiveContext.js'
 import { loadOverviewWeather, readCachedOverviewWeather, writeCachedOverviewWeather } from '../../services/overviewWeather.js'
+import { noteHomeStartPart } from '../../services/startTiming.js'
 import {
   clearHomeFoodCameraIntent,
   markHomeFoodCameraOpened,
@@ -1341,6 +1342,8 @@ function OverviewDashboard({
     return cached ? { ...createFallbackWeatherContext(), ...cached, fromCache: true } : createFallbackWeatherContext()
   })
   const [weatherDayOpen, setWeatherDayOpen] = useState(false)
+  // Shown only after the start checks: one part of the start timing mark.
+  useEffect(() => { noteHomeStartPart('dashboard') }, [])
   const socialUiEnabled = isFeatureEnabled('socialUi', flags)
   const socialLiveEnabled = isFeatureEnabled('socialLive', flags)
 

@@ -41,12 +41,13 @@ test('free accounts get AI help and no human support submission form', async ({ 
     handoff: 'Fortsätt med mänsklig support',
     placeholder: 'Fråga om InfoOnTheGo',
     question: 'Betalningen fungerar inte',
-    region: 'Mänsklig support',
+    region: 'Kundtjänst',
     send: 'Skicka',
   })
   await support.getByRole('button', { name: 'Kontrollera supportåtkomst' }).click()
-  await expect(support.getByText('Inga ärenden.')).toBeVisible()
-  await expect(support.getByRole('button', { name: 'Skicka supportärende' })).toHaveCount(0)
+  await expect(support.getByText('Inga ärenden här.')).toBeVisible()
+  await expect(support.getByRole('combobox')).toHaveCount(0)
+  await expect(support.getByRole('button', { name: /Skicka meddelande/ })).toBeVisible()
   await expect(help.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' })).toBeVisible()
 })
 
@@ -76,13 +77,13 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
     handoff: 'Fortsätt med mänsklig support',
     placeholder: 'Fråga om InfoOnTheGo',
     question: 'Betalningen fungerar inte',
-    region: 'Mänsklig support',
+    region: 'Kundtjänst',
     send: 'Skicka',
   })
   await support.getByRole('button', { name: 'Kontrollera supportåtkomst' }).click()
-  await support.getByRole('combobox').selectOption('billing')
-  await support.getByRole('textbox', { name: 'Meddelande' }).fill('Jag behöver hjälp med en betalningsfråga.')
-  await support.getByRole('button', { name: 'Skicka supportärende' }).click()
+  await expect(support.getByRole('combobox')).toHaveCount(0)
+  await support.getByRole('textbox', { name: 'Skriv ditt meddelande' }).fill('Jag behöver hjälp med en betalningsfråga.')
+  await support.getByRole('button', { name: /Skicka meddelande/ }).click()
   await expect(support.getByText('Ärendet är sparat. Svaret visas här.')).toBeVisible()
   const queue = page.getByRole('region', { name: 'Supportärenden', exact: true })
   await queue.getByRole('button', { name: 'Uppdatera ärenden' }).click()
@@ -94,6 +95,8 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
   await queue.getByRole('textbox', { name: 'Meddelande' }).fill('Vi hjälper dig med betalningsfrågan här.')
   await queue.getByRole('button', { name: 'Svara', exact: true }).click()
   await expect(queue.getByText('Vi hjälper dig med betalningsfrågan här.', { exact: false })).toBeVisible()
+  await support.getByRole('button', { name: /Besvarade|Replied/ }).click()
+  await support.locator('.support-ticket-card summary').click()
   await expect(support.getByText('Vi hjälper dig med betalningsfrågan här.', { exact: false })).toBeVisible({ timeout: 15000 })
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1)
 })
@@ -109,12 +112,13 @@ test('english help opens human support through the same handoff', async ({ page 
     handoff: 'Continue with human support',
     placeholder: 'Ask about InfoOnTheGo',
     question: 'The payment is not working',
-    region: 'Human support',
+    region: 'Customer support',
     send: 'Send',
   })
   await support.getByRole('button', { name: 'Check support access' }).click()
-  await expect(support.getByText('No tickets.')).toBeVisible()
-  await expect(support.getByRole('button', { name: 'Send support request' })).toHaveCount(0)
+  await expect(support.getByText('No requests here.')).toBeVisible()
+  await expect(support.getByRole('combobox')).toHaveCount(0)
+  await expect(support.getByRole('button', { name: /Send message/ })).toBeVisible()
   await expect(help.getByRole('textbox', { name: 'Ask about InfoOnTheGo' })).toBeVisible()
 })
 

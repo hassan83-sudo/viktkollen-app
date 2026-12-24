@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatSupportDateTime } from './supportPresentation.js'
+import { formatSupportDateTime, formatSupportTicketWhen } from './supportPresentation.js'
 
 describe('formatSupportDateTime', () => {
   it('formats a Swedish date with local clock time', () => {
@@ -11,5 +11,11 @@ describe('formatSupportDateTime', () => {
 
   it('returns an empty string for invalid values', () => {
     expect(formatSupportDateTime('not-a-date', 'sv')).toBe('')
+  })
+
+  it('uses Today for the current local day', () => {
+    const now = new Date()
+    now.setHours(10, 15, 0, 0)
+    expect(formatSupportTicketWhen(now.toISOString(), 'en')).toMatch(/^Today, /)
   })
 })

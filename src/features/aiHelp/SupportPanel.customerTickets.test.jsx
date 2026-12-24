@@ -1,4 +1,7 @@
 /** @vitest-environment jsdom */
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../i18n/index.js'
@@ -12,11 +15,13 @@ vi.mock('./supportClient.js', () => ({ requestSupport: vi.fn() }))
 const tickets = [
   {
     id: '10000000-0000-4000-8000-000000000001',
+    ticket_number: 102,
     category: 'technical',
     priority: 'normal',
     status: 'answered',
     version: 2,
     created_at: '2026-12-06T12:00:00Z',
+    updated_at: '2026-12-06T12:05:00Z',
     thread: [
       { role: 'customer', message: 'Appen startar inte' },
       { role: 'support', message: 'Starta om telefonen.' },
@@ -24,20 +29,24 @@ const tickets = [
   },
   {
     id: '10000000-0000-4000-8000-000000000002',
+    ticket_number: 104,
     category: 'billing',
     priority: 'normal',
     status: 'open',
     version: 1,
     created_at: '2026-12-07T08:00:00Z',
+    updated_at: '2026-12-07T08:00:00Z',
     thread: [{ role: 'customer', message: 'Fakturan syns inte' }],
   },
   {
     id: '10000000-0000-4000-8000-000000000003',
+    ticket_number: 101,
     category: 'account',
     priority: 'low',
     status: 'resolved',
     version: 3,
     created_at: '2026-11-01T12:00:00Z',
+    updated_at: '2026-11-02T12:00:00Z',
     thread: [
       { role: 'customer', message: 'Byt e-post' },
       { role: 'support', message: 'Adressen är uppdaterad.' },
@@ -50,60 +59,94 @@ describe('customer support tickets', () => {
     await i18n.changeLanguage('sv')
     window.localStorage.clear()
     vi.clearAllMocks()
-    requestSupport.mockResolvedValue({ ok: true, eligible: true, tickets })
+    requestSupport.mockResolvedValue({ ok: true, eligible: true, tickets, page: 1, pageCount: 1 })
   })
   afterEach(() => { resetCustomerSupportPollerForTests(); cleanup(); vi.useRealTimers() })
 
-  it('lists Mina ärenden first with status, unread count and a reply form below', async () => {
+  it('matches Tips & Updates width on mobile', () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'SupportCustomer.css'), 'utf8')
+    expect(css).toMatch(/@media \(max-width: 560px\) \{[\s\S]*?\.support-shell \{[\s\S]*?max-width:\s*none/)
+  })
+
+  it('shows Waiting and Replied tabs, ticket numbers and hides conversations until opened', async () => {
     render(<SupportPanel userId="acct-1" initiallyOpened />)
-    await screen.findByText('Väntar på svar')
-    expect(screen.getByRole('heading', { name: 'Mina ärenden' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Uppdatera ärenden' })).toBeNull()
-    expect(screen.getByText('Besvarat')).toBeTruthy()
-    expect(screen.getByText('Avslutat')).toBeTruthy()
-    expect(screen.getAllByText('1 olästa svar')).toHaveLength(2)
-    const myTickets = screen.getByLabelText('Mina ärenden')
-    const form = screen.getByRole('form', { name: 'Nytt supportärende' })
-    expect(myTickets.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await screen.findByRole('button', { name: /Waiting|Väntar/ })
+    expect(screen.getByRole('heading', { name: /Kundtjänst|Customer support/ })).toBeTruthy()
+    expect(screen.queryByText('Mina ärenden')).toBeNull()
+    expect(screen.queryByText('Nytt supportärende')).toBeNull()
+    expect(screen.queryByText(/olästa svar/i)).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getByPlaceholderText(/Write here|Skriv här/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Send message|Skicka meddelande/ })).toBeTruthy()
+    expect(screen.getByText(/0 \/ 5/)).toBeTruthy()
+    expect(screen.getByText("We're here to help")).toBeTruthy()
+    expect(screen.getByText('Available every day')).toBeTruthy()
+    expect(screen.getByText('09:00 – 22:00')).toBeTruthy()
+    expect(screen.getByText('#104')).toBeTruthy()
+    expect(screen.queryByText('Appen startar inte')).toBeNull()
+    expect(screen.queryByText(tickets[1].id)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Replied|Besvarade/ }))
+    expect(screen.getByText('#102')).toBeTruthy()
+    expect(document.querySelector('.support-ticket-card .support-badge-green')?.textContent).toBe('1')
+    expect(screen.queryByText('Starta om telefonen.')).toBeNull()
   })
 
   it('opens the conversation, marks replies read and lets the customer answer', async () => {
     requestSupport.mockImplementation(async ({ command } = {}) => {
       if (command?.action === 'reply') return { ok: true, ticket: tickets[0] }
-      return { ok: true, eligible: true, tickets }
+      return { ok: true, eligible: true, tickets, page: 1, pageCount: 1 }
     })
     render(<SupportPanel userId="acct-1" initiallyOpened />)
-    await screen.findByText('Besvarat')
+    await screen.findByRole('button', { name: /Waiting|Väntar/ })
     expect(unreadSupportReplies('acct-1', tickets[0])).toBe(1)
-    const answered = [...document.querySelectorAll('.support-ticket')].find((el) => el.textContent.includes('Besvarat'))
+    fireEvent.click(screen.getByRole('button', { name: /Replied|Besvarade/ }))
+    const answered = [...document.querySelectorAll('.support-ticket-card')].find((el) => el.textContent.includes('#102'))
     fireEvent.click(answered.querySelector('summary'))
     await screen.findByText('Starta om telefonen.')
     expect(unreadSupportReplies('acct-1', tickets[0])).toBe(0)
     expect(answered.getAttribute('data-ticket-id')).toBe(tickets[0].id)
     expect(answered.textContent).not.toContain(tickets[0].id)
-    expect(answered.textContent).toMatch(/6 december 2026/)
-    expect(answered.textContent).toMatch(/kl\./)
-    expect(answered.querySelector('.support-bubble-you strong')?.textContent).toBe('Du')
-    expect(answered.querySelector('.support-bubble-agent strong')?.textContent).toBe('Kundtjänst')
-    expect(answered.querySelector('textarea')?.getAttribute('placeholder')).toBe('Skriv ditt svar här')
-    const replyBox = screen.getAllByRole('textbox', { name: 'Meddelande' }).find((node) => node.closest('details'))
-    fireEvent.change(replyBox, { target: { value: 'Tack, det fungerade.' } })
+    expect(answered.querySelector('.support-bubble-wrap-you .support-bubble-label')?.textContent).toMatch(/You|Du/)
+    expect(answered.querySelector('.support-bubble-wrap:not(.support-bubble-wrap-you) .support-bubble-label')?.textContent).toMatch(/Customer support|Kundtjänst/)
+    const replyBox = answered.querySelector('textarea')
+    fireEvent.change(replyBox, { target: { value: 'Thanks, that worked.' } })
     fireEvent.submit(replyBox.closest('form'))
     await waitFor(() => expect(requestSupport).toHaveBeenCalledWith(expect.objectContaining({
-      command: expect.objectContaining({ action: 'reply', message: 'Tack, det fungerade.' }),
+      command: expect.objectContaining({ action: 'reply', message: 'Thanks, that worked.' }),
     })))
+  })
+
+  it('creates a general support ticket, clears the composer, and keeps the text after a failed send', async () => {
+    requestSupport.mockImplementation(async ({ command } = {}) => {
+      if (command?.action === 'create' && command.message === 'fail me') return { ok: false, code: 'SUPPORT_UNAVAILABLE' }
+      if (command?.action === 'create') return { ok: true, ticket: { ...tickets[1], ticket_number: 105 } }
+      return { ok: true, eligible: true, tickets, page: 1, pageCount: 1 }
+    })
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    const box = await screen.findByPlaceholderText(/Write here|Skriv här/)
+    fireEvent.change(box, { target: { value: 'fail me' } })
+    fireEvent.submit(box.closest('form'))
+    await screen.findByText(/Supporten kunde inte nås|Support is unavailable/)
+    expect(box.value).toBe('fail me')
+    fireEvent.change(box, { target: { value: 'I need help with my account.' } })
+    fireEvent.submit(box.closest('form'))
+    await waitFor(() => expect(requestSupport).toHaveBeenCalledWith(expect.objectContaining({
+      command: expect.objectContaining({ action: 'create', category: 'other', message: 'I need help with my account.' }),
+    })))
+    await waitFor(() => expect(screen.getByPlaceholderText(/Write here|Skriv här/).value).toBe(''))
   })
 
   it('refreshes customer tickets on the automatic interval', async () => {
     vi.useFakeTimers()
     requestSupport
-      .mockResolvedValueOnce({ ok: true, eligible: true, tickets: [tickets[1]] })
-      .mockResolvedValue({ ok: true, eligible: true, tickets })
+      .mockResolvedValueOnce({ ok: true, eligible: true, tickets: [tickets[1]], page: 1, pageCount: 1 })
+      .mockResolvedValue({ ok: true, eligible: true, tickets, page: 1, pageCount: 1 })
     render(<SupportPanel userId="acct-1" initiallyOpened />)
     await act(async () => { await vi.advanceTimersByTimeAsync(0) })
-    expect(screen.getByText('Väntar på svar')).toBeTruthy()
-    expect(screen.queryByText('Besvarat')).toBeNull()
+    expect(screen.getByText('#104')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Replied|Besvarade/ }))
+    expect(screen.queryByText('#102')).toBeNull()
     await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
-    expect(screen.getByText('Besvarat')).toBeTruthy()
+    expect(screen.getByText('#102')).toBeTruthy()
   })
 })

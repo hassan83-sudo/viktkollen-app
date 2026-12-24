@@ -1,0 +1,244 @@
+/* Tips & Updates: coloured groups and collapsible cards. The page scrolls
+   inside the app shell, whose bottom padding keeps the last card clear of the
+   fixed bottom menu. */
+.tips-updates {
+  display: grid;
+  gap: 18px;
+  color: var(--vk-text, #fbfdff);
+}
+
+.tips-updates-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tips-updates-header h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 6vw, 2.1rem);
+  line-height: 1.1;
+}
+
+.tips-updates-header p {
+  margin: 4px 0 0;
+  color: var(--vk-text-muted, rgba(225, 233, 255, 0.7));
+}
+
+.tips-updates-badge {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  color: #d9c2ff;
+  background: #3b1f6e;
+}
+
+.tips-updates-badge svg {
+  width: 28px;
+  height: 28px;
+}
+
+.tips-group {
+  --tips-accent: #5dd39e;
+  --tips-border: rgba(118, 160, 210, 0.22);
+  --tips-surface: #121d30;
+  --tips-icon-bg: rgba(93, 211, 158, 0.12);
+  display: grid;
+  gap: 10px;
+}
+
+.tips-group-important {
+  --tips-accent: #f5b04c;
+  --tips-border: rgba(245, 176, 76, 0.35);
+  --tips-surface: #1f1d20;
+  --tips-icon-bg: rgba(245, 176, 76, 0.14);
+}
+
+.tips-group-subscription {
+  --tips-accent: #4fc3e8;
+  --tips-icon-bg: rgba(79, 195, 232, 0.12);
+}
+
+.tips-group-next {
+  --tips-accent: #b38cff;
+  --tips-icon-bg: rgba(179, 140, 255, 0.14);
+}
+
+.tips-group-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  color: var(--vk-text, #fbfdff);
+}
+
+.tips-group-title::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tips-accent);
+}
+
+.tips-card {
+  min-width: 0;
+  border: 1px solid var(--tips-border);
+  border-radius: 16px;
+  background: var(--tips-surface);
+}
+
+.tips-card > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 16px;
+}
+
+.tips-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tips-card > summary:focus-visible {
+  outline: 2px solid var(--tips-accent);
+  outline-offset: 2px;
+}
+
+.tips-card-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--tips-accent);
+  background: var(--tips-icon-bg);
+}
+
+.tips-card-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.tips-card-heading {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tips-card-title {
+  font-weight: 700;
+  font-size: 1.02rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.tips-card-summary {
+  color: var(--vk-text-muted, rgba(225, 233, 255, 0.7));
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.tips-card-chevron {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  opacity: 0.75;
+  transform: translateY(-3px) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.tips-card[open] > summary .tips-card-chevron {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.tips-card-body {
+  display: grid;
+  gap: 10px;
+  padding: 2px 16px 16px;
+  border-top: 1px solid var(--tips-border);
+  line-height: 1.5;
+}
+
+.tips-card-body p,
+.tips-card-body h4 {
+  margin: 0;
+}
+
+.tips-card-body h4 {
+  margin-top: 10px;
+  color: var(--tips-accent);
+  font-size: 0.98rem;
+}
+
+.tips-card-body p {
+  color: rgba(232, 238, 255, 0.88);
+}
+
+.tips-card-body .app-information {
+  display: grid;
+  gap: 8px;
+}
+
+.tips-card-body .app-information h3 {
+  margin: 4px 0 0;
+  font-size: 1rem;
+}
+
+.tips-card-body .secondary-button {
+  justify-self: start;
+}
+
+.tips-card-media {
+  margin: 10px 0 0;
+}
+
+.tips-card-media img,
+.tips-card-media video {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #0b1220;
+}
+
+.tips-link {
+  color: #8fd9ff;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .tips-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .tips-group-title {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On wide screens the sections sit in a six-column grid; Tips & Updates uses
+   the full width so the cards are readable on a computer. */
+.content-grid > #app-section-tips {
+  grid-column: 1 / -1;
+}
+
+.content-grid > #app-section-tips > .tips-updates {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 1040px;
+  justify-self: center;
+}

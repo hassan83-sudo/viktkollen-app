@@ -7,7 +7,12 @@ function requestMessage(scans, note) {
   return `Requested scans: ${scans}\n\n${note}`.trim()
 }
 
-export default function MoreScansRequest({ isAuthenticated = false }) {
+export default function MoreScansRequest({
+  buttonLabel = 'Request more scans',
+  description = 'If you need more scans than our current plans offer, send us a request.',
+  isAuthenticated = false,
+  title = 'Need more scans?',
+}) {
   const [open, setOpen] = useState(false)
   const [scans, setScans] = useState('')
   const [note, setNote] = useState('')
@@ -47,12 +52,12 @@ export default function MoreScansRequest({ isAuthenticated = false }) {
   }
 
   return (
-    <div className="app-information" aria-label="Need more scans?">
-      <h3>Need more scans?</h3>
-      <p>If you need more scans than our current plans offer, send us a request.</p>
+    <div className="app-information" aria-label={title || 'Need more scans?'}>
+      {title ? <h3>{title}</h3> : null}
+      {description ? <p>{description}</p> : null}
       {!open ? (
         <button type="button" className="secondary-button" onClick={() => { setOpen(true); setStatus('') }}>
-          Request more scans
+          {buttonLabel}
         </button>
       ) : (
         <form onSubmit={send}>

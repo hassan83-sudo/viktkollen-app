@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import MoreScansRequest from '../billing/MoreScansRequest.jsx'
 import './TipsUpdatesSection.css'
 
@@ -10,6 +11,7 @@ const ICON_PATHS = {
   help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01',
   phone: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
   monitor: 'M3 4h18v12H3zM8 20h8M12 16v4',
+  globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
   image: 'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15.5 8.5h.01',
   share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
   swap: 'M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4',
@@ -35,6 +37,55 @@ function TipMedia({ media }) {
         ? <video controls preload="metadata" src={media.src} aria-label={media.alt || ''} />
         : <img alt={media.alt || ''} loading="lazy" src={media.src} />}
     </figure>
+  )
+}
+
+// Install guides: one card per device and browser. Files live in public/guides/.
+// Nothing is loaded until a card is opened, and the video only when Play is pressed.
+const INSTALL_GUIDES = [
+  { slug: 'iphone-ipad-safari', title: 'iPhone & iPad – Safari', icon: 'phone' },
+  { slug: 'android-chrome', title: 'Android – Chrome', icon: 'phone' },
+  { slug: 'samsung-internet', title: 'Samsung – Samsung Internet', icon: 'phone' },
+  { slug: 'windows-chrome', title: 'Windows – Chrome', icon: 'monitor' },
+  { slug: 'windows-edge', title: 'Windows – Edge', icon: 'monitor' },
+  { slug: 'mac-safari', title: 'Mac – Safari', icon: 'monitor' },
+  { slug: 'mac-chrome', title: 'Mac – Chrome', icon: 'monitor' },
+  { slug: 'use-without-installation', title: 'Use without installation', icon: 'globe' },
+]
+
+function InstallGuideMedia({ guide }) {
+  const base = `/guides/${guide.slug}`
+  return (
+    <div className="tips-guide-media">
+      <figure className="tips-guide-image">
+        <a href={`${base}-all-steps.webp`} rel="noopener" target="_blank">
+          <img alt={`${guide.title}: all steps`} decoding="async" height="1300" loading="lazy" src={`${base}-all-steps.webp`} width="2400" />
+        </a>
+        <figcaption>All steps · tap to open full size</figcaption>
+      </figure>
+      <figure className="tips-guide-video">
+        <video aria-label={`${guide.title}: video guide`} controls height="1920" playsInline poster={`${base}-poster.webp`} preload="none" src={`${base}-video.mp4`} width="1080" />
+        <figcaption>Video guide · about 20 seconds</figcaption>
+      </figure>
+    </div>
+  )
+}
+
+function InstallGuideCard({ guide }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <details className="tips-card tips-card-guide tips-install-card" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        <span className="tips-card-icon"><Icon name={guide.icon} /></span>
+        <span className="tips-card-heading">
+          <span className="tips-card-title">{guide.title}</span>
+        </span>
+        <span className="tips-card-chevron" aria-hidden="true" />
+      </summary>
+      <div className="tips-card-body">
+        {open ? <InstallGuideMedia guide={guide} /> : null}
+      </div>
+    </details>
   )
 }
 
@@ -112,6 +163,10 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
           <p>On some devices, content may appear too large or slightly misaligned. If this happens, you can adjust the view by pinching or spreading two fingers on the screen to zoom in or out.</p>
           <p>We are continuously working to improve the layout across different devices and screen sizes.</p>
         </TipCard>
+      </TipGroup>
+
+      <TipGroup id="tips-install" title="Install InfoOnTheGo" tone="install">
+        {INSTALL_GUIDES.map((guide) => <InstallGuideCard guide={guide} key={guide.slug} />)}
       </TipGroup>
 
       <TipGroup id="tips-subscriptions" title="Subscriptions & scans" tone="subscription">

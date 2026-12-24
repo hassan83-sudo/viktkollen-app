@@ -229,3 +229,16 @@
     grid-column: 1 / -1;
   }
 }
+
+/* On wide screens the sections sit in a six-column grid; Tips & Updates uses
+   the full width so the cards are readable on a computer. */
+.content-grid > #app-section-tips {
+  grid-column: 1 / -1;
+}
+
+.content-grid > #app-section-tips > .tips-updates {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 1040px;
+  justify-self: center;
+}

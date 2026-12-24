@@ -12,10 +12,63 @@ import {
   requestServiceWorkerUpdate,
   trackNativeCapture,
 } from '../registerServiceWorker.js'
+import { getSocialInstallPlatform } from './socialBrowserInstallGuide.js'
 import { isAppUpdateBlocked, subscribeAppUpdateGate } from '../services/appUpdateGate.js'
 
 function getInitialOnlineStatus() {
   return typeof navigator === 'undefined' ? true : navigator.onLine !== false
+}
+
+const SOCIAL_INSTALL_DISMISS_KEY = 'infoonthego:social-install-dismissed'
+
+function getInitialSocialGuideDismissed() {
+  try {
+    return window.sessionStorage.getItem(SOCIAL_INSTALL_DISMISS_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function SocialInstallGuide({ platform, onDismiss }) {
+  return (
+    <div
+      className="pwa-install-card"
+      role="region"
+      aria-label="Install InfoOnTheGo"
+      style={{
+        position: 'fixed',
+        top: 'calc(env(safe-area-inset-top, 0px) + 8px)',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: 'min(420px, calc(100vw - 24px))',
+        boxSizing: 'border-box',
+        zIndex: 100,
+        display: 'flex',
+        alignItems: 'flex-start',
+        flexDirection: 'row',
+        gap: 8,
+        padding: 12,
+      }}
+    >
+      <span style={{ flex: 1 }}>
+        <strong>Install InfoOnTheGo</strong>
+        <span style={{ display: 'block', marginTop: 6 }}>
+          {platform === 'ios'
+            ? 'Tap ••• or the share menu and choose Open in Safari. Then tap Share → Add to Home Screen.'
+            : 'Tap ••• and choose Open in Chrome or your browser. Then open the browser menu → Install app or Add to Home screen.'}
+        </span>
+        <span style={{ display: 'block', marginTop: 6 }}>
+          {platform === 'ios'
+            ? 'If unavailable, copy this link and open it in Safari.'
+            : 'If unavailable, copy this link and open it in Chrome.'}
+          {' '}Installation is optional.
+        </span>
+      </span>
+      <button type="button" aria-label="Dismiss installation guide" onClick={onDismiss} style={{ flexShrink: 0, minHeight: 44, minWidth: 44 }}>
+        Close
+      </button>
+    </div>
+  )
 }
 
 function PwaDiagnostics({
@@ -45,6 +98,11 @@ function PwaDiagnostics({
 function PwaExperience({ showDiagnostics = false }) {
   const [deferredPrompt, setDeferredPrompt] = useState(null)
   const [installed, setInstalled] = useState(() => isStandaloneDisplayMode())
+  const [socialGuideDismissed, setSocialGuideDismissed] = useState(getInitialSocialGuideDismissed)
+  const socialPlatform = getSocialInstallPlatform(
+    typeof navigator === 'undefined' ? '' : navigator.userAgent,
+    typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints,
+  )
   const [installStatus, setInstallStatus] = useState('')
   const [online, setOnline] = useState(getInitialOnlineStatus)
   const [serviceWorkerStatus, setServiceWorkerStatus] = useState('not-registered')
@@ -227,7 +285,17 @@ function PwaExperience({ showDiagnostics = false }) {
     if (!requested) requestServiceWorkerUpdate(registration)
   }
 
-  const showInstallButton = Boolean(deferredPrompt && !installed)
+  function dismissSocialGuide() {
+    setSocialGuideDismissed(true)
+    try {
+      window.sessionStorage.setItem(SOCIAL_INSTALL_DISMISS_KEY, '1')
+    } catch {
+      // The guide is still dismissed in the current component.
+    }
+  }
+
+  const showSocialGuide = Boolean(socialPlatform && !installed && !socialGuideDismissed)
+  const showInstallButton = Boolean(deferredPrompt && !installed && !socialPlatform)
 
   return (
     <aside className="pwa-experience" aria-label="Appstatus">
@@ -248,6 +316,10 @@ function PwaExperience({ showDiagnostics = false }) {
             Uppdatera nu
           </button>
         </div>
+      )}
+
+      {showSocialGuide && (
+        <SocialInstallGuide platform={socialPlatform} onDismiss={dismissSocialGuide} />
       )}
 
       {showInstallButton && (

@@ -2,6 +2,7 @@ import { getPlanById } from '../../../src/services/billing/planCatalog.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { isOfficialSumUpHostedUrl, minorUnitsFromSumUpAmount, SUMUP_PROVIDER } from './providers/sumup.js'
 import { lookupUserEmail, sendPurchaseConfirmation } from './purchaseConfirmationEmail.js'
+import { notifyVerifiedPayment } from './paymentReceivedNotice.js'
 import { sumUpCustomerIdForUser } from './sumupRecurring.js'
 
 // SumUp Hosted Checkout, engångsköp: 30 dagar, ingen förnyelse.
@@ -336,6 +337,7 @@ export async function activateVerifiedOneTimeCheckout({
   catalog,
   expectUserId = null,
   merchantCode,
+  notifyPayment = notifyVerifiedPayment,
   notifyPurchase = sendPurchaseConfirmation,
   providerCheckoutRef,
   readIntent,
@@ -417,6 +419,14 @@ export async function activateVerifiedOneTimeCheckout({
     checkoutId: intent.checkoutId,
     currency: plan.currency,
     email,
+    paidAt: paidAt.toISOString(),
+    planName: plan.name,
+  }).catch(() => false)
+  await notifyPayment({
+    amountMinor: plan.price_minor,
+    checkoutId: intent.checkoutId,
+    currency: plan.currency,
+    customerId: intent.userId,
     paidAt: paidAt.toISOString(),
     planName: plan.name,
   }).catch(() => false)

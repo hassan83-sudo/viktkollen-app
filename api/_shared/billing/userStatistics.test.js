@@ -64,9 +64,19 @@ describe('User Statistics', () => {
       expect(migration).toContain(`grant execute on function billing.${fn} to service_role;`)
     }
     expect(migration.match(/security definer/g)).toHaveLength(5)
-    expect(migration.match(/set search_path = ''/g)).toHaveLength(5)
+    expect(migration.match(/set search_path = ''/g)).toHaveLength(6)
     expect(migration).not.toMatch(/'email',/)
     expect(migration).not.toMatch(/\b(update|delete from)\s+billing\.(subscriptions|plans|quota|sale_records|usage_events)/i)
+  })
+
+  it('klassar skanningar efter faktisk kvotreservation och plantilldelning, inte en uppskattad period', () => {
+    expect(migration).not.toMatch(/31 days/)
+    expect(migration).not.toMatch(/paid_at \+ interval/)
+    expect(migration.match(/left join billing\.quota_reservations r on r\.reservation_id = e\.reference_id/g)).toHaveLength(2)
+    expect(migration.match(/from billing\.user_plan_assignment_events a/g)).toHaveLength(2)
+    expect(migration).toContain("when p_plan_id is null or p_plan_id = '' then 'unclassified'")
+    expect(migration).toContain("when p_plan_id like 'plan.trial%' then 'trial'")
+    expect(migration).not.toMatch(/\b(insert into|update|delete from)\s+billing\.(quota_reservations|user_plan_assignment_events|usage_events)/i)
   })
 
   it('schemat använder samma Vault-hemlighet och saknar hemligheter i klartext', () => {

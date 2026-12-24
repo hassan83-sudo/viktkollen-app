@@ -73,6 +73,25 @@ as $$
 $$;
 revoke all on function billing.statistics_account_country(uuid, jsonb) from public, anon, authenticated, service_role;
 
+-- Class of a scan from the plan it was actually counted under: the plan on its
+-- quota reservation, else the user's plan assignment at the time of the scan.
+-- No plan on record (quota-exempt owner/admin scans, or scans before plan
+-- assignments were logged) is 'unclassified', never guessed.
+create or replace function billing.statistics_scan_class(p_plan_id text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when p_plan_id is null or p_plan_id = '' then 'unclassified'
+    when p_plan_id = 'plan.free' then 'free'
+    when p_plan_id like 'plan.trial%' then 'trial'
+    else 'paid'
+  end;
+$$;
+revoke all on function billing.statistics_scan_class(text) from public, anon, authenticated, service_role;
+
 create or replace function billing.admin_user_statistics()
 returns jsonb
 language sql
@@ -107,15 +126,19 @@ as $$
       and (s.status = 'ACTIVE' or (s.status = 'PAST_DUE' and s.past_due_grace_until > pg_catalog.now()))
   ),
   scans as (
-    select e.user_id, e.event_type,
-      exists (
-        select 1 from billing.sale_records r
-        where r.user_id = e.user_id
-          and e.occurred_at >= r.paid_at
-          and e.occurred_at < r.paid_at + interval '31 days'
-      ) as paid
-    from billing.usage_events e
-    where e.event_type in ('food.scan', 'ai.nature.identification', 'body.scan', 'ai.eye.analysis')
+    select s.user_id, s.event_type, billing.statistics_scan_class(s.plan_id) as class
+    from (
+      select e.user_id, e.event_type,
+        coalesce(
+          r.plan_id,
+          (select a.plan_id from billing.user_plan_assignment_events a
+            where a.user_id = e.user_id and a.created_at <= e.occurred_at
+            order by a.created_at desc limit 1)
+        ) as plan_id
+      from billing.usage_events e
+      left join billing.quota_reservations r on r.reservation_id = e.reference_id
+      where e.event_type in ('food.scan', 'ai.nature.identification', 'body.scan', 'ai.eye.analysis')
+    ) s
   ),
   converted as (
     select distinct t.user_id
@@ -164,13 +187,22 @@ as $$
       'all', (select count(*) from paying p join pair a on a.id = p.user_id)
     ),
     'scans', jsonb_build_object(
+      'basis', 'quota_reservation_then_plan_assignment',
       'free', jsonb_build_object(
-        'customers', (select count(*) from scans s join pair a on a.id = s.user_id where not s.paid and a.customer),
-        'all', (select count(*) from scans s join pair a on a.id = s.user_id where not s.paid)
+        'customers', (select count(*) from scans s join pair a on a.id = s.user_id where s.class in ('free', 'trial') and a.customer),
+        'all', (select count(*) from scans s join pair a on a.id = s.user_id where s.class in ('free', 'trial'))
+      ),
+      'trial', jsonb_build_object(
+        'customers', (select count(*) from scans s join pair a on a.id = s.user_id where s.class = 'trial' and a.customer),
+        'all', (select count(*) from scans s join pair a on a.id = s.user_id where s.class = 'trial')
       ),
       'paid', jsonb_build_object(
-        'customers', (select count(*) from scans s join pair a on a.id = s.user_id where s.paid and a.customer),
-        'all', (select count(*) from scans s join pair a on a.id = s.user_id where s.paid)
+        'customers', (select count(*) from scans s join pair a on a.id = s.user_id where s.class = 'paid' and a.customer),
+        'all', (select count(*) from scans s join pair a on a.id = s.user_id where s.class = 'paid')
+      ),
+      'unclassified', jsonb_build_object(
+        'customers', (select count(*) from scans s join pair a on a.id = s.user_id where s.class = 'unclassified' and a.customer),
+        'all', (select count(*) from scans s join pair a on a.id = s.user_id where s.class = 'unclassified')
       ),
       'by_type', coalesce((
         select jsonb_object_agg(event_type, n) from (
@@ -253,13 +285,20 @@ as $$
     from auth.users u where u.deleted_at is null
   ),
   scans as (
-    select e.user_id, exists (
-      select 1 from billing.sale_records r
-      where r.user_id = e.user_id and e.occurred_at >= r.paid_at and e.occurred_at < r.paid_at + interval '31 days'
-    ) as paid
-    from billing.usage_events e, bounds b
-    where e.event_type in ('food.scan', 'ai.nature.identification', 'body.scan', 'ai.eye.analysis')
-      and e.occurred_at >= b.day_start and e.occurred_at < b.day_end
+    select s.user_id, billing.statistics_scan_class(s.plan_id) as class
+    from (
+      select e.user_id,
+        coalesce(
+          r.plan_id,
+          (select a.plan_id from billing.user_plan_assignment_events a
+            where a.user_id = e.user_id and a.created_at <= e.occurred_at
+            order by a.created_at desc limit 1)
+        ) as plan_id
+      from billing.usage_events e
+      left join billing.quota_reservations r on r.reservation_id = e.reference_id, bounds b
+      where e.event_type in ('food.scan', 'ai.nature.identification', 'body.scan', 'ai.eye.analysis')
+        and e.occurred_at >= b.day_start and e.occurred_at < b.day_end
+    ) s
   ),
   sales as (
     select r.user_id from billing.sale_records r, bounds b where r.paid_at >= b.day_start and r.paid_at < b.day_end
@@ -292,12 +331,16 @@ as $$
     ),
     'scans', jsonb_build_object(
       'free', jsonb_build_object(
-        'customers', (select count(*) from scans s join accounts a on a.id = s.user_id where a.customer and not s.paid),
-        'all', (select count(*) from scans s join accounts a on a.id = s.user_id where not s.paid)
+        'customers', (select count(*) from scans s join accounts a on a.id = s.user_id where a.customer and s.class in ('free', 'trial')),
+        'all', (select count(*) from scans s join accounts a on a.id = s.user_id where s.class in ('free', 'trial'))
       ),
       'paid', jsonb_build_object(
-        'customers', (select count(*) from scans s join accounts a on a.id = s.user_id where a.customer and s.paid),
-        'all', (select count(*) from scans s join accounts a on a.id = s.user_id where s.paid)
+        'customers', (select count(*) from scans s join accounts a on a.id = s.user_id where a.customer and s.class = 'paid'),
+        'all', (select count(*) from scans s join accounts a on a.id = s.user_id where s.class = 'paid')
+      ),
+      'unclassified', jsonb_build_object(
+        'customers', (select count(*) from scans s join accounts a on a.id = s.user_id where a.customer and s.class = 'unclassified'),
+        'all', (select count(*) from scans s join accounts a on a.id = s.user_id where s.class = 'unclassified')
       )
     )
   )

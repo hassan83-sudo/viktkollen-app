@@ -15,7 +15,7 @@ const statistics = {
   },
   trials: { active: { customers: 1, all: 2 }, ended: { customers: 0, all: 1 } },
   paying_active: { customers: 1, all: 1 },
-  scans: { free: { customers: 20, all: 600 }, paid: { customers: 4, all: 40 } },
+  scans: { free: { customers: 20, all: 600 }, trial: { customers: 5, all: 6 }, paid: { customers: 4, all: 40 }, unclassified: { customers: 0, all: 300 } },
   countries: [{ country: 'SE', customers: 2, all: 5 }, { country: 'UNKNOWN', customers: 1, all: 7 }],
   conversion: { trial_customers: 4, converted_customers: 1 },
 }
@@ -42,6 +42,9 @@ describe('User Statistics i adminpanelen', () => {
     expect(screen.getByText('1 av 4 med gratisperiod')).toBeTruthy()
     expect(screen.getByText('Sverige')).toBeTruthy()
     expect(screen.getByText('Okänt land')).toBeTruthy()
+    expect(screen.getByText(/klassas efter planen i skanningens kvotreservation/)).toBeTruthy()
+    expect(screen.getByText(/\(5 under gratisperiod\)/)).toBeTruthy()
+    expect(screen.getByText(/300 skanningar \(0 från kunder\) saknar kvot- och plandata/)).toBeTruthy()
   })
 
   it('visar ett fel när servern nekar', async () => {

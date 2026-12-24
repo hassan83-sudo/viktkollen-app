@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import MoreScansRequest from '../billing/MoreScansRequest.jsx'
 import './TipsUpdatesSection.css'
 
@@ -18,6 +18,11 @@ const ICON_PATHS = {
   swap: 'M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4',
   spark: 'M12 2v20M2 12h20M5 5l14 14M19 5 5 19',
   store: 'M4 9h16v11H4zM3 4h18l-1 5H4L3 4zM9 13h6',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  camera: 'M4 7h4l2-3h4l2 3h4v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  focus: 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  gift: 'M3 8h18v4H3zM5 12h14v9H5zM12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z',
+  feedback: 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5',
 }
 
 function Icon({ name }) {
@@ -53,6 +58,121 @@ const INSTALL_GUIDES = [
   { slug: 'mac-chrome', title: 'Mac – Chrome', icon: 'monitor' },
   { slug: 'use-without-installation', title: 'Use without installation', icon: 'globe' },
 ]
+
+// Launch guides: short video + step-by-step images per topic (public/guides/launch/).
+// Nothing is loaded until a card is opened; the video only when Play is pressed.
+const LAUNCH_GUIDES = {
+  'create-account': {
+    title: 'Create your account', icon: 'user', steps: 8, seconds: 27,
+    summary: 'Register, confirm your email and sign in',
+    description: 'Open infoonthego.vercel.app in your browser – no installation is needed. Create an account, confirm your email and sign in.',
+  },
+  'scan-get-info': {
+    title: 'Scan & Get Info', icon: 'camera', steps: 6, seconds: 20,
+    summary: 'Take a photo and see the result',
+    description: 'Tap Scan on Home, point your camera at the subject and take the photo. The result in this guide is an illustrated example.',
+  },
+  'better-scan-results': {
+    title: 'Get better scan results', icon: 'focus', steps: 4, seconds: 14,
+    summary: 'Lighting, focus and useful details',
+    description: 'Simple photo tips: good light, a sharp image and the whole plant or useful details. Always keep a safe distance from wildlife.',
+  },
+  'free-trial': {
+    title: 'Start your free trial', icon: 'gift', steps: 5, seconds: 17,
+    summary: '5 free scans for 30 days',
+    description: '5 free scans, available for 30 days. No payment details required and no automatic charges.',
+  },
+  'ai-feedback': {
+    title: 'AI accuracy & feedback', icon: 'feedback', steps: 6, seconds: 20,
+    summary: 'Report a wrong identification',
+    description: 'Tell us when a result is wrong: open Was this identification correct?, choose an answer and tap Submit feedback.',
+  },
+}
+
+function GuideViewer({ guide, base, start, onClose }) {
+  const [index, setIndex] = useState(start)
+  const closeRef = useRef(null)
+  const total = guide.steps + 1 // all steps + each step
+  useEffect(() => {
+    closeRef.current?.focus()
+    function onKey(event) {
+      if (event.key === 'Escape') onClose()
+      if (event.key === 'ArrowRight') setIndex((i) => Math.min(total - 1, i + 1))
+      if (event.key === 'ArrowLeft') setIndex((i) => Math.max(0, i - 1))
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose, total])
+  const src = index === 0 ? `${base}-series.webp` : `${base}-step-${index}.webp`
+  const label = index === 0 ? 'All steps' : `Step ${index} of ${guide.steps}`
+  return (
+    <div className="tips-viewer" role="dialog" aria-modal="true" aria-label={`${guide.title}: ${label}`}>
+      <div className="tips-viewer-bar">
+        <span>{label}</span>
+        <button className="tips-viewer-close" type="button" onClick={onClose} ref={closeRef}>Close</button>
+      </div>
+      <div className="tips-viewer-image">
+        <img alt={`${guide.title}: ${label}`} decoding="async" height="1920" src={src} width="1080" />
+      </div>
+      <div className="tips-viewer-nav">
+        <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0}>‹ Previous</button>
+        <button type="button" onClick={() => setIndex((i) => Math.min(total - 1, i + 1))} disabled={index === total - 1}>Next ›</button>
+      </div>
+    </div>
+  )
+}
+
+function LaunchGuideMedia({ slug, guide }) {
+  const [viewer, setViewer] = useState(null)
+  const base = `/guides/launch/${slug}`
+  const steps = Array.from({ length: guide.steps }, (_, i) => i + 1)
+  return (
+    <div className="tips-launch-media">
+      <p>{guide.description}</p>
+      <figure className="tips-guide-video">
+        <video aria-label={`${guide.title}: video guide`} controls height="1920" playsInline poster={`${base}-poster.webp`} preload="none" src={`${base}-video.mp4`} width="1080" />
+        <figcaption>Video guide · about {guide.seconds} seconds</figcaption>
+      </figure>
+      <div className="tips-launch-series">
+        <div className="tips-launch-series-head">
+          <span>Step-by-step images</span>
+          <button className="tips-launch-all" type="button" onClick={() => setViewer(0)}>View all steps</button>
+        </div>
+        <ul className="tips-launch-thumbs">
+          {steps.map((step) => (
+            <li key={step}>
+              <button type="button" onClick={() => setViewer(step)} aria-label={`Enlarge step ${step}`}>
+                <img alt={`${guide.title}: step ${step}`} decoding="async" height="1280" loading="lazy" src={`${base}-step-${step}.webp`} width="720" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="tips-launch-hint">Tap an image to enlarge it.</p>
+      </div>
+      {viewer !== null ? <GuideViewer base={base} guide={guide} onClose={() => setViewer(null)} start={viewer} /> : null}
+    </div>
+  )
+}
+
+function LaunchGuideCard({ slug }) {
+  const guide = LAUNCH_GUIDES[slug]
+  const [open, setOpen] = useState(false)
+  return (
+    <details className="tips-card tips-card-guide tips-launch-card" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        <span className="tips-card-icon"><Icon name={guide.icon} /></span>
+        <span className="tips-card-heading">
+          <span className="tips-card-title">{guide.title}</span>
+          <span className="tips-card-summary">{guide.summary}</span>
+        </span>
+        <span className="tips-card-chevron" aria-hidden="true" />
+      </summary>
+      <div className="tips-card-body">
+        {open ? <LaunchGuideMedia guide={guide} slug={slug} /> : null}
+      </div>
+    </details>
+  )
+}
 
 // The payment provider named in Important information, with its official logo
 // (public/brand-logos). The name opens the provider's site in a new tab.
@@ -158,6 +278,10 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
       </TipGroup>
 
       <TipGroup id="tips-guides" title="Helpful guides" tone="guide">
+        <LaunchGuideCard slug="create-account" />
+        <LaunchGuideCard slug="scan-get-info" />
+        <LaunchGuideCard slug="better-scan-results" />
+        <LaunchGuideCard slug="ai-feedback" />
         <TipCard icon="phone" title="Updated app icon on iPhone">
           <p>If your iPhone still displays the old app icon, remove the old Home Screen shortcut. Then open InfoOnTheGo in Safari and add it to your Home Screen again.</p>
           <p>You do not need to create a new account. Your subscription and account details will remain unchanged.</p>
@@ -185,6 +309,7 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
       </TipGroup>
 
       <TipGroup id="tips-subscriptions" title="Subscriptions & scans" tone="subscription">
+        <LaunchGuideCard slug="free-trial" />
         <TipCard icon="swap" title="Upgrading or downgrading your subscription" tone="subscription">
           <h4>Upgrading</h4>
           <p>You can upgrade to a higher subscription plan by paying the full price of your new plan. Once your payment is confirmed, a new 30-day subscription period begins immediately.</p>

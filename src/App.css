@@ -19582,12 +19582,12 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   gap: 12px;
   padding: 18px;
   border-radius: 24px;
-  background: linear-gradient(180deg, #0f4127 0%, #0c3a22 60%, #0a301c 100%);
+  background: linear-gradient(180deg, #1a1446 0%, #160f3c 60%, #110b30 100%);
   color: #fff;
 }
 .nature-consent-lead { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.4; }
 .nature-consent-fact { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: start; }
-.nature-consent-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: rgba(105, 245, 180, 0.12); color: #c4b5fd; font-size: 2rem; line-height: 1; }
+.nature-consent-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: rgba(181, 107, 255, 0.16); color: #c4b5fd; font-size: 2rem; line-height: 1; }
 .nature-consent-fact h4 { margin: 0 0 2px; color: #c4b5fd; font-size: 1rem; }
 .nature-consent-fact p { margin: 0; color: #fff; line-height: 1.35; }
 .nature-consent-more summary {
@@ -19615,13 +19615,13 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   font-weight: 800;
   cursor: pointer;
 }
-.nature-primary-button { border: 0; background: #69f5b4; color: #062619; }
+.nature-primary-button { border: 0; background: #aa5bf0; color: #12062b; }
 .smart-camera-nature > .nature-actions .nature-primary-button,
 .smart-camera-nature > .nature-actions .nature-secondary-button { border: 0; background: #2563eb; color: #fff; }
 .nature-primary-button:disabled { opacity: 0.6; cursor: default; }
-.nature-secondary-button { border: 2px solid rgba(105, 245, 180, 0.55); background: transparent; color: #fff; }
+.nature-secondary-button { border: 2px solid rgba(181, 107, 255, 0.6); background: transparent; color: #fff; }
 .nature-consent-remember { display: flex; align-items: center; gap: 8px; color: #fff; line-height: 1.3; }
-.nature-consent-remember input { width: 20px; height: 20px; accent-color: #69f5b4; }
+.nature-consent-remember input { width: 20px; height: 20px; accent-color: #b67cff; }
 .nature-identifying { display: grid; justify-items: center; gap: 8px; padding: 18px 12px; color: #fff; text-align: center; }
 .nature-identifying strong { font-size: clamp(2.4rem, 11vw, 4rem); line-height: 1; }
 .nature-identifying > span:not(.nature-loading-dots) { font-size: 1.05rem; }
@@ -19662,8 +19662,8 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 .nature-spinner {
   width: 30px;
   height: 30px;
-  border: 3px solid rgba(105, 245, 180, 0.25);
-  border-top-color: #69f5b4;
+  border: 3px solid rgba(181, 107, 255, 0.25);
+  border-top-color: #b67cff;
   border-radius: 50%;
   animation: nature-spin 0.9s linear infinite;
 }

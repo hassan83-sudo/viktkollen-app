@@ -201,6 +201,31 @@ describe('BILL-10B SumUp recurring foundation', () => {
     expect(stale.subscription.current_period_end).toBe(NEXT_END)
   })
 
+  it('advances a verified renewal even if the support payment notice fails', async () => {
+    const opened = await boundWorld('55555555-5555-4555-8555-555555555555')
+    const notices = []
+    const recurring = createSumUpRecurring({
+      lifecycle: opened.local.lifecycle,
+      merchantCode: MERCHANT,
+      notifyPayment: async (payload) => {
+        notices.push(payload)
+        throw new Error('resend_down')
+      },
+      now: () => NOW,
+      state: opened.state,
+      transport: opened.transport,
+    })
+    const result = await recurring.processDueRenewals({ subscriptions: [opened.sumup] })
+    expect(result.results[0].code).toBe('RENEWAL_SUCCEEDED')
+    const renewed = await opened.local.subscriptions.getSubscription(opened.sumup.subscription_id)
+    expect(renewed.current_period_end).toBe(NEXT_END)
+    expect(notices[0]).toMatchObject({
+      customerId: '55555555-5555-4555-8555-555555555555',
+      paymentType: 'Automatic renewal',
+    })
+    expect(JSON.stringify(notices)).not.toMatch(/4111111111111111|"cvv"|password/)
+  })
+
   it('fails closed without a verified instrument and reuses the renewal failure lifecycle', async () => {
     const missing = await world()
     const denied = await missing.recurring.processDueRenewals({ subscriptions: [missing.sumup] })

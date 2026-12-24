@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { SUBSCRIPTION_STATUS } from '../../../src/services/billing/catalog.js'
 import { getPlanById } from '../../../src/services/billing/planCatalog.js'
+import { PAYMENT_TYPES, notifyVerifiedPayment } from './paymentReceivedNotice.js'
 import { minorUnitsFromSumUpAmount, sumUpMajorFromMinor, SUMUP_PROVIDER } from './providers/sumup.js'
 
 const DUE_STATUS = new Set([SUBSCRIPTION_STATUS.ACTIVE, SUBSCRIPTION_STATUS.PAST_DUE])
@@ -208,6 +209,7 @@ export function createSumUpRecurring({
   finishRenewalAttempt = null,
   lifecycle,
   merchantCode,
+  notifyPayment = notifyVerifiedPayment,
   now = () => new Date(),
   readInstrumentFingerprint = null,
   readCurrentSubscription = null,
@@ -478,6 +480,19 @@ export function createSumUpRecurring({
     })
     attempt.status = 'succeeded'
     if (checkout?.id) attempt.providerCheckoutRef = checkout.id
+    const plan = getPlanById(applied.subscription.plan_id)
+    const paidAt = checkout?.transactions?.find((row) => row?.status === 'SUCCESSFUL')?.timestamp
+      || now().toISOString()
+    await Promise.resolve(notifyPayment({
+      amountMinor: plan?.price_minor,
+      checkoutId: attempt.providerCheckoutRef || attempt.reference,
+      currency: 'SEK',
+      customerId: subscription.user_id,
+      paidAt: typeof paidAt === 'string' ? paidAt : now().toISOString(),
+      paymentKey: attempt.reference,
+      paymentType: PAYMENT_TYPES.RENEWAL,
+      planName: plan?.name || applied.subscription.plan_id,
+    })).catch(() => false)
     return {
       charged: true,
       code: 'RENEWAL_SUCCEEDED',

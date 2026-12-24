@@ -208,6 +208,23 @@ describe('SumUp Hosted Checkout, engångsköp', () => {
     expect(db.subscriptionCount(USER)).toBe(1)
   })
 
+  it('keeps access when the support payment notice fails', async () => {
+    const db = database()
+    const reference = await boundIntent(db)
+    const transport = transportWith({ checkout: sumUpCheckout(reference) })
+    const { callRpc } = rpcFor(db)
+    const notices = []
+    const result = await activateVerifiedOneTimeCheckout(verifyArgs(db, transport, callRpc, {
+      notifyPayment: async (payload) => {
+        notices.push(payload)
+        throw new Error('resend_down')
+      },
+    }))
+    expect(result).toMatchObject({ accessGranted: true, state: 'paid' })
+    expect(db.quotaPlan(USER)).toBe(PLAN)
+    expect(notices[0]).toMatchObject({ checkoutId: reference, customerId: USER, currency: 'SEK' })
+  })
+
   it('avvisar fel belopp, valuta, mottagarkonto, kund, köp och dubbla transaktioner utan att aktivera', async () => {
     const cases = [
       ['AMOUNT_MISMATCH', { amount: 5 }],

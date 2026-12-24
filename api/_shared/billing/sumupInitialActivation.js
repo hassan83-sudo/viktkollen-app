@@ -4,6 +4,7 @@ import {
   SUMUP_PROVIDER,
   sumUpThirtyDayPeriod,
 } from './providers/sumup.js'
+import { notifyVerifiedPayment } from './paymentReceivedNotice.js'
 import { instrumentFingerprint, sumUpCustomerIdForUser } from './sumupRecurring.js'
 
 export const SUMUP_INITIAL_ACTIVATION_RPC = 'billing.activate_verified_sumup_setup'
@@ -251,6 +252,7 @@ export async function activateVerifiedSumUpSetup({
   instrumentToken,
   intents,
   merchantCode,
+  notifyPayment = notifyVerifiedPayment,
   now = () => new Date(),
   periodEnd,
   periodStart,
@@ -325,6 +327,14 @@ export async function activateVerifiedSumUpSetup({
     p_provider_subscription_ref: String(paid[0].id),
   })
   if (applied?.access_granted !== true) return failure('activation_unconfirmed')
+  await notifyPayment({
+    amountMinor: plan.price_minor,
+    checkoutId: intent.checkoutId,
+    currency: plan.currency,
+    customerId: intent.userId,
+    paidAt: paidAt.toISOString(),
+    planName: plan.name,
+  }).catch(() => false)
   return {
     accessGranted: true,
     assignmentPlanId: applied.assignment_plan_id,

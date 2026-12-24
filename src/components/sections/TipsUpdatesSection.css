@@ -219,7 +219,71 @@
   overflow-wrap: anywhere;
 }
 
+/* Install guides: the combined image and the 9:16 video stack on phones and
+   sit side by side on tablets and computers. */
+.tips-group-install {
+  --tips-accent: #5dd39e;
+  --tips-icon-bg: rgba(93, 211, 158, 0.12);
+}
+
+.tips-guide-media {
+  display: grid;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.tips-guide-media figure {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.tips-guide-media figcaption {
+  color: var(--vk-text-muted, rgba(225, 233, 255, 0.7));
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.tips-guide-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #0b1220;
+}
+
+.tips-guide-video video {
+  display: block;
+  justify-self: center;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  max-height: 78vh;
+  border-radius: 14px;
+  background: #0b1220;
+  object-fit: contain;
+}
+
+@media (min-width: 640px) {
+  .tips-guide-media {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 260px);
+    align-items: start;
+  }
+
+  .tips-guide-video video {
+    max-width: 260px;
+  }
+}
+
 @media (min-width: 900px) {
+  /* One install card per row, so each guide's image has room. */
+  .tips-group.tips-group-install {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+
   .tips-group {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;

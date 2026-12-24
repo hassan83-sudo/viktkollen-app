@@ -26,7 +26,7 @@ describe('Tips & Updates', () => {
   it('shows every topic as its own collapsible card in the four coloured groups', () => {
     const view = render({ isAuthenticated: true })
     expect([...view.querySelectorAll('.tips-group-title')].map((node) => node.textContent))
-      .toEqual(['Important information', 'Helpful guides', 'Subscriptions & scans', "What's next"])
+      .toEqual(['Important information', 'Helpful guides', 'Install InfoOnTheGo', 'Subscriptions & scans', "What's next"])
     const titles = [...view.querySelectorAll('.tips-card-title')].map((node) => node.textContent)
     expect(titles).toEqual([
       'AI Accuracy & Ongoing Improvements',
@@ -36,6 +36,14 @@ describe('Tips & Updates', () => {
       'Upload photos from your computer',
       'Share InfoOnTheGo',
       'Display & Layout',
+      'iPhone & iPad – Safari',
+      'Android – Chrome',
+      'Samsung – Samsung Internet',
+      'Windows – Chrome',
+      'Windows – Edge',
+      'Mac – Safari',
+      'Mac – Chrome',
+      'Use without installation',
       'Upgrading or downgrading your subscription',
       'Need more scans?',
       'More scans in the future',
@@ -52,6 +60,28 @@ describe('Tips & Updates', () => {
     expect(text).toContain('Carried-over scans apply to the first new period only.')
     expect(text).toContain('Your lower plan takes effect when the next subscription period begins.')
     expect(view().querySelector('a.tips-link').getAttribute('href')).toBe('https://infoonthego.vercel.app/')
+  })
+
+  it('loads each install guide only when its card is opened, and never plays the video by itself', () => {
+    const view = render({ isAuthenticated: true })
+    const cards = [...view.querySelectorAll('details.tips-install-card')]
+    expect(cards).toHaveLength(8)
+    expect(view.querySelectorAll('.tips-guide-media img, .tips-guide-media video')).toHaveLength(0)
+
+    const card = cards[0]
+    act(() => {
+      card.open = true
+      card.dispatchEvent(new Event('toggle'))
+    })
+    const img = card.querySelector('.tips-guide-image img')
+    const video = card.querySelector('.tips-guide-video video')
+    expect(img.getAttribute('src')).toBe('/guides/iphone-ipad-safari-all-steps.webp')
+    expect(img.getAttribute('loading')).toBe('lazy')
+    expect(video.getAttribute('src')).toBe('/guides/iphone-ipad-safari-video.mp4')
+    expect(video.getAttribute('preload')).toBe('none')
+    expect(video.hasAttribute('autoplay')).toBe(false)
+    expect(video.hasAttribute('controls')).toBe(true)
+    expect(view.querySelectorAll('.tips-guide-media video')).toHaveLength(1)
   })
 
   it('uses the existing Request more scans form behind Contact us, and opens Customer service', () => {

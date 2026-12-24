@@ -1,0 +1,23 @@
+import { describe, expect, it, vi } from 'vitest'
+import { fetchAppRelease } from './appRelease.js'
+
+const current = { buildId: 'running', version: '1.0.0' }
+const response = (data) => ({ ok: true, json: async () => data })
+
+describe('release checks', () => {
+  it('detects a new build even when the version label is unchanged', async () => {
+    const fetcher = vi.fn(async () => response({ ...current, buildId: 'new' }))
+    expect(await fetchAppRelease({ current, fetcher })).toMatchObject({ available: true })
+    expect(fetcher).toHaveBeenCalledWith(expect.stringMatching(/^\/app-version\.json\?check=/), { cache: 'no-store', credentials: 'same-origin' })
+  })
+
+  it('does not advertise a new release on the current build', async () => {
+    expect(await fetchAppRelease({ current, fetcher: async () => response(current) })).toMatchObject({ available: false })
+  })
+
+  it('rejects invalid manifests and network failures instead of claiming up to date', async () => {
+    await expect(fetchAppRelease({ current, fetcher: async () => response({}) })).rejects.toThrow()
+    await expect(fetchAppRelease({ current, fetcher: async () => ({ ok: false }) })).rejects.toThrow()
+    await expect(fetchAppRelease({ current, fetcher: async () => { throw new Error('offline') } })).rejects.toThrow()
+  })
+})

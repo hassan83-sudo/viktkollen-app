@@ -3384,7 +3384,7 @@ function App() {
       {t('skipToContent')}
     </a>
     <main className="app-shell">
-        <PwaExperience showDiagnostics={showInternalTools} />
+        <PwaExperience showDiagnostics={showInternalTools} showUpdateCard={activeAppSection === 'home'} />
         <GlobalSyncStatus />
         {authSession && isBillingAdmin && <div style={{display:'flex',justifyContent:'flex-end',padding:'4px 12px'}}><SupportInboxButton key={authUserId} userId={authUserId} onOpen={() => { handleAppSectionChange('support'); setTimeout(() => window.dispatchEvent(new Event('viktkollen:open-human-support')), 0) }} /></div>}
         {isBillingAdmin && <ReminderBanner

@@ -33,6 +33,7 @@ import {
 } from '../../services/nutritionRemoteConsent.js'
 import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
 import CustomerAccount, { CustomerInformation } from '../more/CustomerAccount.jsx'
+import AppVersionSettings from '../AppVersionSettings.jsx'
 import { AI_DEVELOPMENT_NOTICE } from '../../content/aiNotice.js'
 
 // Loaded when the security or archive folder is first opened.
@@ -507,6 +508,7 @@ function MoreSection({
                 <p>
                   {t('aboutBody')}
                 </p>
+                <AppVersionSettings />
               </div>
             )}
 
@@ -586,6 +588,7 @@ function AccountInformation({ isAdmin, t }) {
     <>
       <p>{t('company.intro')}</p>
       <p>{AI_DEVELOPMENT_NOTICE}</p>
+      {!isAdmin && <AppVersionSettings />}
       <p><strong>{t('legal.provider')}:</strong> AppsOnTheGo</p>
       <p><strong>{t('company.name')}:</strong> Hassan Kayed</p>
       <p><strong>{t('company.address')}:</strong> Harlyckegatan 5 C, 256 58 Helsingborg</p>

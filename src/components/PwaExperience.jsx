@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   applyServiceWorkerUpdate,
   canApplyAppUpdate,
@@ -14,6 +14,7 @@ import {
 } from '../registerServiceWorker.js'
 import { getSocialInstallPlatform } from './socialBrowserInstallGuide.js'
 import { isAppUpdateBlocked, subscribeAppUpdateGate } from '../services/appUpdateGate.js'
+import { APP_UPDATE_REQUEST, checkAppRelease, setAppReleaseMessage, useAppRelease } from '../services/appRelease.js'
 
 function getInitialOnlineStatus() {
   return typeof navigator === 'undefined' ? true : navigator.onLine !== false
@@ -95,7 +96,7 @@ function PwaDiagnostics({
   )
 }
 
-function PwaExperience({ showDiagnostics = false }) {
+function PwaExperience({ showDiagnostics = false, showUpdateCard = false }) {
   const [deferredPrompt, setDeferredPrompt] = useState(null)
   const [installed, setInstalled] = useState(() => isStandaloneDisplayMode())
   const [socialGuideDismissed, setSocialGuideDismissed] = useState(getInitialSocialGuideDismissed)
@@ -109,12 +110,15 @@ function PwaExperience({ showDiagnostics = false }) {
   const [updateRegistration, setUpdateRegistration] = useState(null)
   const registrationRef = useRef(null)
   const controllerChangeHandledRef = useRef(false)
-  const updateRequestedRef = useRef(false)
+  const updateInProgressRef = useRef(false)
+  const updateTimeoutRef = useRef(null)
+  const release = useAppRelease()
 
   useEffect(() => {
     function handleOnline() {
       setOnline(true)
       requestServiceWorkerUpdate(registrationRef.current)
+      if (import.meta.env.PROD) void checkAppRelease()
     }
 
     function handleOffline() {
@@ -156,19 +160,22 @@ function PwaExperience({ showDiagnostics = false }) {
 
   useEffect(() => {
     let cleanupRegistration = () => {}
+    let disposed = false
     let updateInterval = null
     const hadControllerAtStart = typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller)
     let deferredReload = false
 
+    // Keep the existing automatic worker lifecycle for worker/cache fixes.
+    // Ordinary application releases are detected separately by build ID and
+    // are not automatically reloaded by the version check.
     function tryApplyWaitingUpdate(registration) {
-      if (!registration?.waiting) return false
+      if (!registration?.waiting || updateInProgressRef.current) return false
       if (!canApplyAppUpdate({
         activeElement: document.activeElement,
         blocked: isAppUpdateBlocked(),
         captureActive: isNativeCaptureActive(),
       })) return false
       setServiceWorkerStatus('updating')
-      updateRequestedRef.current = true
       return applyServiceWorkerUpdate(registration)
     }
 
@@ -177,25 +184,29 @@ function PwaExperience({ showDiagnostics = false }) {
       tryApplyWaitingUpdate(registration)
     }
 
+    if (import.meta.env.PROD) {
+      void checkAppRelease()
+      updateInterval = window.setInterval(() => {
+        void checkAppRelease()
+        requestServiceWorkerUpdate(registrationRef.current)
+        tryApplyWaitingUpdate(registrationRef.current)
+      }, 5 * 60 * 1000)
+    }
+
     registerServiceWorker({
       onStatusChange: setServiceWorkerStatus,
       onUpdateAvailable: applyAvailableUpdate,
     }).then((result) => {
+      if (disposed) { result.cleanup?.(); return }
       if (result.cleanup) cleanupRegistration = result.cleanup
       if (!result.registration) return
 
       registrationRef.current = result.registration
       requestServiceWorkerUpdate(result.registration)
-      updateInterval = window.setInterval(() => {
-        requestServiceWorkerUpdate(registrationRef.current)
-        tryApplyWaitingUpdate(registrationRef.current)
-      }, 5 * 60 * 1000)
     })
 
     const stopTrackingNativeCapture = trackNativeCapture(document)
-    const stopGate = subscribeAppUpdateGate(() => {
-      tryApplyWaitingUpdate(registrationRef.current)
-    })
+    const stopGate = subscribeAppUpdateGate(() => tryApplyWaitingUpdate(registrationRef.current))
 
     function handleVisibilityChange() {
       // Dold sida: inmatning är redan avbruten. Vänta bara på kamera, skanning
@@ -212,6 +223,7 @@ function PwaExperience({ showDiagnostics = false }) {
       }
       if (document.visibilityState === 'visible') {
         requestServiceWorkerUpdate(registrationRef.current)
+        if (import.meta.env.PROD) void checkAppRelease()
         tryApplyWaitingUpdate(registrationRef.current)
       }
     }
@@ -219,6 +231,9 @@ function PwaExperience({ showDiagnostics = false }) {
     function handleControllerChange() {
       setServiceWorkerStatus('activated')
       setUpdateRegistration(null)
+      updateInProgressRef.current = false
+      if (updateTimeoutRef.current) window.clearTimeout(updateTimeoutRef.current)
+      setAppReleaseMessage('')
 
       // Reload once when a new root worker replaces an older one. This also
       // migrates older iPhone installations that were controlled by
@@ -241,10 +256,12 @@ function PwaExperience({ showDiagnostics = false }) {
     navigator.serviceWorker?.addEventListener?.('controllerchange', handleControllerChange)
 
     return () => {
+      disposed = true
       stopTrackingNativeCapture()
       stopGate()
       cleanupRegistration()
       if (updateInterval) window.clearInterval(updateInterval)
+      if (updateTimeoutRef.current) window.clearTimeout(updateTimeoutRef.current)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       navigator.serviceWorker?.removeEventListener?.('controllerchange', handleControllerChange)
     }
@@ -270,20 +287,68 @@ function PwaExperience({ showDiagnostics = false }) {
     }
   }
 
-  function updateNow() {
-    const registration = updateRegistration || registrationRef.current
-    if (!registration) return
-    if (!canApplyAppUpdate({
+  const updateNow = useCallback(async () => {
+    if (updateInProgressRef.current) return
+    const safeToUpdate = () => canApplyAppUpdate({
       activeElement: document.activeElement,
       blocked: isAppUpdateBlocked(),
       captureActive: isNativeCaptureActive(),
-    })) return
+    })
+    if (!safeToUpdate()) {
+      setAppReleaseMessage('Finish your current activity before updating.')
+      return
+    }
+    updateInProgressRef.current = true
+    setAppReleaseMessage('Checking for the latest version…')
+    const checked = await checkAppRelease()
+    if (!checked || !safeToUpdate()) {
+      updateInProgressRef.current = false
+      setAppReleaseMessage(checked ? 'Finish your current activity before updating.' : 'Update failed. Please try again.')
+      return
+    }
 
-    updateRequestedRef.current = true
-    setServiceWorkerStatus('updating')
-    const requested = applyServiceWorkerUpdate(registration)
-    if (!requested) requestServiceWorkerUpdate(registration)
-  }
+    // Respect the same gate again after the network request. A payment or
+    // camera activity could have started while the request was in flight.
+    const registration = registrationRef.current
+    if (!checked.available) {
+      updateInProgressRef.current = false
+      setAppReleaseMessage('Your app is up to date')
+      return
+    }
+    if (registration?.waiting && navigator.serviceWorker?.controller && !controllerChangeHandledRef.current) {
+      try {
+        setServiceWorkerStatus('updating')
+        setAppReleaseMessage('Updating…')
+        if (applyServiceWorkerUpdate(registration)) {
+          updateTimeoutRef.current = window.setTimeout(() => {
+            updateInProgressRef.current = false
+            setAppReleaseMessage('Update failed. Please try again.')
+          }, 12000)
+          return
+        }
+      } catch {
+        updateInProgressRef.current = false
+        setAppReleaseMessage('Update failed. Please try again.')
+        return
+      }
+    }
+    // Normal app builds can change without changes to the service worker.
+    setAppReleaseMessage('Updating…')
+    updateTimeoutRef.current = window.setTimeout(() => {
+      updateInProgressRef.current = false
+      setAppReleaseMessage('Update failed. Please try again.')
+    }, 12000)
+    try { reloadPage() } catch {
+      window.clearTimeout(updateTimeoutRef.current)
+      updateInProgressRef.current = false
+      setAppReleaseMessage('Update failed. Please try again.')
+    }
+  }, [])
+
+  useEffect(() => {
+    window.addEventListener(APP_UPDATE_REQUEST, updateNow)
+    return () => window.removeEventListener(APP_UPDATE_REQUEST, updateNow)
+  }, [updateNow])
 
   function dismissSocialGuide() {
     setSocialGuideDismissed(true)
@@ -306,14 +371,14 @@ function PwaExperience({ showDiagnostics = false }) {
         </div>
       )}
 
-      {updateRegistration && (
+      {showUpdateCard && release.available && (
         <div className="pwa-banner is-update" role="status" aria-live="polite">
           <div>
-            <strong>Ny version hämtas</strong>
-            <span>InfoOnTheGo uppdateras automatiskt. Lokal data sparas kvar.</span>
+            <strong>New version available</strong>
+            <span>{release.message || 'Update to the latest version.'}</span>
           </div>
           <button type="button" onClick={updateNow}>
-            Uppdatera nu
+            Update now
           </button>
         </div>
       )}
@@ -348,7 +413,7 @@ function PwaExperience({ showDiagnostics = false }) {
         online={online}
         serviceWorkerStatus={serviceWorkerStatus}
         showDiagnostics={showDiagnostics}
-        updateAvailable={Boolean(updateRegistration)}
+        updateAvailable={Boolean(updateRegistration || release.available)}
       />
     </aside>
   )

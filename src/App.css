@@ -19788,3 +19788,33 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   .nature-consent .nature-actions { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
   .nature-consent .nature-actions button { min-height: 44px; padding: 8px; border-radius: 12px; font-size: 0.95rem; }
 }
+
+
+/* Release notice occupies no space when absent. */
+.pwa-experience:empty,
+.app-shell:has(#app-section-home.is-active) .pwa-experience:empty {
+  display: none;
+}
+.pwa-banner.is-update {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #a78bfa;
+  border-radius: 14px;
+  background: #f3efff;
+  box-shadow: none;
+}
+.pwa-banner.is-update strong { color: #20172e; font-size: 15px; }
+.pwa-banner.is-update span { color: #584e68; }
+.pwa-banner.is-update button {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: #7c3aed;
+  color: #fff;
+  font-weight: 700;
+}
+.app-version-settings { display: grid; gap: 8px; margin-block: 12px; }
+.app-version-settings > p:empty { display: none; }

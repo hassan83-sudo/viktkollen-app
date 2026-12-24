@@ -11,6 +11,7 @@ import { isPaymentMarketEnabled, regionRequired } from '../services/billing/bill
 import BillingCountryPicker from './billing/BillingCountryPicker.jsx'
 import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
 import BrandLockup from './app/BrandLockup.jsx'
+import './AccountCreated.css'
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
 const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the US. You can read the full Purchase Terms & Privacy under Settings after signing in. InfoOnTheGo is for customers aged 18 or older in approved countries.'
@@ -264,20 +265,27 @@ function AuthPanel({
   if (mode === 'confirm-email') {
     return (
       <main className="app-shell welcome-shell">
-        <section className="welcome-card">
+        <section className="welcome-card account-created">
           <BrandLockup showMark={false} />
-          <div aria-hidden="true" style={{ color: '#93c5fd', textAlign: 'center', fontSize: '2.5rem' }}>✓</div>
-          <h1>Your account has been created!</h1>
-          <p className="welcome-subtitle">Check your email to confirm your account.</p>
-          <p className="welcome-note" style={{ overflowWrap: 'anywhere' }}>{email.trim()}</p>
-          <p className="welcome-note">Confirm your email address to start using InfoOnTheGo. Also check your spam folder.</p>
-          <div className="onboarding-form">
-            <button className="secondary-button" type="button" onClick={resendConfirmation} disabled={!isConfigured || isBusy || resetCooldown > 0}>
-              {isBusy ? 'Sending...' : resetCooldown > 0 ? `Send again in ${resetCooldown} s` : 'Resend confirmation email'}
-            </button>
-            <button type="button" onClick={() => changeMode('sign-in')} disabled={isBusy}>Back to sign in</button>
+          <div className="account-created-check" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
           </div>
-          {formNotice && !formNotice.startsWith('Your account has been created') && <p className="welcome-note" role="status">{formNotice}</p>}
+          <h1>Account created!</h1>
+          <p className="account-created-text">We’ve sent a confirmation email to:</p>
+          <p className="account-created-email">{email.trim()}</p>
+          <p className="account-created-text">Open the email and confirm your email address to start using InfoOnTheGo.</p>
+          <hr className="account-created-divider" />
+          <h2 className="account-created-help">Didn’t receive the email?</h2>
+          <p className="account-created-text">Please check your spam or junk folder.</p>
+          <div className="account-created-actions">
+            <button className="account-created-resend" type="button" onClick={resendConfirmation} disabled={!isConfigured || isBusy || resetCooldown > 0}>
+              {isBusy ? 'Sending...' : resetCooldown > 0 ? `Resend email in ${resetCooldown} seconds` : 'Resend email'}
+            </button>
+            <button className="account-created-back" type="button" onClick={() => changeMode('sign-in')} disabled={isBusy}>
+              <span aria-hidden="true">←</span> Back to sign in
+            </button>
+          </div>
+          {formNotice && !formNotice.startsWith('Your account has been created') && <p className="account-created-text" role="status">{formNotice}</p>}
           {formError && <p className="form-error" role="alert">{formError}</p>}
         </section>
       </main>

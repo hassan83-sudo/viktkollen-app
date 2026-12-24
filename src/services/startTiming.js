@@ -18,6 +18,17 @@ export function noteHomeStartPart(part, perf = globalThis.performance) {
   } catch {
     // Timing is best effort only.
   }
+  // PREVIEW ONLY (never on main): show the start time in the tab title with ?vkperf=1.
+  try {
+    if (globalThis.location?.search?.includes('vkperf=1')) {
+      const entry = perf?.getEntriesByName?.(HOME_READY_MARK)?.[0]
+      const nav = perf?.getEntriesByType?.('navigation')?.[0]
+      const ms = entry && nav ? Math.round(entry.startTime - nav.responseStart) : -1
+      globalThis.setTimeout(() => { document.title = `vkperf ${ms}` }, 400)
+    }
+  } catch {
+    // Preview measurement only.
+  }
 }
 
 export function resetStartTimingForTests() {

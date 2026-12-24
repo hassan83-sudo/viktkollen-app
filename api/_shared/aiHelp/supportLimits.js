@@ -1,6 +1,5 @@
 export const SUPPORT_MESSAGE_MAX_CHARS = 5000
 export const SUPPORT_REQUEST_MAX_CHARS = 40000
-export const SUPPORT_THREAD_MAX_MESSAGES = 500
 export const SUPPORT_CUSTOMER_PAGE_SIZE = 100
 
 export function supportMessageLength(value) {

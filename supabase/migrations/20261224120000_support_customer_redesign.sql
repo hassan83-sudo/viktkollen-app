@@ -14,7 +14,7 @@ create unique index if not exists support_ticket_number on support.tickets (tick
 
 alter table support.tickets drop constraint if exists tickets_thread_check;
 alter table support.tickets add constraint tickets_thread_check
-  check (jsonb_typeof(thread) = 'array' and jsonb_array_length(thread) between 1 and 500);
+  check (jsonb_typeof(thread) = 'array' and jsonb_array_length(thread) >= 1);
 
 create or replace function support.customer_command(p_actor uuid, p_action text, p_body jsonb default '{}') returns jsonb
 language plpgsql security invoker set search_path = '' as $$
@@ -99,7 +99,6 @@ begin
     if not eligible and ticket.category not in ('billing','request_more_scans') then
       return jsonb_build_object('ok',false,'code','PAID_SUPPORT_REQUIRED');
     end if;
-    if jsonb_array_length(ticket.thread) >= 500 then return jsonb_build_object('ok',false,'code','RATE_LIMITED'); end if;
     if ticket.updated_at > now() - interval '5 seconds' then return jsonb_build_object('ok',false,'code','RATE_LIMITED'); end if;
     if ticket.version <> (p_body->>'version')::integer or p_body->>'version' is null then return jsonb_build_object('ok',false,'code','CONFLICT'); end if;
     update support.tickets set thread = thread || jsonb_build_array(jsonb_build_object('role','customer','message',msg,'at',now())),
@@ -220,7 +219,6 @@ begin
   elsif p_action = 'reply' then
     msg := trim(coalesce(p_body->>'message',''));
     if char_length(msg) not between 1 and 5000 then return jsonb_build_object('ok',false,'code','INVALID_REQUEST'); end if;
-    if jsonb_array_length(ticket.thread) >= 500 then return jsonb_build_object('ok',false,'code','RATE_LIMITED'); end if;
     update support.tickets set thread = thread || jsonb_build_array(jsonb_build_object('role','support','message',msg,'at',now())),
       notification_pending = false, status = 'answered', version = version + 1, updated_at = now()
       where id = ticket.id returning * into ticket;

@@ -280,4 +280,18 @@ describe('support queue lanes', () => {
     expect(page1.tickets[0].id).not.toBe(page2.tickets[0].id)
     expect(page1.tickets.every(ticket => ticket.user_id === undefined)).toBe(true)
   })
+
+  it('does not cap a conversation at 500 messages', async () => {
+    const created = await call('customer', paid, 'create', { requestId: randomUUID(), category: 'other', message: 'Long thread' })
+    const items = Array.from({ length: 500 }, (_, index) => (
+      `{"role":"${index % 2 ? 'support' : 'customer'}","message":"m${index}"}`
+    )).join(',')
+    await db.query(
+      `update support.tickets set thread = $2::jsonb, version = 2, updated_at = now() - interval '6 seconds' where id = $1`,
+      [created.ticket.id, `[${items}]`],
+    )
+    const reply = await call('customer', paid, 'reply', { ticketId: created.ticket.id, version: 2, message: 'Still allowed' })
+    expect(reply.ok).toBe(true)
+    expect(reply.ticket.thread).toHaveLength(501)
+  })
 })

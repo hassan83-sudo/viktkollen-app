@@ -345,9 +345,9 @@ function OverviewLiveMeta({
   const reservedHeightRef = useRef(0)
 
   // Höjden som sidhuvudet har medan vädret laddas (med väderrad, byvind och
-  // solrad reserverade) mäts här, före varje målning.
+  // solrad reserverade, eller med sparat väder) mäts här, före varje målning.
   useLayoutEffect(() => {
-    if (!weatherRowPending) return undefined
+    if (!weatherPending) return undefined
     const element = metaRef.current
     if (!element) return undefined
     const record = () => {
@@ -357,7 +357,7 @@ function OverviewLiveMeta({
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(record) : null
     observer?.observe(element)
     return () => observer?.disconnect()
-  }, [weatherRowPending])
+  }, [weatherPending])
 
   // Misslyckas hämtningen behåller sidhuvudet den reserverade höjden, så att
   // Hem inte hoppar uppåt när "Väder ej anslutet" visas.

@@ -62,6 +62,21 @@ describe('Tips & Updates', () => {
     expect(view().querySelector('a.tips-link').getAttribute('href')).toBe('https://infoonthego.vercel.app/')
   })
 
+  it('names the payment and technology providers first, each linked in a new tab with its logo', () => {
+    const view = render({ isAuthenticated: true })
+    const info = view.querySelector('#tips-important + .tips-provider-info')
+    expect(info).not.toBeNull()
+    expect(info.textContent).toContain('Payments are processed by SumUp.')
+    expect(info.textContent).toContain('InfoOnTheGo uses Supabase, Vercel and Google AI to provide its services. AI-generated results may contain errors.')
+    const links = [...info.querySelectorAll('a.tips-brand-link')].map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel'), a.querySelector('img').getAttribute('src')])
+    expect(links).toEqual([
+      ['SumUp', 'https://www.sumup.com/', '_blank', 'noopener noreferrer', '/brand-logos/sumup.svg'],
+      ['Supabase', 'https://supabase.com/', '_blank', 'noopener noreferrer', '/brand-logos/supabase.svg'],
+      ['Vercel', 'https://vercel.com/', '_blank', 'noopener noreferrer', '/brand-logos/vercel.svg'],
+      ['Google AI', 'https://ai.google/', '_blank', 'noopener noreferrer', '/brand-logos/google.svg'],
+    ])
+  })
+
   it('loads each install guide only when its card is opened, and never plays the video by itself', () => {
     const view = render({ isAuthenticated: true })
     const cards = [...view.querySelectorAll('details.tips-install-card')]

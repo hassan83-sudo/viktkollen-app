@@ -219,6 +219,72 @@
   overflow-wrap: anywhere;
 }
 
+/* Important information: payments and technology providers. Logos sit on a
+   small white plate so their official colours stay unchanged on the dark page. */
+.tips-provider-info {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--tips-border);
+  border-radius: 16px;
+  background: var(--tips-surface);
+}
+
+.tips-provider-info section {
+  display: grid;
+  gap: 6px;
+}
+
+.tips-provider-info h4 {
+  margin: 0;
+  color: var(--tips-accent);
+  font-size: 0.98rem;
+}
+
+.tips-provider-info p {
+  margin: 0;
+  color: rgba(232, 238, 255, 0.88);
+  line-height: 1.9;
+}
+
+.tips-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #8fd9ff;
+  font-weight: 650;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tips-brand-link:focus-visible {
+  outline: 2px solid var(--tips-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.tips-brand-logo {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.tips-brand-logo img {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+@media (min-width: 900px) {
+  .tips-group-important > .tips-provider-info {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Install guides: the combined image and the 9:16 video stack on phones and
    sit side by side on tablets and computers. */
 .tips-group-install {

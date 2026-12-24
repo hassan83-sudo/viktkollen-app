@@ -142,7 +142,8 @@
   padding-right: 52px;
 }
 
-.password-eye {
+.password-input > .password-eye,
+.welcome-card .password-input > .password-eye {
   position: absolute;
   top: 50%;
   right: 6px;
@@ -152,10 +153,11 @@
   height: 40px;
   min-height: 0;
   padding: 0;
-  border: 0;
+  border: 0 !important;
   border-radius: 10px;
   color: #c3cfe2;
-  background: transparent;
+  background: transparent !important;
+  box-shadow: none !important;
   transform: translateY(-50%);
   cursor: pointer;
 }

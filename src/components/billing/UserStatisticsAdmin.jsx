@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import './UserStatisticsAdmin.css'
 
 function countryName(code) {
@@ -44,21 +44,26 @@ function Tile({ label, value, all, hint }) {
  */
 export default function UserStatisticsAdmin({ token, fetcher = fetch }) {
   const [state, setState] = useState({ status: 'loading', statistics: null })
+  const [reloadKey, setReloadKey] = useState(0)
 
-  const load = useCallback(async () => {
-    if (!token) return
+  useEffect(() => {
+    if (!token) return undefined
+    let cancelled = false
+    fetcher('/api/billing/user-statistics', { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => null)
+        if (cancelled) return
+        if (!response.ok || payload?.ok !== true || !payload.statistics) setState({ status: 'unavailable', statistics: null })
+        else setState({ status: 'ready', statistics: payload.statistics })
+      })
+      .catch(() => { if (!cancelled) setState({ status: 'unavailable', statistics: null }) })
+    return () => { cancelled = true }
+  }, [fetcher, reloadKey, token])
+
+  const reload = () => {
     setState((current) => ({ status: 'loading', statistics: current.statistics }))
-    try {
-      const response = await fetcher('/api/billing/user-statistics', { headers: { Authorization: `Bearer ${token}` } })
-      const payload = await response.json().catch(() => null)
-      if (!response.ok || payload?.ok !== true || !payload.statistics) setState({ status: 'unavailable', statistics: null })
-      else setState({ status: 'ready', statistics: payload.statistics })
-    } catch {
-      setState({ status: 'unavailable', statistics: null })
-    }
-  }, [fetcher, token])
-
-  useEffect(() => { void load() }, [load])
+    setReloadKey((key) => key + 1)
+  }
 
   if (!token) return null
   const stats = state.statistics
@@ -70,7 +75,7 @@ export default function UserStatisticsAdmin({ token, fetcher = fetch }) {
     <section className="user-stats" aria-labelledby="user-stats-title">
       <div className="user-stats__head">
         <h3 id="user-stats-title">User Statistics</h3>
-        <button type="button" onClick={() => void load()} disabled={state.status === 'loading'}>
+        <button type="button" onClick={reload} disabled={state.status === 'loading'}>
           {state.status === 'loading' ? 'Hämtar…' : 'Uppdatera'}
         </button>
       </div>

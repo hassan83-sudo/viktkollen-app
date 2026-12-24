@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+/* @vitest-environment jsdom */
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import UserStatisticsAdmin, { conversionRate } from './UserStatisticsAdmin.jsx'
 
 const statistics = {
@@ -25,6 +26,8 @@ function fetcherWith(payload, ok = true) {
 }
 
 describe('User Statistics i adminpanelen', () => {
+  afterEach(() => cleanup())
+
   it('visar kundsiffror med test/admin separat', async () => {
     const { calls, fetcher } = fetcherWith({ ok: true, statistics })
     render(<UserStatisticsAdmin token="t" fetcher={fetcher} />)

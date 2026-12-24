@@ -340,3 +340,183 @@
   max-width: 1040px;
   justify-self: center;
 }
+
+/* Launch guides: description, video and step images (loaded when opened). */
+.tips-launch-media {
+  display: grid;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.tips-launch-media figure {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.tips-launch-media figcaption {
+  color: var(--vk-text-muted, rgba(225, 233, 255, 0.7));
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.tips-launch-series {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tips-launch-series-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.tips-launch-all {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid rgba(181, 107, 255, 0.6);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tips-launch-thumbs {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 2px 2px 8px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tips-launch-thumbs li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+.tips-launch-thumbs button {
+  display: block;
+  padding: 0;
+  border: 1px solid rgba(181, 107, 255, 0.45);
+  border-radius: 12px;
+  background: #0b1220;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.tips-launch-thumbs img {
+  display: block;
+  width: 108px;
+  height: auto;
+  aspect-ratio: 9 / 16;
+}
+
+.tips-launch-thumbs button:focus-visible,
+.tips-launch-all:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.tips-card-body .tips-launch-hint {
+  margin: 0;
+  color: var(--vk-text-muted, rgba(225, 233, 255, 0.7));
+  font-size: 0.8rem;
+}
+
+.tips-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+  background: rgba(6, 4, 20, 0.96);
+  color: #fff;
+}
+
+.tips-viewer-bar,
+.tips-viewer-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  justify-self: center;
+}
+
+.tips-viewer-bar span {
+  font-weight: 700;
+}
+
+.tips-viewer-image {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: auto;
+}
+
+.tips-viewer-image img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  border-radius: 12px;
+}
+
+.tips-viewer button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid rgba(181, 107, 255, 0.6);
+  border-radius: 999px;
+  background: #1c124b;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tips-viewer button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tips-viewer button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .tips-launch-media {
+    grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .tips-launch-media > p {
+    grid-column: 1 / -1;
+  }
+
+  .tips-launch-media .tips-guide-video video {
+    max-width: 260px;
+  }
+}
+
+@media (min-width: 900px) {
+  /* An open launch guide uses the full row so the video and images have room. */
+  .tips-group > .tips-launch-card[open] {
+    grid-column: 1 / -1;
+  }
+}

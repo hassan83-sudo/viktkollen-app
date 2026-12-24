@@ -32,6 +32,10 @@ describe('Tips & Updates', () => {
       'Payment information',
       'AI Accuracy & Ongoing Improvements',
       'Payment or subscription issues?',
+      'Create your account',
+      'Scan & Get Info',
+      'Get better scan results',
+      'AI accuracy & feedback',
       'Updated app icon on iPhone',
       'Use InfoOnTheGo on your computer',
       'Upload photos from your computer',
@@ -45,6 +49,7 @@ describe('Tips & Updates', () => {
       'Mac – Safari',
       'Mac – Chrome',
       'Use without installation',
+      'Start your free trial',
       'Upgrading or downgrading your subscription',
       'Need more scans?',
       'More scans in the future',
@@ -95,6 +100,43 @@ describe('Tips & Updates', () => {
     expect(video.hasAttribute('autoplay')).toBe(false)
     expect(video.hasAttribute('controls')).toBe(true)
     expect(view.querySelectorAll('.tips-guide-media video')).toHaveLength(1)
+  })
+
+  it('adds the five launch guides, loading video and step images only when a guide is opened', () => {
+    const view = render({ isAuthenticated: true })
+    const cards = [...view.querySelectorAll('details.tips-launch-card')]
+    expect(cards.map((card) => card.querySelector('.tips-card-title').textContent)).toEqual([
+      'Create your account', 'Scan & Get Info', 'Get better scan results', 'AI accuracy & feedback', 'Start your free trial',
+    ])
+    expect(cards.every((card) => !card.open && card.querySelector('.tips-card-summary').textContent)).toBe(true)
+    expect(view.querySelectorAll('.tips-launch-media')).toHaveLength(0)
+
+    const card = cards[2]
+    act(() => {
+      card.open = true
+      card.dispatchEvent(new Event('toggle'))
+    })
+    const video = card.querySelector('video')
+    expect(video.getAttribute('src')).toBe('/guides/launch/better-scan-results-video.mp4')
+    expect(video.getAttribute('poster')).toBe('/guides/launch/better-scan-results-poster.webp')
+    expect(video.getAttribute('preload')).toBe('none')
+    expect(video.hasAttribute('autoplay')).toBe(false)
+    expect(video.hasAttribute('controls')).toBe(true)
+    const thumbs = [...card.querySelectorAll('.tips-launch-thumbs img')]
+    expect(thumbs.map((img) => img.getAttribute('src'))).toEqual([1, 2, 3, 4].map((n) => `/guides/launch/better-scan-results-step-${n}.webp`))
+    expect(thumbs.every((img) => img.getAttribute('loading') === 'lazy')).toBe(true)
+    expect(card.textContent).not.toMatch(/ladybird|ladybug|Subject visibility/i)
+
+    act(() => card.querySelector('.tips-launch-thumbs button').click())
+    const dialog = document.querySelector('.tips-viewer[role="dialog"]')
+    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/launch/better-scan-results-step-1.webp')
+    act(() => [...dialog.querySelectorAll('button')].find((b) => b.textContent.startsWith('Next')).click())
+    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/launch/better-scan-results-step-2.webp')
+    act(() => [...dialog.querySelectorAll('button')].find((b) => b.textContent.startsWith('Previous')).click())
+    act(() => [...dialog.querySelectorAll('button')].find((b) => b.textContent.startsWith('Previous')).click())
+    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/launch/better-scan-results-series.webp')
+    act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
+    expect(document.querySelector('.tips-viewer')).toBeNull()
   })
 
   it('uses the existing Request more scans form behind Contact us, and opens Customer service', () => {

@@ -68,7 +68,7 @@ describe('Tips & Updates', () => {
     const card = [...view.querySelectorAll('details.tips-card')].find((c) => c.querySelector('.tips-card-title').textContent === 'Payment information')
     expect(card.open).toBe(false)
     expect(card.querySelector('.tips-card-summary').textContent).toBe('How payments are processed')
-    expect(card.querySelector('.tips-card-body').textContent).toBe('Payments are processed by SumUp.')
+    expect(card.querySelector('.tips-card-body').textContent).toBe('All subscription payments are processed by SumUp.')
     const link = card.querySelector('a.tips-brand-link')
     expect([link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel'), link.querySelector('img').getAttribute('src')])
       .toEqual(['https://www.sumup.com/', '_blank', 'noopener noreferrer', '/brand-logos/sumup.svg'])

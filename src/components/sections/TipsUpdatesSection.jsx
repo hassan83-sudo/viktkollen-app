@@ -142,7 +142,7 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
 
       <TipGroup id="tips-important" title="Important information" tone="important">
         <TipCard icon="card" title="Payment information" summary="How payments are processed" tone="important">
-          <p>Payments are processed by <BrandLink href="https://www.sumup.com/" logo="sumup" name="SumUp" />.</p>
+          <p>All subscription payments are processed by <BrandLink href="https://www.sumup.com/" logo="sumup" name="SumUp" />.</p>
         </TipCard>
         <TipCard icon="warning" title="AI Accuracy & Ongoing Improvements" summary="AI may make mistakes. Do not rely on AI for safety." tone="important">
           <p>InfoOnTheGo is a newly developed AI-powered application that is continuously being tested and improved.</p>

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import AppErrorBoundary from '../AppErrorBoundary.jsx'
 import BugMonitorAdminEntry from '../billing/BugMonitorAdminEntry.jsx'
@@ -8,7 +8,6 @@ import PlanUsagePanel from '../billing/PlanUsagePanel.jsx'
 import ContractWithdrawal from '../billing/ContractWithdrawal.jsx'
 import CancelSubscriptionSelfService from '../billing/CancelSubscriptionSelfService.jsx'
 import SumUpSandboxWidget from '../billing/SumUpSandboxWidget.jsx'
-import CloudBackupPanel from '../CloudBackupPanel.jsx'
 import CloudStatusPanel from '../CloudStatusPanel.jsx'
 import CloudSyncPanel from '../CloudSyncPanel.jsx'
 import MoreHub from '../more/MoreHub.jsx'
@@ -35,6 +34,9 @@ import {
 import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
 import CustomerAccount, { CustomerInformation } from '../more/CustomerAccount.jsx'
 import { AI_DEVELOPMENT_NOTICE } from '../../content/aiNotice.js'
+
+// Loaded when the security or archive folder is first opened.
+const CloudBackupPanel = lazy(() => import('../CloudBackupPanel.jsx'))
 
 function MoreSection({
   activeSection,
@@ -272,10 +274,12 @@ function MoreSection({
 
         {activeFolder === 'ekonomi' && EconomySectionComponent && (
           <AppErrorBoundary area="economy" resetKey={userId} title={t('economyError')}>
-            <EconomySectionComponent
-              {...economySectionProps}
-              activeSection="economy"
-            />
+            <Suspense fallback={<LazySectionFallback />}>
+              <EconomySectionComponent
+                {...economySectionProps}
+                activeSection="economy"
+              />
+            </Suspense>
           </AppErrorBoundary>
         )}
 
@@ -317,11 +321,13 @@ function MoreSection({
               onDataChanged={onDataRestored}
               userId={userId}
             />
-            <CloudBackupPanel
-              isAuthenticated={isAuthenticated}
-              onDataRestored={onDataRestored}
-              variant="security"
-            />
+            <Suspense fallback={null}>
+              <CloudBackupPanel
+                isAuthenticated={isAuthenticated}
+                onDataRestored={onDataRestored}
+                variant="security"
+              />
+            </Suspense>
           </AppErrorBoundary>
         )}
 
@@ -353,11 +359,13 @@ function MoreSection({
             resetKey={userId}
             title={t('archiveError')}
           >
-            <CloudBackupPanel
-              isAuthenticated={isAuthenticated}
-              onDataRestored={onDataRestored}
-              variant="archive"
-            />
+            <Suspense fallback={null}>
+              <CloudBackupPanel
+                isAuthenticated={isAuthenticated}
+                onDataRestored={onDataRestored}
+                variant="archive"
+              />
+            </Suspense>
             {showInternalTools && SyncHealthDashboard && (
               <Suspense fallback={null}>
                 <SyncHealthDashboard

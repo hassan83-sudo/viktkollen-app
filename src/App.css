@@ -10942,7 +10942,8 @@ body:has(#app-section-home.is-active) {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 18px var(--vk-page-padding) calc(var(--vk-nav-height) + 112px + env(safe-area-inset-bottom));
+  /* 28px top: date, clock, weather and the scan card sit 10px lower (was 18px). */
+  padding: 28px var(--vk-page-padding) calc(var(--vk-nav-height) + 112px + env(safe-area-inset-bottom));
   border: 0;
   border-radius: 0;
   color: var(--home-text);

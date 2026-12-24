@@ -41,8 +41,10 @@ function BottomNavigation({
         .bottom-nav > a > span { display: flex; align-items: center; justify-content: center; height: 24px; font-size: 21px; line-height: 1; }
         .bottom-nav > a > strong { display: block !important; position: static !important; max-width: 100%; font-size: clamp(8px, 2.2vw, 11px) !important; line-height: 1.15 !important; white-space: nowrap !important; overflow: hidden; }
         .bottom-nav > a > strong.nav-tips-label { white-space: normal !important; line-height: 1 !important; }
-        .bottom-nav .tips-bulb { width: 24px; height: 24px; }
-        .bottom-nav .support-headset { width: 24px; height: 24px; color: #36e4df; }
+        .bottom-nav > a > span.nav-icon { font-size: 25px; }
+        .bottom-nav .tips-bulb { width: 29px; height: 29px; color: #FACC60; }
+        .bottom-nav .support-headset { width: 29px; height: 29px; color: #36e4df; }
+        .bottom-nav .nav-icon-more { color: #93C5FD; font-variant-emoji: text; }
         .bottom-nav .nav-icon { position: relative; }
         .bottom-nav .nav-unread { position: absolute; top: -4px; right: -8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 10px; line-height: 16px; font-weight: 700; }
       `}</style>
@@ -62,7 +64,7 @@ function BottomNavigation({
             key={section.id}
             onClick={(event) => handleNavigation(event, section.id)}
           >
-            <span className="nav-icon" aria-hidden="true">{section.id === 'support' ? (
+            <span className={`nav-icon nav-icon-${section.id}`} aria-hidden="true">{section.id === 'support' ? (
               <svg className="support-headset" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 13v-2a8 8 0 0 1 16 0v2" />
                 <rect x="2.5" y="12" width="4" height="7" rx="2" />

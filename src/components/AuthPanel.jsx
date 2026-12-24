@@ -11,6 +11,21 @@ import { isPaymentMarketEnabled, regionRequired } from '../services/billing/bill
 import BillingCountryPicker from './billing/BillingCountryPicker.jsx'
 import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
 import BrandLockup from './app/BrandLockup.jsx'
+import './AccountCreated.css'
+import { getConfirmationRedirectUrl } from '../services/auth/authLinkError.js'
+
+// Eye button inside a password field; each field has its own.
+function PasswordVisibilityToggle({ visible, onToggle, label, disabled }) {
+  return (
+    <button type="button" className="password-eye" onClick={onToggle} disabled={disabled} aria-pressed={visible} aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+        <circle cx="12" cy="12" r="3" />
+        {visible ? <path d="M4 4l16 16" /> : null}
+      </svg>
+    </button>
+  )
+}
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
 const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the US. You can read the full Purchase Terms & Privacy under Settings after signing in. InfoOnTheGo is for customers aged 18 or older in approved countries.'
@@ -64,6 +79,7 @@ function AuthPanel({
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [showWithdrawal, setShowWithdrawal] = useState(false)
   const [resetLoading, setResetLoading] = useState(false)
   const [resetCooldown, setResetCooldown] = useState(0)
@@ -111,6 +127,7 @@ function AuthPanel({
     setPassword('')
     setConfirmPassword('')
     setShowPassword(false)
+    setShowConfirmPassword(false)
     setShowWithdrawal(false)
   }
 
@@ -247,7 +264,7 @@ function AuthPanel({
     setFormError('')
     setFormNotice('')
     try {
-      const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() })
+      const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: getConfirmationRedirectUrl() } })
       if (error) {
         setFormError(getAuthErrorMessage(error))
       } else {
@@ -264,20 +281,27 @@ function AuthPanel({
   if (mode === 'confirm-email') {
     return (
       <main className="app-shell welcome-shell">
-        <section className="welcome-card">
+        <section className="welcome-card account-created">
           <BrandLockup showMark={false} />
-          <div aria-hidden="true" style={{ color: '#93c5fd', textAlign: 'center', fontSize: '2.5rem' }}>✓</div>
-          <h1>Your account has been created!</h1>
-          <p className="welcome-subtitle">Check your email to confirm your account.</p>
-          <p className="welcome-note" style={{ overflowWrap: 'anywhere' }}>{email.trim()}</p>
-          <p className="welcome-note">Confirm your email address to start using InfoOnTheGo. Also check your spam folder.</p>
-          <div className="onboarding-form">
-            <button className="secondary-button" type="button" onClick={resendConfirmation} disabled={!isConfigured || isBusy || resetCooldown > 0}>
-              {isBusy ? 'Sending...' : resetCooldown > 0 ? `Send again in ${resetCooldown} s` : 'Resend confirmation email'}
-            </button>
-            <button type="button" onClick={() => changeMode('sign-in')} disabled={isBusy}>Back to sign in</button>
+          <div className="account-created-check" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
           </div>
-          {formNotice && !formNotice.startsWith('Your account has been created') && <p className="welcome-note" role="status">{formNotice}</p>}
+          <h1>Account created!</h1>
+          <p className="account-created-text">We’ve sent a confirmation email to:</p>
+          <p className="account-created-email">{email.trim()}</p>
+          <p className="account-created-text">Open the email and confirm your email address to start using InfoOnTheGo.</p>
+          <hr className="account-created-divider" />
+          <h2 className="account-created-help">Didn’t receive the email?</h2>
+          <p className="account-created-text">Please check your spam or junk folder.</p>
+          <div className="account-created-actions">
+            <button className="account-created-resend" type="button" onClick={resendConfirmation} disabled={!isConfigured || isBusy || resetCooldown > 0}>
+              {isBusy ? 'Sending...' : resetCooldown > 0 ? `Resend email in ${resetCooldown} seconds` : 'Resend email'}
+            </button>
+            <button className="account-created-back" type="button" onClick={() => changeMode('sign-in')} disabled={isBusy}>
+              <span aria-hidden="true">←</span> Back to sign in
+            </button>
+          </div>
+          {formNotice && !formNotice.startsWith('Your account has been created') && <p className="account-created-text" role="status">{formNotice}</p>}
           {formError && <p className="form-error" role="alert">{formError}</p>}
         </section>
       </main>
@@ -320,15 +344,21 @@ function AuthPanel({
 
           {!isResettingPassword && (
             <label className="field">
-              <span>{isChoosingNewPassword ? 'New password' : 'Password'}</span>
-              <input type={showPassword ? 'text' : 'password'} autoComplete={isChoosingNewPassword || isSigningUp ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" disabled={!isConfigured || isBusy} required />
+              <span id="auth-password-label">{isChoosingNewPassword ? 'New password' : 'Password'}</span>
+              <span className="password-input">
+                <input aria-labelledby="auth-password-label" type={showPassword ? 'text' : 'password'} autoComplete={isChoosingNewPassword || isSigningUp ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" disabled={!isConfigured || isBusy} required />
+                <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword((visible) => !visible)} label={isChoosingNewPassword ? 'New password' : 'Password'} disabled={!isConfigured || isBusy} />
+              </span>
             </label>
           )}
 
           {(isChoosingNewPassword || isSigningUp) && (
             <label className="field">
-              <span>{isChoosingNewPassword ? 'Repeat new password' : 'Confirm password'}</span>
-              <input type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter the password again" disabled={!isConfigured || isBusy} required />
+              <span id="auth-confirm-password-label">{isChoosingNewPassword ? 'Repeat new password' : 'Confirm password'}</span>
+              <span className="password-input">
+                <input aria-labelledby="auth-confirm-password-label" type={showConfirmPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter the password again" disabled={!isConfigured || isBusy} required />
+                <PasswordVisibilityToggle visible={showConfirmPassword} onToggle={() => setShowConfirmPassword((visible) => !visible)} label={isChoosingNewPassword ? 'Repeated password' : 'Confirm password'} disabled={!isConfigured || isBusy} />
+              </span>
             </label>
           )}
 
@@ -353,12 +383,6 @@ function AuthPanel({
               />
               <p className="welcome-note">{SIGN_UP_PRIVACY_NOTE}</p>
             </>
-          )}
-
-          {!isResettingPassword && (
-            <button className="secondary-button" type="button" onClick={() => setShowPassword((visible) => !visible)} disabled={!isConfigured || isBusy} aria-pressed={showPassword}>
-              {showPassword ? 'Hide password' : 'Show password'}
-            </button>
           )}
 
           <button type="submit" style={{ background: 'linear-gradient(100deg, #2563eb, #7c3aed)', color: '#fff' }} disabled={!isConfigured || isBusy || (isResettingPassword && resetCooldown > 0)}>

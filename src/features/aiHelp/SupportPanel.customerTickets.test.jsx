@@ -1,4 +1,7 @@
 /** @vitest-environment jsdom */
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../i18n/index.js'
@@ -59,6 +62,11 @@ describe('customer support tickets', () => {
     requestSupport.mockResolvedValue({ ok: true, eligible: true, tickets, page: 1, pageCount: 1 })
   })
   afterEach(() => { resetCustomerSupportPollerForTests(); cleanup(); vi.useRealTimers() })
+
+  it('matches Tips & Updates width on mobile', () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'SupportCustomer.css'), 'utf8')
+    expect(css).toMatch(/@media \(max-width: 560px\) \{[\s\S]*?\.support-shell \{[\s\S]*?max-width:\s*none/)
+  })
 
   it('shows Waiting and Replied tabs, ticket numbers and hides conversations until opened', async () => {
     render(<SupportPanel userId="acct-1" initiallyOpened />)

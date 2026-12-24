@@ -15,6 +15,7 @@ const migrations = [
   '../../../supabase/migrations/20261130083020_support_priority_queues.sql',
   '../../../supabase/migrations/20261222123000_support_request_more_scans.sql',
   '../../../supabase/migrations/20261224120000_support_customer_redesign.sql',
+  '../../../supabase/migrations/20261224153000_support_ticket_number_sequence_grants.sql',
 ]
 
 async function call(kind, actor, action, body = {}) {
@@ -221,8 +222,17 @@ describe('support queue lanes', () => {
       await db.exec(`set role ${role}`)
       await expect(db.query('select * from support.queue_turn')).rejects.toMatchObject({ code: '42501' })
       await expect(db.query('select * from support.waiting_queue()')).rejects.toMatchObject({ code: '42501' })
+      await expect(db.query("select nextval('support.ticket_number_seq')")).rejects.toMatchObject({ code: '42501' })
       await db.exec('reset role')
     }
+  })
+
+  it('lets service_role allocate ticket numbers while browser roles cannot', async () => {
+    await db.exec('set role service_role')
+    const viaApi = await call('customer', paid, 'create', { requestId: randomUUID(), category: 'other', message: 'Via service_role' })
+    await db.exec('reset role')
+    expect(viaApi.ok).toBe(true)
+    expect(viaApi.ticket.ticket_number).toBeGreaterThanOrEqual(100)
   })
 
   it('still lets a free customer open a billing case in the free queue', async () => {

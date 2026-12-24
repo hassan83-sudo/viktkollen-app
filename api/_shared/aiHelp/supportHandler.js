@@ -140,7 +140,10 @@ export default async function supportHandler(request, response) {
     const { data, error } = await client.schema('support').rpc(isAdmin ? 'admin_command' : 'customer_command', {
       p_actor: auth.user.id, p_action: action, p_body: command,
     })
-    if (error || !data) return fail(503, 'SUPPORT_UNAVAILABLE')
+    if (error || !data) {
+      console.error('support_rpc_failed', { action, code: error?.code || null, message: error?.message || null })
+      return fail(503, 'SUPPORT_UNAVAILABLE')
+    }
     if (!data.ok) return fail(({ PAID_SUPPORT_REQUIRED: 403, FORBIDDEN: 403, NOT_FOUND: 404, CONFLICT: 409, RATE_LIMITED: 429 })[data.code] || 400, data.code || 'INVALID_REQUEST')
     const result = isAdmin && action === 'list' ? await enrichAdminTickets(client, data) : data
     return response.status(action === 'create' ? 201 : 200).json(result)

@@ -385,10 +385,20 @@
   padding: 0;
 }
 
+@media (max-width: 560px) {
+  .support-shell {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 18px;
+    border-radius: 18px;
+  }
+}
+
 @media (max-width: 480px) {
   .support-shell {
-    padding: 18px 14px 22px;
-    border-radius: 20px;
+    padding: 18px;
+    border-radius: 18px;
   }
 
   .support-heading {

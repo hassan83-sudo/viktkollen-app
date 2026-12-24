@@ -11,6 +11,8 @@ alter table support.tickets alter column ticket_number set default nextval('supp
 alter table support.tickets alter column ticket_number set not null;
 alter sequence support.ticket_number_seq owned by support.tickets.ticket_number;
 create unique index if not exists support_ticket_number on support.tickets (ticket_number);
+grant usage, select on sequence support.ticket_number_seq to service_role;
+revoke all on sequence support.ticket_number_seq from public, anon, authenticated;
 
 alter table support.tickets drop constraint if exists tickets_thread_check;
 alter table support.tickets add constraint tickets_thread_check

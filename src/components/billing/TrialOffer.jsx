@@ -45,6 +45,7 @@ export default function TrialOffer({ onStarted, initialTrial }) {
       if (!response.ok || !data.ok) {
         const errorKeys = {
           EMAIL_PASSWORD_REQUIRED: 'trialEmailRequired',
+          EMAIL_NOT_PERMANENT: 'trialEmailNotPermanent',
           TRIAL_ALREADY_USED: 'trialAlreadyUsed',
           ACTIVE_PERIOD_EXISTS: 'trialActivePeriod',
           CHECKOUT_IN_PROGRESS: 'trialCheckoutInProgress',

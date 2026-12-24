@@ -66,6 +66,11 @@ export function getAuthErrorMessage(error) {
     return 'Something went wrong with signing in.'
   }
 
+  // From the server-side sign-up check (disposable email services).
+  if (message.includes('valid, permanent email address')) {
+    return 'Please use a valid, permanent email address to create your account.'
+  }
+
   if (message.includes('invalid login credentials')) {
     return 'Incorrect email address or password.'
   }

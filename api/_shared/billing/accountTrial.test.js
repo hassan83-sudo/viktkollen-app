@@ -46,7 +46,7 @@ describe('account trial server boundary', () => {
       return q
     } }) })
     expect(await call({ method: 'GET', headers: { 'x-vercel-ip-country': 'SE' } })).toMatchObject({ statusCode: 200 })
-    expect(rpc).not.toHaveBeenCalled()
+    expect(rpc).not.toHaveBeenCalledWith('start_account_trial', expect.anything())
   })
   it('lets a verified billing admin pass IP checks without matching connection country', async () => {
     setBillingAdminControlsForTests({ hasBillingAdmin: async () => true })
@@ -56,7 +56,7 @@ describe('account trial server boundary', () => {
       return q
     } }) })
     expect(await call({ method: 'GET', headers: { 'x-vercel-ip-country': 'SE' } })).toMatchObject({ statusCode: 200 })
-    expect(rpc).not.toHaveBeenCalled()
+    expect(rpc).not.toHaveBeenCalledWith('start_account_trial', expect.anything())
   })
   it('rejects mismatching IP country even with the former confirmation header', async () => {
     const rpc = vi.fn(async () => ({ data: trial }))
@@ -121,7 +121,7 @@ describe('account trial server boundary', () => {
     expect(response.body.trial).toEqual({ eligible: true, used: false, endsAt: null })
     const mismatching = await call({ method: 'GET', headers: { 'x-vercel-ip-country': 'SE' } })
     expect(mismatching).toMatchObject({ statusCode: 403, body: { error: { code: 'RESIDENCE_LOCATION_MISMATCH' } } })
-    expect(rpc).not.toHaveBeenCalled()
+    expect(rpc).not.toHaveBeenCalledWith('start_account_trial', expect.anything())
   })
   it('fails closed without durable billing and without a valid trial response', async () => {
     expect(await accountTrial({ client: null, userId: USER, start: true })).toMatchObject({ ok: false, status: 503 })
@@ -134,6 +134,49 @@ describe('account trial server boundary', () => {
     }
     expect(lifecycle.clearCancelAtPeriodEnd).not.toHaveBeenCalled()
     expect(lifecycle.scheduleNextPeriodPlanChange).not.toHaveBeenCalled()
+  })
+  it('refuses a trial start for an address at a disposable email service', async () => {
+    const rpc = vi.fn(async () => ({ data: null, error: { message: 'email_not_permanent' } }))
+    setSupabaseAdminClientForTests({ schema: () => ({ rpc }) })
+    expect(await call()).toMatchObject({ statusCode: 403, body: { error: { code: 'EMAIL_NOT_PERMANENT' } } })
+  })
+  it('refuses a trial already used with the same email identity', async () => {
+    const rpc = vi.fn(async () => ({ data: null, error: { message: 'trial_already_used' } }))
+    setSupabaseAdminClientForTests({ schema: () => ({ rpc }) })
+    expect(await call()).toMatchObject({ statusCode: 409, body: { error: { code: 'TRIAL_ALREADY_USED' } } })
+  })
+  it('hides the offer when the email identity already used a trial or is disposable', async () => {
+    const flags = { trial_identity_used: false, trial_email_not_permanent: false }
+    const rpc = vi.fn(async fn => ({ data: flags[fn] ?? null, error: null }))
+    setSupabaseAdminClientForTests({ schema: () => ({ rpc, from: () => {
+      const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: null }), then: resolve => Promise.resolve({ data: [] }).then(resolve) }
+      return q
+    } }) })
+    expect((await call({ method: 'GET' })).body.trial).toEqual({ eligible: true, used: false, endsAt: null })
+    flags.trial_identity_used = true
+    expect((await call({ method: 'GET' })).body.trial).toEqual({ eligible: false, used: true, endsAt: null })
+    flags.trial_identity_used = false
+    flags.trial_email_not_permanent = true
+    expect((await call({ method: 'GET' })).body.trial).toEqual({ eligible: false, used: false, emailNotPermanent: true, endsAt: null })
+    expect(rpc).toHaveBeenCalledWith('trial_identity_used', { p_user_id: USER })
+    expect(rpc).not.toHaveBeenCalledWith('start_account_trial', expect.anything())
+  })
+  it('keeps the eligibility read working before the database functions exist', async () => {
+    const rpc = vi.fn(async () => ({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }))
+    setSupabaseAdminClientForTests({ schema: () => ({ rpc, from: () => {
+      const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: null }), then: resolve => Promise.resolve({ data: [] }).then(resolve) }
+      return q
+    } }) })
+    expect(await call({ method: 'GET' })).toMatchObject({ statusCode: 200, body: { trial: { eligible: true, used: false } } })
+  })
+  it('does not look up the identity once this account has its own trial', async () => {
+    const rpc = vi.fn()
+    setSupabaseAdminClientForTests({ schema: () => ({ rpc, from: () => {
+      const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: { started_at: '2026-11-01T00:00:00Z', ends_at: '2026-12-01T00:00:00Z' } }), then: resolve => Promise.resolve({ data: [] }).then(resolve) }
+      return q
+    } }) })
+    expect((await call({ method: 'GET' })).body.trial).toMatchObject({ eligible: false, used: true })
+    expect(rpc).not.toHaveBeenCalled()
   })
   it.each(['wardrobe', 'mealCalendar', 'checklists', 'personalCare', 'subscriptionFeatures'])('grants %s only within the server subscription period', async feature => {
     const readSubscription = async () => ({ subscription: trial, unavailable: false })

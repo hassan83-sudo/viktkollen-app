@@ -29,6 +29,7 @@ describe('Tips & Updates', () => {
       .toEqual(['Important information', 'Helpful guides', 'Install InfoOnTheGo', 'Subscriptions & scans', "What's next"])
     const titles = [...view.querySelectorAll('.tips-card-title')].map((node) => node.textContent)
     expect(titles).toEqual([
+      'Payment information',
       'AI Accuracy & Ongoing Improvements',
       'Payment or subscription issues?',
       'Updated app icon on iPhone',
@@ -62,19 +63,16 @@ describe('Tips & Updates', () => {
     expect(view().querySelector('a.tips-link').getAttribute('href')).toBe('https://infoonthego.vercel.app/')
   })
 
-  it('names the payment and technology providers first, each linked in a new tab with its logo', () => {
+  it('shows Payment information as a closed card that links SumUp in a new tab with its logo', () => {
     const view = render({ isAuthenticated: true })
-    const info = view.querySelector('#tips-important + .tips-provider-info')
-    expect(info).not.toBeNull()
-    expect(info.textContent).toContain('Payments are processed by SumUp.')
-    expect(info.textContent).toContain('InfoOnTheGo uses Supabase, Vercel and Google AI to provide its services. AI-generated results may contain errors.')
-    const links = [...info.querySelectorAll('a.tips-brand-link')].map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel'), a.querySelector('img').getAttribute('src')])
-    expect(links).toEqual([
-      ['SumUp', 'https://www.sumup.com/', '_blank', 'noopener noreferrer', '/brand-logos/sumup.svg'],
-      ['Supabase', 'https://supabase.com/', '_blank', 'noopener noreferrer', '/brand-logos/supabase.svg'],
-      ['Vercel', 'https://vercel.com/', '_blank', 'noopener noreferrer', '/brand-logos/vercel.svg'],
-      ['Google AI', 'https://ai.google/', '_blank', 'noopener noreferrer', '/brand-logos/google.svg'],
-    ])
+    const card = [...view.querySelectorAll('details.tips-card')].find((c) => c.querySelector('.tips-card-title').textContent === 'Payment information')
+    expect(card.open).toBe(false)
+    expect(card.querySelector('.tips-card-summary').textContent).toBe('How payments are processed')
+    expect(card.querySelector('.tips-card-body').textContent).toBe('Payments are processed by SumUp.')
+    const link = card.querySelector('a.tips-brand-link')
+    expect([link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel'), link.querySelector('img').getAttribute('src')])
+      .toEqual(['https://www.sumup.com/', '_blank', 'noopener noreferrer', '/brand-logos/sumup.svg'])
+    expect(view.textContent).not.toMatch(/Supabase|Vercel|Google AI|Technology & AI/)
   })
 
   it('loads each install guide only when its card is opened, and never plays the video by itself', () => {

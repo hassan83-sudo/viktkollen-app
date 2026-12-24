@@ -55,7 +55,11 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan,
   // Admins are let through even when the admin answer came after the gate started.
   if (isAdmin) return children
   if (state === 'checking') {
-    return <p className="start-plan-pending" role="status">{t('billing.loading')}</p>
+    return (
+      <p className="start-plan-pending sr-only" role="status">
+        {t('billing.loading')}
+      </p>
+    )
   }
   if (state === 'blocked') return <p role="alert">Account access is restricted. Contact customer support.</p>
   if (state === 'location-blocked') return <p role="alert">{LOCATION_RESTRICTION_MESSAGE}</p>

@@ -19,7 +19,7 @@ import {
   formatWeatherValue,
   getWeatherPermissionState,
 } from '../../services/overviewLiveContext.js'
-import { loadOverviewWeather } from '../../services/overviewWeather.js'
+import { loadOverviewWeather, readCachedOverviewWeather, writeCachedOverviewWeather } from '../../services/overviewWeather.js'
 import {
   clearHomeFoodCameraIntent,
   markHomeFoodCameraOpened,
@@ -1334,7 +1334,12 @@ function OverviewDashboard({
   )
   const [weatherAnnouncement, setWeatherAnnouncement] = useState('')
   const [profilePhoto, setProfilePhoto] = useState(() => readProfilePhoto())
-  const [weather, setWeather] = useState(() => createFallbackWeatherContext())
+  // The last live weather (at most 30 minutes old) is shown at once, so that
+  // date, clock and weather appear together; the live weather replaces it.
+  const [weather, setWeather] = useState(() => {
+    const cached = readCachedOverviewWeather()
+    return cached ? { ...createFallbackWeatherContext(), ...cached, fromCache: true } : createFallbackWeatherContext()
+  })
   const [weatherDayOpen, setWeatherDayOpen] = useState(false)
   const socialUiEnabled = isFeatureEnabled('socialUi', flags)
   const socialLiveEnabled = isFeatureEnabled('socialLive', flags)
@@ -1380,6 +1385,7 @@ function OverviewDashboard({
       const nextWeather = await loadOverviewWeather({ preferDevice: true })
       if (!nextWeather.hasLiveWeather) throw new Error('weather_unavailable')
       setWeather(nextWeather)
+      writeCachedOverviewWeather(nextWeather)
       setWeatherStatus('')
       setWeatherAnnouncement(t('home:weatherUpdated'))
     } catch {
@@ -1418,15 +1424,28 @@ function OverviewDashboard({
   useEffect(() => {
     let cancelled = false
 
+    // Saved weather is shown only until the live answer: it is dropped when
+    // location is no longer allowed or the live weather cannot be fetched.
+    const dropCachedWeather = () => setWeather((current) => (current.fromCache ? createFallbackWeatherContext() : current))
     getWeatherPermissionState().then(async (permissionState) => {
-      if (cancelled || permissionState !== 'granted') return
+      if (cancelled) return
+      if (permissionState !== 'granted') {
+        dropCachedWeather()
+        return
+      }
       const nextWeather = await loadOverviewWeather({ preferDevice: true })
-      if (!cancelled && nextWeather.hasLiveWeather) {
+      if (cancelled) return
+      if (nextWeather.hasLiveWeather) {
         setWeather(nextWeather)
+        writeCachedOverviewWeather(nextWeather)
         setWeatherStatus('')
+      } else {
+        dropCachedWeather()
       }
     }).catch(() => {
-      if (!cancelled) setWeatherStatus(t('home:weatherNotConnected'))
+      if (cancelled) return
+      dropCachedWeather()
+      setWeatherStatus(t('home:weatherNotConnected'))
     }).finally(() => {
       if (!cancelled) setWeatherPending(false)
     })

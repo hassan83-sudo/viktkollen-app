@@ -13298,7 +13298,8 @@ body:has(#app-section-home.is-active) {
 .app-shell:has(#app-section-home.is-active) .bottom-nav a {
   min-height: 54px;
   min-width: 0;
-  padding: 6px 4px 5px;
+  /* 2px less above and below: the 20% larger icons get 4px more room, same height. */
+  padding: 4px 4px 3px;
   gap: 3px;
   border-radius: 19px;
   color: rgba(229, 236, 255, 0.63);
@@ -13319,6 +13320,7 @@ body:has(#app-section-home.is-active) {
 
 /* Menu icons about 20% larger; the unread badge keeps its own size. */
 .app-shell:has(#app-section-home.is-active) .bottom-nav span.nav-icon {
+  height: 28px;
   font-size: 1.39rem;
 }
 

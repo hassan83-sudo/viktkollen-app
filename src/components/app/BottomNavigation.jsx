@@ -37,11 +37,11 @@ function BottomNavigation({
     >
       <style>{`
         .bottom-nav { display: grid !important; grid-template-columns: repeat(var(--bottom-nav-count), minmax(0, 1fr)) !important; }
-        .bottom-nav > a { min-width: 0 !important; width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 4px !important; padding: 8px 2px !important; text-align: center !important; overflow: hidden; }
+        .bottom-nav > a { min-width: 0 !important; width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 4px !important; padding: 6px 2px !important; text-align: center !important; overflow: hidden; }
         .bottom-nav > a > span { display: flex; align-items: center; justify-content: center; height: 24px; font-size: 21px; line-height: 1; }
         .bottom-nav > a > strong { display: block !important; position: static !important; max-width: 100%; font-size: clamp(8px, 2.2vw, 11px) !important; line-height: 1.15 !important; white-space: nowrap !important; overflow: hidden; }
         .bottom-nav > a > strong.nav-tips-label { white-space: normal !important; line-height: 1 !important; }
-        .bottom-nav > a > span.nav-icon { font-size: 25px; }
+        .bottom-nav > a > span.nav-icon { height: 28px; font-size: 25px; }
         .bottom-nav .tips-bulb { width: 29px; height: 29px; color: #FACC60; }
         .bottom-nav .support-headset { width: 29px; height: 29px; color: #36e4df; }
         .bottom-nav .nav-icon-more { color: #93C5FD; font-variant-emoji: text; }

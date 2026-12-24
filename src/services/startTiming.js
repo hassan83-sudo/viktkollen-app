@@ -7,21 +7,17 @@ export const HOME_READY_MARK = 'vk:home-ready'
 const parts = new Set()
 let marked = false
 
-export function noteHomeStartPart(part, perf = globalThis.performance, frame = globalThis.requestAnimationFrame) {
+export function noteHomeStartPart(part, perf = globalThis.performance) {
   if (marked || !part) return
   parts.add(part)
   if (!parts.has('dashboard') || !parts.has('images')) return
   marked = true
-  const mark = () => {
-    try {
-      perf?.mark?.(HOME_READY_MARK)
-    } catch {
-      // Timing is best effort only.
-    }
+  // Called from effects, which React runs after the view is painted.
+  try {
+    perf?.mark?.(HOME_READY_MARK)
+  } catch {
+    // Timing is best effort only.
   }
-  // After the next frame, so the mark is close to when the view is painted.
-  if (typeof frame === 'function') frame(mark)
-  else mark()
 }
 
 export function resetStartTimingForTests() {

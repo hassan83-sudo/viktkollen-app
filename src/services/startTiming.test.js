@@ -6,19 +6,18 @@ describe('start timing mark', () => {
 
   it('marks once, only when both the dashboard and the pictures are shown', () => {
     const perf = { mark: vi.fn() }
-    const frame = (callback) => callback()
-    noteHomeStartPart('images', perf, frame)
+    noteHomeStartPart('images', perf)
     expect(perf.mark).not.toHaveBeenCalled()
-    noteHomeStartPart('dashboard', perf, frame)
-    noteHomeStartPart('dashboard', perf, frame)
+    noteHomeStartPart('dashboard', perf)
+    noteHomeStartPart('dashboard', perf)
     expect(perf.mark).toHaveBeenCalledTimes(1)
     expect(perf.mark).toHaveBeenCalledWith(HOME_READY_MARK)
   })
 
   it('never throws when timing is unavailable', () => {
     expect(() => {
-      noteHomeStartPart('images', { mark: () => { throw new Error('no') } }, null)
-      noteHomeStartPart('dashboard', { mark: () => { throw new Error('no') } }, null)
+      noteHomeStartPart('images', { mark: () => { throw new Error('no') } })
+      noteHomeStartPart('dashboard', { mark: () => { throw new Error('no') } })
     }).not.toThrow()
   })
 })

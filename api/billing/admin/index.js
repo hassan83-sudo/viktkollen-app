@@ -22,6 +22,8 @@ import { aggregateProviderTelemetry } from '../../../src/services/billing/provid
 import { resolveDurableUsageRepository } from '../../_shared/billing/durableUsageRepository.js'
 import { accountAccessAdmin } from '../../_shared/billing/accountAccessAdmin.js'
 import { handleSalesSummary } from '../../_shared/billing/salesSummary.js'
+import { handleUserStatistics } from '../../_shared/billing/userStatistics.js'
+import { handleAccountNotices } from '../../_shared/billing/accountNotices.js'
 import { handlePaymentMonitorAdmin, handlePaymentMonitorCron } from '../../_shared/billing/paymentMonitorHandler.js'
 import { handleSumUpCheckoutInspect } from '../../_shared/billing/sumupCheckoutInspect.js'
 import { handleSumUpRenewal } from '../../_shared/billing/sumupRenewalHandler.js'
@@ -114,6 +116,8 @@ export default async function handler(request, response) {
   if (request.query?.__vk_route === 'sumup_renewal') return handleSumUpRenewal(request, response)
   if (request.query?.__vk_route === 'sumup_checkout_inspect') return handleSumUpCheckoutInspect(request, response)
   if (request.query?.__vk_route === 'sales_summary') return handleSalesSummary(request, response)
+  if (request.query?.__vk_route === 'user_statistics') return handleUserStatistics(request, response)
+  if (request.query?.__vk_route === 'account_notices') return handleAccountNotices(request, response)
   if (request.query?.__vk_route === 'payment_monitor') return handlePaymentMonitorCron(request, response)
   if (request.query?.__vk_route === 'payment_monitor_admin') return handlePaymentMonitorAdmin(request, response)
   if (request.query?.__vk_route === 'sumup_setup_attach_existing') {

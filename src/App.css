@@ -11266,6 +11266,13 @@ body:has(#app-section-home.is-active) {
   margin-left: 8px;
 }
 
+/* A separator only stands between two shown values: none after the clock
+   (the hidden city follows it) and none after "Weather not connected". */
+#app-section-home.is-active .overview-live-meta p:first-child span:not(:first-child)::after,
+#app-section-home.is-active .overview-live-meta .overview-weather-empty::after {
+  content: none;
+}
+
 #app-section-home.is-active .overview-live-meta .overview-weather-empty {
   color: #fff;
 }

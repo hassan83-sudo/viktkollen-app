@@ -219,34 +219,8 @@
   overflow-wrap: anywhere;
 }
 
-/* Important information: payments and technology providers. Logos sit on a
-   small white plate so their official colours stay unchanged on the dark page. */
-.tips-provider-info {
-  display: grid;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--tips-border);
-  border-radius: 16px;
-  background: var(--tips-surface);
-}
-
-.tips-provider-info section {
-  display: grid;
-  gap: 6px;
-}
-
-.tips-provider-info h4 {
-  margin: 0;
-  color: var(--tips-accent);
-  font-size: 0.98rem;
-}
-
-.tips-provider-info p {
-  margin: 0;
-  color: rgba(232, 238, 255, 0.88);
-  line-height: 1.9;
-}
-
+/* Payment information: the provider's logo sits on a small white plate so its
+   official colours stay unchanged on the dark page. */
 .tips-brand-link {
   display: inline-flex;
   align-items: center;
@@ -277,12 +251,6 @@
   display: block;
   width: 16px;
   height: 16px;
-}
-
-@media (min-width: 900px) {
-  .tips-group-important > .tips-provider-info {
-    grid-column: 1 / -1;
-  }
 }
 
 /* Install guides: the combined image and the 9:16 video stack on phones and

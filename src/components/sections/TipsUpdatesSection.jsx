@@ -11,6 +11,7 @@ const ICON_PATHS = {
   help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01',
   phone: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
   monitor: 'M3 4h18v12H3zM8 20h8M12 16v4',
+  card: 'M3 6h18v12H3zM3 10h18M7 15h4',
   globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
   image: 'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15.5 8.5h.01',
   share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
@@ -53,33 +54,14 @@ const INSTALL_GUIDES = [
   { slug: 'use-without-installation', title: 'Use without installation', icon: 'globe' },
 ]
 
-// Service providers named in Important information, with their official logos
-// (public/brand-logos). Each name opens the provider's site in a new tab.
+// The payment provider named in Important information, with its official logo
+// (public/brand-logos). The name opens the provider's site in a new tab.
 function BrandLink({ href, logo, name }) {
   return (
     <a className="tips-brand-link" href={href} rel="noopener noreferrer" target="_blank">
       <span className="tips-brand-logo"><img alt="" decoding="async" height="16" src={`/brand-logos/${logo}.svg`} width="16" /></span>
       {name}
     </a>
-  )
-}
-
-function ProviderInformation() {
-  return (
-    <div className="tips-provider-info">
-      <section aria-labelledby="tips-payments-heading">
-        <h4 id="tips-payments-heading">Payments</h4>
-        <p>Payments are processed by <BrandLink href="https://www.sumup.com/" logo="sumup" name="SumUp" />.</p>
-      </section>
-      <section aria-labelledby="tips-technology-heading">
-        <h4 id="tips-technology-heading">Technology &amp; AI</h4>
-        <p>
-          InfoOnTheGo uses <BrandLink href="https://supabase.com/" logo="supabase" name="Supabase" />,{' '}
-          <BrandLink href="https://vercel.com/" logo="vercel" name="Vercel" /> and{' '}
-          <BrandLink href="https://ai.google/" logo="google" name="Google AI" /> to provide its services. AI-generated results may contain errors.
-        </p>
-      </section>
-    </div>
   )
 }
 
@@ -159,7 +141,9 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
       </header>
 
       <TipGroup id="tips-important" title="Important information" tone="important">
-        <ProviderInformation />
+        <TipCard icon="card" title="Payment information" summary="How payments are processed" tone="important">
+          <p>Payments are processed by <BrandLink href="https://www.sumup.com/" logo="sumup" name="SumUp" />.</p>
+        </TipCard>
         <TipCard icon="warning" title="AI Accuracy & Ongoing Improvements" summary="AI may make mistakes. Do not rely on AI for safety." tone="important">
           <p>InfoOnTheGo is a newly developed AI-powered application that is continuously being tested and improved.</p>
           <p>Testing under different outdoor conditions is still ongoing. Identification accuracy may vary depending on image quality, lighting, camera angle and subject.</p>

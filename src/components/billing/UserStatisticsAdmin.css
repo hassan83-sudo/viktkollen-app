@@ -1,0 +1,18 @@
+.user-stats { display: grid; gap: .75rem; margin-top: .8rem; }
+.user-stats__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.user-stats__head h3 { margin: 0; font-size: 1.15rem; }
+.user-stats__head button { min-height: 40px; padding: .4rem .85rem; border: 1px solid var(--admin-border, rgba(99, 210, 235, .25)); border-radius: 10px; background: #12304d; color: #f7fbff; font-weight: 700; }
+.user-stats__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.user-stats__tile { display: grid; align-content: start; gap: .2rem; min-width: 0; min-height: 86px; padding: .6rem .65rem; border: 1px solid var(--admin-border, rgba(99, 210, 235, .25)); border-radius: 13px; background: linear-gradient(145deg, #17304f, #0d1e34); }
+.user-stats__tile small { color: #c5d5e7; font-size: .74rem; line-height: 1.2; }
+.user-stats__tile strong { font-size: 1.55rem; line-height: 1.1; }
+.user-stats__tile span { color: #9fb6cf; font-size: .68rem; line-height: 1.2; }
+.user-stats__countries { padding: .65rem; border: 1px solid var(--admin-border, rgba(99, 210, 235, .25)); border-radius: 13px; background: rgba(9, 24, 43, .9); overflow-x: auto; }
+.user-stats__countries h4 { margin: 0 0 .4rem; font-size: .95rem; }
+.user-stats__countries table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.user-stats__countries th, .user-stats__countries td { padding: .35rem .4rem; border-bottom: 1px solid rgba(126, 171, 205, .2); text-align: left; white-space: nowrap; }
+.user-stats__countries td:not(:first-child), .user-stats__countries th:not(:first-child) { text-align: right; }
+.user-stats__note { margin: 0; color: #b8cbe0; font-size: .74rem; line-height: 1.35; }
+@media (min-width: 720px) {
+  .user-stats__grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

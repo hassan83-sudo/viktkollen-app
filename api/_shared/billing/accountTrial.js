@@ -14,6 +14,7 @@ export async function accountTrial({ userId, start = false, client = createSupab
       if (error) {
         if (CONFLICTS.has(error.message)) return { ok: false, status: 409, code: error.message.toUpperCase() }
         if (error.message === 'email_password_required') return { ok: false, status: 403, code: 'EMAIL_PASSWORD_REQUIRED' }
+        if (error.message === 'email_not_permanent') return { ok: false, status: 403, code: 'EMAIL_NOT_PERMANENT' }
         throw error
       }
       if (!data || data.status !== 'TRIALING' || data.plan_id !== 'plan.trial.30days') throw new Error('invalid_trial')
@@ -24,16 +25,37 @@ export async function accountTrial({ userId, start = false, client = createSupab
     if (error) throw error
     const current = await readDurableUserSubscription(userId, client)
     if (current.unavailable) throw new Error('subscription_unavailable')
+    // A trial already used with the same email identity (also from a deleted
+    // account) or an address at a disposable email service. The start is
+    // refused by the database either way; this only keeps the offer hidden.
+    const [identityUsed, emailNotPermanent] = data ? [false, false] : await Promise.all([
+      readTrialFlag(client, 'trial_identity_used', userId),
+      readTrialFlag(client, 'trial_email_not_permanent', userId),
+    ])
+    const used = Boolean(data) || identityUsed
     return {
       ok: true,
       status: 200,
       trial: {
-        eligible: !data && !['TRIALING', 'ACTIVE', 'PAST_DUE', 'PAUSED'].includes(current.subscription.status),
-        used: Boolean(data),
+        eligible: !used && !emailNotPermanent && !['TRIALING', 'ACTIVE', 'PAST_DUE', 'PAUSED'].includes(current.subscription.status),
+        used,
+        ...(emailNotPermanent ? { emailNotPermanent: true } : {}),
         endsAt: data?.ends_at || null,
       },
     }
   } catch {
     return { ok: false, status: 503, code: 'TRIAL_UNAVAILABLE' }
+  }
+}
+
+// Read-only flags from the trial abuse protection. If the database function is
+// not there yet (code deployed before the migration), the flag reads as false
+// and the database still decides when a trial is started.
+async function readTrialFlag(client, fn, userId) {
+  try {
+    const result = await client.schema('billing').rpc(fn, { p_user_id: userId })
+    return result?.error ? false : result?.data === true
+  } catch {
+    return false
   }
 }

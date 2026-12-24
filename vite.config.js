@@ -1,5 +1,7 @@
 import process from 'node:process'
 import { Buffer } from 'node:buffer'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
@@ -222,6 +224,20 @@ export function shouldBuildBodyScanPreview(env = process.env) {
 export default defineConfig(({ mode }) => {
   loadServerOnlyDevEnv(mode)
   const bodyScanPreview = shouldBuildBodyScanPreview()
+  // Each built deployment has its own identity, even when package.json is unchanged.
+  const buildId = randomUUID()
+  const packageVersion = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
+  const appVersion = {
+    buildId,
+    version: process.env.VITE_APP_VERSION || packageVersion,
+  }
+  const releaseManifest = {
+    name: 'infoonthego-release-manifest',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'app-version.json', source: JSON.stringify(appVersion) })
+    },
+  }
 
   return {
     build: {
@@ -241,8 +257,9 @@ export default defineConfig(({ mode }) => {
     },
     define: {
       __VK_BODY_SCAN_PREVIEW__: JSON.stringify(bodyScanPreview),
+      __VK_APP_RELEASE__: JSON.stringify(appVersion),
     },
-    plugins: [react(), basicSsl(), legacyAiApiDevMiddleware(), nutritionPhotoApiDevMiddleware(), natureScanApiDevMiddleware()],
+    plugins: [releaseManifest, react(), basicSsl(), legacyAiApiDevMiddleware(), nutritionPhotoApiDevMiddleware(), natureScanApiDevMiddleware()],
     server: {
       allowedHosts: true,
       host: true,

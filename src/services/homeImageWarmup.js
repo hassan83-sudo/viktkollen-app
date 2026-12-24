@@ -14,9 +14,6 @@ export const HOME_IMAGES = Object.freeze([
   }),
 ])
 
-// Never hold Home back for long on a slow connection.
-export const HOME_IMAGES_MAX_WAIT_MS = 700
-
 let state = { started: false, settled: false, promise: null }
 const listeners = new Set()
 
@@ -29,17 +26,21 @@ function settle() {
 function loadOne(ImageImpl, image) {
   return new Promise((resolve) => {
     const element = new ImageImpl()
+    let finished = false
+    const finish = () => {
+      if (finished) return
+      finished = true
+      resolve()
+    }
     element.decoding = 'async'
     if ('fetchPriority' in element) element.fetchPriority = 'high'
-    const done = () => {
-      if (typeof element.decode === 'function') element.decode().then(resolve, resolve)
-      else resolve()
-    }
-    element.onload = done
-    element.onerror = () => resolve()
+    // Do not wait on decode(): Safari and installed PWAs can stall there.
+    element.onload = finish
+    element.onerror = finish
     if (image.sizes) element.sizes = image.sizes
     if (image.srcset) element.srcset = image.srcset
     element.src = image.src
+    if (element.complete) finish()
   })
 }
 
@@ -68,18 +69,13 @@ export function onHomeImagesSettled(listener) {
   return () => listeners.delete(listener)
 }
 
-// True once the pictures are ready, or after HOME_IMAGES_MAX_WAIT_MS at most.
+// True once the background and scan-card pictures have loaded or failed.
 export function useHomeImagesReady() {
   const [ready, setReady] = useState(() => homeImagesSettled())
   useEffect(() => {
     if (ready) return undefined
     void warmHomeImages()
-    const stop = onHomeImagesSettled(() => setReady(true))
-    const timer = window.setTimeout(() => setReady(true), HOME_IMAGES_MAX_WAIT_MS)
-    return () => {
-      stop()
-      window.clearTimeout(timer)
-    }
+    return onHomeImagesSettled(() => setReady(true))
   }, [ready])
   return ready
 }

@@ -100,8 +100,8 @@ function HomeSection({
       id="home"
       label={t('sectionLabel')}
     >
-      {/* Keeps the start view invisible, for at most a moment, until the
-          background and the scan card's picture can appear together. */}
+      {/* Holds the start view until the background and scan-card picture
+          can appear with the Scan button and the navigation menu. */}
       {homeImagesReady ? null : <span className="home-start-pending" hidden />}
       {isArgentinaVisitor() ? (
         <a href="#contract-withdrawal" onClick={(event) => {

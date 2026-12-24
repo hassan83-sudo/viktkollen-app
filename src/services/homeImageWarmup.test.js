@@ -35,3 +35,14 @@ it('never leaves Home waiting when a picture fails to load', async () => {
   expect(homeImagesSettled()).toBe(true)
   expect(notified).toBe(true)
 })
+
+it('settles from cache without waiting on decode or a timer', async () => {
+  class CachedImage {
+    complete = true
+    set src(value) { this._src = value }
+    get src() { return this._src }
+    decode() { return new Promise(() => {}) }
+  }
+  await warmHomeImages({ ImageImpl: CachedImage })
+  expect(homeImagesSettled()).toBe(true)
+})

@@ -158,3 +158,51 @@ export function requestDeviceLocation(geolocation = typeof navigator === 'undefi
     )
   })
 }
+
+// Last live weather for Home, so that date, clock and weather appear together
+// on the next start. Only the shown values are kept (no coordinates), and only
+// for a short while; the live weather is still fetched as before.
+const WEATHER_CACHE_KEY = 'viktkollen.home.weather.v1'
+export const WEATHER_CACHE_MAX_AGE_MS = 30 * 60 * 1000
+const WEATHER_CACHE_FIELDS = [
+  'city', 'condition', 'feelsLikeC', 'icon', 'precipitationRiskPercent', 'sourceLabel',
+  'sunriseLabel', 'sunsetLabel', 'temperatureC', 'updatedAt', 'windSpeedMs',
+]
+
+function weatherStorage() {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage
+  } catch {
+    return null
+  }
+}
+
+export function writeCachedOverviewWeather(weather, { now = Date.now(), storage = weatherStorage() } = {}) {
+  if (!storage || !weather?.hasLiveWeather) return
+  const values = {}
+  for (const field of WEATHER_CACHE_FIELDS) {
+    if (weather[field] !== undefined) values[field] = weather[field]
+  }
+  try {
+    storage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ savedAt: now, values }))
+  } catch {
+    // Storage full or blocked: Home simply waits for the live weather.
+  }
+}
+
+export function readCachedOverviewWeather({ now = Date.now(), storage = weatherStorage() } = {}) {
+  if (!storage) return null
+  try {
+    const parsed = JSON.parse(storage.getItem(WEATHER_CACHE_KEY) || 'null')
+    if (!parsed || typeof parsed.savedAt !== 'number' || !parsed.values || typeof parsed.values !== 'object') return null
+    const age = now - parsed.savedAt
+    if (!(age >= 0 && age <= WEATHER_CACHE_MAX_AGE_MS)) return null
+    const values = {}
+    for (const field of WEATHER_CACHE_FIELDS) {
+      if (parsed.values[field] !== undefined) values[field] = parsed.values[field]
+    }
+    return { ...values, hasLiveWeather: true, hourly: [] }
+  } catch {
+    return null
+  }
+}

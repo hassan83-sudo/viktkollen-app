@@ -10956,16 +10956,23 @@ body:has(#app-section-home.is-active) {
   overflow: visible;
 }
 
-/* Background, scan card, picture and buttons appear in the same frame: no
-   background while the start gate waits for the server, and the start view
-   stays invisible (700 ms at most) while its pictures finish loading. */
+/* Background, scan card, picture, Scan button, and nav appear together.
+   :has() is the same WebKit path Safari and the installed PWA already use
+   for home-nav styling. */
 #app-section-home.is-active:has(.start-plan-pending),
 #app-section-home.is-active:has(> .home-start-pending) {
   background-image: none;
 }
 
+#app-section-home.is-active:has(.start-plan-pending) > *,
 #app-section-home.is-active:has(> .home-start-pending) > * {
   visibility: hidden;
+}
+
+.app-shell:has(#app-section-home.is-active .start-plan-pending) .bottom-nav,
+.app-shell:has(#app-section-home.is-active > .home-start-pending) .bottom-nav {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 #app-section-home.is-active,
@@ -11228,6 +11235,44 @@ body:has(#app-section-home.is-active) {
   height: 14px;
   color: #b7c8f4;
   stroke-width: 2.7;
+}
+
+/* Date, clock and weather: crisp white text and icons on a discreet dark
+   gradient. The gradient's padding is offset by an equal negative margin,
+   so the section keeps its height and the Scan card does not move. */
+#app-section-home.is-active .overview-live-meta {
+  width: calc(100% + 16px);
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(90deg, rgba(3, 8, 20, 0.5) 0%, rgba(3, 8, 20, 0.32) 62%, rgba(3, 8, 20, 0) 100%);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+
+#app-section-home.is-active .overview-live-meta span {
+  gap: 5px;
+}
+
+#app-section-home.is-active .overview-live-meta .overview-svg-icon {
+  color: #fff;
+  stroke-width: 2.4;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
+}
+
+#app-section-home.is-active .overview-live-meta p:first-child span:not(:last-child)::after,
+#app-section-home.is-active .overview-live-meta p:nth-child(2) span:not(:last-child)::after {
+  color: #fff;
+  margin-left: 8px;
+}
+
+#app-section-home.is-active .overview-live-meta .overview-weather-empty {
+  color: #fff;
+}
+
+#app-section-home.is-active .overview-live-meta .overview-weather-connect {
+  /* My location keeps its light blue. */
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
 }
 
 #app-section-home.is-active .overview-header-actions {

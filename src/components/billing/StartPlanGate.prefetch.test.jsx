@@ -117,5 +117,15 @@ it('lets an admin through when the admin answer arrives after the gate started',
 it('keeps the home background back until the start view can appear with it', () => {
   const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../App.css'), 'utf8')
   expect(css).toMatch(/#app-section-home\.is-active:has\(\.start-plan-pending\),\s*#app-section-home\.is-active:has\(> \.home-start-pending\)\s*\{\s*background-image: none;/)
-  expect(css).toMatch(/#app-section-home\.is-active:has\(> \.home-start-pending\) > \*\s*\{\s*visibility: hidden;/)
+  expect(css).toMatch(/#app-section-home\.is-active:has\(\.start-plan-pending\) > \*,\s*#app-section-home\.is-active:has\(> \.home-start-pending\) > \*\s*\{\s*visibility: hidden;/)
+  expect(css).toMatch(/\.app-shell:has\(#app-section-home\.is-active \.start-plan-pending\) \.bottom-nav,\s*\.app-shell:has\(#app-section-home\.is-active > \.home-start-pending\) \.bottom-nav\s*\{/)
+})
+
+it('does not show Loading subscription as visible start copy', () => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+  render(<StartPlanGate userId="user-a"><button>Scan</button></StartPlanGate>)
+  const status = screen.getByRole('status')
+  expect(status.textContent).toContain('Loading subscription')
+  expect(status.className).toMatch(/\bsr-only\b/)
+  expect(status.className).toMatch(/\bstart-plan-pending\b/)
 })

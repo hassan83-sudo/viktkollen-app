@@ -86,6 +86,9 @@ export function dailyReportMessage(report = {}) {
       `Active paying customers: ${pair(report.paying_active)}`,
       `Scans completed (free): ${pair(scansFree)}`,
       `Scans completed (paid): ${pair(scansPaid)}`,
+      ...(Number(report.scans?.unclassified?.all) > 0 ? [`Scans without quota or plan data: ${pair(report.scans.unclassified)}`] : []),
+      '',
+      'Scans are classified by the plan on their quota reservation, otherwise by the account\'s plan assignment at the time.',
     ].join('\n'),
   }
 }

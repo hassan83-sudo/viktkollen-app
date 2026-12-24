@@ -115,8 +115,13 @@ export default function UserStatisticsAdmin({ token, fetcher = fetch }) {
 
           <p className="user-stats__note">
             Stora siffror gäller riktiga kunder. Ägare och administratörer ({count(users.internal?.admin)}) och testkonton
-            ({count(users.internal?.test)}) räknas separat. En skanning räknas som betald om den gjordes under en betald period.
-            Uppdaterad {updatedAt(stats.generated_at)}.
+            ({count(users.internal?.test)}) räknas separat. Skanningar klassas efter planen i skanningens kvotreservation,
+            annars efter kontots tilldelade plan när skanningen gjordes. Gratisskanningar omfattar gratisplan och gratisperiod
+            ({count(stats.scans?.trial?.customers)} under gratisperiod).
+            {count(stats.scans?.unclassified?.all) > 0
+              ? ` ${count(stats.scans?.unclassified?.all)} skanningar (${count(stats.scans?.unclassified?.customers)} från kunder) saknar kvot- och plandata och räknas varken som gratis eller betalda.`
+              : ''}
+            {' '}Uppdaterad {updatedAt(stats.generated_at)}.
           </p>
         </>
       ) : null}

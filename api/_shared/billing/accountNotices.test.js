@@ -135,6 +135,13 @@ describe('daglig sammanställning kl. 21.00', () => {
     expect(text).toContain('Active paying customers: 4 (incl. test/admin: 5)')
     expect(text).toContain('Scans completed (free): 10 (incl. test/admin: 30)')
     expect(text).toContain('Scans completed (paid): 5')
+    expect(text).not.toContain('without quota')
+  })
+
+  it('visar skanningar utan kvot- och plandata separat', () => {
+    const { text } = dailyReportMessage({ day: '2026-12-24', scans: { free: { customers: 1, all: 1 }, paid: { customers: 0, all: 0 }, unclassified: { customers: 0, all: 3 } } })
+    expect(text).toContain('Scans without quota or plan data: 0 (incl. test/admin: 3)')
+    expect(text).toContain('quota reservation')
   })
 })
 

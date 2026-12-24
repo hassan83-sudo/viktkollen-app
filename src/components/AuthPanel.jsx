@@ -262,6 +262,12 @@ function AuthPanel({
     }
   }
 
+  // PREVIEW ONLY (never on main): ?vkpreview=account-created shows the view with a sample address.
+  const previewAccountCreated = typeof window !== 'undefined' && window.location.search.includes('vkpreview=account-created')
+  if (previewAccountCreated && mode !== 'confirm-email') {
+    queueMicrotask(() => { setMode('confirm-email'); setResetCooldown(41) })
+    if (!email) queueMicrotask(() => setEmail('name@example.com'))
+  }
   if (mode === 'confirm-email') {
     return (
       <main className="app-shell welcome-shell">

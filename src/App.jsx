@@ -145,7 +145,7 @@ import {
 import { restorePendingHomeFoodScan } from './services/nutritionScanHomeCapture.js'
 import i18n, { changeAppLanguage, getActiveLanguageCode } from './i18n/index.js'
 import { getFeatureFlags, isFeatureEnabled } from './features/featureRegistry.js'
-import { AI_DEVELOPMENT_NOTICE } from './content/aiNotice.js'
+import TipsUpdatesSection from './components/sections/TipsUpdatesSection.jsx'
 
 const LaunchReadinessPanel = lazy(() => import('./components/LaunchReadinessPanel.jsx'))
 const DataImportCenter = lazy(() => import('./components/DataImportCenter.jsx'))
@@ -3500,14 +3500,7 @@ function App() {
 
         {activeAppSection === 'tips' && (
           <AppSection activeSection={activeAppSection} id="tips" label="Tips & Updates">
-            <article className="panel">
-              <h2>Tips &amp; Updates</h2>
-              <h3>About AI</h3>
-              <p>{AI_DEVELOPMENT_NOTICE}</p>
-              <h3>Display &amp; Layout</h3>
-              <p>On some devices, content may appear too large or slightly misaligned. If this happens, you can adjust the view by pinching or spreading two fingers on the screen to zoom in or out.</p>
-              <p>We are continuously working to improve the layout across different devices and screen sizes.</p>
-            </article>
+            <TipsUpdatesSection isAuthenticated={Boolean(authUserId)} onOpenSupport={() => setActiveAppSection('support')} />
           </AppSection>
         )}
 

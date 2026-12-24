@@ -1,7 +1,7 @@
 import { resolveConfirmationEmailLocale } from './auth/confirmationEmail.js'
 import { marketAccessUserData } from './marketAccess.js'
-import {
 import { getConfirmationRedirectUrl } from './auth/authLinkError.js'
+import {
   getSupabaseStatus,
   isSupabaseConfigured,
   supabase,

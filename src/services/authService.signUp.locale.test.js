@@ -26,7 +26,7 @@ describe('signUpWithEmail locale', () => {
     expect(signUp).toHaveBeenCalledWith({
       email: 'user@example.test',
       password: 'secret1',
-      options: { data: { locale: 'ar', age_confirmed_18: true, residence_country: '', residence_region: '' } },
+      options: { emailRedirectTo: 'https://infoonthego.vercel.app/', data: { locale: 'ar', age_confirmed_18: true, residence_country: '', residence_region: '' } },
     })
   })
 
@@ -35,13 +35,15 @@ describe('signUpWithEmail locale', () => {
     expect(signUp.mock.calls[0][0].options.data.locale).toBe('sv')
   })
 
-  it('keeps signup limited to email, password, locale and market access', async () => {
+  it('keeps signup limited to email, password, locale, market access and the public return address', async () => {
     await signUpWithEmail({ email: 'user@example.test', password: 'secret1', languageCode: 'es', country: 'ES' })
     const payload = signUp.mock.calls[0][0]
     expect(Object.keys(payload)).toEqual(['email', 'password', 'options'])
+    // The confirmation link returns to the public address; Supabase only accepts it when allow-listed.
     expect(payload.options).toEqual({
+      emailRedirectTo: 'https://infoonthego.vercel.app/',
       data: { locale: 'es', age_confirmed_18: true, residence_country: 'ES', residence_region: '' },
     })
-    expect(JSON.stringify(payload)).not.toMatch(/emailRedirectTo|quota|trial|plan/)
+    expect(JSON.stringify(payload)).not.toMatch(/quota|trial|plan/)
   })
 })

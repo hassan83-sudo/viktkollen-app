@@ -144,6 +144,8 @@ import { restorePendingHomeFoodScan } from './services/nutritionScanHomeCapture.
 import i18n, { changeAppLanguage, getActiveLanguageCode } from './i18n/index.js'
 import { getFeatureFlags, isFeatureEnabled } from './features/featureRegistry.js'
 import TipsUpdatesSection from './components/sections/TipsUpdatesSection.jsx'
+import AuthLinkErrorScreen from './components/AuthLinkErrorScreen.jsx'
+import { INITIAL_AUTH_LINK_ERROR, clearAuthLinkErrorFromUrl } from './services/auth/authLinkError.js'
 
 const LaunchReadinessPanel = lazy(() => import('./components/LaunchReadinessPanel.jsx'))
 // Not needed on Home: loaded when first opened (inside the sections' Suspense).
@@ -976,6 +978,8 @@ function App() {
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [currentLanguage, setCurrentLanguage] = useState(() => getActiveLanguageCode())
   const [activeAppSection, setActiveAppSection] = useState('home')
+  // A failed email link (expired, used or invalid) is shown first, never as Home.
+  const [authLinkError, setAuthLinkError] = useState(INITIAL_AUTH_LINK_ERROR)
   const featureFlags = getFeatureFlags()
   const reminderHubUiEnabled = isFeatureEnabled('reminderHubUi', featureFlags)
   const socialUiEnabled = isFeatureEnabled('socialUi', featureFlags)
@@ -3168,6 +3172,16 @@ function App() {
   // Keep the loading screen until the authenticated user's profile is hydrated.
   // Otherwise a cold start briefly mounts Home with placeholder data before
   // the queued hydration switches its layout (and may trigger a visible jump).
+  if (authLinkError) {
+    return (
+      <AuthLinkErrorScreen
+        error={authLinkError}
+        signedInEmail={authLoading ? '' : authSession?.user?.email || ''}
+        onContinue={() => { clearAuthLinkErrorFromUrl(); setAuthLinkError(null) }}
+      />
+    )
+  }
+
   if (authLoading || (authSession && !profileWeightsHydrated)) {
     return <AppLoadingScreen />
   }

@@ -119,3 +119,53 @@
     padding-inline: 40px;
   }
 }
+
+.account-created-check.is-error {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.16);
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.3);
+}
+
+.account-created-actions .field {
+  text-align: left;
+}
+
+/* Password fields: an eye button inside the right edge of each field. */
+.password-input {
+  position: relative;
+  display: block;
+}
+
+.password-input > input {
+  box-sizing: border-box;
+  width: 100%;
+  padding-right: 52px;
+}
+
+.password-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: #c3cfe2;
+  background: transparent;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.password-eye svg {
+  width: 22px;
+  height: 22px;
+}
+
+.password-eye:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 1px;
+}

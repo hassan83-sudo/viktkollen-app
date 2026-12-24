@@ -53,6 +53,36 @@ const INSTALL_GUIDES = [
   { slug: 'use-without-installation', title: 'Use without installation', icon: 'globe' },
 ]
 
+// Service providers named in Important information, with their official logos
+// (public/brand-logos). Each name opens the provider's site in a new tab.
+function BrandLink({ href, logo, name }) {
+  return (
+    <a className="tips-brand-link" href={href} rel="noopener noreferrer" target="_blank">
+      <span className="tips-brand-logo"><img alt="" decoding="async" height="16" src={`/brand-logos/${logo}.svg`} width="16" /></span>
+      {name}
+    </a>
+  )
+}
+
+function ProviderInformation() {
+  return (
+    <div className="tips-provider-info">
+      <section aria-labelledby="tips-payments-heading">
+        <h4 id="tips-payments-heading">Payments</h4>
+        <p>Payments are processed by <BrandLink href="https://www.sumup.com/" logo="sumup" name="SumUp" />.</p>
+      </section>
+      <section aria-labelledby="tips-technology-heading">
+        <h4 id="tips-technology-heading">Technology &amp; AI</h4>
+        <p>
+          InfoOnTheGo uses <BrandLink href="https://supabase.com/" logo="supabase" name="Supabase" />,{' '}
+          <BrandLink href="https://vercel.com/" logo="vercel" name="Vercel" /> and{' '}
+          <BrandLink href="https://ai.google/" logo="google" name="Google AI" /> to provide its services. AI-generated results may contain errors.
+        </p>
+      </section>
+    </div>
+  )
+}
+
 function InstallGuideMedia({ guide }) {
   const base = `/guides/${guide.slug}`
   return (
@@ -129,6 +159,7 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
       </header>
 
       <TipGroup id="tips-important" title="Important information" tone="important">
+        <ProviderInformation />
         <TipCard icon="warning" title="AI Accuracy & Ongoing Improvements" summary="AI may make mistakes. Do not rely on AI for safety." tone="important">
           <p>InfoOnTheGo is a newly developed AI-powered application that is continuously being tested and improved.</p>
           <p>Testing under different outdoor conditions is still ongoing. Identification accuracy may vary depending on image quality, lighting, camera angle and subject.</p>

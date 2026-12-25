@@ -29,7 +29,10 @@ const state = {
   audioContexts: new Set(),
   intervals: new Set(),
   timeouts: new Set(),
-  listeners: { total: 0, window: {}, document: {} },
+  listeners: { window: {}, document: {} },
+  listenerTargets: [],
+  listenerRegistry: new WeakMap(),
+  pendingSystemCamera: false,
   last: '',
   native: {},
   subscribers: new Set(),
@@ -93,6 +96,24 @@ function liveTracks() {
   return [...state.tracks].filter((t) => t.readyState === 'live')
 }
 
+// Listeners still attached to live targets: window, document and elements that
+// are still in the page. Listeners on removed elements disappear with them.
+function liveListenerCount() {
+  let total = 0
+  const keep = []
+  for (const ref of state.listenerTargets) {
+    const target = ref.deref()
+    if (!target) continue
+    const entry = state.listenerRegistry.get(target)
+    if (!entry || entry.size === 0) continue
+    keep.push(ref)
+    if (typeof Node !== 'undefined' && target instanceof Node && target !== document && !target.isConnected) continue
+    for (const set of entry.values()) total += set.size
+  }
+  state.listenerTargets = keep
+  return total
+}
+
 export function getSnapshot() {
   const tracks = liveTracks()
   const media = typeof document === 'undefined' ? [] : [...document.querySelectorAll('video, audio')]
@@ -105,7 +126,7 @@ export function getSnapshot() {
     mediaPlaying: media.filter((m) => !m.paused).length,
     intervals: state.intervals.size,
     timeouts: state.timeouts.size,
-    listeners: state.listeners.total,
+    listeners: liveListenerCount(),
     windowListeners: top(state.listeners.window),
     documentListeners: top(state.listeners.document),
   }
@@ -113,6 +134,7 @@ export function getSnapshot() {
 
 function snapshotLine() {
   const s = getSnapshot()
+  // listeners = still attached to live targets (window, document, elements in the page)
   return `cam=${s.cameraTracks} mic=${s.micTracks} audioCtx=${s.audioContexts} media=${s.mediaElements}/${s.mediaPlaying}playing intervals=${s.intervals} timeouts=${s.timeouts} listeners=${s.listeners} win[${s.windowListeners}] doc[${s.documentListeners}]`
 }
 
@@ -242,21 +264,33 @@ function installTimersAndListeners() {
   w.clearTimeout = function (id) { state.timeouts.delete(id); return nativeClearTimeout.call(w, id) }
 
   const ET = window.EventTarget?.prototype
-  if (!ET) return
+  if (!ET || typeof WeakRef === 'undefined') return
   const add = ET.addEventListener
   const remove = ET.removeEventListener
   const bucket = (target) => (target === window ? state.listeners.window : target === document ? state.listeners.document : null)
+  const keyOf = (type, options) => `${type}|${options === true || options?.capture === true ? 'c' : 'b'}`
   ET.addEventListener = function (type, listener, options) {
     if (listener) {
-      state.listeners.total += 1
-      const b = bucket(this)
-      if (b) b[type] = (b[type] || 0) + 1
+      let entry = state.listenerRegistry.get(this)
+      if (!entry) {
+        entry = new Map()
+        state.listenerRegistry.set(this, entry)
+        state.listenerTargets.push(new WeakRef(this))
+      }
+      const key = keyOf(type, options)
+      if (!entry.has(key)) entry.set(key, new Set())
+      const set = entry.get(key)
+      if (!set.has(listener)) {
+        set.add(listener)
+        const b = bucket(this)
+        if (b) b[type] = (b[type] || 0) + 1
+      }
     }
     return add.call(this, type, listener, options)
   }
   ET.removeEventListener = function (type, listener, options) {
-    if (listener) {
-      state.listeners.total = Math.max(0, state.listeners.total - 1)
+    const set = listener ? state.listenerRegistry.get(this)?.get(keyOf(type, options)) : null
+    if (set?.delete(listener)) {
       const b = bucket(this)
       if (b && b[type]) b[type] -= 1
     }
@@ -279,16 +313,32 @@ function installLifecycle(startReason) {
   on(window, 'pageshow', (e) => record('app.pageshow', e.persisted ? 'from-cache' : 'fresh'))
   on(document, 'freeze', () => { record('app.freeze'); persistNow() })
   on(document, 'resume', () => record('app.resume'))
-  on(window, 'focus', () => record('app.focus'))
-  on(window, 'blur', () => record('app.blur'))
+  on(window, 'focus', (e) => {
+    if (e.target !== window) return
+    record('app.focus')
+    // Back from the iPhone system camera without a photo: no change event comes.
+    if (state.pendingSystemCamera) {
+      const st = state.native.setTimeout || window.setTimeout
+      st.call(window, () => {
+        if (state.pendingSystemCamera) { state.pendingSystemCamera = false; record('system-camera.closed', 'no photo returned') }
+      }, 1500)
+    }
+  })
+  on(window, 'blur', (e) => { if (e.target === window) record('app.blur') })
   // System camera via file input (Scan): log the open and whether a photo came back.
   on(document, 'click', (e) => {
     const input = e.target?.closest?.('input[type="file"]')
-    if (input) record('system-camera.open', input.getAttribute('capture') ? `capture=${input.getAttribute('capture')}` : 'file-picker', true)
+    if (input) {
+      state.pendingSystemCamera = true
+      record('system-camera.open', input.getAttribute('capture') ? `capture=${input.getAttribute('capture')}` : 'file-picker', true)
+    }
+  })
+  on(document, 'cancel', (e) => {
+    if (e.target?.type === 'file') { state.pendingSystemCamera = false; record('system-camera.closed', 'cancelled') }
   })
   on(document, 'change', (e) => {
     const input = e.target
-    if (input?.type === 'file') record('system-camera.result', input.files?.length ? 'photo' : 'cancelled')
+    if (input?.type === 'file') { state.pendingSystemCamera = false; record('system-camera.result', input.files?.length ? 'photo' : 'cancelled') }
   })
   on(document, 'play', (e) => { if (e.target?.tagName) record('media.playing', e.target.tagName.toLowerCase()) })
   on(document, 'ended', (e) => { if (e.target?.tagName) record('media.ended', e.target.tagName.toLowerCase()) })
@@ -358,4 +408,11 @@ export function subscribeSoundDiagnostics(fn) {
 
 export function formatSoundDiagnosticsLog(entries = state.entries) {
   return entries.map((e) => `#${e.b} ${e.t} ${e.k}${e.d ? ` ${e.d}` : ''}${e.w ? ` [${e.w}]` : ''}`).join('\n')
+}
+
+// Admin marks what they heard or saw, to line it up with the log.
+export function markObservation(what) {
+  record(`mark.${what}`)
+  snapshot('mark', true)
+  persistNow()
 }

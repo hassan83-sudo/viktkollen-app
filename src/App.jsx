@@ -1,5 +1,5 @@
 ﻿import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import SoundDiagnosticsPanel from './features/diagnostics/SoundDiagnosticsPanel.jsx'
+import SoundDiagnosticsPanel, { SoundDiagnosticsMarkers } from './features/diagnostics/SoundDiagnosticsPanel.jsx'
 import { disableSoundDiagnostics } from './features/diagnostics/soundDiagnostics.js'
 import { currentCameraEpoch, releaseCameraStream, releaseVideoElement, retainCameraStream } from './features/shared/camera/cameraLifecycle.js'
 import { useDailyCoachRequest } from './services/ai/useDailyCoachRequest.js'
@@ -3559,6 +3559,7 @@ function App() {
           />
         )}
 
+        {isSoundDiagnosticsOwner && <SoundDiagnosticsMarkers />}
         {activeAppSection === 'more' && isSoundDiagnosticsOwner && (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 12px 0' }}><SoundDiagnosticsPanel /></div>
         )}

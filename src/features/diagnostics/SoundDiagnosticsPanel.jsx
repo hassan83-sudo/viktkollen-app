@@ -9,6 +9,7 @@ import {
   getSnapshot,
   getSoundDiagnosticsLog,
   isSoundDiagnosticsActive,
+  markObservation,
   subscribeSoundDiagnostics,
 } from './soundDiagnostics.js'
 
@@ -65,5 +66,22 @@ export default function SoundDiagnosticsPanel() {
         </div>
       ) : null}
     </>
+  )
+}
+
+// Two small buttons shown on every tab while logging is on, so the admin can
+// mark the moment a click is heard or the green camera dot appears.
+export function SoundDiagnosticsMarkers() {
+  const [, setTick] = useState(0)
+  const [flash, setFlash] = useState('')
+  useEffect(() => subscribeSoundDiagnostics(() => setTick((n) => n + 1)), [])
+  if (!isSoundDiagnosticsActive()) return null
+  const mark = (what, label) => { markObservation(what); setFlash(label); window.setTimeout(() => setFlash(''), 1200) }
+  return (
+    <div style={{ position: 'fixed', left: 8, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 104px)', zIndex: 9998, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <button type="button" style={{ ...btn, background: '#7f1d1d' }} onClick={() => mark('click-heard', 'Click marked')}>Click heard</button>
+      <button type="button" style={{ ...btn, background: '#14532d' }} onClick={() => mark('green-dot', 'Green dot marked')}>Green dot</button>
+      {flash ? <small style={{ color: '#fff', background: '#0b1224', padding: '2px 6px', borderRadius: 6 }}>{flash}</small> : null}
+    </div>
   )
 }

@@ -949,11 +949,13 @@ function App() {
       cancelled = true
     }
   }, [authUserId])
-  // TEMPORARY sound diagnostics: switched off on any device where the signed-in
-  // account is not the admin (remove together with the diagnostics module).
+  // TEMPORARY sound diagnostics: only for the owner account (verified Supabase
+  // user ID, as for unlimited scanning); switched off on a device where anyone
+  // else signs in. Remove together with the diagnostics module.
+  const isSoundDiagnosticsOwner = isScanOwnerUserId(authUserId)
   useEffect(() => {
-    if (authUserId && billingAdminScope === authUserId && !isBillingAdmin) disableSoundDiagnostics()
-  }, [authUserId, billingAdminScope, isBillingAdmin])
+    if (authUserId && !isSoundDiagnosticsOwner) disableSoundDiagnostics()
+  }, [authUserId, isSoundDiagnosticsOwner])
   const trialLocation = useTrialLocationGate({
     userId: authUserId,
     token: authSession?.access_token,
@@ -3393,7 +3395,7 @@ function App() {
     <main className="app-shell">
         <PwaExperience showDiagnostics={showInternalTools} showUpdateCard={activeAppSection === 'home'} />
         <GlobalSyncStatus />
-        {authSession && isBillingAdmin && <div style={{display:'flex',justifyContent:'flex-end',gap:8,padding:'4px 12px'}}><SoundDiagnosticsPanel /><SupportInboxButton key={authUserId} userId={authUserId} onOpen={() => { handleAppSectionChange('support'); setTimeout(() => window.dispatchEvent(new Event('viktkollen:open-human-support')), 0) }} /></div>}
+        {authSession && isBillingAdmin && <div style={{display:'flex',justifyContent:'flex-end',padding:'4px 12px'}}><SupportInboxButton key={authUserId} userId={authUserId} onOpen={() => { handleAppSectionChange('support'); setTimeout(() => window.dispatchEvent(new Event('viktkollen:open-human-support')), 0) }} /></div>}
         {isBillingAdmin && <ReminderBanner
           dueReminders={dueReminders}
           onComplete={handleReminderComplete}
@@ -3557,6 +3559,9 @@ function App() {
           />
         )}
 
+        {activeAppSection === 'more' && isSoundDiagnosticsOwner && (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 12px 0' }}><SoundDiagnosticsPanel /></div>
+        )}
         {activeAppSection === 'more' && (
           <MoreSection
   activeSection={activeAppSection}

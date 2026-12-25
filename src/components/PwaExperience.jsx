@@ -12,7 +12,7 @@ import {
   requestServiceWorkerUpdate,
   trackNativeCapture,
 } from '../registerServiceWorker.js'
-import { getSocialInstallPlatform } from './socialBrowserInstallGuide.js'
+import { getSocialInstallDevice } from './socialBrowserInstallGuide.js'
 import { isAppUpdateBlocked, subscribeAppUpdateGate } from '../services/appUpdateGate.js'
 import { APP_UPDATE_REQUEST, checkAppRelease, setAppReleaseMessage, useAppRelease } from '../services/appRelease.js'
 
@@ -30,25 +30,59 @@ function getInitialSocialGuideDismissed() {
   }
 }
 
+// Install steps per device, matching the install guides in Tips & Updates.
+const INSTALL_STEPS = {
+  iphone: {
+    browser: 'Safari',
+    steps: [
+      'Tap ••• or the share menu and choose “Open in external browser” or “Open in Safari”.',
+      'In Safari, tap ••• and then Share, or tap Share in the toolbar.',
+      'Tap Add to Home Screen, then Add.',
+    ],
+  },
+  ipad: {
+    browser: 'Safari',
+    steps: [
+      'Tap ••• or the share menu and choose “Open in external browser” or “Open in Safari”.',
+      'In Safari, tap Share at the top right.',
+      'Tap Add to Home Screen, then Add.',
+    ],
+  },
+  android: {
+    browser: 'Chrome',
+    steps: [
+      'Tap ••• and choose “Open in external browser” or “Open in Chrome”.',
+      'In Chrome, tap ⋮ at the top right.',
+      'Tap Install app or Add to Home screen, then Install.',
+    ],
+  },
+  samsung: {
+    browser: 'Samsung Internet',
+    steps: [
+      'Tap ••• and choose “Open in external browser” or “Open in Samsung Internet”.',
+      'In Samsung Internet, tap Menu ≡ at the bottom right.',
+      'Tap Add page to → Home screen, then Add.',
+    ],
+  },
+}
+
 // Shown above the sign-in form in in-app browsers (Instagram, Facebook, TikTok …),
 // in the normal page flow so it never covers the logo, buttons or fields.
 // The steps follow the device; installation is always optional.
-export function SocialInstallGuide({ platform, onDismiss }) {
-  const ios = platform === 'ios'
+export function SocialInstallGuide({ device = 'iphone', onDismiss }) {
+  const guide = INSTALL_STEPS[device] || INSTALL_STEPS.iphone
   return (
     <div className="pwa-install-card pwa-social-install" role="region" aria-label="Install InfoOnTheGo">
       <div className="pwa-social-install-text">
-        <strong>Install InfoOnTheGo</strong>
-        <span>Tap ••• or the share menu and select “Open in external browser” or “Open in {ios ? 'Safari' : 'Chrome'}”.</span>
-        <span>
-          {ios
-            ? 'On iPhone or iPad, open Safari and tap Share → Add to Home Screen.'
-            : 'On Android, open Chrome and tap ••• → Add to Home screen or Install app.'}
-        </span>
-        <span>If these options are unavailable, copy the link and open it directly in {ios ? 'Safari' : 'Chrome'}.</span>
-        <span>Installation is optional. You can also use InfoOnTheGo directly in your browser.</span>
+        <strong className="pwa-social-install-title">Install InfoOnTheGo</strong>
+        <p className="pwa-social-install-optional"><strong>Installation is optional.</strong> You can also use InfoOnTheGo directly in your browser.</p>
+        <ol className="pwa-social-install-steps">
+          {guide.steps.map((step) => <li key={step}>{step}</li>)}
+        </ol>
+        <p>If these options are unavailable, copy the link and open it directly in {guide.browser}.</p>
+        <p>You can use two fingers to zoom in or out, where supported by your browser.</p>
       </div>
-      <button type="button" aria-label="Dismiss installation guide" onClick={onDismiss}>
+      <button className="pwa-social-install-close" type="button" aria-label="Dismiss installation guide" onClick={onDismiss}>
         Close
       </button>
     </div>
@@ -83,7 +117,7 @@ function PwaExperience({ showDiagnostics = false, showUpdateCard = false }) {
   const [deferredPrompt, setDeferredPrompt] = useState(null)
   const [installed, setInstalled] = useState(() => isStandaloneDisplayMode())
   const [socialGuideDismissed, setSocialGuideDismissed] = useState(getInitialSocialGuideDismissed)
-  const socialPlatform = getSocialInstallPlatform(
+  const socialPlatform = getSocialInstallDevice(
     typeof navigator === 'undefined' ? '' : navigator.userAgent,
     typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints,
   )
@@ -367,7 +401,7 @@ function PwaExperience({ showDiagnostics = false, showUpdateCard = false }) {
       )}
 
       {showSocialGuide && (
-        <SocialInstallGuide platform={socialPlatform} onDismiss={dismissSocialGuide} />
+        <SocialInstallGuide device={socialPlatform} onDismiss={dismissSocialGuide} />
       )}
 
       {showInstallButton && (

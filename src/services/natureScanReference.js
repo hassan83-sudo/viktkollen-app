@@ -437,7 +437,7 @@ export async function inaturalistCandidates(name, fetchImpl, signal, category = 
     }
   }
   // Annotated first, so the same photo keeps its higher score when de-duplicated.
-  add(annotated, 1.5)
+  add(annotated, 2.5)
   add(observations, 0)
   return out
 }

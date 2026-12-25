@@ -154,4 +154,16 @@ describe('POST /api/analysis-consent - token issuance endpoint', () => {
     expect(logged).not.toContain(TEST_SECRET)
     expect(logged).not.toContain(response.body.token)
   })
+
+  it('counts nature scan tokens against the nature scan limit, not the shared consent cap', async () => {
+    const nature = () => callRoute(createRequest({ body: { imageHash, purpose: analysisConsentPurposes.natureScanAnalysis, uiConsentApproved: true } }))
+    for (let i = 0; i < 50; i += 1) expect((await nature()).statusCode).toBe(200)
+    const blocked = await nature()
+    expect(blocked.statusCode).toBe(429)
+    expect(blocked.body.error.code).toBe('RATE_LIMITED')
+    // Other purposes still have their own, unchanged cap of 20.
+    const body = () => callRoute(createRequest({ body: { imageHash, purpose: analysisConsentPurposes.bodyAnalysis, uiConsentApproved: true } }))
+    for (let i = 0; i < 20; i += 1) expect((await body()).statusCode).toBe(200)
+    expect((await body()).statusCode).toBe(429)
+  })
 })

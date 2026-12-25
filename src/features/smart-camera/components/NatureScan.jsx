@@ -13,6 +13,7 @@ const copy = {
   capture: 'Scan',
   capturing: 'Preparing photo…',
   failed: 'The photo could not be identified. Please try again.',
+  rateLimited: 'Scanning limit reached. Please try again in a few minutes.',
   identifying: 'Identifying',
   photoUnavailable: 'The photo could not be read. Please try again.',
   preview: 'Your photo',
@@ -235,7 +236,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     if (!outcome.ok) {
       stopReference()
       setDecision(null)
-      setNotice(copy.failed)
+      setNotice(outcome.reason === 'RATE_LIMITED' ? copy.rateLimited : copy.failed)
       finishScanTime(timing)
       return
     }

@@ -77,6 +77,28 @@ const LAUNCH_GUIDES = {
   },
 }
 
+// A guide video with a large, clear play button on top of the poster. Nothing
+// is downloaded until Play is pressed; the browser's own controls take over then.
+function GuideVideo({ label, poster, src }) {
+  const videoRef = useRef(null)
+  const [started, setStarted] = useState(false)
+  return (
+    <div className="tips-video-frame">
+      <video aria-label={label} controls height="1920" onPlay={() => setStarted(true)} playsInline poster={poster} preload="none" ref={videoRef} src={src} width="1080" />
+      {started ? null : (
+        <button
+          aria-label={`Play ${label}`}
+          className="tips-video-play"
+          onClick={() => { setStarted(true); videoRef.current?.play?.()?.catch?.(() => setStarted(false)) }}
+          type="button"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+        </button>
+      )}
+    </div>
+  )
+}
+
 function GuideViewer({ guide, base, start, onClose }) {
   const [index, setIndex] = useState(start)
   const closeRef = useRef(null)
@@ -118,7 +140,7 @@ function LaunchGuideMedia({ slug, guide }) {
     <div className="tips-launch-media">
       <p>{guide.description}</p>
       <figure className="tips-guide-video">
-        <video aria-label={`${guide.title}: video guide`} controls height="1920" playsInline poster={`${base}-poster.webp`} preload="none" src={`${base}-video.mp4`} width="1080" />
+        <GuideVideo label={`${guide.title}: video guide`} poster={`${base}-poster.webp`} src={`${base}-video.mp4`} />
         <figcaption>Video guide · about {guide.seconds} seconds</figcaption>
       </figure>
       <div className="tips-launch-series">
@@ -184,7 +206,7 @@ function InstallGuideMedia({ guide }) {
         <figcaption>All steps · tap to open full size</figcaption>
       </figure>
       <figure className="tips-guide-video">
-        <video aria-label={`${guide.title}: video guide`} controls height="1920" playsInline poster={`${base}-poster.webp`} preload="none" src={`${base}-video.mp4`} width="1080" />
+        <GuideVideo label={`${guide.title}: video guide`} poster={`${base}-poster.webp`} src={`${base}-video.mp4`} />
         <figcaption>Video guide · about 20 seconds</figcaption>
       </figure>
     </div>
@@ -215,6 +237,12 @@ function InstallOrOpenCard() {
           </select>
         </label>
         <p className="tips-install-note">No installation required – you can also use InfoOnTheGo directly in your browser.</p>
+        <section className="tips-lightweight" aria-labelledby="tips-lightweight-title">
+          <h4 id="tips-lightweight-title">Lightweight by design</h4>
+          <p>InfoOnTheGo is a lightweight web app that takes up very little storage space.</p>
+          <p>In our iPhone test, the installed app used only 57 KB of storage. Actual storage usage may vary depending on your device, browser and usage.</p>
+          <p>No App Store or Google Play download is required.</p>
+        </section>
         {open ? <InstallGuideMedia guide={guide} key={guide.slug} /> : null}
       </div>
     </details>

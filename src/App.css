@@ -19850,35 +19850,68 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   flex-direction: row;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px;
+  padding: 14px;
   box-sizing: border-box;
-  border: 1px solid rgba(102, 240, 255, 0.22);
+  border: 1px solid rgba(167, 139, 250, 0.35);
   border-radius: 14px;
-  background: #0f172a;
-  color: #f5f8ff;
+  background: #0b1a3a;
+  color: #fff;
 }
 
 .pwa-social-install .pwa-social-install-text {
   display: grid;
   flex: 1;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.45;
 }
 
-.pwa-social-install .pwa-social-install-text strong {
+.pwa-social-install .pwa-social-install-text p {
+  margin: 0;
   color: #fff;
 }
 
-.pwa-social-install .pwa-social-install-text span {
-  color: #d7e2f5;
-  font-size: 13px;
-  line-height: 1.4;
+.pwa-social-install .pwa-social-install-title {
+  color: #c4b5fd;
+  font-size: 16px;
 }
 
-.pwa-social-install button {
+.pwa-social-install .pwa-social-install-optional strong {
+  color: #fff;
+}
+
+.pwa-social-install .pwa-social-install-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+  color: #fff;
+}
+
+.pwa-social-install .pwa-social-install-steps li::marker {
+  color: #c4b5fd;
+  font-weight: 700;
+}
+
+.pwa-social-install .pwa-social-install-close {
   flex-shrink: 0;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+.pwa-social-install .pwa-social-install-close:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
 }
 
 /* The sign-in form starts right below the guide instead of after its usual top space. */

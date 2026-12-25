@@ -581,3 +581,69 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Guide videos: a large round play button over the poster until playback starts. */
+.tips-video-frame {
+  position: relative;
+  justify-self: center;
+  width: 100%;
+  max-width: 360px;
+}
+
+.tips-video-frame video {
+  max-width: 100%;
+}
+
+.tips-video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(124, 58, 237, 0.88);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.tips-video-play svg {
+  width: 34px;
+  height: 34px;
+  margin-left: 4px;
+}
+
+.tips-video-play:hover {
+  background: rgba(139, 92, 246, 0.95);
+}
+
+.tips-video-play:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (min-width: 640px) {
+  .tips-video-frame {
+    max-width: 260px;
+  }
+}
+
+/* Lightweight by design, inside Install or open InfoOnTheGo. */
+.tips-lightweight {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--tips-border);
+  border-radius: 12px;
+  background: rgba(93, 211, 158, 0.06);
+}
+
+.tips-lightweight h4 {
+  margin: 0;
+}

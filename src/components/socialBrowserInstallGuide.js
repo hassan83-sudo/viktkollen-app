@@ -6,3 +6,13 @@ export function getSocialInstallPlatform(userAgent = '', maxTouchPoints = 0) {
   if (/Android/i.test(agent)) return 'android'
   return null
 }
+
+// The device behind an in-app browser, so the install steps can name the right
+// browser and menu: 'iphone', 'ipad', 'samsung' (Samsung Internet), 'android' (Chrome) or null.
+export function getSocialInstallDevice(userAgent = '', maxTouchPoints = 0) {
+  const platform = getSocialInstallPlatform(userAgent, maxTouchPoints)
+  if (!platform) return null
+  const agent = String(userAgent)
+  if (platform === 'ios') return /iPad/i.test(agent) || /Macintosh/i.test(agent) ? 'ipad' : 'iphone'
+  return /SamsungBrowser|SAMSUNG|\bSM-[A-Z0-9]/i.test(agent) ? 'samsung' : 'android'
+}

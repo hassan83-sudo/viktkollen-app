@@ -43,6 +43,7 @@ describe('Settings > Help & Information', () => {
     expect(view.textContent).toContain('Simply sign in with your existing account.')
     expect(view.textContent).toContain('Only use images that you own or are legally permitted to use.')
     expect(view.textContent).toContain('pinching or spreading two fingers')
+    expect(view.querySelector('#help-display-layout').textContent).toContain('You can use two fingers to zoom in or out, where supported by your browser.')
     const share = view.querySelector('#help-share a')
     expect([share.getAttribute('href'), share.getAttribute('target'), share.getAttribute('rel')])
       .toEqual(['https://infoonthego.vercel.app/', '_blank', 'noopener noreferrer'])

@@ -49,8 +49,13 @@ describe('synonyms and ambiguous names', () => {
     expect(resolveSpeciesMatch(pumaSynonym, 'Felis concolor')).toEqual({ taxonKey: '2435099', acceptedName: 'Puma concolor', viaSynonym: true })
   })
 
-  it('rejects a name that GBIF records lead to different species, even when the first record is accepted', () => {
-    expect(resolveSpeciesMatch(pinusAbies, 'Pinus abies')).toEqual({ reason: 'ambiguous_name' })
+  it('marks an accepted name that is also spelled like synonyms of other species as contested', () => {
+    expect(resolveSpeciesMatch(pinusAbies, 'Pinus abies')).toMatchObject({ taxonKey: '8322365', contested: true })
+  })
+
+  it('rejects two accepted species with the same spelling', () => {
+    const match = { ...spruceAccepted, alternatives: [{ ...spruceAccepted, usageKey: 77, speciesKey: 77 }] }
+    expect(resolveSpeciesMatch(match, 'Picea abies')).toEqual({ reason: 'ambiguous_name' })
   })
 
   it.each([
@@ -74,9 +79,17 @@ describe('synonyms and ambiguous names', () => {
     expect(resolveSpeciesMatch(match, 'Picea abies').taxonKey).toBe('5284884')
   })
 
-  it('rejects an accepted name when the same spelling is also a synonym of another species', () => {
+  it('shows a contested accepted name only when its English name confirms it', async () => {
     const match = { ...spruceAccepted, alternatives: [{ ...spruceAccepted, status: 'SYNONYM', usageKey: 9, speciesKey: 2685484, acceptedUsageKey: 2685484 }] }
-    expect(resolveSpeciesMatch(match, 'Picea abies')).toEqual({ reason: 'ambiguous_name' })
+    const fetchImpl = () => fetchFor({ match, speciesKey: 5284884, vernacular: ['Norway spruce'] })
+    expect(await lookupNatureReference('Picea abies', { commonName: 'Norway spruce', fetchImpl: fetchImpl() })).toMatchObject({ ok: true, taxonKey: 5284884, contested: true })
+    clearNatureReferenceCache()
+    expect(await lookupNatureReference('Picea abies', { commonName: 'Silver fir', fetchImpl: fetchImpl() })).toEqual({ ok: false, reason: 'ambiguous_name' })
+    clearNatureReferenceCache()
+    expect(await lookupNatureReference('Picea abies', { fetchImpl: fetchImpl() })).toEqual({ ok: false, reason: 'ambiguous_name' })
+    clearNatureReferenceCache()
+    const unnamed = fetchFor({ match, speciesKey: 5284884 })
+    expect(await lookupNatureReference('Picea abies', { commonName: 'Norway spruce', fetchImpl: unnamed })).toEqual({ ok: false, reason: 'ambiguous_name' })
   })
 
   it('rejects a synonym beside an unresolved record of the same spelling', () => {
@@ -109,9 +122,15 @@ describe('synonyms and ambiguous names', () => {
     expect(none).toEqual({ ok: false, reason: 'synonym_unconfirmed' })
   })
 
-  it('stops after the match request for an ambiguous name', async () => {
+  it('shows nothing for "Pinus abies", whose accepted record has no English name to confirm it', async () => {
     const fetchImpl = fetchFor({ match: pinusAbies, speciesKey: 8322365 })
     expect(await lookupNatureReference('Pinus abies', { commonName: 'Norway spruce', fetchImpl })).toEqual({ ok: false, reason: 'ambiguous_name' })
+  })
+
+  it('stops after the match request when two accepted species share the spelling', async () => {
+    const match = { ...spruceAccepted, alternatives: [{ ...spruceAccepted, usageKey: 77, speciesKey: 77 }] }
+    const fetchImpl = fetchFor({ match, speciesKey: 5284884 })
+    expect(await lookupNatureReference('Picea abies', { commonName: 'Norway spruce', fetchImpl })).toEqual({ ok: false, reason: 'ambiguous_name' })
     expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 })

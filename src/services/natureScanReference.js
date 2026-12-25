@@ -144,7 +144,9 @@ function speciesKeyOf(entry) {
  * Every GBIF name record spelled exactly like the request (the match and its alternatives)
  * must lead to the same accepted species; otherwise the name is ambiguous ("Pinus abies"
  * is used for several spruces and firs) and nothing is shown. Unresolved (DOUBTFUL) records
- * beside an accepted name are ignored, as before; beside a synonym they make it ambiguous. A synonym is accepted only
+ * beside an accepted name are ignored, as before; beside a synonym they make it ambiguous.
+ * An accepted name that is also spelled like old synonyms of other species is "contested":
+ * it is shown only when its GBIF English names confirm the common name from the analysis. A synonym is accepted only
  * under that rule, and the accepted species' own name is used for the photo sources.
  * Returns { taxonKey, acceptedName, viaSynonym } or { reason }.
  */
@@ -160,17 +162,21 @@ export function resolveSpeciesMatch(match, requestedName) {
     // GBIF keeps many old, unresolved records (DOUBTFUL) under common names such as "Quercus robur".
     // Beside an accepted name they are not a competing species; beside a synonym they count.
     && !(accepted && index > 0 && entry?.status === 'DOUBTFUL'))
-  // The first record itself must stand for one species; other unsafe records make the name ambiguous.
-  if (!speciesKeyOf(match)) return { reason: 'uncertain_match' }
+  // The first record itself must stand for one species.
+  const firstKey = speciesKeyOf(match)
+  if (!firstKey) return { reason: 'uncertain_match' }
   const keys = new Set(sameName.map(speciesKeyOf))
-  if (keys.has(0)) return { reason: 'ambiguous_name' }
-  if (keys.size !== 1) return { reason: 'ambiguous_name' }
-  const taxonKey = [...keys][0]
   if (accepted) {
-    return exactSpeciesKey(match, requestedName) === String(taxonKey)
-      ? { taxonKey: String(taxonKey), acceptedName: normalizeScientificName(match.canonicalName), viaSynonym: false }
-      : { reason: 'uncertain_match' }
+    if (exactSpeciesKey(match, requestedName) !== String(firstKey)) return { reason: 'uncertain_match' }
+    // Another accepted species with the same spelling: no way to tell them apart.
+    if (sameName.some((entry, index) => index > 0 && entry.status === 'ACCEPTED' && speciesKeyOf(entry) !== firstKey)) return { reason: 'ambiguous_name' }
+    // Old synonyms of other species with this spelling ("Urtica dioica" by another author) are common.
+    // GBIF's accepted species is kept, but only once its English name confirms it (see lookupNatureReference).
+    const contested = keys.size !== 1 || keys.has(0)
+    return { taxonKey: String(firstKey), acceptedName: normalizeScientificName(match.canonicalName), viaSynonym: false, contested }
   }
+  if (keys.has(0) || keys.size !== 1) return { reason: 'ambiguous_name' }
+  const taxonKey = [...keys][0]
   const acceptedName = normalizeScientificName(match.species)
   if (!acceptedName || acceptedName.toLowerCase() === wanted) return { reason: 'uncertain_match' }
   return { taxonKey: String(taxonKey), acceptedName, viaSynonym: true }
@@ -701,13 +707,16 @@ export function clearNatureReferenceCache() {
  * Never throws. Resolves to { ok: true, image, facts, taxonKey } or { ok: false, reason }.
  * With commonName, a species whose GBIF English names do not match it resolves to
  * { ok: false, reason: 'name_mismatch' }, so no photo or facts of another species are shown.
- * A species found through a synonym also needs GBIF English names that match the
- * common name; without them it resolves to { ok: false, reason: 'synonym_unconfirmed' }.
+ * A species found through a synonym, or a contested accepted name, also needs GBIF English
+ * names that match the common name; otherwise it resolves to 'synonym_unconfirmed',
+ * 'name_mismatch' or 'ambiguous_name'.
  */
 export async function lookupNatureReference(scientificName, { commonName = '', kind = 'species', category = '', fetchImpl, signal } = {}) {
   const outcome = await lookupReference(scientificName, { kind, category, fetchImpl, signal })
   if (!outcome.ok) return outcome
-  if (outcome.viaSynonym && (!commonName || !(outcome.englishNames || []).length)) return { ok: false, reason: 'synonym_unconfirmed' }
+  const confirmed = Boolean(commonName) && (outcome.englishNames || []).length > 0 && commonNameMatches(commonName, outcome.englishNames)
+  if (outcome.viaSynonym && !confirmed) return { ok: false, reason: (outcome.englishNames || []).length && commonName ? 'name_mismatch' : 'synonym_unconfirmed' }
+  if (outcome.contested && !confirmed) return { ok: false, reason: 'ambiguous_name' }
   if (!commonName) return outcome
   if (!commonNameMatches(commonName, outcome.englishNames || [])) return { ok: false, reason: 'name_mismatch' }
   return outcome
@@ -795,6 +804,7 @@ async function lookupReference(scientificName, { kind, category, fetchImpl, sign
       ok: true,
       taxonKey: Number(taxonKey),
       viaSynonym: resolved.viaSynonym === true,
+      contested: resolved.contested === true,
     }
     // An empty result after a failed or slow source is not kept, so the next scan tries again.
     if (outcome.image || !incomplete) remember(cacheKey, outcome)

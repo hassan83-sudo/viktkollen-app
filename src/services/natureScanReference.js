@@ -794,7 +794,7 @@ async function lookupReference(scientificName, { kind, category, fetchImpl, sign
     // An empty result after a failed or slow source is not kept, so the next scan tries again.
     if (outcome.image || !incomplete) remember(cacheKey, outcome)
     return outcome
-  } catch (error) {
+  } catch {
     return { ok: false, reason: requestSignal?.aborted ? abortReason(requestSignal) : 'network_error' }
   } finally {
     if (timer) clearTimeout(timer)

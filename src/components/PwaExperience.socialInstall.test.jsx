@@ -29,7 +29,7 @@ describe('install guide in in-app browsers', () => {
     const view = render({ device: 'iphone' })
     expect(view.querySelector('.pwa-social-install-title').textContent).toBe('Install InfoOnTheGo')
     expect(view.querySelector('.pwa-social-install-optional').textContent)
-      .toBe('Installation is optional. You can also use InfoOnTheGo directly in your browser.')
+      .toBe('Installation is optional. No installation required – you can also use InfoOnTheGo directly in your browser.')
     expect(steps(view)).toEqual([
       'Tap ••• or the share menu and choose “Open in external browser” or “Open in Safari”.',
       'In Safari, tap ••• and then Share, or tap Share in the toolbar.',

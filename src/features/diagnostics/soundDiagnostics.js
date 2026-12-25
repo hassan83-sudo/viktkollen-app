@@ -1,0 +1,361 @@
+// Temporary admin-only diagnostics for the recurring click sounds on iPhone.
+//
+// Passive only: it wraps existing browser APIs to record WHEN the app uses the
+// camera, audio, speech, vibration or media playback, and what happens at start,
+// tab change, close and reopen. It never starts the camera, microphone, audio
+// or vibration itself, and records no personal data, images or recordings:
+// only API names, constraint kinds, own static file names, section titles,
+// counts and short code locations.
+//
+// It is switched on per device by the admin panel (localStorage flag) and is
+// installed at startup only when that flag exists, so ordinary customers never
+// run it. The log survives swiping the app away (localStorage).
+//
+// Remove this module, its panel and the two hooks in main.jsx / App.jsx when
+// the cause has been identified.
+
+export const DIAG_FLAG_KEY = 'infoonthego:sound-diagnostics'
+export const DIAG_LOG_KEY = 'infoonthego:sound-diagnostics-log'
+const MAX_ENTRIES = 600
+const SNAPSHOT_MS = 5000
+
+const state = {
+  installed: false,
+  active: false,
+  boot: 0,
+  entries: [],
+  saveTimer: null,
+  tracks: new Set(),
+  audioContexts: new Set(),
+  intervals: new Set(),
+  timeouts: new Set(),
+  listeners: { total: 0, window: {}, document: {} },
+  last: '',
+  native: {},
+  subscribers: new Set(),
+}
+
+function storage() {
+  try { return window.localStorage } catch { return null }
+}
+
+export function isSoundDiagnosticsEnabled() {
+  return storage()?.getItem(DIAG_FLAG_KEY) === '1'
+}
+
+function stamp() {
+  const d = new Date()
+  const p = (n, l = 2) => String(n).padStart(l, '0')
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`
+}
+
+// Short code location (file:line of the calling app code), no arguments or data.
+function where() {
+  const lines = String(new Error().stack || '').split('\n').slice(1)
+  const own = /soundDiagnostics/
+  const out = []
+  for (const line of lines) {
+    if (own.test(line)) continue
+    const m = line.match(/([^/\s()]+\.js):(\d+):(\d+)/)
+    const fn = (line.trim().match(/^(?:at\s+)?([\w$.<>]+)[@\s(]/) || [])[1]
+    if (m) out.push(`${fn && fn !== 'at' ? `${fn}@` : ''}${m[1]}:${m[2]}`)
+    if (out.length === 3) break
+  }
+  return out.join(' < ')
+}
+
+function persistSoon() {
+  if (state.saveTimer) return
+  const st = state.native.setTimeout || window.setTimeout
+  state.saveTimer = st.call(window, persistNow, 400)
+}
+
+function persistNow() {
+  state.saveTimer = null
+  try { storage()?.setItem(DIAG_LOG_KEY, JSON.stringify(state.entries.slice(-MAX_ENTRIES))) } catch { /* storage full or blocked */ }
+  state.subscribers.forEach((fn) => { try { fn() } catch { /* ignore */ } })
+}
+
+export function record(kind, detail = '', withWhere = false) {
+  if (!state.active) return
+  const entry = { t: stamp(), b: state.boot, k: kind }
+  if (detail) entry.d = String(detail).slice(0, 160)
+  if (withWhere) {
+    const w = where()
+    if (w) entry.w = w
+  }
+  state.entries.push(entry)
+  if (state.entries.length > MAX_ENTRIES) state.entries.splice(0, state.entries.length - MAX_ENTRIES)
+  persistSoon()
+}
+
+function liveTracks() {
+  return [...state.tracks].filter((t) => t.readyState === 'live')
+}
+
+export function getSnapshot() {
+  const tracks = liveTracks()
+  const media = typeof document === 'undefined' ? [] : [...document.querySelectorAll('video, audio')]
+  const top = (obj) => Object.entries(obj).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => `${k}:${n}`).join(',')
+  return {
+    cameraTracks: tracks.filter((t) => t.kind === 'video').length,
+    micTracks: tracks.filter((t) => t.kind === 'audio').length,
+    audioContexts: [...state.audioContexts].filter((c) => c.state !== 'closed').map((c) => c.state).join(',') || '0',
+    mediaElements: media.length,
+    mediaPlaying: media.filter((m) => !m.paused).length,
+    intervals: state.intervals.size,
+    timeouts: state.timeouts.size,
+    listeners: state.listeners.total,
+    windowListeners: top(state.listeners.window),
+    documentListeners: top(state.listeners.document),
+  }
+}
+
+function snapshotLine() {
+  const s = getSnapshot()
+  return `cam=${s.cameraTracks} mic=${s.micTracks} audioCtx=${s.audioContexts} media=${s.mediaElements}/${s.mediaPlaying}playing intervals=${s.intervals} timeouts=${s.timeouts} listeners=${s.listeners} win[${s.windowListeners}] doc[${s.documentListeners}]`
+}
+
+function snapshot(reason, force = false) {
+  const line = snapshotLine()
+  if (!force && line === state.last) return
+  state.last = line
+  record(`snapshot:${reason}`, line)
+}
+
+function watchTrack(track) {
+  if (!track || state.tracks.has(track)) return
+  state.tracks.add(track)
+  const label = `${track.kind}`
+  track.addEventListener('ended', () => { record('track.ended', label); snapshot('track') })
+  track.addEventListener('mute', () => record('track.mute', label))
+  track.addEventListener('unmute', () => record('track.unmute', label))
+}
+
+function wrapMethod(owner, name, wrapperFactory) {
+  const original = owner?.[name]
+  if (typeof original !== 'function' || original.__soundDiag) return
+  const wrapped = wrapperFactory(original)
+  wrapped.__soundDiag = true
+  try { owner[name] = wrapped } catch { /* read-only in some engines */ }
+}
+
+function installMedia() {
+  const md = navigator.mediaDevices
+  if (md) {
+    wrapMethod(md, 'getUserMedia', (original) => function getUserMedia(constraints) {
+      const kinds = ['video', 'audio'].filter((k) => constraints?.[k]).join('+') || 'none'
+      record('camera/mic.request', kinds, true)
+      const result = original.call(md, constraints)
+      Promise.resolve(result).then((stream) => {
+        stream?.getTracks?.().forEach(watchTrack)
+        record('camera/mic.granted', kinds)
+        snapshot('getUserMedia', true)
+      }, (error) => record('camera/mic.refused', `${kinds} ${error?.name || 'error'}`))
+      return result
+    })
+  }
+  if (typeof MediaStreamTrack !== 'undefined') {
+    wrapMethod(MediaStreamTrack.prototype, 'stop', (original) => function stop() {
+      record('track.stop', this.kind, true)
+      const out = original.call(this)
+      snapshot('track.stop', true)
+      return out
+    })
+  }
+  const P = typeof HTMLMediaElement !== 'undefined' ? HTMLMediaElement.prototype : null
+  const describe = (el) => {
+    if (el.srcObject) return `${el.tagName.toLowerCase()} camera-stream`
+    const src = el.currentSrc || el.src || ''
+    const file = src.startsWith('blob:') ? 'blob' : src.split('/').pop()?.split('?')[0] || '-'
+    return `${el.tagName.toLowerCase()} ${file} muted=${el.muted}`
+  }
+  if (P) {
+    wrapMethod(P, 'play', (original) => function play() { record('media.play', describe(this), true); return original.call(this) })
+    wrapMethod(P, 'pause', (original) => function pause() { record('media.pause', describe(this)); return original.call(this) })
+  }
+}
+
+function installAudio() {
+  for (const key of ['AudioContext', 'webkitAudioContext']) {
+    const Ctor = window[key]
+    if (typeof Ctor !== 'function' || Ctor.__soundDiag) continue
+    const Wrapped = function (...args) {
+      record('audio.context.create', key, true)
+      const ctx = new Ctor(...args)
+      state.audioContexts.add(ctx)
+      ctx.addEventListener?.('statechange', () => record('audio.context.state', ctx.state))
+      return ctx
+    }
+    Wrapped.prototype = Ctor.prototype
+    Wrapped.__soundDiag = true
+    try { window[key] = Wrapped } catch { /* ignore */ }
+  }
+  const proto = window.BaseAudioContext?.prototype || window.AudioContext?.prototype
+  if (proto) {
+    for (const m of ['resume', 'suspend', 'close']) {
+      wrapMethod(proto, m, (original) => function (...args) { record(`audio.context.${m}`, '', true); return original.apply(this, args) })
+    }
+  }
+  if (typeof window.Audio === 'function' && !window.Audio.__soundDiag) {
+    const NativeAudio = window.Audio
+    const WrappedAudio = function (...args) { record('audio.element.create', '', true); return new NativeAudio(...args) }
+    WrappedAudio.prototype = NativeAudio.prototype
+    WrappedAudio.__soundDiag = true
+    try { window.Audio = WrappedAudio } catch { /* ignore */ }
+  }
+  const synth = window.speechSynthesis
+  if (synth) {
+    for (const m of ['speak', 'cancel', 'pause', 'resume']) {
+      const original = synth[m]
+      if (typeof original !== 'function' || original.__soundDiag) continue
+      const wrapped = function (...args) { record(`speech.${m}`, '', true); return original.apply(synth, args) }
+      wrapped.__soundDiag = true
+      try { synth[m] = wrapped } catch { /* ignore */ }
+    }
+  }
+  if (typeof navigator.vibrate === 'function') {
+    wrapMethod(navigator, 'vibrate', (original) => function vibrate(pattern) {
+      record('vibrate', Array.isArray(pattern) ? pattern.join('-') : String(pattern), true)
+      return original.call(navigator, pattern)
+    })
+  }
+}
+
+function installTimersAndListeners() {
+  const w = window
+  state.native.setTimeout = w.setTimeout
+  state.native.setInterval = w.setInterval
+  const nativeSetTimeout = w.setTimeout
+  const nativeClearTimeout = w.clearTimeout
+  const nativeSetInterval = w.setInterval
+  const nativeClearInterval = w.clearInterval
+  w.setInterval = function (...args) { const id = nativeSetInterval.apply(w, args); state.intervals.add(id); return id }
+  w.clearInterval = function (id) { state.intervals.delete(id); return nativeClearInterval.call(w, id) }
+  w.setTimeout = function (fn, ...rest) {
+    let id
+    const run = typeof fn === 'function' ? function (...a) { state.timeouts.delete(id); return fn.apply(this, a) } : fn
+    id = nativeSetTimeout.call(w, run, ...rest)
+    state.timeouts.add(id)
+    return id
+  }
+  w.clearTimeout = function (id) { state.timeouts.delete(id); return nativeClearTimeout.call(w, id) }
+
+  const ET = window.EventTarget?.prototype
+  if (!ET) return
+  const add = ET.addEventListener
+  const remove = ET.removeEventListener
+  const bucket = (target) => (target === window ? state.listeners.window : target === document ? state.listeners.document : null)
+  ET.addEventListener = function (type, listener, options) {
+    if (listener) {
+      state.listeners.total += 1
+      const b = bucket(this)
+      if (b) b[type] = (b[type] || 0) + 1
+    }
+    return add.call(this, type, listener, options)
+  }
+  ET.removeEventListener = function (type, listener, options) {
+    if (listener) {
+      state.listeners.total = Math.max(0, state.listeners.total - 1)
+      const b = bucket(this)
+      if (b && b[type]) b[type] -= 1
+    }
+    return remove.call(this, type, listener, options)
+  }
+}
+
+function installLifecycle(startReason) {
+  const nav = performance.getEntriesByType?.('navigation')?.[0]
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
+  const ios = (navigator.userAgent.match(/OS (\d+)_(\d+)/) || []).slice(1).join('.')
+  record(startReason, `${nav?.type || 'navigate'} ${standalone ? 'installed-app' : 'browser'}${ios ? ` iOS ${ios}` : ''}`)
+  const on = (target, type, fn) => target.addEventListener(type, fn, { capture: true })
+  on(document, 'visibilitychange', () => {
+    record(document.visibilityState === 'hidden' ? 'app.hidden' : 'app.visible')
+    snapshot('visibility', true)
+    if (document.visibilityState === 'hidden') persistNow()
+  })
+  on(window, 'pagehide', (e) => { record('app.pagehide', e.persisted ? 'cached' : 'closed'); persistNow() })
+  on(window, 'pageshow', (e) => record('app.pageshow', e.persisted ? 'from-cache' : 'fresh'))
+  on(document, 'freeze', () => { record('app.freeze'); persistNow() })
+  on(document, 'resume', () => record('app.resume'))
+  on(window, 'focus', () => record('app.focus'))
+  on(window, 'blur', () => record('app.blur'))
+  // System camera via file input (Scan): log the open and whether a photo came back.
+  on(document, 'click', (e) => {
+    const input = e.target?.closest?.('input[type="file"]')
+    if (input) record('system-camera.open', input.getAttribute('capture') ? `capture=${input.getAttribute('capture')}` : 'file-picker', true)
+  })
+  on(document, 'change', (e) => {
+    const input = e.target
+    if (input?.type === 'file') record('system-camera.result', input.files?.length ? 'photo' : 'cancelled')
+  })
+  on(document, 'play', (e) => { if (e.target?.tagName) record('media.playing', e.target.tagName.toLowerCase()) })
+  on(document, 'ended', (e) => { if (e.target?.tagName) record('media.ended', e.target.tagName.toLowerCase()) })
+  // Tab changes: the app sets document.title per section.
+  let lastTitle = document.title
+  const titleObserver = new MutationObserver(() => {
+    if (document.title !== lastTitle) {
+      lastTitle = document.title
+      record('tab', document.title.replace(/\s*[–-]\s*InfoOnTheGo\s*$/, ''))
+      snapshot('tab')
+    }
+  })
+  const head = document.head || document.documentElement
+  titleObserver.observe(head, { subtree: true, childList: true, characterData: true })
+  state.native.setInterval.call(window, () => { if (document.visibilityState === 'visible') snapshot('periodic') }, SNAPSHOT_MS)
+}
+
+// Called from main.jsx before the app renders. Does nothing unless the admin
+// switched diagnostics on for this device.
+export function installSoundDiagnosticsIfEnabled(startReason = 'app.start') {
+  if (state.installed || typeof window === 'undefined' || !isSoundDiagnosticsEnabled()) return false
+  try { state.entries = JSON.parse(storage()?.getItem(DIAG_LOG_KEY) || '[]') } catch { state.entries = [] }
+  state.boot = (state.entries.at(-1)?.b || 0) + 1
+  state.installed = true
+  state.active = true
+  installTimersAndListeners()
+  installMedia()
+  installAudio()
+  installLifecycle(startReason)
+  return true
+}
+
+export function enableSoundDiagnostics() {
+  try { storage()?.setItem(DIAG_FLAG_KEY, '1') } catch { /* ignore */ }
+  if (state.installed) {
+    state.active = true
+    record('diagnostics.on')
+    return true
+  }
+  return installSoundDiagnosticsIfEnabled('diagnostics.on')
+}
+
+// Stops logging and removes the switch; the wrappers stay passive until reload.
+export function disableSoundDiagnostics() {
+  state.active = false
+  try { storage()?.removeItem(DIAG_FLAG_KEY) } catch { /* ignore */ }
+}
+
+export function clearSoundDiagnosticsLog() {
+  state.entries = []
+  try { storage()?.removeItem(DIAG_LOG_KEY) } catch { /* ignore */ }
+  persistNow()
+}
+
+export function getSoundDiagnosticsLog() {
+  return state.entries.slice()
+}
+
+export function isSoundDiagnosticsActive() {
+  return state.active
+}
+
+export function subscribeSoundDiagnostics(fn) {
+  state.subscribers.add(fn)
+  return () => state.subscribers.delete(fn)
+}
+
+export function formatSoundDiagnosticsLog(entries = state.entries) {
+  return entries.map((e) => `#${e.b} ${e.t} ${e.k}${e.d ? ` ${e.d}` : ''}${e.w ? ` [${e.w}]` : ''}`).join('\n')
+}

@@ -1,0 +1,56 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest'
+
+async function freshModule() {
+  vi.resetModules()
+  return import('./soundDiagnostics.js')
+}
+
+describe('sound diagnostics (admin-only, passive)', () => {
+  it('does nothing on a device where it was not switched on', async () => {
+    window.localStorage.clear()
+    const originalVibrate = navigator.vibrate
+    const diag = await freshModule()
+    expect(diag.installSoundDiagnosticsIfEnabled()).toBe(false)
+    expect(diag.isSoundDiagnosticsActive()).toBe(false)
+    expect(navigator.vibrate).toBe(originalVibrate)
+    expect(window.localStorage.getItem(diag.DIAG_LOG_KEY)).toBeNull()
+  })
+
+  it('records camera requests, vibration and tab changes without starting anything itself, and keeps the log', async () => {
+    window.localStorage.clear()
+    const getUserMedia = vi.fn(async () => ({ getTracks: () => [] }))
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } })
+    const vibrate = vi.fn(() => true)
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, writable: true, value: vibrate })
+    const diag = await freshModule()
+    window.localStorage.setItem(diag.DIAG_FLAG_KEY, '1')
+    expect(diag.installSoundDiagnosticsIfEnabled()).toBe(true)
+    // Installing alone never calls camera or vibration.
+    expect(getUserMedia).not.toHaveBeenCalled()
+    expect(vibrate).not.toHaveBeenCalled()
+
+    await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+    navigator.vibrate(15)
+    document.title = 'Tips & Updates – InfoOnTheGo'
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    document.dispatchEvent(new Event('visibilitychange'))
+
+    const kinds = diag.getSoundDiagnosticsLog().map((e) => e.k)
+    expect(kinds[0]).toBe('app.start')
+    expect(kinds).toContain('camera/mic.request')
+    expect(kinds).toContain('vibrate')
+    expect(diag.getSoundDiagnosticsLog().find((e) => e.k === 'tab')?.d).toBe('Tips & Updates')
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
+    expect(vibrate).toHaveBeenCalledWith(15)
+    await new Promise((resolve) => setTimeout(resolve, 450))
+    expect(JSON.parse(window.localStorage.getItem(diag.DIAG_LOG_KEY)).length).toBeGreaterThan(0)
+    expect(diag.formatSoundDiagnosticsLog()).toMatch(/camera\/mic\.request video/)
+
+    diag.disableSoundDiagnostics()
+    const before = diag.getSoundDiagnosticsLog().length
+    navigator.vibrate(10)
+    expect(diag.getSoundDiagnosticsLog().length).toBe(before)
+    expect(window.localStorage.getItem(diag.DIAG_FLAG_KEY)).toBeNull()
+  })
+})

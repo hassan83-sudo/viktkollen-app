@@ -524,8 +524,23 @@
 /* Install or open InfoOnTheGo: one card with a device and browser menu.
    Only the chosen guide is shown. */
 .tips-install-picker {
+  position: relative;
   display: block;
   margin-top: 12px;
+}
+
+/* The arrow sits on the label, so the app's focus styles for fields cannot remove it. */
+.tips-install-picker::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  border: solid #c4cfe4;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
 }
 
 .tips-install-picker select {
@@ -537,7 +552,7 @@
   border-radius: 12px;
   color: #f5f8ff;
   font: inherit;
-  background: #0f1a2e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23c4cfe4' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center;
+  background: #0f1a2e;
   appearance: none;
   cursor: pointer;
 }

@@ -412,6 +412,7 @@ export function formatSoundDiagnosticsLog(entries = state.entries) {
 
 // Admin marks what they heard or saw, to line it up with the log.
 export function markObservation(what) {
+  if (!state.installed && isSoundDiagnosticsEnabled()) installSoundDiagnosticsIfEnabled('diagnostics.resumed')
   record(`mark.${what}`)
   snapshot('mark', true)
   persistNow()

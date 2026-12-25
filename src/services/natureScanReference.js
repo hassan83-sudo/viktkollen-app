@@ -423,6 +423,10 @@ function stripHtml(value) {
   return clean(String(value || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, ' '), 80)
 }
 
+function withoutQuery(url) {
+  return url ? url.split('?')[0] : ''
+}
+
 const NOT_A_PHOTO = /\b(illustrations?|drawings?|paintings?|engravings?|lithographs?|herbarium|herbaria|specimens?|botanical plates?|diagrams?|maps?|line art|scientific art|botanical art)\b/i
 
 // Wikidata item carrying exactly this GBIF key (P846), its image (P18) on Commons,
@@ -451,11 +455,11 @@ export async function commonsCandidates(taxonKey, fetchImpl, signal) {
     if (NOT_A_PHOTO.test(`${meta.Categories?.value || ''} ${page.title || ''}`)) continue
     const creator = stripHtml(meta.Artist?.value)
     if (!creator && license.id !== 'CC0_1_0') continue
-    const url = httpsUrl(ii.thumburl) || httpsUrl(ii.url)
-    if (!/^https:\/\/upload\.wikimedia\.org\//.test(url)) continue
+    const url = withoutQuery(httpsUrl(ii.thumburl) || httpsUrl(ii.url))
+    if (!/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(url)) continue
     out.push({
       creator: creator || 'Unknown photographer',
-      fallbackUrl: httpsUrl(ii.url),
+      fallbackUrl: withoutQuery(httpsUrl(ii.url)),
       height: Number(ii.height) || 0,
       licenseId: license.id,
       licenseLabel: license.label,
@@ -464,7 +468,8 @@ export async function commonsCandidates(taxonKey, fetchImpl, signal) {
       shareAlike: license.shareAlike,
       sourceName: 'Wikimedia Commons',
       sourceUrl: httpsUrl(ii.descriptionurl),
-      thumbUrl: url.includes('/800px-') ? url.replace('/800px-', '/240px-') : '',
+      // Commons serves thumbnails in standard widths; 250 px is one of them.
+      thumbUrl: /\/\d+px-[^/]+$/.test(url) ? url.replace(/\/\d+px-([^/]+)$/, '/250px-$1') : '',
       tier: license.tier,
       url,
       width: Number(ii.width) || 0,

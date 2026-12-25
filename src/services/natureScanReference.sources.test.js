@@ -60,7 +60,7 @@ describe('Wikimedia Commons via Wikidata', () => {
     imageinfo: [{
       mime: 'image/jpeg', width: 3000, height: 2000,
       url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/${title.slice(5)}`,
-      thumburl: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/${title.slice(5)}/800px-${title.slice(5)}`,
+      thumburl: `https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/${title.slice(5)}/960px-${title.slice(5)}?utm_source=commons.wikimedia.org`,
       descriptionurl: `https://commons.wikimedia.org/wiki/${title}`,
       extmetadata: { LicenseShortName: { value: license }, Artist: { value: '<a href="//x">Jane <b>Photo</b></a>' }, Categories: { value: 'Malus domestica' }, ...extra },
     }],
@@ -76,7 +76,7 @@ describe('Wikimedia Commons via Wikidata', () => {
 
   it('takes the image of the one item with exactly this GBIF key, with licence and author from Commons', async () => {
     const photos = await commonsCandidates(3001244, fetchFor(['Q158657'], ['3001244'], { 1: commonsPage('File:Apple.jpg', 'CC BY-SA 4.0') }))
-    expect(photos).toEqual([expect.objectContaining({ creator: 'Jane Photo', licenseLabel: 'CC BY-SA 4.0', shareAlike: true, sourceName: 'Wikimedia Commons', tier: 1 })])
+    expect(photos).toEqual([expect.objectContaining({ creator: 'Jane Photo', licenseLabel: 'CC BY-SA 4.0', shareAlike: true, sourceName: 'Wikimedia Commons', tier: 1, url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Apple.jpg/960px-Apple.jpg', thumbUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Apple.jpg/250px-Apple.jpg' })])
   })
 
   it('skips ambiguous items, other keys, drawings and restricted licences', async () => {

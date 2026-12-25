@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
 import { analyzeNatureScanPhoto, logNatureScanTiming, reportNatureScanTiming } from '../../../services/natureScanAnalysis.js'
-import { lookupNatureReference } from '../../../services/natureScanReference.js'
+import { lookupNatureReference, referenceOutcomeCode } from '../../../services/natureScanReference.js'
 import NatureScanFeedback from './NatureScanFeedback.jsx'
 import { NatureConsent, NatureResult, NatureScanTime } from './NatureScanResult.jsx'
 import { NATURE_CONSENT_STORAGE_KEY, natureScanProvider, savedNatureConsentIsValid } from '../../../services/natureScanProvider.js'
@@ -116,12 +116,13 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     recordTiming(timing, 'scan_finished')
     const shownMs = timing.preparationMs + Math.max(0, Date.now() - timing.analysisStarted)
     setTotalElapsedMs(shownMs)
-    if (timing.attemptId && timing.marks) reportNatureScanTiming(timing.attemptId, { ...timing.marks, scan_time_shown_ms: shownMs })
+    if (timing.attemptId && timing.marks) reportNatureScanTiming(timing.attemptId, { ...timing.marks, scan_time_shown_ms: shownMs }, { referenceOutcome: timing.referenceOutcome })
   }
 
   function loadReference(result, timing) {
     // Only a named species or a securely identified group can get a reference.
     if (result?.state !== 'identified' || !['species', 'group'].includes(result.kind) || !result.latin) {
+      if (timing && result?.state === 'identified') timing.referenceOutcome = 'no_scientific_name'
       stopReference()
       settleScan(timing, 'referenceSettled')
       return
@@ -141,6 +142,8 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       if (referenceRunRef.current !== controller) return
       referenceRunRef.current = null
       recordTiming(timing, 'reference_lookup_finished')
+      // Diagnostics only: a failure here must never stop the reference from showing.
+      try { if (timing) timing.referenceOutcome = referenceOutcomeCode(outcome) } catch { /* diagnostics only */ }
       if (outcome.ok) {
         const images = Array.isArray(outcome.images) && outcome.images.length ? outcome.images : (outcome.image ? [outcome.image] : [])
         const onImageSettled = () => { recordTiming(timing, 'reference_image_settled'); settleScan(timing, 'referenceSettled') }
@@ -148,7 +151,10 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         const onImageFailed = (failedUrl) => setReference((current) => {
           if (!current || current.image?.url !== failedUrl) return current
           const rest = (current.images || []).filter((photo) => photo.url !== failedUrl)
-          if (!rest.length) onImageSettled()
+          if (!rest.length) {
+            if (timing) timing.referenceOutcome = 'photos_failed_to_load'
+            onImageSettled()
+          }
           return { ...current, image: rest[0] || null, images: rest }
         })
         setReference({ facts: example ? [] : outcome.facts || [], image: images[0] || null, images, example, status: 'ready', onImageSettled, onImageFailed })

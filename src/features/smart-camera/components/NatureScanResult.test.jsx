@@ -159,6 +159,7 @@ describe('Nature scan result', () => {
       const all = [...container.querySelectorAll('section.nature-result > *')]
       expect(all.at(-1).textContent).toBe('Scan time: 2.4 s')
       expect(container.querySelector('.nature-warning').textContent).toBe(natureResultCopy.neverRely)
+      expect(container.querySelector('.nature-ai-notice').textContent).toMatch(/^AI-generated results may be incorrect\./)
       unmount()
     }
   })

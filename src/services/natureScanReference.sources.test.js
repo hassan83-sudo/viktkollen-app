@@ -54,6 +54,25 @@ describe('iNaturalist', () => {
   })
 })
 
+describe('iNaturalist subject preferences', () => {
+  it('prefers fruiting photos for produce and skips dead animals or tracks', async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      if (url.includes('term_value_id=14')) return json({ results: [{ id: 5, faves_count: 0, taxon: { name: 'Malus domestica', rank: 'species' }, user: { name: 'Fruit' }, photos: [inatPhoto(55, 'cc-by')] }] })
+      if (url.includes('/observations')) return json({ results: [
+        { id: 6, faves_count: 40, taxon: { name: 'Malus domestica', rank: 'species' }, user: { name: 'Blossom' }, photos: [inatPhoto(66, 'cc-by')] },
+        { id: 7, faves_count: 90, taxon: { name: 'Malus domestica', rank: 'species' }, user: { name: 'Dead' }, annotations: [{ controlled_attribute_id: 17, controlled_value_id: 19 }], photos: [inatPhoto(77, 'cc-by')] },
+        { id: 8, faves_count: 90, taxon: { name: 'Malus domestica', rank: 'species' }, user: { name: 'Track' }, annotations: [{ controlled_attribute_id: 22, controlled_value_id: 26 }], photos: [inatPhoto(88, 'cc-by')] },
+      ] })
+      return json({ results: [] })
+    })
+    const photos = await inaturalistCandidates('Malus domestica', fetchImpl, undefined, 'produce')
+    expect(photos.map((p) => p.creator)).toEqual(['Fruit', 'Blossom'])
+    const ranked = await rankPhotos(photos, undefined, { visual: false })
+    expect(ranked[0].creator).toBe('Fruit')
+    expect(fetchImpl.mock.calls.some(([url]) => url.includes('term_id=12&term_value_id=14'))).toBe(true)
+  })
+})
+
 describe('Wikimedia Commons via Wikidata', () => {
   const commonsPage = (title, license, extra = {}) => ({
     title,

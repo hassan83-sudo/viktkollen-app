@@ -391,31 +391,54 @@ function attributionName(text) {
 
 // Research-grade observations of exactly this species, most favourited first, and the
 // taxon's own photo. Only CC0, CC BY and CC BY-SA photos are requested.
-export async function inaturalistCandidates(name, fetchImpl, signal) {
+// iNaturalist annotations: Flowers and Fruits (12), Evidence of Presence (22), Alive or Dead (17).
+const PREFERRED_ANNOTATION = {
+  produce: [12, 14], // fruits or seeds: a fruit scan should show the fruit
+  plant: [12, 13], // flowering
+  animal: [22, 24], // the organism itself, not tracks or scat
+}
+
+function unsuitableObservation(obs) {
+  return (Array.isArray(obs?.annotations) ? obs.annotations : []).some((a) =>
+    (Number(a?.controlled_attribute_id) === 17 && Number(a?.controlled_value_id) === 19)
+    || (Number(a?.controlled_attribute_id) === 22 && Number(a?.controlled_value_id) !== 24))
+}
+
+export async function inaturalistCandidates(name, fetchImpl, signal, category = '') {
   const q = encodeURIComponent(name)
-  const [observations, taxa] = await Promise.all([
-    getJsonUrl(fetchImpl, `${INAT_API}/observations?taxon_name=${q}&quality_grade=research&photos=true&photo_license=cc0,cc-by,cc-by-sa&order_by=votes&per_page=20&locale=en`, signal),
+  const base = `${INAT_API}/observations?taxon_name=${q}&quality_grade=research&photos=true&photo_license=cc0,cc-by,cc-by-sa&order_by=votes&locale=en`
+  const preferred = PREFERRED_ANNOTATION[category]
+  const [observations, taxa, annotated] = await Promise.all([
+    getJsonUrl(fetchImpl, `${base}&per_page=20`, signal),
     getJsonUrl(fetchImpl, `${INAT_API}/taxa?q=${q}&rank=species&is_active=true&per_page=5&locale=en`, signal),
+    preferred ? getJsonUrl(fetchImpl, `${base}&per_page=12&term_id=${preferred[0]}&term_value_id=${preferred[1]}`, signal) : null,
   ])
   const wanted = name.toLowerCase()
   const out = []
   for (const taxon of Array.isArray(taxa?.results) ? taxa.results : []) {
     if (String(taxon?.name || '').toLowerCase() !== wanted || taxon?.rank !== 'species') continue
     const photo = taxon.default_photo
-    const candidate = photo && inatPhoto(photo, { creator: attributionName(photo.attribution), sourceUrl: `https://www.inaturalist.org/taxa/${encodeURIComponent(taxon.id)}`, prior: 2.5 })
+    // The taxon photo may show flowers for a fruit, so it ranks lower for produce.
+    const candidate = photo && inatPhoto(photo, { creator: attributionName(photo.attribution), sourceUrl: `https://www.inaturalist.org/taxa/${encodeURIComponent(taxon.id)}`, prior: category === 'produce' ? 1 : 2.5 })
     if (candidate) out.push(candidate)
   }
-  for (const obs of Array.isArray(observations?.results) ? observations.results : []) {
-    if (String(obs?.taxon?.name || '').toLowerCase() !== wanted || obs?.taxon?.rank !== 'species') continue
-    const photo = Array.isArray(obs.photos) ? obs.photos[0] : null
-    const faves = Number(obs.faves_count) || 0
-    const candidate = photo && inatPhoto(photo, {
-      creator: clean(obs.user?.name, 80) || clean(obs.user?.login, 80) || attributionName(photo.attribution),
-      sourceUrl: `https://www.inaturalist.org/observations/${encodeURIComponent(obs.id)}`,
-      prior: 1 + Math.min(Math.log2(1 + faves) / 2, 2),
-    })
-    if (candidate) out.push(candidate)
+  const add = (list, bonus) => {
+    for (const obs of Array.isArray(list?.results) ? list.results : []) {
+      if (String(obs?.taxon?.name || '').toLowerCase() !== wanted || obs?.taxon?.rank !== 'species') continue
+      if (unsuitableObservation(obs)) continue
+      const photo = Array.isArray(obs.photos) ? obs.photos[0] : null
+      const faves = Number(obs.faves_count) || 0
+      const candidate = photo && inatPhoto(photo, {
+        creator: clean(obs.user?.name, 80) || clean(obs.user?.login, 80) || attributionName(photo.attribution),
+        sourceUrl: `https://www.inaturalist.org/observations/${encodeURIComponent(obs.id)}`,
+        prior: 1 + bonus + Math.min(Math.log2(1 + faves) / 2, 2),
+      })
+      if (candidate) out.push(candidate)
+    }
   }
+  // Annotated first, so the same photo keeps its higher score when de-duplicated.
+  add(annotated, 1.5)
+  add(observations, 0)
   return out
 }
 
@@ -635,7 +658,7 @@ async function lookupReference(scientificName, { kind, category, fetchImpl, sign
       group ? null : getJson(doFetch, `/species/${key}/iucnRedListCategory`, requestSignal).catch(() => null),
       getJson(doFetch, `/species/${key}/vernacularNames?limit=300`, requestSignal).catch(() => null),
       // iNaturalist is matched by name, so only for a verified species.
-      group ? [] : withTimeout(inaturalistCandidates(name, doFetch, requestSignal).catch(() => []), SOURCE_TIMEOUT_MS),
+      group ? [] : withTimeout(inaturalistCandidates(name, doFetch, requestSignal, category).catch(() => []), SOURCE_TIMEOUT_MS),
       withTimeout(commonsCandidates(taxonKey, doFetch, requestSignal).catch(() => []), SOURCE_TIMEOUT_MS),
     ])
     const gbifPhotos = [

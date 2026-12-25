@@ -143,7 +143,8 @@ function speciesKeyOf(entry) {
  * Resolves the requested name to exactly one accepted species, using GBIF's verbose match.
  * Every GBIF name record spelled exactly like the request (the match and its alternatives)
  * must lead to the same accepted species; otherwise the name is ambiguous ("Pinus abies"
- * is used for several spruces and firs) and nothing is shown. A synonym is accepted only
+ * is used for several spruces and firs) and nothing is shown. Unresolved (DOUBTFUL) records
+ * beside an accepted name are ignored, as before; beside a synonym they make it ambiguous. A synonym is accepted only
  * under that rule, and the accepted species' own name is used for the photo sources.
  * Returns { taxonKey, acceptedName, viaSynonym } or { reason }.
  */
@@ -153,15 +154,19 @@ export function resolveSpeciesMatch(match, requestedName) {
   if (match.matchType !== 'EXACT' || match.rank !== 'SPECIES') return { reason: 'uncertain_match' }
   if (!(Number(match.confidence) >= minimumMatchConfidence)) return { reason: 'uncertain_match' }
   if (clean(match.canonicalName, 120).toLowerCase() !== wanted) return { reason: 'uncertain_match' }
-  const sameName = [match, ...(Array.isArray(match.alternatives) ? match.alternatives : [])].filter((entry) =>
-    entry?.matchType === 'EXACT' && entry?.rank === 'SPECIES' && clean(entry?.canonicalName, 120).toLowerCase() === wanted)
+  const accepted = match.status === 'ACCEPTED' && match.synonym !== true
+  const sameName = [match, ...(Array.isArray(match.alternatives) ? match.alternatives : [])].filter((entry, index) =>
+    entry?.matchType === 'EXACT' && entry?.rank === 'SPECIES' && clean(entry?.canonicalName, 120).toLowerCase() === wanted
+    // GBIF keeps many old, unresolved records (DOUBTFUL) under common names such as "Quercus robur".
+    // Beside an accepted name they are not a competing species; beside a synonym they count.
+    && !(accepted && index > 0 && entry?.status === 'DOUBTFUL'))
   // The first record itself must stand for one species; other unsafe records make the name ambiguous.
   if (!speciesKeyOf(match)) return { reason: 'uncertain_match' }
   const keys = new Set(sameName.map(speciesKeyOf))
   if (keys.has(0)) return { reason: 'ambiguous_name' }
   if (keys.size !== 1) return { reason: 'ambiguous_name' }
   const taxonKey = [...keys][0]
-  if (match.status === 'ACCEPTED' && match.synonym !== true) {
+  if (accepted) {
     return exactSpeciesKey(match, requestedName) === String(taxonKey)
       ? { taxonKey: String(taxonKey), acceptedName: normalizeScientificName(match.canonicalName), viaSynonym: false }
       : { reason: 'uncertain_match' }

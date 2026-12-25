@@ -66,9 +66,22 @@ describe('synonyms and ambiguous names', () => {
     expect(resolveSpeciesMatch({ ...pumaSynonym, ...override }, 'Felis concolor').taxonKey).toBeUndefined()
   })
 
-  it('rejects an accepted name when a same-spelled doubtful record exists', () => {
-    const match = { ...spruceAccepted, alternatives: [{ ...spruceAccepted, status: 'DOUBTFUL', speciesKey: 1, usageKey: 1 }] }
+  it('keeps an accepted name beside old unresolved records of the same spelling (as for Quercus robur)', () => {
+    const match = { ...spruceAccepted, alternatives: [
+      { ...spruceAccepted, status: 'SYNONYM', usageKey: 8206510, acceptedUsageKey: 5284884 },
+      { ...spruceAccepted, status: 'DOUBTFUL', speciesKey: 1, usageKey: 1 },
+    ] }
+    expect(resolveSpeciesMatch(match, 'Picea abies').taxonKey).toBe('5284884')
+  })
+
+  it('rejects an accepted name when the same spelling is also a synonym of another species', () => {
+    const match = { ...spruceAccepted, alternatives: [{ ...spruceAccepted, status: 'SYNONYM', usageKey: 9, speciesKey: 2685484, acceptedUsageKey: 2685484 }] }
     expect(resolveSpeciesMatch(match, 'Picea abies')).toEqual({ reason: 'ambiguous_name' })
+  })
+
+  it('rejects a synonym beside an unresolved record of the same spelling', () => {
+    const match = { ...pumaSynonym, alternatives: [{ ...pumaSynonym, status: 'DOUBTFUL', speciesKey: 7, usageKey: 7, acceptedUsageKey: undefined }] }
+    expect(resolveSpeciesMatch(match, 'Felis concolor')).toEqual({ reason: 'ambiguous_name' })
   })
 
   it('ignores records spelled differently from the request', () => {

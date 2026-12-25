@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import MoreScansRequest from '../billing/MoreScansRequest.jsx'
 import './TipsUpdatesSection.css'
 
-const SHARE_URL = 'https://infoonthego.vercel.app/'
-
 // Simple line icons, drawn in the card's accent colour.
 const ICON_PATHS = {
   bulb: 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z',
   warning: 'M12 3 2 21h20L12 3zM12 10v5M12 18h.01',
   help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01',
+  info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 11v6M12 7.5h.01',
+  news: 'M12 2 22 12 12 22 2 12zM12 7l5 5-5 5-5-5z',
   phone: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
   monitor: 'M3 4h18v12H3zM8 20h8M12 16v4',
   card: 'M3 6h18v12H3zM3 10h18M7 15h4',
@@ -46,18 +46,31 @@ function TipMedia({ media }) {
   )
 }
 
-// Install guides: one card per device and browser. Files live in public/guides/.
-// Nothing is loaded until a card is opened, and the video only when Play is pressed.
-const INSTALL_GUIDES = [
-  { slug: 'iphone-ipad-safari', title: 'iPhone & iPad – Safari', icon: 'phone' },
-  { slug: 'android-chrome', title: 'Android – Chrome', icon: 'phone' },
-  { slug: 'samsung-internet', title: 'Samsung – Samsung Internet', icon: 'phone' },
-  { slug: 'windows-chrome', title: 'Windows – Chrome', icon: 'monitor' },
-  { slug: 'windows-edge', title: 'Windows – Edge', icon: 'monitor' },
-  { slug: 'mac-safari', title: 'Mac – Safari', icon: 'monitor' },
-  { slug: 'mac-chrome', title: 'Mac – Chrome', icon: 'monitor' },
-  { slug: 'use-without-installation', title: 'Use without installation', icon: 'globe' },
+// Install guides, one per device and browser, shown one at a time in the
+// Install or open InfoOnTheGo card. Files live in public/guides/. Nothing is
+// loaded until the card is opened, and the video only when Play is pressed.
+export const INSTALL_GUIDES = [
+  { slug: 'iphone-ipad-safari', title: 'iPhone / iPad – Safari' },
+  { slug: 'android-chrome', title: 'Android – Chrome' },
+  { slug: 'samsung-internet', title: 'Samsung – Samsung Internet' },
+  { slug: 'windows-chrome', title: 'Windows – Chrome' },
+  { slug: 'windows-edge', title: 'Windows – Edge' },
+  { slug: 'mac-safari', title: 'Mac – Safari' },
+  { slug: 'mac-chrome', title: 'Mac – Chrome' },
+  { slug: 'use-without-installation', title: 'Use without installation' },
 ]
+
+// Preselects the guide for the device in use; the person can always choose another.
+export function suggestedInstallGuide(nav = typeof navigator === 'undefined' ? null : navigator) {
+  const ua = String(nav?.userAgent || '')
+  const touchMac = /Macintosh/.test(ua) && Number(nav?.maxTouchPoints) > 1
+  if (/iPhone|iPad|iPod/.test(ua) || touchMac) return 'iphone-ipad-safari'
+  if (/SamsungBrowser/.test(ua)) return 'samsung-internet'
+  if (/Android/.test(ua)) return 'android-chrome'
+  if (/Windows/.test(ua)) return /Edg\//.test(ua) ? 'windows-edge' : 'windows-chrome'
+  if (/Macintosh/.test(ua)) return /Chrome\//.test(ua) ? 'mac-chrome' : 'mac-safari'
+  return INSTALL_GUIDES[0].slug
+}
 
 // Launch guides: short video + step-by-step images per topic (public/guides/launch/).
 // Nothing is loaded until a card is opened; the video only when Play is pressed.
@@ -203,19 +216,31 @@ function InstallGuideMedia({ guide }) {
   )
 }
 
-function InstallGuideCard({ guide }) {
+// All eight install guides in one card: a menu picks the device and browser,
+// and only the chosen guide is shown and loaded.
+function InstallOrOpenCard() {
   const [open, setOpen] = useState(false)
+  const [slug, setSlug] = useState(() => suggestedInstallGuide())
+  const guide = INSTALL_GUIDES.find((item) => item.slug === slug) || INSTALL_GUIDES[0]
   return (
     <details className="tips-card tips-card-guide tips-install-card" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
-        <span className="tips-card-icon"><Icon name={guide.icon} /></span>
+        <span className="tips-card-icon"><Icon name="phone" /></span>
         <span className="tips-card-heading">
-          <span className="tips-card-title">{guide.title}</span>
+          <span className="tips-card-title">Install or open InfoOnTheGo</span>
+          <span className="tips-card-summary">Choose your device and browser</span>
         </span>
         <span className="tips-card-chevron" aria-hidden="true" />
       </summary>
       <div className="tips-card-body">
-        {open ? <InstallGuideMedia guide={guide} /> : null}
+        <label className="tips-install-picker">
+          <span className="tips-visually-hidden">Device and browser</span>
+          <select value={guide.slug} onChange={(event) => setSlug(event.target.value)}>
+            {INSTALL_GUIDES.map((item) => <option key={item.slug} value={item.slug}>{item.title}</option>)}
+          </select>
+        </label>
+        <p className="tips-install-note">No installation required – you can also use InfoOnTheGo directly in your browser.</p>
+        {open ? <InstallGuideMedia guide={guide} key={guide.slug} /> : null}
       </div>
     </details>
   )
@@ -261,51 +286,28 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
       </header>
 
       <TipGroup id="tips-important" title="Important information" tone="important">
-        <TipCard icon="card" title="Payment information" summary="How payments are processed" tone="important">
-          <p>All subscription payments are processed by <BrandLink href="https://www.sumup.com/" logo="sumup" name="SumUp" />.</p>
-        </TipCard>
-        <TipCard icon="warning" title="AI Accuracy & Ongoing Improvements" summary="AI may make mistakes. Do not rely on AI for safety." tone="important">
+        <TipCard icon="info" title="AI Accuracy & Ongoing Improvements" summary="AI may make mistakes. Do not rely on AI for safety." tone="important">
           <p>InfoOnTheGo is a newly developed AI-powered application that is continuously being tested and improved.</p>
           <p>Testing under different outdoor conditions is still ongoing. Identification accuracy may vary depending on image quality, lighting, camera angle and subject.</p>
           <p>AI-generated results may be incorrect, incomplete or unavailable.</p>
           <p><strong>Never rely on AI results to determine whether something is safe to eat, touch or handle.</strong></p>
           <p>Your feedback helps us improve the application.</p>
         </TipCard>
-        <TipCard icon="help" title="Payment or subscription issues?" summary="Get help from Customer Service" tone="important">
+        <TipCard icon="info" title="Payment information" summary="How payments are processed" tone="important">
+          <p>All subscription payments are processed by <BrandLink href="https://www.sumup.com/" logo="sumup" name="SumUp" />.</p>
+        </TipCard>
+        <TipCard icon="info" title="Payment or subscription issues?" summary="Get help from Customer Service" tone="important">
           <p>If you experience any problems with payments, automatic renewals or plan changes, please contact Customer Service. We will investigate and help resolve the issue as soon as possible.</p>
           {onOpenSupport ? <button className="secondary-button" type="button" onClick={onOpenSupport}>Contact Customer Service</button> : null}
         </TipCard>
       </TipGroup>
 
-      <TipGroup id="tips-guides" title="Helpful guides" tone="guide">
+      <TipGroup id="tips-getting-started" title="Getting started" tone="guide">
+        <InstallOrOpenCard />
         <LaunchGuideCard slug="create-account" />
         <LaunchGuideCard slug="scan-get-info" />
         <LaunchGuideCard slug="better-scan-results" />
         <LaunchGuideCard slug="ai-feedback" />
-        <TipCard icon="phone" title="Updated app icon on iPhone">
-          <p>If your iPhone still displays the old app icon, remove the old Home Screen shortcut. Then open InfoOnTheGo in Safari and add it to your Home Screen again.</p>
-          <p>You do not need to create a new account. Your subscription and account details will remain unchanged.</p>
-        </TipCard>
-        <TipCard icon="monitor" title="Use InfoOnTheGo on your computer">
-          <p>You can use InfoOnTheGo directly in your web browser or install it as an app on your computer where supported.</p>
-          <p>Simply sign in with your existing account.</p>
-        </TipCard>
-        <TipCard icon="image" title="Upload photos from your computer">
-          <p>You can upload photos of plants, animals, insects and other supported subjects directly from your computer to identify them and get more information.</p>
-          <p>Only use images that you own or are legally permitted to use.</p>
-        </TipCard>
-        <TipCard icon="share" title="Share InfoOnTheGo">
-          <p>Feel free to share InfoOnTheGo with friends and family.</p>
-          <p><a className="tips-link" href={SHARE_URL} rel="noopener noreferrer" target="_blank">{SHARE_URL}</a></p>
-        </TipCard>
-        <TipCard icon="monitor" title="Display & Layout">
-          <p>On some devices, content may appear too large or slightly misaligned. If this happens, you can adjust the view by pinching or spreading two fingers on the screen to zoom in or out.</p>
-          <p>We are continuously working to improve the layout across different devices and screen sizes.</p>
-        </TipCard>
-      </TipGroup>
-
-      <TipGroup id="tips-install" title="Install InfoOnTheGo" tone="install">
-        {INSTALL_GUIDES.map((guide) => <InstallGuideCard guide={guide} key={guide.slug} />)}
       </TipGroup>
 
       <TipGroup id="tips-subscriptions" title="Subscriptions & scans" tone="subscription">
@@ -333,11 +335,11 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
       </TipGroup>
 
       <TipGroup id="tips-next" title="What's next" tone="next">
-        <TipCard icon="spark" title="More scans in the future" tone="next">
+        <TipCard icon="news" title="News & upcoming improvements" tone="next">
+          <h4>More scans in the future</h4>
           <p>As InfoOnTheGo grows and we gain a better understanding of our operating costs, we aim to increase the number of scans included in our subscription plans without increasing prices.</p>
           <p>Our goal is to deliver more value while keeping InfoOnTheGo affordable.</p>
-        </TipCard>
-        <TipCard icon="store" title="Coming to Google Play and the App Store" tone="next">
+          <h4>Coming to Google Play and the App Store</h4>
           <p>We are planning to bring InfoOnTheGo to Google Play and the Apple App Store.</p>
           <p>In the meantime, you can continue using InfoOnTheGo directly in your web browser or add it to your device’s Home Screen.</p>
           <p>We will share further updates as soon as we have more information.</p>

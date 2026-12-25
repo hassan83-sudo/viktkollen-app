@@ -1,0 +1,79 @@
+// Help & Information in Settings. These texts were moved unchanged from Tips & Updates
+// (Updated app icon, computer use, photo upload, Display & Layout, Share) and, for
+// Technology & AI, from the provider note that was in Tips & Updates until 24 Dec 2026.
+// "Follow us" is not listed: no official social media links exist yet.
+
+export const SHARE_URL = 'https://infoonthego.vercel.app/'
+
+function ProviderLink({ href, logo, name }) {
+  return (
+    <a className="help-provider-link" href={href} rel="noopener noreferrer" target="_blank">
+      <span className="help-provider-logo"><img alt="" decoding="async" height="16" src={`/brand-logos/${logo}.svg`} width="16" /></span>
+      {name}
+    </a>
+  )
+}
+
+export const HELP_INFORMATION_ITEMS = [
+  {
+    id: 'updated-app-icon',
+    title: 'Updated app icon',
+    body: (
+      <>
+        <p>If your iPhone still displays the old app icon, remove the old Home Screen shortcut. Then open InfoOnTheGo in Safari and add it to your Home Screen again.</p>
+        <p>You do not need to create a new account. Your subscription and account details will remain unchanged.</p>
+      </>
+    ),
+  },
+  {
+    id: 'computer',
+    title: 'Use InfoOnTheGo on your computer',
+    body: (
+      <>
+        <p>You can use InfoOnTheGo directly in your web browser or install it as an app on your computer where supported.</p>
+        <p>Simply sign in with your existing account.</p>
+      </>
+    ),
+  },
+  {
+    id: 'upload-photos',
+    title: 'Upload photos from your computer',
+    body: (
+      <>
+        <p>You can upload photos of plants, animals, insects and other supported subjects directly from your computer to identify them and get more information.</p>
+        <p>Only use images that you own or are legally permitted to use.</p>
+      </>
+    ),
+  },
+  {
+    id: 'display-layout',
+    title: 'Display & Layout',
+    body: (
+      <>
+        <p>On some devices, content may appear too large or slightly misaligned. If this happens, you can adjust the view by pinching or spreading two fingers on the screen to zoom in or out.</p>
+        <p>We are continuously working to improve the layout across different devices and screen sizes.</p>
+      </>
+    ),
+  },
+  {
+    id: 'share',
+    title: 'Share InfoOnTheGo',
+    body: (
+      <>
+        <p>Feel free to share InfoOnTheGo with friends and family.</p>
+        <p><a className="help-link" href={SHARE_URL} rel="noopener noreferrer" target="_blank">{SHARE_URL}</a></p>
+      </>
+    ),
+  },
+  {
+    id: 'technology-ai',
+    title: 'Technology & AI',
+    body: (
+      <p>
+        InfoOnTheGo uses <ProviderLink href="https://supabase.com/" logo="supabase" name="Supabase" />,{' '}
+        <ProviderLink href="https://vercel.com/" logo="vercel" name="Vercel" /> and{' '}
+        <ProviderLink href="https://ai.google/" logo="google" name="Google AI" /> to provide its services. AI-generated results may contain errors.
+      </p>
+    ),
+  },
+]

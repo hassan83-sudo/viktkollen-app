@@ -71,8 +71,11 @@ describe('natureScanReference', () => {
     expect(pickReferencePhoto(recordOnly, 3001244)).toBeNull()
     const noMediaLicence = [{ speciesKey: 3001244, license: 'http://creativecommons.org/licenses/by/4.0/legalcode', media: [{ creator: 'x', identifier: 'https://a/b.jpg' }] }]
     expect(pickReferencePhoto(noMediaLicence, 3001244)).toBeNull()
+    // CC BY-SA is a last resort: used only when nothing CC0 / CC BY is available.
     const shareAlike = [{ speciesKey: 3001244, media: [{ creator: 'x', identifier: 'https://a/b.jpg', license: 'http://creativecommons.org/licenses/by-sa/4.0/' }] }]
-    expect(pickReferencePhoto(shareAlike, 3001244)).toBeNull()
+    expect(pickReferencePhoto(shareAlike, 3001244)).toMatchObject({ licenseLabel: 'CC BY-SA 4.0', shareAlike: true })
+    const both = [shareAlike[0], { speciesKey: 3001244, media: [{ creator: 'y', identifier: 'https://a/c.jpg', license: 'http://creativecommons.org/licenses/by/4.0/' }] }]
+    expect(pickReferencePhoto(both, 3001244)).toMatchObject({ creator: 'y', licenseLabel: 'CC BY 4.0' })
     const otherSpecies = [{ speciesKey: 42, media: [{ creator: 'x', identifier: 'https://a/b.jpg', license: 'http://creativecommons.org/licenses/by/4.0/' }] }]
     expect(pickReferencePhoto(otherSpecies, 3001244)).toBeNull()
     expect(pickReferencePhoto([{ ...otherSpecies[0], speciesKey: 3001244 }], 3001244)).toMatchObject({ creator: 'x', licenseLabel: 'CC BY 4.0' })
@@ -103,11 +106,15 @@ describe('natureScanReference', () => {
     const fetchImpl = gbifFetch()
     const outcome = await lookupNatureReference('Malus domestica', { fetchImpl })
 
-    expect(fetchImpl).toHaveBeenCalledTimes(5)
+    // 5 GBIF requests, 2 iNaturalist requests and the Wikidata lookup by GBIF key.
+    expect(fetchImpl).toHaveBeenCalledTimes(8)
     fetchImpl.mock.calls.forEach(([url, init]) => {
-      expect(url.startsWith('https://api.gbif.org/v1/')).toBe(true)
+      expect(/^https:\/\/(api\.gbif\.org\/v1\/|api\.inaturalist\.org\/v1\/|www\.wikidata\.org\/w\/api\.php)/.test(url)).toBe(true)
       expect(init.credentials).toBe('omit')
     })
+    const external = fetchImpl.mock.calls.map(([url]) => url).filter((url) => !url.startsWith('https://api.gbif.org/'))
+    expect(external.filter((url) => url.includes('inaturalist')).every((url) => url.includes('Malus%20domestica'))).toBe(true)
+    expect(external.find((url) => url.includes('wikidata'))).toContain(encodeURIComponent('haswbstatement:P846=3001244'))
     expect(fetchImpl.mock.calls[0][0]).toContain('strict=true')
     expect(fetchImpl.mock.calls[1][0]).toContain('taxonKey=3001244&')
     expect(fetchImpl.mock.calls[1][0]).toContain('license=CC0_1_0&license=CC_BY_4_0')
@@ -126,7 +133,7 @@ describe('natureScanReference', () => {
     const fetchImpl = gbifFetch()
     await lookupNatureReference('Malus domestica', { fetchImpl })
     await lookupNatureReference('Malus domestica Borkh.', { fetchImpl })
-    expect(fetchImpl).toHaveBeenCalledTimes(5)
+    expect(fetchImpl).toHaveBeenCalledTimes(8)
   })
 
   it('never uses non-commercial or uncredited CC BY photos', () => {

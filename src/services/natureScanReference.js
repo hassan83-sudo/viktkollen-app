@@ -21,7 +21,9 @@ const WIKIDATA_API = 'https://www.wikidata.org/w/api.php'
 const COMMONS_API = 'https://commons.wikimedia.org/w/api.php'
 const MAX_IMAGES = 5
 const MIN_SIDE = 480
-const STORAGE_PREFIX = 'vk.natureReference.v2:'
+// v3: photos saved under the older match rules (before ambiguous names were checked) are dropped.
+const STORAGE_PREFIX = 'vk.natureReference.v3:'
+const LEGACY_STORAGE_PREFIXES = ['vk.natureReference.v2:']
 const STORAGE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const CACHE_LIMIT = 50
 const cache = new Map()
@@ -86,13 +88,20 @@ function httpsUrl(value) {
   }
 }
 
+// Words that mean the species itself is uncertain or not named.
+const UNCERTAIN_EPITHETS = new Set(['sp', 'spp', 'cf', 'aff', 'nr', 'indet'])
+
 // "Malus domestica (Suckow) Borkh." -> "Malus domestica"
+// Only formatting is corrected (letter case of genus and epithet); the spelling never is.
 export function normalizeScientificName(value) {
   const words = clean(value, 120).replace(/[^A-Za-z×\s.-]/g, ' ').split(/\s+/).filter(Boolean)
-  if (!words.length || !/^[A-Z×]/.test(words[0])) return ''
+  if (!words.length || !/^[A-Za-z]/.test(words[0])) return ''
+  const genus = words[0].charAt(0).toUpperCase() + words[0].slice(1).toLowerCase()
+  const epithet = String(words[1] || '').toLowerCase()
+  if (!/^[A-Z][a-z]+$/.test(genus)) return ''
   // Only a binomial (genus + species epithet) can be matched to exactly one species.
-  if (!words[1] || !/^[a-z][a-z-]+$/.test(words[1])) return ''
-  return `${words[0]} ${words[1]}`
+  if (!/^[a-z][a-z-]+$/.test(epithet) || UNCERTAIN_EPITHETS.has(epithet)) return ''
+  return `${genus} ${epithet}`
 }
 
 export const minimumMatchConfidence = 90
@@ -114,6 +123,50 @@ export function exactSpeciesKey(match, requestedName) {
   const usageKey = Number(match.usageKey)
   if (!Number.isInteger(usageKey) || usageKey <= 0 || Number(match.speciesKey) !== usageKey) return ''
   return String(usageKey)
+}
+
+// Synonyms that only map onto the accepted species in part, or names used wrongly,
+// cannot stand for one species.
+const SAFE_SPECIES_STATUSES = new Set(['ACCEPTED', 'SYNONYM', 'HOMOTYPIC_SYNONYM', 'HETEROTYPIC_SYNONYM'])
+
+function speciesKeyOf(entry) {
+  if (!SAFE_SPECIES_STATUSES.has(entry?.status)) return 0
+  const species = Number(entry.speciesKey)
+  if (!Number.isInteger(species) || species <= 0) return 0
+  if (entry.status === 'ACCEPTED') return Number(entry.usageKey) === species ? species : 0
+  // A synonym must point to an accepted taxon of that species.
+  const accepted = Number(entry.acceptedUsageKey)
+  return Number.isInteger(accepted) && accepted > 0 ? species : 0
+}
+
+/**
+ * Resolves the requested name to exactly one accepted species, using GBIF's verbose match.
+ * Every GBIF name record spelled exactly like the request (the match and its alternatives)
+ * must lead to the same accepted species; otherwise the name is ambiguous ("Pinus abies"
+ * is used for several spruces and firs) and nothing is shown. A synonym is accepted only
+ * under that rule, and the accepted species' own name is used for the photo sources.
+ * Returns { taxonKey, acceptedName, viaSynonym } or { reason }.
+ */
+export function resolveSpeciesMatch(match, requestedName) {
+  const wanted = String(requestedName || '').toLowerCase()
+  if (!match || typeof match !== 'object' || !wanted) return { reason: 'uncertain_match' }
+  if (match.matchType !== 'EXACT' || match.rank !== 'SPECIES') return { reason: 'uncertain_match' }
+  if (!(Number(match.confidence) >= minimumMatchConfidence)) return { reason: 'uncertain_match' }
+  if (clean(match.canonicalName, 120).toLowerCase() !== wanted) return { reason: 'uncertain_match' }
+  const sameName = [match, ...(Array.isArray(match.alternatives) ? match.alternatives : [])].filter((entry) =>
+    entry?.matchType === 'EXACT' && entry?.rank === 'SPECIES' && clean(entry?.canonicalName, 120).toLowerCase() === wanted)
+  const keys = new Set(sameName.map(speciesKeyOf))
+  if (keys.has(0)) return { reason: match.status === 'ACCEPTED' || SAFE_SPECIES_STATUSES.has(match.status) ? 'ambiguous_name' : 'uncertain_match' }
+  if (keys.size !== 1) return { reason: 'ambiguous_name' }
+  const taxonKey = [...keys][0]
+  if (match.status === 'ACCEPTED' && match.synonym !== true) {
+    return exactSpeciesKey(match, requestedName) === String(taxonKey)
+      ? { taxonKey: String(taxonKey), acceptedName: normalizeScientificName(match.canonicalName), viaSynonym: false }
+      : { reason: 'uncertain_match' }
+  }
+  const acceptedName = normalizeScientificName(match.species)
+  if (!acceptedName || acceptedName.toLowerCase() === wanted) return { reason: 'uncertain_match' }
+  return { taxonKey: String(taxonKey), acceptedName, viaSynonym: true }
 }
 
 // Only a directly identified genus or family may supply an example photo.
@@ -344,9 +397,15 @@ async function getJsonUrl(fetchImpl, url, signal) {
   }
 }
 
+// A source that does not answer in time counts as failed, so its empty result is not kept.
 function withTimeout(promise, ms) {
   let timer
-  return Promise.race([promise, new Promise((resolve) => { timer = setTimeout(() => resolve([]), ms) })]).finally(() => clearTimeout(timer))
+  const timedOut = () => Object.assign([], { failed: true })
+  return Promise.race([promise, new Promise((resolve) => { timer = setTimeout(() => resolve(timedOut()), ms) })]).finally(() => clearTimeout(timer))
+}
+
+function failedSource() {
+  return Object.assign([], { failed: true })
 }
 
 function inatLicense(code, photoId) {
@@ -439,6 +498,8 @@ export async function inaturalistCandidates(name, fetchImpl, signal, category = 
   // Annotated first, so the same photo keeps its higher score when de-duplicated.
   add(annotated, 2.5)
   add(observations, 0)
+  // No answer at all (network or service error) is not the same as no photos.
+  if (!observations && !taxa) out.failed = true
   return out
 }
 
@@ -456,11 +517,13 @@ const NOT_A_PHOTO = /\b(illustrations?|drawings?|paintings?|engravings?|lithogra
 // with licence and author from Commons' own metadata.
 export async function commonsCandidates(taxonKey, fetchImpl, signal) {
   const search = await getJsonUrl(fetchImpl, `${WIKIDATA_API}?action=query&list=search&srsearch=${encodeURIComponent(`haswbstatement:P846=${taxonKey}`)}&srlimit=2&format=json&origin=*`, signal)
+  if (!search) return failedSource()
   const hits = Array.isArray(search?.query?.search) ? search.query.search : []
   // Two items with the same GBIF key cannot be told apart: use neither.
   if (hits.length !== 1 || !/^Q\d+$/.test(hits[0]?.title || '')) return []
   const id = hits[0].title
   const entity = await getJsonUrl(fetchImpl, `${WIKIDATA_API}?action=wbgetentities&ids=${id}&props=claims&format=json&origin=*`, signal)
+  if (!entity) return failedSource()
   const claims = entity?.entities?.[id]?.claims || {}
   const keys = (claims.P846 || []).map((c) => String(c?.mainsnak?.datavalue?.value || ''))
   if (!keys.includes(String(taxonKey))) return []
@@ -468,6 +531,7 @@ export async function commonsCandidates(taxonKey, fetchImpl, signal) {
   if (!files.length) return []
   const titles = files.map((f) => `File:${f}`).join('|')
   const info = await getJsonUrl(fetchImpl, `${COMMONS_API}?action=query&titles=${encodeURIComponent(titles)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=800&iiextmetadatafilter=LicenseShortName|LicenseUrl|Artist|Categories|ImageDescription&format=json&origin=*`, signal)
+  if (!info) return failedSource()
   const out = []
   for (const page of Object.values(info?.query?.pages || {})) {
     const ii = Array.isArray(page?.imageinfo) ? page.imageinfo[0] : null
@@ -567,12 +631,27 @@ function storage() {
   }
 }
 
+let legacyPurged = false
+function purgeLegacyStorage(store) {
+  if (legacyPurged || !store) return
+  legacyPurged = true
+  try {
+    for (let i = store.length - 1; i >= 0; i--) {
+      const key = store.key(i)
+      if (LEGACY_STORAGE_PREFIXES.some((prefix) => key?.startsWith(prefix))) store.removeItem(key)
+    }
+  } catch {
+    // Old entries are only unused, never read.
+  }
+}
+
 function remember(key, value) {
   if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value)
   cache.set(key, value)
   // Only verified results with a photo are kept on the device, for 30 days.
   if (!value?.ok || !value.image) return
   try {
+    purgeLegacyStorage(storage())
     storage()?.setItem(STORAGE_PREFIX + key, JSON.stringify({ at: Date.now(), value }))
   } catch {
     // Full or blocked storage only means the lookup runs again next time.
@@ -582,6 +661,7 @@ function remember(key, value) {
 function recall(key) {
   if (cache.has(key)) return cache.get(key)
   try {
+    purgeLegacyStorage(storage())
     const raw = storage()?.getItem(STORAGE_PREFIX + key)
     if (!raw) return null
     const saved = JSON.parse(raw)
@@ -603,7 +683,7 @@ export function clearNatureReferenceCache() {
     if (!store) return
     for (let i = store.length - 1; i >= 0; i--) {
       const key = store.key(i)
-      if (key?.startsWith(STORAGE_PREFIX)) store.removeItem(key)
+      if ([STORAGE_PREFIX, ...LEGACY_STORAGE_PREFIXES].some((prefix) => key?.startsWith(prefix))) store.removeItem(key)
     }
   } catch {
     // Nothing stored.
@@ -614,12 +694,36 @@ export function clearNatureReferenceCache() {
  * Never throws. Resolves to { ok: true, image, facts, taxonKey } or { ok: false, reason }.
  * With commonName, a species whose GBIF English names do not match it resolves to
  * { ok: false, reason: 'name_mismatch' }, so no photo or facts of another species are shown.
+ * A species found through a synonym also needs GBIF English names that match the
+ * common name; without them it resolves to { ok: false, reason: 'synonym_unconfirmed' }.
  */
 export async function lookupNatureReference(scientificName, { commonName = '', kind = 'species', category = '', fetchImpl, signal } = {}) {
   const outcome = await lookupReference(scientificName, { kind, category, fetchImpl, signal })
-  if (!outcome.ok || !commonName) return outcome
+  if (!outcome.ok) return outcome
+  if (outcome.viaSynonym && (!commonName || !(outcome.englishNames || []).length)) return { ok: false, reason: 'synonym_unconfirmed' }
+  if (!commonName) return outcome
   if (!commonNameMatches(commonName, outcome.englishNames || [])) return { ok: false, reason: 'name_mismatch' }
   return outcome
+}
+
+// Why no reference photo is shown, as a fixed code for diagnostics (never a name).
+export const REFERENCE_OUTCOMES = Object.freeze([
+  'found', 'no_photos', 'no_photos_incomplete', 'no_scientific_name', 'uncertain_match', 'ambiguous_name',
+  'synonym_unconfirmed', 'name_mismatch', 'lookup_unavailable', 'timeout', 'aborted', 'network_error', 'photos_failed_to_load',
+])
+
+export function referenceOutcomeCode(outcome) {
+  if (outcome?.ok) {
+    if (outcome.image) return 'found'
+    return outcome.incomplete ? 'no_photos_incomplete' : 'no_photos'
+  }
+  const reason = String(outcome?.reason || '')
+  if (reason === 'fetch_unavailable') return 'lookup_unavailable'
+  return REFERENCE_OUTCOMES.includes(reason) ? reason : 'network_error'
+}
+
+function abortReason(signal) {
+  return signal?.reason === 'timeout' ? 'timeout' : 'aborted'
 }
 
 async function lookupReference(scientificName, { kind, category, fetchImpl, signal } = {}) {
@@ -641,13 +745,20 @@ async function lookupReference(scientificName, { kind, category, fetchImpl, sign
   const requestSignal = controller?.signal
 
   try {
-    const match = await getJson(doFetch, `/species/match?name=${encodeURIComponent(name)}&strict=true`, requestSignal)
-    const taxonKey = group ? exactGroupKey(match, name, category) : exactSpeciesKey(match, name)
+    const match = await getJson(doFetch, `/species/match?name=${encodeURIComponent(name)}&strict=true&verbose=true`, requestSignal)
+    // No answer from GBIF is a temporary failure, not a verdict: nothing is kept.
+    if (!match) return { ok: false, reason: requestSignal?.aborted ? abortReason(requestSignal) : 'network_error' }
+    const resolved = group
+      ? (exactGroupKey(match, name, category) ? { taxonKey: exactGroupKey(match, name, category), acceptedName: name, viaSynonym: false } : { reason: 'uncertain_match' })
+      : resolveSpeciesMatch(match, name)
+    const taxonKey = resolved.taxonKey || ''
     if (!taxonKey) {
-      const outcome = { ok: false, reason: 'uncertain_match' }
+      // GBIF's answer about the name does not change from one scan to the next; kept in memory only.
+      const outcome = { ok: false, reason: resolved.reason || 'uncertain_match' }
       remember(cacheKey, outcome)
       return outcome
     }
+    const photoName = resolved.acceptedName || name
     const key = encodeURIComponent(taxonKey)
     const photoQuery = `/occurrence/search?taxonKey=${key}&mediaType=StillImage&basisOfRecord=HUMAN_OBSERVATION&license=CC0_1_0&license=CC_BY_4_0`
     const groupRank = group ? match.rank : ''
@@ -657,10 +768,12 @@ async function lookupReference(scientificName, { kind, category, fetchImpl, sign
       getJson(doFetch, `${photoQuery}&limit=${FALLBACK_LIMIT}`, requestSignal).catch(() => null),
       group ? null : getJson(doFetch, `/species/${key}/iucnRedListCategory`, requestSignal).catch(() => null),
       getJson(doFetch, `/species/${key}/vernacularNames?limit=300`, requestSignal).catch(() => null),
-      // iNaturalist is matched by name, so only for a verified species.
-      group ? [] : withTimeout(inaturalistCandidates(name, doFetch, requestSignal, category).catch(() => []), SOURCE_TIMEOUT_MS),
-      withTimeout(commonsCandidates(taxonKey, doFetch, requestSignal).catch(() => []), SOURCE_TIMEOUT_MS),
+      // iNaturalist is matched by the accepted name, so only for a verified species.
+      group ? [] : withTimeout(inaturalistCandidates(photoName, doFetch, requestSignal, category).catch(failedSource), SOURCE_TIMEOUT_MS),
+      withTimeout(commonsCandidates(taxonKey, doFetch, requestSignal).catch(failedSource), SOURCE_TIMEOUT_MS),
     ])
+    // A source that failed or timed out may still have photos next time.
+    const incomplete = !preferred || !occurrences || inat.failed === true || commons.failed === true
     const gbifPhotos = [
       ...eligiblePhotos(preferred?.results, taxonKey, groupRank),
       ...eligiblePhotos(occurrences?.results, taxonKey, groupRank),
@@ -671,13 +784,16 @@ async function lookupReference(scientificName, { kind, category, fetchImpl, sign
       facts: group ? [] : factsFromMatch(match, iucn),
       image: images[0] || null,
       images,
+      incomplete,
       ok: true,
       taxonKey: Number(taxonKey),
+      viaSynonym: resolved.viaSynonym === true,
     }
-    remember(cacheKey, outcome)
+    // An empty result after a failed or slow source is not kept, so the next scan tries again.
+    if (outcome.image || !incomplete) remember(cacheKey, outcome)
     return outcome
   } catch (error) {
-    return { ok: false, reason: requestSignal?.aborted ? 'aborted' : (error?.name || 'network_error') }
+    return { ok: false, reason: requestSignal?.aborted ? abortReason(requestSignal) : 'network_error' }
   } finally {
     if (timer) clearTimeout(timer)
     signal?.removeEventListener?.('abort', abortFromCaller)

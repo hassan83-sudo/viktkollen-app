@@ -43,6 +43,7 @@ describe('sound diagnostics (admin-only, passive)', () => {
     expect(diag.getSoundDiagnosticsLog().find((e) => e.k === 'tab')?.d).toBe('Tips & Updates')
     expect(getUserMedia).toHaveBeenCalledTimes(1)
     expect(vibrate).toHaveBeenCalledWith(15)
+    await new Promise((resolve) => setTimeout(resolve, 450))
     expect(JSON.parse(window.localStorage.getItem(diag.DIAG_LOG_KEY)).length).toBeGreaterThan(0)
     expect(diag.formatSoundDiagnosticsLog()).toMatch(/camera\/mic\.request video/)
 

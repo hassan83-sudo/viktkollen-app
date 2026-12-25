@@ -142,7 +142,16 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       referenceRunRef.current = null
       recordTiming(timing, 'reference_lookup_finished')
       if (outcome.ok) {
-        setReference({ facts: example ? [] : outcome.facts || [], image: outcome.image, example, status: 'ready', onImageSettled: () => { recordTiming(timing, 'reference_image_settled'); settleScan(timing, 'referenceSettled') } })
+        const images = Array.isArray(outcome.images) && outcome.images.length ? outcome.images : (outcome.image ? [outcome.image] : [])
+        const onImageSettled = () => { recordTiming(timing, 'reference_image_settled'); settleScan(timing, 'referenceSettled') }
+        // A photo that cannot be loaded is replaced by the next verified one, with its own credit.
+        const onImageFailed = (failedUrl) => setReference((current) => {
+          if (!current || current.image?.url !== failedUrl) return current
+          const rest = (current.images || []).filter((photo) => photo.url !== failedUrl)
+          if (!rest.length) onImageSettled()
+          return { ...current, image: rest[0] || null, images: rest }
+        })
+        setReference({ facts: example ? [] : outcome.facts || [], image: images[0] || null, images, example, status: 'ready', onImageSettled, onImageFailed })
         if (!outcome.image?.url) settleScan(timing, 'referenceSettled')
       } else {
         setReference(outcome.reason === 'name_mismatch' ? { status: 'mismatch', example } : null)

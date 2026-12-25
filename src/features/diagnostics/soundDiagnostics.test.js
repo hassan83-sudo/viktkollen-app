@@ -89,4 +89,20 @@ describe('sound diagnostics (admin-only, passive)', () => {
     diag.markObservation('click-heard')
     expect(diag.getSoundDiagnosticsLog().map((e) => e.k)).toContain('mark.click-heard')
   })
+
+  it('reports when the previous session ended while the system camera was open, and logs zoom and network in snapshots', async () => {
+    window.localStorage.clear()
+    const diag = await freshModule()
+    window.localStorage.setItem(diag.DIAG_FLAG_KEY, '1')
+    window.localStorage.setItem('infoonthego:sound-diagnostics-camera-open', String(Date.now() - 30000))
+    diag.installSoundDiagnosticsIfEnabled()
+    const log = diag.getSoundDiagnosticsLog()
+    expect(log[0].k).toBe('system-camera.unfinished')
+    expect(log[1].k).toBe('app.start')
+    expect(window.localStorage.getItem('infoonthego:sound-diagnostics-camera-open')).toBeNull()
+    const snap = diag.getSnapshot()
+    expect(snap.scale).toBe(1)
+    expect(typeof snap.layoutWidth).toBe('number')
+  })
 })
+

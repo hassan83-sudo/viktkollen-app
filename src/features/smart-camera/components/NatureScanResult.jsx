@@ -124,9 +124,9 @@ function ReferenceThumb({ name, reference }) {
     )
   }
   const image = reference?.status === 'ready' ? reference.image : null
-  // Keep the 100px image column even when no photo is available or it fails.
-  // Removing the column would shift the already-displayed species name.
-  if (!image?.url || failed) return <div className="nature-ref-thumb" style={{ visibility: 'hidden' }} aria-hidden="true" />
+  // Keep the 100px image column when no verified photo is available or it fails,
+  // so the species name does not move. Never the customer's own or an AI photo.
+  if (!image?.url || failed) return <div className="nature-ref-thumb nature-ref-empty" role="note"><span>{natureResultCopy.noReference}</span></div>
   return (
     <>
       <button className="nature-ref-thumb" type="button" aria-label={reference.example ? `Enlarge example photo of ${name}` : natureResultCopy.enlarge(name)} onClick={() => setOpen(true)}>

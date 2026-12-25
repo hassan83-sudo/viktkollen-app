@@ -166,4 +166,20 @@ describe('Nature scan result', () => {
     const { container } = render(<NatureResult decision={robin} reference={{ status: 'ready', image: sa, images: [sa], facts: [] }} />)
     expect(container.querySelector('.nature-ref-thumb img').style.objectFit).toBe('contain')
   })
+
+  it('says no reference image is available when none was verified, without using another image', () => {
+    const { container, rerender } = render(<NatureResult decision={robin} reference={{ status: 'ready', image: null, images: [], facts: [] }} />)
+    expect(screen.getByText('No reference image available.')).toBeTruthy()
+    expect(container.querySelector('.nature-ref-thumb img')).toBeNull()
+    rerender(<NatureResult decision={robin} reference={{ status: 'mismatch' }} />)
+    expect(screen.getByText('No reference image available.')).toBeTruthy()
+    rerender(<NatureResult decision={robin} reference={{ status: 'loading' }} />)
+    expect(screen.queryByText('No reference image available.')).toBeNull()
+  })
+
+  it('says no reference image is available when the last verified photo cannot be loaded', () => {
+    const { container } = render(<NatureResult decision={robin} reference={{ status: 'ready', image: { ...image, fallbackUrl: '' }, images: [image], facts: [] }} />)
+    fireEvent.error(container.querySelector('.nature-ref-thumb img'))
+    expect(screen.getByText('No reference image available.')).toBeTruthy()
+  })
 })

@@ -53,4 +53,40 @@ describe('sound diagnostics (admin-only, passive)', () => {
     expect(diag.getSoundDiagnosticsLog().length).toBe(before)
     expect(window.localStorage.getItem(diag.DIAG_FLAG_KEY)).toBeNull()
   })
+
+  it('counts only listeners that are still attached, ignores element focus and marks a closed system camera', async () => {
+    window.localStorage.clear()
+    const diag = await freshModule()
+    window.localStorage.setItem(diag.DIAG_FLAG_KEY, '1')
+    diag.installSoundDiagnosticsIfEnabled()
+    const base = diag.getSnapshot().listeners
+    const el = document.createElement('button')
+    document.body.appendChild(el)
+    const fn = () => {}
+    el.addEventListener('click', fn)
+    el.addEventListener('click', fn)
+    expect(diag.getSnapshot().listeners).toBe(base + 1)
+    el.remove()
+    expect(diag.getSnapshot().listeners).toBe(base)
+
+    const button = document.createElement('button')
+    document.body.appendChild(button)
+    button.focus()
+    button.blur()
+    expect(diag.getSoundDiagnosticsLog().filter((e) => e.k === 'app.focus' || e.k === 'app.blur')).toHaveLength(0)
+
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.setAttribute('capture', 'environment')
+    document.body.appendChild(input)
+    input.addEventListener('click', (e) => e.preventDefault())
+    input.click()
+    input.dispatchEvent(new Event('cancel', { bubbles: true }))
+    const kinds = diag.getSoundDiagnosticsLog().map((e) => e.k)
+    expect(kinds).toContain('system-camera.open')
+    expect(diag.getSoundDiagnosticsLog().find((e) => e.k === 'system-camera.closed')?.d).toBe('cancelled')
+
+    diag.markObservation('click-heard')
+    expect(diag.getSoundDiagnosticsLog().map((e) => e.k)).toContain('mark.click-heard')
+  })
 })

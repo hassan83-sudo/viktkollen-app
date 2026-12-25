@@ -54,7 +54,7 @@ export function NatureConsent({ busy = false, hasPendingPhoto = false, rememberC
         <h4>What InfoOnTheGo saves</h4>
         <p>InfoOnTheGo does not save your photo or the identification result.</p>
         <h4>Reference photos and facts (GBIF)</h4>
-        <p>When a species or group is identified, only its scientific name is looked up in GBIF (gbif.org) in Denmark to find a reference photo and, for species, facts. Your photo is never sent to GBIF. The reference photo loads from the website where it was published, so GBIF and that website receive your IP address.</p>
+        <p>When a species or group is identified, only its scientific name is looked up in GBIF (gbif.org, Denmark), iNaturalist and Wikidata/Wikimedia Commons (USA) to find reference photos and, for species, facts. Your photo is never sent to them. Reference photos load from where they were published, so these services receive your IP address.</p>
         <h4>Full privacy information</h4>
         <p>
           {'Read our '}
@@ -104,6 +104,7 @@ function ReferenceLightbox({ image, name, example, onClose }) {
         {`${natureResultCopy.credit}: ${image.creator}, `}
         <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
         {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
+        {` · via ${image.sourceName || 'GBIF'}`}
       </p>
       <button ref={closeRef} className="nature-secondary-button" type="button" onClick={onClose}>Close</button>
     </div>
@@ -123,9 +124,9 @@ function ReferenceThumb({ name, reference }) {
     )
   }
   const image = reference?.status === 'ready' ? reference.image : null
-  // Keep the 100px image column even when no photo is available or it fails.
-  // Removing the column would shift the already-displayed species name.
-  if (!image?.url || failed) return <div className="nature-ref-thumb" style={{ visibility: 'hidden' }} aria-hidden="true" />
+  // Keep the 100px image column when no verified photo is available or it fails,
+  // so the species name does not move. Never the customer's own or an AI photo.
+  if (!image?.url || failed) return <div className="nature-ref-thumb nature-ref-empty" role="note"><span>{natureResultCopy.noReference}</span></div>
   return (
     <>
       <button className="nature-ref-thumb" type="button" aria-label={reference.example ? `Enlarge example photo of ${name}` : natureResultCopy.enlarge(name)} onClick={() => setOpen(true)}>
@@ -137,8 +138,10 @@ function ReferenceThumb({ name, reference }) {
           src={src}
           width="100"
           onLoad={() => reference.onImageSettled?.()}
+          style={image.shareAlike ? { objectFit: 'contain' } : undefined}
           onError={() => {
             if (image.fallbackUrl && src !== image.fallbackUrl) setSrc(image.fallbackUrl)
+            else if (reference.onImageFailed && (reference.images || []).length > 1) reference.onImageFailed(image.url)
             else {
               setFailed(true)
               reference.onImageSettled?.()
@@ -148,6 +151,38 @@ function ReferenceThumb({ name, reference }) {
       </button>
       {open ? <ReferenceLightbox image={{ ...image, url: src }} name={name} example={reference.example} onClose={() => setOpen(false)} /> : null}
     </>
+  )
+}
+
+// Extra verified photos, closed by default; nothing is downloaded until opened.
+function MoreReferenceImages({ images, name }) {
+  const [open, setOpen] = useState(false)
+  const [shown, setShown] = useState(null)
+  if (!images?.length) return null
+  return (
+    <details className="nature-more-refs" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>More reference images</summary>
+      {open ? (
+        <ul className="nature-more-refs-list">
+          {images.map((photo) => (
+            <li key={photo.url}>
+              <button type="button" className="nature-more-refs-thumb" aria-label={`Enlarge reference photo of ${name}`} onClick={() => setShown(photo)}>
+                <img alt="" decoding="async" loading="lazy" referrerPolicy="no-referrer" src={photo.url} width="96" height="96"
+                  style={photo.shareAlike ? { objectFit: 'contain' } : undefined}
+                  onError={(event) => { event.currentTarget.closest('li')?.setAttribute('hidden', '') }} />
+              </button>
+              <p className="nature-source">
+                {`${photo.creator}, `}
+                <a href={photo.licenseUrl} rel="noopener noreferrer" target="_blank">{photo.licenseLabel}</a>
+                {photo.sourceUrl ? <>{' · '}<a href={photo.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
+                {` · ${photo.sourceName || 'GBIF'}`}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {shown ? <ReferenceLightbox image={shown} name={name} example={false} onClose={() => setShown(null)} /> : null}
+    </details>
   )
 }
 
@@ -263,9 +298,10 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {`${natureResultCopy.credit}: ${image.creator}, `}
           <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
           {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
-          {' · via GBIF'}
+          {` · via ${image.sourceName || 'GBIF'}`}
         </p>
       ) : null}
+      {image && !group ? <MoreReferenceImages images={(eligibleReference?.images || []).filter((photo) => photo.url !== image.url).slice(0, 4)} name={decision.name} /> : null}
     </>
   )
 
@@ -318,9 +354,10 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {`${natureResultCopy.credit}: ${image.creator}, `}
           <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
           {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
-          {' · via GBIF'}
+          {` · via ${image.sourceName || 'GBIF'}`}
         </p>
       ) : null}
+      {image && !group ? <MoreReferenceImages images={(eligibleReference?.images || []).filter((photo) => photo.url !== image.url).slice(0, 4)} name={decision.name} /> : null}
     </section>
   )
 }

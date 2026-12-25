@@ -16,7 +16,7 @@ import {
 } from './soundDiagnostics.js'
 
 const box = { position: 'fixed', inset: '12px 12px 96px', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: 16, background: '#0b1224', color: '#fff', border: '1px solid #7c3aed', fontSize: 13 }
-const SOUND_DIAGNOSTICS_VERSION = 'v3'
+const SOUND_DIAGNOSTICS_VERSION = 'v4'
 const btn = { padding: '6px 10px', borderRadius: 999, border: '1px solid rgba(255,255,255,.4)', background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 13 }
 
 export default function SoundDiagnosticsPanel() {

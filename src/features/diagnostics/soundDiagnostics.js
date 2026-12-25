@@ -16,6 +16,8 @@
 
 export const DIAG_FLAG_KEY = 'infoonthego:sound-diagnostics'
 export const DIAG_LOG_KEY = 'infoonthego:sound-diagnostics-log'
+const PENDING_CAMERA_KEY = 'infoonthego:sound-diagnostics-camera-open'
+const SLOW_REQUEST_MS = 8000
 const MAX_ENTRIES = 600
 const SNAPSHOT_MS = 5000
 
@@ -33,6 +35,8 @@ const state = {
   listenerTargets: [],
   listenerRegistry: new WeakMap(),
   pendingSystemCamera: false,
+  systemCameraOpenedAt: 0,
+  lastScale: 1,
   last: '',
   native: {},
   subscribers: new Set(),
@@ -127,6 +131,10 @@ export function getSnapshot() {
     intervals: state.intervals.size,
     timeouts: state.timeouts.size,
     listeners: liveListenerCount(),
+    scale: Number((window.visualViewport?.scale ?? 1).toFixed(2)),
+    layoutWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+    online: navigator.onLine !== false,
     windowListeners: top(state.listeners.window),
     documentListeners: top(state.listeners.document),
   }
@@ -135,7 +143,7 @@ export function getSnapshot() {
 function snapshotLine() {
   const s = getSnapshot()
   // listeners = still attached to live targets (window, document, elements in the page)
-  return `cam=${s.cameraTracks} mic=${s.micTracks} audioCtx=${s.audioContexts} media=${s.mediaElements}/${s.mediaPlaying}playing intervals=${s.intervals} timeouts=${s.timeouts} listeners=${s.listeners} win[${s.windowListeners}] doc[${s.documentListeners}]`
+  return `cam=${s.cameraTracks} mic=${s.micTracks} audioCtx=${s.audioContexts} media=${s.mediaElements}/${s.mediaPlaying}playing intervals=${s.intervals} timeouts=${s.timeouts} listeners=${s.listeners} zoom=${s.scale} width=${s.layoutWidth}/${s.scrollWidth} ${s.online ? 'online' : 'offline'} win[${s.windowListeners}] doc[${s.documentListeners}]`
 }
 
 function snapshot(reason, force = false) {
@@ -298,16 +306,73 @@ function installTimersAndListeners() {
   }
 }
 
+function setPendingCamera(open) {
+  state.pendingSystemCamera = open
+  state.systemCameraOpenedAt = open ? Date.now() : 0
+  try {
+    if (open) storage()?.setItem(PENDING_CAMERA_KEY, String(Date.now()))
+    else storage()?.removeItem(PENDING_CAMERA_KEY)
+  } catch { /* ignore */ }
+}
+
+function cameraOpenFor() {
+  return state.systemCameraOpenedAt ? ` after ${((Date.now() - state.systemCameraOpenedAt) / 1000).toFixed(1)} s` : ''
+}
+
+function installViewportAndNetwork() {
+  const vv = window.visualViewport
+  if (vv) {
+    vv.addEventListener('resize', () => {
+      const scale = Number(vv.scale.toFixed(2))
+      if (scale !== state.lastScale) {
+        record('viewport.zoom', `${state.lastScale} -> ${scale} width=${document.documentElement.clientWidth}/${document.documentElement.scrollWidth}`)
+        state.lastScale = scale
+      }
+    })
+  }
+  const orientation = window.screen?.orientation
+  orientation?.addEventListener?.('change', () => record('viewport.orientation', orientation.type))
+  window.addEventListener('online', () => record('network.online'))
+  window.addEventListener('offline', () => record('network.offline'))
+  const nativeFetch = window.fetch
+  if (typeof nativeFetch === 'function' && !nativeFetch.__soundDiag) {
+    const pathOf = (input) => {
+      try { return new URL(typeof input === 'string' ? input : input?.url || '', window.location.href).pathname.slice(0, 60) } catch { return '?' }
+    }
+    const wrapped = function (input, init) {
+      const started = Date.now()
+      return nativeFetch.call(this, input, init).then((res) => {
+        const ms = Date.now() - started
+        if (!res.ok || ms > SLOW_REQUEST_MS) record(res.ok ? 'network.slow' : 'network.error', `${pathOf(input)} ${res.status} ${ms} ms`)
+        return res
+      }, (error) => {
+        record('network.failed', `${pathOf(input)} ${error?.name || 'error'} ${Date.now() - started} ms`)
+        throw error
+      })
+    }
+    wrapped.__soundDiag = true
+    window.fetch = wrapped
+  }
+}
+
 function installLifecycle(startReason) {
   const nav = performance.getEntriesByType?.('navigation')?.[0]
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
   const ios = (navigator.userAgent.match(/OS (\d+)_(\d+)/) || []).slice(1).join('.')
+  try {
+    const openedAt = Number(storage()?.getItem(PENDING_CAMERA_KEY) || 0)
+    if (openedAt) {
+      record('system-camera.unfinished', `previous session ended ${Math.round((Date.now() - openedAt) / 1000)} s after the system camera opened, without a photo or cancel`)
+      storage()?.removeItem(PENDING_CAMERA_KEY)
+    }
+  } catch { /* ignore */ }
   record(startReason, `${nav?.type || 'navigate'} ${standalone ? 'installed-app' : 'browser'}${ios ? ` iOS ${ios}` : ''}`)
   const on = (target, type, fn) => target.addEventListener(type, fn, { capture: true })
   on(document, 'visibilitychange', () => {
     record(document.visibilityState === 'hidden' ? 'app.hidden' : 'app.visible')
     snapshot('visibility', true)
     if (document.visibilityState === 'hidden') persistNow()
+    if (state.pendingSystemCamera) record('system-camera.still-open', `app ${document.visibilityState}${cameraOpenFor()}`)
   })
   on(window, 'pagehide', (e) => { record('app.pagehide', e.persisted ? 'cached' : 'closed'); persistNow() })
   on(window, 'pageshow', (e) => record('app.pageshow', e.persisted ? 'from-cache' : 'fresh'))
@@ -320,7 +385,7 @@ function installLifecycle(startReason) {
     if (state.pendingSystemCamera) {
       const st = state.native.setTimeout || window.setTimeout
       st.call(window, () => {
-        if (state.pendingSystemCamera) { state.pendingSystemCamera = false; record('system-camera.closed', 'no photo returned') }
+        if (state.pendingSystemCamera) { const t = cameraOpenFor(); setPendingCamera(false); record('system-camera.closed', `no photo returned${t}`) }
       }, 1500)
     }
   })
@@ -329,16 +394,16 @@ function installLifecycle(startReason) {
   on(document, 'click', (e) => {
     const input = e.target?.closest?.('input[type="file"]')
     if (input) {
-      state.pendingSystemCamera = true
+      setPendingCamera(true)
       record('system-camera.open', input.getAttribute('capture') ? `capture=${input.getAttribute('capture')}` : 'file-picker', true)
     }
   })
   on(document, 'cancel', (e) => {
-    if (e.target?.type === 'file') { state.pendingSystemCamera = false; record('system-camera.closed', 'cancelled') }
+    if (e.target?.type === 'file') { const t = cameraOpenFor(); setPendingCamera(false); record('system-camera.closed', `cancelled${t}`) }
   })
   on(document, 'change', (e) => {
     const input = e.target
-    if (input?.type === 'file') { state.pendingSystemCamera = false; record('system-camera.result', input.files?.length ? 'photo' : 'cancelled') }
+    if (input?.type === 'file') { const t = cameraOpenFor(); setPendingCamera(false); record('system-camera.result', `${input.files?.length ? 'photo' : 'cancelled'}${t}`) }
   })
   on(document, 'play', (e) => { if (e.target?.tagName) record('media.playing', e.target.tagName.toLowerCase()) })
   on(document, 'ended', (e) => { if (e.target?.tagName) record('media.ended', e.target.tagName.toLowerCase()) })
@@ -368,6 +433,7 @@ export function installSoundDiagnosticsIfEnabled(startReason = 'app.start') {
   installMedia()
   installAudio()
   installLifecycle(startReason)
+  installViewportAndNetwork()
   return true
 }
 

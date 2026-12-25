@@ -71,6 +71,7 @@ describe('install guide in in-app browsers', () => {
     act(() => close.click())
     expect(onDismiss).toHaveBeenCalledTimes(1)
   })
+})
 
 describe('install guide in ordinary browsers', () => {
   it.each([

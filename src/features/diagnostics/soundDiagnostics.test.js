@@ -84,7 +84,7 @@ describe('sound diagnostics (admin-only, passive)', () => {
     input.dispatchEvent(new Event('cancel', { bubbles: true }))
     const kinds = diag.getSoundDiagnosticsLog().map((e) => e.k)
     expect(kinds).toContain('system-camera.open')
-    expect(diag.getSoundDiagnosticsLog().find((e) => e.k === 'system-camera.closed')?.d).toBe('cancelled')
+    expect(diag.getSoundDiagnosticsLog().find((e) => e.k === 'system-camera.closed')?.d).toMatch(/^cancelled after \d+\.\d s$/)
 
     diag.markObservation('click-heard')
     expect(diag.getSoundDiagnosticsLog().map((e) => e.k)).toContain('mark.click-heard')

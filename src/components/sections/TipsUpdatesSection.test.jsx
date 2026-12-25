@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import TipsUpdatesSection from './TipsUpdatesSection.jsx'
+import { suggestedInstallGuide } from '../../content/installGuides.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -23,40 +24,37 @@ afterEach(() => {
 })
 
 describe('Tips & Updates', () => {
-  it('shows every topic as its own collapsible card in the four coloured groups', () => {
+  it('shows the four coloured groups with every card closed and nothing loaded', () => {
     const view = render({ isAuthenticated: true })
     expect([...view.querySelectorAll('.tips-group-title')].map((node) => node.textContent))
-      .toEqual(['Important information', 'Helpful guides', 'Install InfoOnTheGo', 'Subscriptions & scans', "What's next"])
+      .toEqual(['Important information', 'Getting started', 'Subscriptions & scans', "What's next"])
     const titles = [...view.querySelectorAll('.tips-card-title')].map((node) => node.textContent)
     expect(titles).toEqual([
-      'Payment information',
       'AI Accuracy & Ongoing Improvements',
+      'Payment information',
       'Payment or subscription issues?',
+      'Install or open InfoOnTheGo',
       'Create your account',
       'Scan & Get Info',
       'Get better scan results',
       'AI accuracy & feedback',
-      'Updated app icon on iPhone',
-      'Use InfoOnTheGo on your computer',
-      'Upload photos from your computer',
-      'Share InfoOnTheGo',
-      'Display & Layout',
-      'iPhone & iPad – Safari',
-      'Android – Chrome',
-      'Samsung – Samsung Internet',
-      'Windows – Chrome',
-      'Windows – Edge',
-      'Mac – Safari',
-      'Mac – Chrome',
-      'Use without installation',
       'Start your free trial',
       'Upgrading or downgrading your subscription',
       'Need more scans?',
-      'More scans in the future',
-      'Coming to Google Play and the App Store',
+      'News & upcoming improvements',
     ])
     expect([...view.querySelectorAll('details.tips-card')].every((card) => !card.open)).toBe(true)
-    expect(view.querySelectorAll('.tips-card-media')).toHaveLength(0)
+    expect(view.querySelectorAll('.tips-card-media, .tips-guide-media, .tips-launch-media, video, img:not([src^="/brand-logos"])')).toHaveLength(0)
+    // Moved to Settings > Help & Information.
+    expect(view.textContent).not.toMatch(/Updated app icon|Use InfoOnTheGo on your computer|Upload photos from your computer|Share InfoOnTheGo|Display & Layout/)
+  })
+
+  it('keeps the news about more scans and the app stores in one card', () => {
+    const view = render({ isAuthenticated: true })
+    const card = [...view.querySelectorAll('details.tips-card')].find((c) => c.querySelector('.tips-card-title').textContent === 'News & upcoming improvements')
+    expect([...card.querySelectorAll('h4')].map((h) => h.textContent)).toEqual(['More scans in the future', 'Coming to Google Play and the App Store'])
+    expect(card.textContent).toContain('without increasing prices')
+    expect(card.textContent).toContain('We are planning to bring InfoOnTheGo to Google Play and the Apple App Store.')
   })
 
   it('states the AI safety warning once and the plan-change rules, including the 2-hour limit', () => {
@@ -65,7 +63,6 @@ describe('Tips & Updates', () => {
     expect(text).toContain('upgrading is not possible during the last 2 hours before renewal')
     expect(text).toContain('Carried-over scans apply to the first new period only.')
     expect(text).toContain('Your lower plan takes effect when the next subscription period begins.')
-    expect(view().querySelector('a.tips-link').getAttribute('href')).toBe('https://infoonthego.vercel.app/')
   })
 
   it('shows Payment information as a closed card that links SumUp in a new tab with its logo', () => {
@@ -80,26 +77,57 @@ describe('Tips & Updates', () => {
     expect(view.textContent).not.toMatch(/Supabase|Vercel|Google AI|Technology & AI/)
   })
 
-  it('loads each install guide only when its card is opened, and never plays the video by itself', () => {
+  it('collects the eight install guides in one card and loads only the chosen guide', () => {
     const view = render({ isAuthenticated: true })
     const cards = [...view.querySelectorAll('details.tips-install-card')]
-    expect(cards).toHaveLength(8)
+    expect(cards).toHaveLength(1)
+    const card = cards[0]
+    expect(card.querySelector('.tips-card-summary').textContent).toBe('Choose your device and browser')
+    const select = card.querySelector('select')
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      'iPhone / iPad – Safari', 'Android – Chrome', 'Samsung – Samsung Internet', 'Windows – Chrome',
+      'Windows – Edge', 'Mac – Safari', 'Mac – Chrome', 'Use without installation',
+    ])
+    expect(card.textContent).toContain('No installation required – you can also use InfoOnTheGo directly in your browser.')
     expect(view.querySelectorAll('.tips-guide-media img, .tips-guide-media video')).toHaveLength(0)
 
-    const card = cards[0]
     act(() => {
       card.open = true
       card.dispatchEvent(new Event('toggle'))
     })
-    const img = card.querySelector('.tips-guide-image img')
-    const video = card.querySelector('.tips-guide-video video')
-    expect(img.getAttribute('src')).toBe('/guides/iphone-ipad-safari-all-steps.webp')
-    expect(img.getAttribute('loading')).toBe('lazy')
-    expect(video.getAttribute('src')).toBe('/guides/iphone-ipad-safari-video.mp4')
-    expect(video.getAttribute('preload')).toBe('none')
-    expect(video.hasAttribute('autoplay')).toBe(false)
-    expect(video.hasAttribute('controls')).toBe(true)
-    expect(view.querySelectorAll('.tips-guide-media video')).toHaveLength(1)
+    for (const slug of ['iphone-ipad-safari', 'android-chrome', 'samsung-internet', 'windows-chrome', 'windows-edge', 'mac-safari', 'mac-chrome', 'use-without-installation']) {
+      act(() => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set
+        setter.call(select, slug)
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      expect(card.querySelectorAll('.tips-guide-media')).toHaveLength(1)
+      const img = card.querySelector('.tips-guide-image img')
+      const video = card.querySelector('.tips-guide-video video')
+      expect(img.getAttribute('src')).toBe(`/guides/${slug}-all-steps.webp`)
+      expect(img.getAttribute('loading')).toBe('lazy')
+      expect(card.querySelector('.tips-guide-image a').getAttribute('href')).toBe(`/guides/${slug}-all-steps.webp`)
+      expect(video.getAttribute('src')).toBe(`/guides/${slug}-video.mp4`)
+      expect(video.getAttribute('poster')).toBe(`/guides/${slug}-poster.webp`)
+      expect(video.getAttribute('preload')).toBe('none')
+      expect(video.hasAttribute('autoplay')).toBe(false)
+      expect(video.hasAttribute('controls')).toBe(true)
+    }
+  })
+
+  it('preselects the guide for the device in use', () => {
+    const cases = [
+      ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile Safari/604.1', 0, 'iphone-ipad-safari'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.0 Safari/605.1.15', 5, 'iphone-ipad-safari'],
+      ['Mozilla/5.0 (Linux; Android 14; SM-S918B) SamsungBrowser/26.0 Chrome/122.0 Mobile Safari/537.36', 5, 'samsung-internet'],
+      ['Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131.0 Mobile Safari/537.36', 5, 'android-chrome'],
+      ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36 Edg/131.0', 0, 'windows-edge'],
+      ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36', 0, 'windows-chrome'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0 Safari/537.36', 0, 'mac-chrome'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.0 Safari/605.1.15', 0, 'mac-safari'],
+      ['', 0, 'iphone-ipad-safari'],
+    ]
+    for (const [userAgent, maxTouchPoints, slug] of cases) expect(suggestedInstallGuide({ userAgent, maxTouchPoints })).toBe(slug)
   })
 
   it('adds the five launch guides, loading video and step images only when a guide is opened', () => {
@@ -151,7 +179,3 @@ describe('Tips & Updates', () => {
     expect(onOpenSupport).toHaveBeenCalledTimes(1)
   })
 })
-
-function view() {
-  return container
-}

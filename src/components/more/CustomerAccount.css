@@ -115,3 +115,78 @@
   text-align: center;
   list-style: none;
 }
+
+/* Help & Information (Settings): one card, a heading and rows that open in place. */
+.help-information {
+  margin: 24px 0 0;
+  border-radius: 17px;
+  background: #10192d;
+  border: 1px solid #24304a;
+  overflow: hidden;
+  color: #f5f8ff;
+}
+
+.help-information .help-information-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  color: #f5f8ff;
+  font-size: 1.05rem;
+  letter-spacing: 0;
+  text-transform: none;
+  border-bottom: 1px solid #27324a;
+}
+
+.help-information .help-information-title svg { color: #b38cff; flex: none; }
+.help-information .help-information-item + .help-information-item { border-top: 1px solid #27324a; }
+
+.help-information .help-information-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.help-information .help-information-row::-webkit-details-marker { display: none; }
+.help-information .help-information-row:focus-visible { outline: 2px solid #b38cff; outline-offset: -3px; }
+
+.help-information .help-information-row::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-left: auto;
+  border: solid #aebdd6;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+
+.help-information details[open] > .help-information-row::after { transform: rotate(135deg); }
+.help-information .help-information-detail { padding: 0 16px 16px; line-height: 1.55; }
+.help-information .help-information-detail p { margin: 0 0 .75em; color: #d7e2f5; }
+.help-information .help-information-detail a { color: #65e2fc; }
+
+.help-information .help-provider-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+
+.help-information .help-provider-logo {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.help-information .help-provider-logo img { display: block; width: 16px; height: 16px; }

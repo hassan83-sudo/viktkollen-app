@@ -32,7 +32,7 @@ import {
   revokeNutritionRemoteConsent,
 } from '../../services/nutritionRemoteConsent.js'
 import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
-import CustomerAccount, { CustomerInformation } from '../more/CustomerAccount.jsx'
+import CustomerAccount, { CustomerInformation, HelpInformation } from '../more/CustomerAccount.jsx'
 import AppVersionSettings from '../AppVersionSettings.jsx'
 import { AI_DEVELOPMENT_NOTICE } from '../../content/aiNotice.js'
 
@@ -476,6 +476,8 @@ function MoreSection({
                 onSubscription={() => setActiveFolder('abonnemang')}
               />
             )}
+
+            <HelpInformation />
 
             <AccountInformation isAdmin={isAdmin} t={t} />
 

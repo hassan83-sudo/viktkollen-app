@@ -520,3 +520,64 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Install or open InfoOnTheGo: one card with a device and browser menu.
+   Only the chosen guide is shown. */
+.tips-install-picker {
+  position: relative;
+  display: block;
+  margin-top: 12px;
+}
+
+/* The arrow sits on the label, so the app's focus styles for fields cannot remove it. */
+.tips-install-picker::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  border: solid #c4cfe4;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+.tips-install-picker select {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 10px 40px 10px 14px;
+  border: 1px solid #3d7fd6;
+  border-radius: 12px;
+  color: #f5f8ff;
+  font: inherit;
+  background: #0f1a2e;
+  appearance: none;
+  cursor: pointer;
+}
+
+.tips-install-picker select:focus-visible {
+  outline: 2px solid var(--tips-accent);
+  outline-offset: 2px;
+}
+
+.tips-install-note {
+  font-size: 0.92rem;
+}
+
+.tips-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  /* An open install card uses the full width, so the chosen guide has room. */
+  .tips-group > .tips-install-card[open] {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,6 +1,6 @@
 /* @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { NatureConsent, NatureResult } from './NatureScanResult.jsx'
 import { natureResultCopy } from './natureResultCopy.js'
@@ -131,5 +131,39 @@ describe('Nature scan result', () => {
     expect(screen.getByText(natureResultCopy.uncertainTitle)).toBeTruthy()
     rerender(<NatureResult decision={{ state: 'blocked', name: '', latin: '', detail: 'People are not identified.' }} />)
     expect(screen.getByText('People are not identified.')).toBeTruthy()
+  })
+
+  it('offers more reference images closed by default and loads them only when opened', () => {
+    const more = [2, 3].map((n) => ({ ...image, url: `https://example.org/robin${n}.jpg`, creator: `Photographer ${n}`, sourceName: 'iNaturalist' }))
+    const { container } = render(<NatureResult decision={robin} reference={{ status: 'ready', image: { ...image, sourceName: 'iNaturalist' }, images: [{ ...image, sourceName: 'iNaturalist' }, ...more], facts: [] }} />)
+    const details = container.querySelector('details.nature-more-refs')
+    expect(details).toBeTruthy()
+    expect(details.open).toBe(false)
+    expect(screen.getByText('More reference images')).toBeTruthy()
+    expect(container.querySelector('img[src="https://example.org/robin2.jpg"]')).toBeNull()
+    details.open = true
+    fireEvent(details, new Event('toggle'))
+    expect(container.querySelector('img[src="https://example.org/robin2.jpg"]')).toBeTruthy()
+    expect(screen.getByText(/Photographer 3,/)).toBeTruthy()
+    expect(screen.getAllByText(/via iNaturalist/).length).toBeGreaterThan(0)
+  })
+
+  it('shows no extra section when there is only one image', () => {
+    const { container } = render(<NatureResult decision={robin} reference={{ status: 'ready', image, images: [image], facts: [] }} />)
+    expect(container.querySelector('details.nature-more-refs')).toBeNull()
+  })
+
+  it('moves on to the next verified photo when one cannot be loaded', () => {
+    const onImageFailed = vi.fn()
+    const next = { ...image, url: 'https://example.org/next.jpg' }
+    const { container } = render(<NatureResult decision={robin} reference={{ status: 'ready', image: { ...image, fallbackUrl: '' }, images: [image, next], onImageFailed, facts: [] }} />)
+    fireEvent.error(container.querySelector('.nature-ref-thumb img'))
+    expect(onImageFailed).toHaveBeenCalledWith(image.url)
+  })
+
+  it('shows CC BY-SA photos whole, without cropping', () => {
+    const sa = { ...image, licenseLabel: 'CC BY-SA 4.0', shareAlike: true }
+    const { container } = render(<NatureResult decision={robin} reference={{ status: 'ready', image: sa, images: [sa], facts: [] }} />)
+    expect(container.querySelector('.nature-ref-thumb img').style.objectFit).toBe('contain')
   })
 })

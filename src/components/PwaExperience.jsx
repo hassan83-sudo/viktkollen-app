@@ -36,46 +36,51 @@ const IN_APP_STEPS = {
   iphone: {
     browser: 'Safari',
     steps: [
-      'Tap ••• or the share menu and choose “Open in external browser” or “Open in Safari”.',
-      'In Safari, tap ••• and then Share, or tap Share in the toolbar.',
-      'Tap Add to Home Screen, then Add.',
+      'Tap ••• or the share menu and choose **“Open in external browser”** or **“Open in Safari”**.',
+      'In Safari, tap **•••** and then **Share**, or tap **Share** in the toolbar.',
+      'Tap **Add to Home Screen**, then **Add**.',
     ],
   },
   ipad: {
     browser: 'Safari',
     steps: [
-      'Tap ••• or the share menu and choose “Open in external browser” or “Open in Safari”.',
-      'In Safari, tap Share at the top right.',
-      'Tap Add to Home Screen, then Add.',
+      'Tap ••• or the share menu and choose **“Open in external browser”** or **“Open in Safari”**.',
+      'In Safari, tap **Share** at the top right.',
+      'Tap **Add to Home Screen**, then **Add**.',
     ],
   },
   android: {
     browser: 'Chrome',
     steps: [
-      'Tap ••• and choose “Open in external browser” or “Open in Chrome”.',
-      'In Chrome, tap ⋮ at the top right.',
-      'Tap Install app or Add to Home screen, then Install.',
+      'Tap ••• and choose **“Open in external browser”** or **“Open in Chrome”**.',
+      'In Chrome, tap **⋮** at the top right.',
+      'Tap **Install app** or **Add to Home screen**, then **Install**.',
     ],
   },
   samsung: {
     browser: 'Samsung Internet',
     steps: [
-      'Tap ••• and choose “Open in external browser” or “Open in Samsung Internet”.',
-      'In Samsung Internet, tap Menu ≡ at the bottom right.',
-      'Tap Add page to → Home screen, then Add.',
+      'Tap ••• and choose **“Open in external browser”** or **“Open in Samsung Internet”**.',
+      'In Samsung Internet, tap **Menu ≡** at the bottom right.',
+      'Tap **Add page to → Home screen**, then **Add**.',
     ],
   },
 }
 
 const BROWSER_STEPS = {
-  iphone: ['Tap ••• at the bottom, then Share – or tap Share in the toolbar.', 'Tap Add to Home Screen.', 'Tap Add.'],
-  ipad: ['Tap Share at the top right.', 'Tap Add to Home Screen.', 'Tap Add.'],
-  android: ['Tap ⋮ at the top right.', 'Tap Install app or Add to Home screen.', 'Tap Install.'],
-  samsung: ['Tap Menu ≡ at the bottom right.', 'Tap Add page to → Home screen.', 'Tap Add.'],
-  'windows-chrome': ['Click ⋮ at the top right.', 'Choose Cast, save and share → Install page as app.', 'Click Install.'],
-  'windows-edge': ['Click ••• (Settings and more) at the top right.', 'Choose More tools → Apps → Install this site as an app.', 'Click Install.'],
-  'mac-safari': ['Click File in the menu bar.', 'Choose Add to Dock.', 'Keep the name InfoOnTheGo and click Add.'],
-  'mac-chrome': ['Click ⋮ at the top right.', 'Choose Cast, save and share → Install page as app.', 'Click Install.'],
+  iphone: ['Tap **•••** at the bottom, then **Share** – or tap **Share** in the toolbar.', 'Tap **Add to Home Screen**.', 'Tap **Add**.'],
+  ipad: ['Tap **Share** at the top right.', 'Tap **Add to Home Screen**.', 'Tap **Add**.'],
+  android: ['Tap **⋮** at the top right.', 'Tap **Install app** or **Add to Home screen**.', 'Tap **Install**.'],
+  samsung: ['Tap **Menu ≡** at the bottom right.', 'Tap **Add page to → Home screen**.', 'Tap **Add**.'],
+  'windows-chrome': ['Click **⋮** at the top right.', 'Choose **Cast, save and share → Install page as app**.', 'Click **Install**.'],
+  'windows-edge': ['Click **•••** (Settings and more) at the top right.', 'Choose **More tools → Apps → Install this site as an app**.', 'Click **Install**.'],
+  'mac-safari': ['Click **File** in the menu bar.', 'Choose **Add to Dock**.', 'Keep the name InfoOnTheGo and click **Add**.'],
+  'mac-chrome': ['Click **⋮** at the top right.', 'Choose **Cast, save and share → Install page as app**.', 'Click **Install**.'],
+}
+
+// Step text marks the button and menu names in **bold**.
+function StepText({ text }) {
+  return text.split('**').map((part, index) => (index % 2 ? <strong key={index}>{part}</strong> : part))
 }
 
 export const NO_INSTALLATION_REQUIRED = 'No installation required – you can also use InfoOnTheGo directly in your browser.'
@@ -96,7 +101,7 @@ export function InstallGuide({ device = null, inApp = false, canInstall = false,
         ) : null}
         {steps.length ? (
           <ol className="pwa-social-install-steps">
-            {steps.map((step) => <li key={step}>{step}</li>)}
+            {steps.map((step) => <li key={step}><StepText text={step} /></li>)}
           </ol>
         ) : null}
         {inAppGuide ? <p>If these options are unavailable, copy the link and open it directly in {inAppGuide.browser}.</p> : null}

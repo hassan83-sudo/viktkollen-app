@@ -192,7 +192,7 @@ export function NatureScanTime({ elapsedMs }) {
 }
 
 function NatureAiNotice() {
-  return <p className="nature-source" role="note">AI-generated results may be incorrect. For informational and educational purposes only.</p>
+  return <p className="nature-source nature-ai-notice" role="note">AI-generated results may be incorrect. For informational and educational purposes only.</p>
 }
 
 function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {

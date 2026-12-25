@@ -5,14 +5,13 @@
 
 export const SHARE_URL = 'https://infoonthego.vercel.app/'
 
-function ProviderLink({ href, logo, name }) {
-  return (
-    <a className="help-provider-link" href={href} rel="noopener noreferrer" target="_blank">
-      <span className="help-provider-logo"><img alt="" decoding="async" height="16" src={`/brand-logos/${logo}.svg`} width="16" /></span>
-      {name}
-    </a>
-  )
-}
+// The service providers, each with its official logo (public/brand-logos), opening in a new tab.
+const providerLink = (href, logo, name) => (
+  <a className="help-provider-link" href={href} rel="noopener noreferrer" target="_blank">
+    <span className="help-provider-logo"><img alt="" decoding="async" height="16" src={`/brand-logos/${logo}.svg`} width="16" /></span>
+    {name}
+  </a>
+)
 
 export const HELP_INFORMATION_ITEMS = [
   {
@@ -70,9 +69,9 @@ export const HELP_INFORMATION_ITEMS = [
     title: 'Technology & AI',
     body: (
       <p>
-        InfoOnTheGo uses <ProviderLink href="https://supabase.com/" logo="supabase" name="Supabase" />,{' '}
-        <ProviderLink href="https://vercel.com/" logo="vercel" name="Vercel" /> and{' '}
-        <ProviderLink href="https://ai.google/" logo="google" name="Google AI" /> to provide its services. AI-generated results may contain errors.
+        InfoOnTheGo uses {providerLink('https://supabase.com/', 'supabase', 'Supabase')},{' '}
+        {providerLink('https://vercel.com/', 'vercel', 'Vercel')} and{' '}
+        {providerLink('https://ai.google/', 'google', 'Google AI')} to provide its services. AI-generated results may contain errors.
       </p>
     ),
   },

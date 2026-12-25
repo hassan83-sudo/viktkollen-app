@@ -173,6 +173,15 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.getByText(/Scan time:/)).toBeTruthy()
   })
 
+  it('says that the scanning limit was reached instead of the general error', async () => {
+    analyzeNatureScanPhoto.mockImplementationOnce(async () => ({ ok: false, reason: 'RATE_LIMITED' }))
+    const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
+    await act(async () => { render(<NatureScan initialPhoto={photo} />) })
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Agree and identify' })) })
+    expect(await screen.findByText('Scanning limit reached. Please try again in a few minutes.')).toBeTruthy()
+    expect(screen.queryByText('The photo could not be identified. Please try again.')).toBeNull()
+  })
+
   it('discards the photo without analysis when the user cancels', async () => {
     const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
     await act(async () => { render(<NatureScan initialPhoto={photo} />) })

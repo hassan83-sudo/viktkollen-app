@@ -111,6 +111,18 @@ describe('requestAnalysisConsentToken', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
+  it('marks a usage-limit refusal so a scan can say so, keeping the same error message', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: false, error: { code: 'RATE_LIMITED' } }), { status: 429 })))
+    const error = await requestAnalysisConsentToken({
+      authorizationHeader: 'Bearer token',
+      consentApproved: true,
+      images: front,
+      purpose: analysisConsentPurposes.natureScanAnalysis,
+    }).catch((caught) => caught)
+    expect(error.message).toBe('consent_token_denied')
+    expect(error.code).toBe('RATE_LIMITED')
+  })
+
   it('posts the image hash, purpose and explicit approval claim, and returns the issued token', async () => {
     let capturedUrl
     let capturedInit

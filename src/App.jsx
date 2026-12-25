@@ -1,4 +1,6 @@
 ﻿import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import SoundDiagnosticsPanel from './features/diagnostics/SoundDiagnosticsPanel.jsx'
+import { disableSoundDiagnostics } from './features/diagnostics/soundDiagnostics.js'
 import { currentCameraEpoch, releaseCameraStream, releaseVideoElement, retainCameraStream } from './features/shared/camera/cameraLifecycle.js'
 import { useDailyCoachRequest } from './services/ai/useDailyCoachRequest.js'
 import { useProactiveCoachRequest } from './services/ai/useProactiveCoachRequest.js'
@@ -947,6 +949,11 @@ function App() {
       cancelled = true
     }
   }, [authUserId])
+  // TEMPORARY sound diagnostics: switched off on any device where the signed-in
+  // account is not the admin (remove together with the diagnostics module).
+  useEffect(() => {
+    if (authUserId && billingAdminScope === authUserId && !isBillingAdmin) disableSoundDiagnostics()
+  }, [authUserId, billingAdminScope, isBillingAdmin])
   const trialLocation = useTrialLocationGate({
     userId: authUserId,
     token: authSession?.access_token,
@@ -3386,7 +3393,7 @@ function App() {
     <main className="app-shell">
         <PwaExperience showDiagnostics={showInternalTools} showUpdateCard={activeAppSection === 'home'} />
         <GlobalSyncStatus />
-        {authSession && isBillingAdmin && <div style={{display:'flex',justifyContent:'flex-end',padding:'4px 12px'}}><SupportInboxButton key={authUserId} userId={authUserId} onOpen={() => { handleAppSectionChange('support'); setTimeout(() => window.dispatchEvent(new Event('viktkollen:open-human-support')), 0) }} /></div>}
+        {authSession && isBillingAdmin && <div style={{display:'flex',justifyContent:'flex-end',gap:8,padding:'4px 12px'}}><SoundDiagnosticsPanel /><SupportInboxButton key={authUserId} userId={authUserId} onOpen={() => { handleAppSectionChange('support'); setTimeout(() => window.dispatchEvent(new Event('viktkollen:open-human-support')), 0) }} /></div>}
         {isBillingAdmin && <ReminderBanner
           dueReminders={dueReminders}
           onComplete={handleReminderComplete}

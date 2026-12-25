@@ -50,6 +50,7 @@ export const HELP_INFORMATION_ITEMS = [
     body: (
       <>
         <p>On some devices, content may appear too large or slightly misaligned. If this happens, you can adjust the view by pinching or spreading two fingers on the screen to zoom in or out.</p>
+        <p>You can use two fingers to zoom in or out, where supported by your browser.</p>
         <p>We are continuously working to improve the layout across different devices and screen sizes.</p>
       </>
     ),

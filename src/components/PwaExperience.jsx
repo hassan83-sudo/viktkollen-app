@@ -12,7 +12,7 @@ import {
   requestServiceWorkerUpdate,
   trackNativeCapture,
 } from '../registerServiceWorker.js'
-import { getSocialInstallPlatform } from './socialBrowserInstallGuide.js'
+import { getBrowserInstallDevice, getSocialInstallDevice } from './socialBrowserInstallGuide.js'
 import { isAppUpdateBlocked, subscribeAppUpdateGate } from '../services/appUpdateGate.js'
 import { APP_UPDATE_REQUEST, checkAppRelease, setAppReleaseMessage, useAppRelease } from '../services/appRelease.js'
 
@@ -30,29 +30,93 @@ function getInitialSocialGuideDismissed() {
   }
 }
 
-// Shown above the sign-in form in in-app browsers (Instagram, Facebook, TikTok …),
-// in the normal page flow so it never covers the logo, buttons or fields.
-// The steps follow the device; installation is always optional.
-export function SocialInstallGuide({ platform, onDismiss }) {
-  const ios = platform === 'ios'
+// Install steps per device and browser, matching the install guides in Tips & Updates.
+// In-app browsers (Instagram, Facebook, TikTok …) first need the page opened in a real browser.
+const IN_APP_STEPS = {
+  iphone: {
+    browser: 'Safari',
+    steps: [
+      'Tap ••• or the share menu and choose **“Open in external browser”** or **“Open in Safari”**.',
+      'In Safari, tap **•••** and then **Share**, or tap **Share** in the toolbar.',
+      'Tap **Add to Home Screen**, then **Add**.',
+    ],
+  },
+  ipad: {
+    browser: 'Safari',
+    steps: [
+      'Tap ••• or the share menu and choose **“Open in external browser”** or **“Open in Safari”**.',
+      'In Safari, tap **Share** at the top right.',
+      'Tap **Add to Home Screen**, then **Add**.',
+    ],
+  },
+  android: {
+    browser: 'Chrome',
+    steps: [
+      'Tap ••• and choose **“Open in external browser”** or **“Open in Chrome”**.',
+      'In Chrome, tap **⋮** at the top right.',
+      'Tap **Install app** or **Add to Home screen**, then **Install**.',
+    ],
+  },
+  samsung: {
+    browser: 'Samsung Internet',
+    steps: [
+      'Tap ••• and choose **“Open in external browser”** or **“Open in Samsung Internet”**.',
+      'In Samsung Internet, tap **Menu ≡** at the bottom right.',
+      'Tap **Add page to → Home screen**, then **Add**.',
+    ],
+  },
+}
+
+const BROWSER_STEPS = {
+  iphone: ['Tap **•••** at the bottom, then **Share** – or tap **Share** in the toolbar.', 'Tap **Add to Home Screen**.', 'Tap **Add**.'],
+  ipad: ['Tap **Share** at the top right.', 'Tap **Add to Home Screen**.', 'Tap **Add**.'],
+  android: ['Tap **⋮** at the top right.', 'Tap **Install app** or **Add to Home screen**.', 'Tap **Install**.'],
+  samsung: ['Tap **Menu ≡** at the bottom right.', 'Tap **Add page to → Home screen**.', 'Tap **Add**.'],
+  'windows-chrome': ['Click **⋮** at the top right.', 'Choose **Cast, save and share → Install page as app**.', 'Click **Install**.'],
+  'windows-edge': ['Click **•••** (Settings and more) at the top right.', 'Choose **More tools → Apps → Install this site as an app**.', 'Click **Install**.'],
+  'mac-safari': ['Click **File** in the menu bar.', 'Choose **Add to Dock**.', 'Keep the name InfoOnTheGo and click **Add**.'],
+  'mac-chrome': ['Click **⋮** at the top right.', 'Choose **Cast, save and share → Install page as app**.', 'Click **Install**.'],
+}
+
+// Step text marks the button and menu names in **bold**.
+function StepText({ text }) {
+  return text.split('**').map((part, index) => (index % 2 ? <strong key={index}>{part}</strong> : part))
+}
+
+export const NO_INSTALLATION_REQUIRED = 'No installation required – you can also use InfoOnTheGo directly in your browser.'
+
+// The one install guide: in in-app browsers, on the sign-in page, and wherever the
+// browser offers installation. It sits in the normal page flow, so it never covers
+// the logo, buttons or fields, and installation is always optional.
+export function InstallGuide({ device = null, inApp = false, canInstall = false, compact = false, onInstall, onDismiss }) {
+  const inAppGuide = inApp ? (IN_APP_STEPS[device] || IN_APP_STEPS.iphone) : null
+  const steps = compact ? [] : (inAppGuide ? inAppGuide.steps : (BROWSER_STEPS[device] || []))
   return (
-    <div className="pwa-install-card pwa-social-install" role="region" aria-label="Install InfoOnTheGo">
+    <div className={`pwa-social-install${compact ? ' is-compact' : ''}`} role="region" aria-label="Install InfoOnTheGo">
       <div className="pwa-social-install-text">
-        <strong>Install InfoOnTheGo</strong>
-        <span>Tap ••• or the share menu and select “Open in external browser” or “Open in {ios ? 'Safari' : 'Chrome'}”.</span>
-        <span>
-          {ios
-            ? 'On iPhone or iPad, open Safari and tap Share → Add to Home Screen.'
-            : 'On Android, open Chrome and tap ••• → Add to Home screen or Install app.'}
-        </span>
-        <span>If these options are unavailable, copy the link and open it directly in {ios ? 'Safari' : 'Chrome'}.</span>
-        <span>Installation is optional. You can also use InfoOnTheGo directly in your browser.</span>
+        <strong className="pwa-social-install-title">Install InfoOnTheGo</strong>
+        <p className="pwa-social-install-optional"><strong>Installation is optional.</strong> {NO_INSTALLATION_REQUIRED}</p>
+        {canInstall && !inApp ? (
+          <button className="pwa-social-install-action" type="button" onClick={onInstall}>Install app</button>
+        ) : null}
+        {steps.length ? (
+          <ol className="pwa-social-install-steps">
+            {steps.map((step) => <li key={step}><StepText text={step} /></li>)}
+          </ol>
+        ) : null}
+        {inAppGuide ? <p>If these options are unavailable, copy the link and open it directly in {inAppGuide.browser}.</p> : null}
+        {compact ? null : <p>You can use two fingers to zoom in or out, where supported by your browser.</p>}
       </div>
-      <button type="button" aria-label="Dismiss installation guide" onClick={onDismiss}>
+      <button className="pwa-social-install-close" type="button" aria-label="Dismiss installation guide" onClick={onDismiss}>
         Close
       </button>
     </div>
   )
+}
+
+// Kept for the in-app browser case.
+export function SocialInstallGuide({ device = 'iphone', onDismiss }) {
+  return <InstallGuide device={device} inApp onDismiss={onDismiss} />
 }
 
 function PwaDiagnostics({
@@ -79,11 +143,11 @@ function PwaDiagnostics({
   )
 }
 
-function PwaExperience({ showDiagnostics = false, showUpdateCard = false }) {
+function PwaExperience({ showDiagnostics = false, showInstallGuide = false, showUpdateCard = false }) {
   const [deferredPrompt, setDeferredPrompt] = useState(null)
   const [installed, setInstalled] = useState(() => isStandaloneDisplayMode())
   const [socialGuideDismissed, setSocialGuideDismissed] = useState(getInitialSocialGuideDismissed)
-  const socialPlatform = getSocialInstallPlatform(
+  const socialPlatform = getSocialInstallDevice(
     typeof navigator === 'undefined' ? '' : navigator.userAgent,
     typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints,
   )
@@ -129,7 +193,7 @@ function PwaExperience({ showDiagnostics = false, showUpdateCard = false }) {
     function handleInstalled() {
       setDeferredPrompt(null)
       setInstalled(true)
-      setInstallStatus('InfoOnTheGo är installerad.')
+      setInstallStatus('InfoOnTheGo is installed.')
     }
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
@@ -261,12 +325,12 @@ function PwaExperience({ showDiagnostics = false, showUpdateCard = false }) {
       const choice = await promptEvent.userChoice
 
       if (choice?.outcome === 'accepted') {
-        setInstallStatus('Installationen startade.')
+        setInstallStatus('Installation started.')
       } else {
-        setInstallStatus('Installationen avbröts.')
+        setInstallStatus('Installation cancelled.')
       }
     } catch {
-      setInstallStatus('Installationen kunde inte starta just nu.')
+      setInstallStatus('Installation could not start right now.')
     }
   }
 
@@ -342,8 +406,14 @@ function PwaExperience({ showDiagnostics = false, showUpdateCard = false }) {
     }
   }
 
+  // One install guide, never in the installed app and never after Close in this session:
+  // in in-app browsers, on the sign-in page, and wherever the browser offers installation.
+  const browserDevice = getBrowserInstallDevice(
+    typeof navigator === 'undefined' ? '' : navigator.userAgent,
+    typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints,
+  )
   const showSocialGuide = Boolean(socialPlatform && !installed && !socialGuideDismissed)
-  const showInstallButton = Boolean(deferredPrompt && !installed && !socialPlatform)
+  const showBrowserGuide = Boolean(!socialPlatform && !installed && !socialGuideDismissed && (showInstallGuide || deferredPrompt))
 
   return (
     <aside className="pwa-experience" aria-label="Appstatus">
@@ -367,16 +437,17 @@ function PwaExperience({ showDiagnostics = false, showUpdateCard = false }) {
       )}
 
       {showSocialGuide && (
-        <SocialInstallGuide platform={socialPlatform} onDismiss={dismissSocialGuide} />
+        <SocialInstallGuide device={socialPlatform} onDismiss={dismissSocialGuide} />
       )}
 
-      {showInstallButton && (
-        <div className="pwa-install-card" role="status" aria-live="polite">
-          <span>Installera InfoOnTheGo för snabbare åtkomst.</span>
-          <button type="button" onClick={installApp}>
-            Installera appen
-          </button>
-        </div>
+      {showBrowserGuide && (
+        <InstallGuide
+          canInstall={Boolean(deferredPrompt)}
+          compact={!showInstallGuide}
+          device={browserDevice}
+          onDismiss={dismissSocialGuide}
+          onInstall={installApp}
+        />
       )}
 
       {installStatus && (

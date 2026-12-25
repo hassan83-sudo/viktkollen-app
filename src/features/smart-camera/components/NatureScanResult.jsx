@@ -192,7 +192,7 @@ export function NatureScanTime({ elapsedMs }) {
 }
 
 function NatureAiNotice() {
-  return <p className="nature-source" role="note">AI-generated results may be incorrect. For informational and educational purposes only.</p>
+  return <p className="nature-source nature-ai-notice" role="note">AI-generated results may be incorrect. For informational and educational purposes only.</p>
 }
 
 function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
@@ -215,7 +215,6 @@ function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
           <h3 className="nature-result-name">{decision.name}</h3>
         </div>
       </div>
-      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
       <NatureAiNotice />
       {resultActions}
       {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>
@@ -227,6 +226,7 @@ function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
       ))}
       {decision.source ? <p className="nature-source">{decision.source}</p> : null}
       </>)}
+      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
     </section>
   )
 }
@@ -243,8 +243,8 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {uncertain ? natureResultCopy.uncertainTitle : decision.detail}
         </h3>
         {uncertain ? <p className="nature-uncertain">{natureResultCopy.uncertainText}</p> : null}
-        <NatureScanTime elapsedMs={elapsedMs} />
         <NatureAiNotice />
+        <NatureScanTime elapsedMs={elapsedMs} />
       </section>
     )
   }
@@ -277,6 +277,8 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
   const visibleFactKeys = splitDetails ? [] : factKeys
   const deferredFactKeys = splitDetails ? factKeys : []
 
+  const moreReferenceImages = image && !group ? <MoreReferenceImages images={(eligibleReference?.images || []).filter((photo) => photo.url !== image.url).slice(0, 4)} name={decision.name} /> : null
+
   const resultBody = (
     <>
       {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
@@ -301,7 +303,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {` · via ${image.sourceName || 'GBIF'}`}
         </p>
       ) : null}
-      {image && !group ? <MoreReferenceImages images={(eligibleReference?.images || []).filter((photo) => photo.url !== image.url).slice(0, 4)} name={decision.name} /> : null}
+      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
     </>
   )
 
@@ -312,7 +314,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {(!group || headerReference?.status === 'loading' || image) ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
           <div className="nature-result-names"><h3 className="nature-result-name">{decision.name}</h3>{decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}</div>
         </div>
-        {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
+        {moreReferenceImages}
         <NatureAiNotice />
         {resultBody}
       </section>
@@ -328,7 +330,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}
         </div>
       </div>
-      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
+      {moreReferenceImages}
       <NatureAiNotice />
       {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
       {group && image ? <p className="nature-uncertain" role="note">{natureResultCopy.exampleImage}</p> : null}
@@ -357,7 +359,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {` · via ${image.sourceName || 'GBIF'}`}
         </p>
       ) : null}
-      {image && !group ? <MoreReferenceImages images={(eligibleReference?.images || []).filter((photo) => photo.url !== image.url).slice(0, 4)} name={decision.name} /> : null}
+      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
     </section>
   )
 }

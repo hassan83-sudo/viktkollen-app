@@ -115,6 +115,35 @@ describe('Tips & Updates', () => {
     }
   })
 
+  it('explains that the app is lightweight inside the install card', () => {
+    const view = render({ isAuthenticated: true })
+    const card = view.querySelector('details.tips-install-card')
+    const section = card.querySelector('.tips-lightweight')
+    expect(section.querySelector('h4').textContent).toBe('Lightweight by design')
+    expect([...section.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
+      'InfoOnTheGo is a lightweight web app that takes up very little storage space.',
+      'In our iPhone test, the installed app used only 57 KB of storage. Actual storage usage may vary depending on your device, browser and usage.',
+      'No App Store or Google Play download is required.',
+    ])
+  })
+
+  it('shows a clear play button over each guide video and starts the video only when pressed', () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve())
+    const view = render({ isAuthenticated: true })
+    const card = view.querySelector('details.tips-install-card')
+    act(() => {
+      card.open = true
+      card.dispatchEvent(new Event('toggle'))
+    })
+    const button = card.querySelector('button.tips-video-play')
+    expect(button.getAttribute('aria-label')).toMatch(/^Play .*video guide$/)
+    expect(play).not.toHaveBeenCalled()
+    act(() => button.click())
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(card.querySelector('button.tips-video-play')).toBeNull()
+    play.mockRestore()
+  })
+
   it('preselects the guide for the device in use', () => {
     const cases = [
       ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile Safari/604.1', 0, 'iphone-ipad-safari'],

@@ -81,7 +81,7 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()
   })
 
-  it('shows elapsed scan time below the result header only after analysis', async () => {
+  it('shows elapsed scan time at the very end of the result only after analysis', async () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
     analyzeNatureScanPhoto.mockImplementationOnce(async () => {
       clock.mockReturnValue(11200)
@@ -91,8 +91,10 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.queryByText(/Scan time:/)).toBeNull()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
     const time = screen.getByText('Scan time: 10.2 s')
-    expect(time.previousElementSibling.className).toBe('nature-result-head')
-    expect(time.previousElementSibling.textContent).toContain('European robin')
+    expect(time.nextElementSibling).toBeNull()
+    expect(time.closest('section').classList.contains('nature-result-details')).toBe(true)
+    const sections = document.querySelectorAll('section.nature-result')
+    expect(sections[sections.length - 1]).toBe(time.closest('section'))
   })
 
   it('includes photo preparation, reference lookup and actual image loading, excluding consent wait', async () => {

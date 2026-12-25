@@ -148,6 +148,22 @@ describe('Nature scan result', () => {
     expect(screen.getAllByText(/via iNaturalist/).length).toBeGreaterThan(0)
   })
 
+  it('places more reference images under the name and the scan time last, in both layouts', () => {
+    const more = [2, 3].map((n) => ({ ...image, url: `https://example.org/robin${n}.jpg` }))
+    const reference = { status: 'ready', image, images: [image, ...more], facts: [] }
+    for (const splitDetails of [false, true]) {
+      const { container, unmount } = render(<NatureResult decision={robin} reference={reference} elapsedMs={2400} splitDetails={splitDetails} />)
+      const head = container.querySelector('.nature-result-head')
+      const refs = container.querySelector('details.nature-more-refs')
+      expect(head.nextElementSibling).toBe(refs)
+      const all = [...container.querySelectorAll('section.nature-result > *')]
+      expect(all.at(-1).textContent).toBe('Scan time: 2.4 s')
+      expect(container.querySelector('.nature-warning').textContent).toBe(natureResultCopy.neverRely)
+      expect(container.querySelector('.nature-ai-notice').textContent).toMatch(/^AI-generated results may be incorrect\./)
+      unmount()
+    }
+  })
+
   it('shows no extra section when there is only one image', () => {
     const { container } = render(<NatureResult decision={robin} reference={{ status: 'ready', image, images: [image], facts: [] }} />)
     expect(container.querySelector('details.nature-more-refs')).toBeNull()

@@ -142,7 +142,8 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       if (referenceRunRef.current !== controller) return
       referenceRunRef.current = null
       recordTiming(timing, 'reference_lookup_finished')
-      if (timing) timing.referenceOutcome = referenceOutcomeCode(outcome)
+      // Diagnostics only: a failure here must never stop the reference from showing.
+      try { if (timing) timing.referenceOutcome = referenceOutcomeCode(outcome) } catch { /* diagnostics only */ }
       if (outcome.ok) {
         const images = Array.isArray(outcome.images) && outcome.images.length ? outcome.images : (outcome.image ? [outcome.image] : [])
         const onImageSettled = () => { recordTiming(timing, 'reference_image_settled'); settleScan(timing, 'referenceSettled') }

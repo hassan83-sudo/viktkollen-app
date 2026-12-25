@@ -124,14 +124,15 @@ describe('temporary failures do not block later attempts', () => {
   })
 
   it('keeps a complete empty result for the session, in memory only', async () => {
-    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    const setItem = vi.fn()
+    vi.stubGlobal('localStorage', { length: 0, key: () => null, getItem: () => null, removeItem: vi.fn(), setItem })
     const first = fetchFor({ match: spruceAccepted, speciesKey: 5284884, photos: false })
     expect(referenceOutcomeCode(await lookupNatureReference('Picea abies', { fetchImpl: first }))).toBe('no_photos')
     const second = fetchFor({ match: spruceAccepted, speciesKey: 5284884 })
     await lookupNatureReference('Picea abies', { fetchImpl: second })
     expect(second).not.toHaveBeenCalled()
     expect(setItem).not.toHaveBeenCalled()
-    setItem.mockRestore()
+    vi.unstubAllGlobals()
   })
 
   it('reports a timeout separately from an abort', async () => {

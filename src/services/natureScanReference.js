@@ -155,8 +155,10 @@ export function resolveSpeciesMatch(match, requestedName) {
   if (clean(match.canonicalName, 120).toLowerCase() !== wanted) return { reason: 'uncertain_match' }
   const sameName = [match, ...(Array.isArray(match.alternatives) ? match.alternatives : [])].filter((entry) =>
     entry?.matchType === 'EXACT' && entry?.rank === 'SPECIES' && clean(entry?.canonicalName, 120).toLowerCase() === wanted)
+  // The first record itself must stand for one species; other unsafe records make the name ambiguous.
+  if (!speciesKeyOf(match)) return { reason: 'uncertain_match' }
   const keys = new Set(sameName.map(speciesKeyOf))
-  if (keys.has(0)) return { reason: match.status === 'ACCEPTED' || SAFE_SPECIES_STATUSES.has(match.status) ? 'ambiguous_name' : 'uncertain_match' }
+  if (keys.has(0)) return { reason: 'ambiguous_name' }
   if (keys.size !== 1) return { reason: 'ambiguous_name' }
   const taxonKey = [...keys][0]
   if (match.status === 'ACCEPTED' && match.synonym !== true) {

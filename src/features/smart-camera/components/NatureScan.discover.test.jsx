@@ -7,7 +7,7 @@ const analyzeNatureScanPhoto = vi.fn(async () => ({ ok: true, result: { state: '
 const reportNatureScanTiming = vi.fn()
 vi.mock('../../../services/natureScanAnalysis.js', () => ({ analyzeNatureScanPhoto, logNatureScanTiming: vi.fn(), reportNatureScanTiming }))
 const lookupNatureReference = vi.fn(async () => ({ ok: false }))
-vi.mock('../../../services/natureScanReference.js', () => ({ lookupNatureReference }))
+vi.mock('../../../services/natureScanReference.js', async (importOriginal) => ({ lookupNatureReference, referenceOutcomeCode: (await importOriginal()).referenceOutcomeCode }))
 
 const submitTestFeedback = vi.fn(async () => ({ ok: true }))
 vi.mock('../../testFeedback/testFeedbackClient.js', () => ({ submitTestFeedback }))

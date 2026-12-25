@@ -19832,3 +19832,6 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 .nature-more-refs-thumb { display: block; width: 96px; height: 96px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, 0.06); cursor: zoom-in; }
 .nature-more-refs-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .nature-more-refs-list .nature-source { margin: 0.3rem 0 0; font-size: 0.72rem; overflow-wrap: anywhere; }
+
+/* No verified reference photo: the same 100 px box with a short note. */
+.nature-ref-thumb.nature-ref-empty { display: grid; place-items: center; padding: 0.5rem; cursor: default; text-align: center; font-size: 0.72rem; line-height: 1.25; color: rgba(255, 255, 255, 0.72); background: rgba(255, 255, 255, 0.05); border: 1px dashed rgba(255, 255, 255, 0.22); }

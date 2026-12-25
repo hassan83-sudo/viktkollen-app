@@ -19834,13 +19834,13 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 /* Install guide in in-app browsers (Instagram, Facebook, TikTok …): a solid card
    in the page flow above the sign-in form. It covers nothing, and when closed the
    empty status area takes no space (see .pwa-experience:empty). */
-.pwa-experience:has(.pwa-social-install) {
+.pwa-experience:has(.pwa-social-install):has(+ .welcome-shell) {
   width: min(420px, calc(100% - 24px));
   margin: 0 auto;
   padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
 }
 
-.pwa-install-card.pwa-social-install {
+.pwa-social-install {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
@@ -19851,6 +19851,24 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   border-radius: 14px;
   background: #0b1a3a;
   color: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.pwa-social-install .pwa-social-install-action {
+  justify-self: start;
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+}
+
+.pwa-social-install .pwa-social-install-action:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
 }
 
 .pwa-social-install .pwa-social-install-text {
@@ -19859,8 +19877,8 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   gap: 8px;
   min-width: 0;
   color: #fff;
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 .pwa-social-install .pwa-social-install-text p {
@@ -19870,7 +19888,7 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 
 .pwa-social-install .pwa-social-install-title {
   color: #c4b5fd;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .pwa-social-install .pwa-social-install-optional strong {

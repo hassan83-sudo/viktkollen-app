@@ -3188,7 +3188,7 @@ function App() {
   if (!authSession) {
     return (
       <>
-        <PwaExperience />
+        <PwaExperience showInstallGuide />
         <AuthPanel
           authError={authError}
           authLoading={authLoading}

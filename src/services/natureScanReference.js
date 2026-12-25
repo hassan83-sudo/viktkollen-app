@@ -278,7 +278,13 @@ export async function rankPhotos(candidates, signal, { visual = true } = {}) {
     if (canMeasure && tier.length > 1 && !signal?.aborted) await measure(tier.slice(0, 6), signal)
     tier.sort((x, y) => y.score - x.score)
   }
-  return [...tiers[0], ...tiers[1]].slice(0, MAX_IMAGES).map(({ score, prior, tier, thumbUrl, width, height, ...photo }) => photo)
+  return [...tiers[0], ...tiers[1]].slice(0, MAX_IMAGES).map(publicPhoto)
+}
+
+// Only what the UI shows and needs for failover.
+const PUBLIC_FIELDS = ['creator', 'fallbackUrl', 'licenseId', 'licenseLabel', 'licenseUrl', 'shareAlike', 'sourceName', 'sourceUrl', 'url']
+function publicPhoto(photo) {
+  return Object.fromEntries(PUBLIC_FIELDS.filter((key) => photo[key] !== undefined).map((key) => [key, photo[key]]))
 }
 
 function measure(photos, signal) {

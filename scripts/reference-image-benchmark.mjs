@@ -16,10 +16,12 @@ const [beforePath, afterPath] = process.argv.slice(2)
 const before = await import(pathToFileURL(beforePath).href)
 const after = await import(pathToFileURL(afterPath).href)
 
-async function run(mod, name) {
+const CATEGORY = { animals: 'animal', insects: 'animal', plants: 'plant', flowers: 'plant', fruits: 'produce', fungi: 'fungus' }
+
+async function run(mod, name, category) {
   mod.clearNatureReferenceCache()
   const started = performance.now()
-  const outcome = await mod.lookupNatureReference(name, {})
+  const outcome = await mod.lookupNatureReference(name, { category })
   const ms = Math.round(performance.now() - started)
   const images = outcome.images || (outcome.image ? [outcome.image] : [])
   return {
@@ -47,8 +49,8 @@ for (const [group, names] of Object.entries(SPECIES)) {
   for (const name of names) {
     // Alternate the order so neither version always gets a warmed-up connection.
     const first = rows.length % 2 ? after : before
-    const a = await run(first, name)
-    const b = await run(first === before ? after : before, name)
+    const a = await run(first, name, CATEGORY[group])
+    const b = await run(first === before ? after : before, name, CATEGORY[group])
     rows.push({ group, name, before: first === before ? a : b, after: first === before ? b : a })
   }
 }

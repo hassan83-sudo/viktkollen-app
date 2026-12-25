@@ -19830,3 +19830,54 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 
 /* No verified reference photo: the same 100 px box with a short note. */
 .nature-ref-thumb.nature-ref-empty { display: grid; place-items: center; padding: 0.5rem; cursor: default; text-align: center; font-size: 0.72rem; line-height: 1.25; color: rgba(255, 255, 255, 0.72); background: rgba(255, 255, 255, 0.05); border: 1px dashed rgba(255, 255, 255, 0.22); }
+
+/* Install guide in in-app browsers (Instagram, Facebook, TikTok …): a solid card
+   in the page flow above the sign-in form. It covers nothing, and when closed the
+   empty status area takes no space (see .pwa-experience:empty). */
+.pwa-experience:has(.pwa-social-install) {
+  width: min(420px, calc(100% - 24px));
+  margin: 0 auto;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+}
+
+.pwa-install-card.pwa-social-install {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid rgba(102, 240, 255, 0.22);
+  border-radius: 14px;
+  background: #0f172a;
+  color: #f5f8ff;
+}
+
+.pwa-social-install .pwa-social-install-text {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pwa-social-install .pwa-social-install-text strong {
+  color: #fff;
+}
+
+.pwa-social-install .pwa-social-install-text span {
+  color: #d7e2f5;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.pwa-social-install button {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* The sign-in form starts right below the guide instead of after its usual top space. */
+.pwa-experience:has(.pwa-social-install) + .welcome-shell {
+  padding-top: 16px;
+  min-height: auto;
+}

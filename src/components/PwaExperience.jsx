@@ -30,42 +30,25 @@ function getInitialSocialGuideDismissed() {
   }
 }
 
-function SocialInstallGuide({ platform, onDismiss }) {
+// Shown above the sign-in form in in-app browsers (Instagram, Facebook, TikTok …),
+// in the normal page flow so it never covers the logo, buttons or fields.
+// The steps follow the device; installation is always optional.
+export function SocialInstallGuide({ platform, onDismiss }) {
+  const ios = platform === 'ios'
   return (
-    <div
-      className="pwa-install-card"
-      role="region"
-      aria-label="Install InfoOnTheGo"
-      style={{
-        position: 'fixed',
-        top: 'calc(env(safe-area-inset-top, 0px) + 8px)',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        width: 'min(420px, calc(100vw - 24px))',
-        boxSizing: 'border-box',
-        zIndex: 100,
-        display: 'flex',
-        alignItems: 'flex-start',
-        flexDirection: 'row',
-        gap: 8,
-        padding: 12,
-      }}
-    >
-      <span style={{ flex: 1 }}>
+    <div className="pwa-install-card pwa-social-install" role="region" aria-label="Install InfoOnTheGo">
+      <div className="pwa-social-install-text">
         <strong>Install InfoOnTheGo</strong>
-        <span style={{ display: 'block', marginTop: 6 }}>
-          {platform === 'ios'
-            ? 'Tap ••• or the share menu and choose Open in Safari. Then tap Share → Add to Home Screen.'
-            : 'Tap ••• and choose Open in Chrome or your browser. Then open the browser menu → Install app or Add to Home screen.'}
+        <span>Tap ••• or the share menu and select “Open in external browser” or “Open in {ios ? 'Safari' : 'Chrome'}”.</span>
+        <span>
+          {ios
+            ? 'On iPhone or iPad, open Safari and tap Share → Add to Home Screen.'
+            : 'On Android, open Chrome and tap ••• → Add to Home screen or Install app.'}
         </span>
-        <span style={{ display: 'block', marginTop: 6 }}>
-          {platform === 'ios'
-            ? 'If unavailable, copy this link and open it in Safari.'
-            : 'If unavailable, copy this link and open it in Chrome.'}
-          {' '}Installation is optional.
-        </span>
-      </span>
-      <button type="button" aria-label="Dismiss installation guide" onClick={onDismiss} style={{ flexShrink: 0, minHeight: 44, minWidth: 44 }}>
+        <span>If these options are unavailable, copy the link and open it directly in {ios ? 'Safari' : 'Chrome'}.</span>
+        <span>Installation is optional. You can also use InfoOnTheGo directly in your browser.</span>
+      </div>
+      <button type="button" aria-label="Dismiss installation guide" onClick={onDismiss}>
         Close
       </button>
     </div>

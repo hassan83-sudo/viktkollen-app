@@ -69,7 +69,7 @@ describe('Wikimedia Commons via Wikidata', () => {
     if (url.includes('list=search')) return json({ query: { search: searchHits.map((title) => ({ title })) } })
     if (url.includes('wbgetentities')) return json({ entities: { Q158657: { claims: {
       P846: p846.map((value) => ({ mainsnak: { datavalue: { value } } })),
-      P18: Object.keys(pages).map((value) => ({ mainsnak: { datavalue: { value: value.slice(5) } } })),
+      P18: Object.values(pages).map((page) => ({ mainsnak: { datavalue: { value: page.title.slice(5) } } })),
     } } } })
     return json({ query: { pages } })
   })
@@ -85,6 +85,11 @@ describe('Wikimedia Commons via Wikidata', () => {
     const drawing = commonsPage('File:Apple plate.jpg', 'CC BY 4.0', { Categories: { value: 'Botanical illustrations' } })
     const nc = commonsPage('File:Apple2.jpg', 'CC BY-NC 2.0')
     expect(await commonsCandidates(3001244, fetchFor(['Q158657'], ['3001244'], { 1: drawing, 2: nc }))).toEqual([])
+  })
+
+  it('does not mistake words like Maple for a map', async () => {
+    const maple = commonsPage('File:Acer.jpg', 'CC BY 4.0', { Categories: { value: 'Maple leaves|Acer platanoides' } })
+    expect(await commonsCandidates(3001244, fetchFor(['Q158657'], ['3001244'], { 1: maple }))).toHaveLength(1)
   })
 })
 

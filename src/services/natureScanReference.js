@@ -423,7 +423,7 @@ function stripHtml(value) {
   return clean(String(value || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, ' '), 80)
 }
 
-const NOT_A_PHOTO = /illustration|drawing|painting|engraving|lithograph|herbari|specimen|plate|diagram|map|line art|scientific art|botanical art/i
+const NOT_A_PHOTO = /\b(illustrations?|drawings?|paintings?|engravings?|lithographs?|herbarium|herbaria|specimens?|botanical plates?|diagrams?|maps?|line art|scientific art|botanical art)\b/i
 
 // Wikidata item carrying exactly this GBIF key (P846), its image (P18) on Commons,
 // with licence and author from Commons' own metadata.

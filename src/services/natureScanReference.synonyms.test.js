@@ -42,7 +42,7 @@ describe('synonyms and ambiguous names', () => {
   beforeEach(() => clearNatureReferenceCache())
 
   it('keeps an exact accepted species as before', () => {
-    expect(resolveSpeciesMatch(spruceAccepted, 'Picea abies')).toEqual({ taxonKey: '5284884', acceptedName: 'Picea abies', viaSynonym: false })
+    expect(resolveSpeciesMatch(spruceAccepted, 'Picea abies')).toEqual({ taxonKey: '5284884', acceptedName: 'Picea abies', viaSynonym: false, contested: false })
   })
 
   it('accepts a synonym that leads to exactly one accepted species', () => {

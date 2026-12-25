@@ -243,8 +243,8 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, 
         signal: timeout.signal,
       })
       mark('consent_token_ready')
-    } catch {
-      return { ok: false, reason: 'consent_token_denied' }
+    } catch (error) {
+      return { ok: false, reason: error?.code === 'RATE_LIMITED' ? 'RATE_LIMITED' : 'consent_token_denied' }
     }
 
     const formData = new FormData()

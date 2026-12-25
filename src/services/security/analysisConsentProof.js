@@ -222,7 +222,10 @@ export async function requestAnalysisConsentToken({ authorizationHeader, consent
   }
 
   if (!response.ok || !json?.ok || typeof json.token !== 'string' || !json.token) {
-    throw new Error('consent_token_denied')
+    const error = new Error('consent_token_denied')
+    // Lets a scan tell a short-term usage limit apart from a refusal.
+    if (response.status === 429 || json?.error?.code === 'RATE_LIMITED') error.code = 'RATE_LIMITED'
+    throw error
   }
 
   return { expiresAt: json.expiresAt, imageHash, token: json.token }

@@ -10,7 +10,7 @@ const SALT = 'infoonthego-signup-test:'
 
 export const SIGNUP_TEST_EXCEPTIONS = Object.freeze([
   Object.freeze({
-    hash: 'c0eeb8b6c9ee40b4ba4fadc82ff9cbd435005d8f8033accd315051ddcfcb8ea9',
+    hash: 'cd70b7eef63068a62cba3e783cb67f6fea81559f4604dd58c0a8acac9f01fe6e',
     country: 'SE',
     expiresAt: '2026-12-27T23:59:59+01:00',
   }),

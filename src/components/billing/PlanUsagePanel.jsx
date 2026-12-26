@@ -1,9 +1,10 @@
 import { Component, useEffect, useState } from 'react'
-import { onBillingChanged } from '../../services/billing/billingChanged.js'
+import { emitBillingChanged, onBillingChanged } from '../../services/billing/billingChanged.js'
 import { useTranslation } from 'react-i18next'
 import { isCustomerVisibleQuotaMeter } from '../../services/customerSurface.js'
 import { supabase } from '../../services/supabaseClient.js'
 import CopyablePurchaseNumber from './CopyablePurchaseNumber.jsx'
+import TrialOffer from './TrialOffer.jsx'
 import { TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
 import './PlanUsagePanel.css'
 
@@ -102,11 +103,21 @@ function CustomerPlanCard({ accessLabel, displayName, language, planName, priceL
       {state === 'loading' ? <p role="status">{t('billing.loading')}</p> : null}
       {state === 'signed-out' ? <p>{t('billing.signInUsage')}</p> : null}
       {state === 'unavailable' ? <p role="status">{t('billing.unavailable')}</p> : null}
-      {state === 'ready' && snapshot ? (
+      {state === 'ready' && snapshot && isFree ? (
+        // No active plan: no price, quota or bar. The free trial is offered
+        // here only to accounts that may still start it (the server decides).
+        <>
+          <p className="plan-usage-name">{t('billing.noActivePlan')}</p>
+          <TrialOffer
+            heading={<p className="plan-usage-muted">{t('billing.freeTrialAvailable')}</p>}
+            onStarted={() => emitBillingChanged()}
+          />
+        </>
+      ) : null}
+      {state === 'ready' && snapshot && !isFree ? (
         <>
           {!isTrial && displayName ? <p className="plan-usage-muted">{planName}</p> : null}
           <p className="plan-usage-name">{isTrial ? t('billing.trialCardTitle') : priceLabel}</p>
-          {isFree && !snapshot?.access?.end ? <p className="plan-usage-muted">{t('billing.trialNotStarted')}</p> : null}
           {accessLabel ? <p className="plan-usage-muted">{t('billing.accessUntil', { date: accessLabel })}</p> : null}
           {!isTrial && resetLabel && resetLabel !== accessLabel ? (
             <p className="plan-usage-muted">{t('billing.quotaResets', { date: resetLabel })}</p>

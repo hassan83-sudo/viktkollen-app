@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { noteSupabaseClientCreated } from './supabaseRequestTiming.js'
-import { readMarketAccessMetadata } from '../../src/services/marketAccess.js'
+import { marketTestExceptionCountry, readMarketAccessMetadata } from '../../src/services/marketAccess.js'
 import { aiRouteErrorCodes, makeSafeAiRouteError } from './aiRouteErrors.js'
 
 const DEFAULT_AUTH_TIMEOUT_MS = 5000
@@ -155,6 +155,8 @@ export async function verifySupabaseUser(request, {
       email: typeof authUser.email === 'string' ? authUser.email.slice(0, 160) : '',
       emailConfirmed: Boolean(authUser.email_confirmed_at),
       id: String(authUser.id),
+      // Time-limited test exception from server-owned app_metadata ('' when none).
+      marketTestException: marketTestExceptionCountry({ app_metadata: result.user.app_metadata, user_metadata: authUser.user_metadata }),
       residenceCountry: access.residenceCountry,
       residenceRegion: access.residenceRegion,
     },

@@ -113,6 +113,7 @@ export async function handleUpgradeRequest(request, response) {
   if (await sendAppAccessDenied(response, auth, requestId)) return response
   const result = await beginPlanUpgrade({
     body: request.body,
+    marketTestException: auth.user.marketTestException || '',
     requestIpCountry: request.headers?.['x-vercel-ip-country'],
     requestIpRegion: request.headers?.['x-vercel-ip-country-region'],
     userId: auth.user.id,

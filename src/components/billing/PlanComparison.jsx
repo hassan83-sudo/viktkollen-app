@@ -11,6 +11,7 @@ import {
   suggestedBillingCountry,
 } from '../../services/billing/billingCountries.js'
 import BillingCountryPicker from './BillingCountryPicker.jsx'
+import { marketTestExceptionCountry } from '../../services/marketAccess.js'
 import { emitBillingChanged, onBillingChanged } from '../../services/billing/billingChanged.js'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import './PlanComparison.css'
@@ -148,7 +149,21 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     navigatorLanguages: typeof navigator === 'undefined' ? [] : navigator.languages,
   }))
   const [billingRegion, setBillingRegion] = useState('')
+  // Time-limited test exception for one account (server-owned; checked again on the server).
+  const [testCountry, setTestCountry] = useState('')
+  useEffect(() => {
+    if (!isAuthenticated || !supabase) return undefined
+    let active = true
+    supabase.auth.getSession().then(({ data }) => {
+      const country = marketTestExceptionCountry(data?.session?.user || {})
+      if (!active || !country) return
+      setTestCountry(country)
+      setBillingCountry((current) => current || country)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [isAuthenticated])
   const countryReady = isPaymentMarketEnabled(billingCountry, billingRegion)
+    || Boolean(testCountry && billingCountry === testCountry && !billingRegion)
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
   const [reloadKey, setReloadKey] = useState(0)
   // Reload after a cancellation or purchase confirmed elsewhere on the page.
@@ -443,6 +458,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
         ) : null}
         {isAuthenticated ? (
           <BillingCountryPicker
+            extraCountries={testCountry ? [testCountry] : []}
             language={language}
             value={billingCountry}
             region={billingRegion}

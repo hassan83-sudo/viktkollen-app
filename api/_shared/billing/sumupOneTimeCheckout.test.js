@@ -338,6 +338,19 @@ describe('start av engångsköp', () => {
     expect(calls.context).toEqual([expect.objectContaining({ countryCode: 'AU', ipCountry: 'AU', userId: USER })])
   })
 
+  it('släpper igenom ett stängt land bara med serverns tidsbegränsade testundantag för samma land', async () => {
+    const calls = setup()
+    const result = await beginCheckout({ body: { billing_country: 'SE', offer_key: 'sek-1200' }, marketTestException: 'SE', requestIpCountry: 'SE', userId: USER })
+    expect(result).toMatchObject({ accessGranted: false, code: 'CHECKOUT_PENDING' })
+    expect(calls.context).toEqual([expect.objectContaining({ countryCode: 'SE', ipCountry: 'SE', userId: USER })])
+    for (const country of ['NO', 'GB']) {
+      const blocked = setup()
+      const refused = await beginCheckout({ body: { billing_country: country, offer_key: 'sek-1200' }, marketTestException: 'SE', userId: USER })
+      expect(refused).toMatchObject({ code: 'COUNTRY_NOT_SUPPORTED', status: 403 })
+      expect(blocked.context).toBeUndefined()
+    }
+  })
+
   it('nekar länder där betalning inte är öppen innan något skapas hos SumUp', async () => {
     for (const country of ['GB', 'JP', 'EG', 'SE', 'NO', 'CA', 'CR', '', 'XX']) {
       const calls = setup()

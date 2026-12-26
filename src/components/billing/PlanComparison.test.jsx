@@ -147,6 +147,23 @@ describe('PlanComparison', () => {
     expect(JSON.parse(checkoutCall[1].body)).toEqual({ billing_country: 'ES', offer_key: 'sek-1200', payment_mode: 'one_time' })
   })
 
+  it('always shows one-time payment, and auto-renewal only when the server enables it', async () => {
+    getSession.mockResolvedValue({ data: { session: { access_token: 'session-token', user: { user_metadata: { age_confirmed_18: true, residence_country: 'ES' } } } } })
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      json: async () => ({ public_auto_renew_available: false, comparison: customerSaleComparison, ok: true }),
+      ok: true,
+      status: 200,
+    })))
+    await changeAppLanguage('en')
+    render(<PlanComparison isAuthenticated />)
+    expect(await screen.findByText('Prices and scans per 30 days')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /One-time payment/ }).checked).toBe(true)
+    expect(screen.getByText('No automatic renewal.')).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: /Auto-renewal/ })).toBeNull()
+    // The registered country is chosen in advance.
+    await waitFor(() => expect(screen.getByLabelText('Which country do you live in?').value).toBe('ES'))
+  })
+
   it('sends recurring checkout when auto-renewal is consented', async () => {
     getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
     openHostedCheckout.mockClear()

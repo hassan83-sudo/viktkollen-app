@@ -1,4 +1,6 @@
 ﻿import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import SoundDiagnosticsPanel, { SoundDiagnosticsMarkers } from './features/diagnostics/SoundDiagnosticsPanel.jsx'
+import { disableSoundDiagnostics } from './features/diagnostics/soundDiagnostics.js'
 import { currentCameraEpoch, releaseCameraStream, releaseVideoElement, retainCameraStream } from './features/shared/camera/cameraLifecycle.js'
 import { useDailyCoachRequest } from './services/ai/useDailyCoachRequest.js'
 import { useProactiveCoachRequest } from './services/ai/useProactiveCoachRequest.js'
@@ -948,6 +950,13 @@ function App() {
       cancelled = true
     }
   }, [authUserId])
+  // TEMPORARY sound diagnostics: only for the owner account (verified Supabase
+  // user ID, as for unlimited scanning); switched off on a device where anyone
+  // else signs in. Remove together with the diagnostics module.
+  const isSoundDiagnosticsOwner = isScanOwnerUserId(authUserId)
+  useEffect(() => {
+    if (authUserId && !isSoundDiagnosticsOwner) disableSoundDiagnostics()
+  }, [authUserId, isSoundDiagnosticsOwner])
   const trialLocation = useTrialLocationGate({
     userId: authUserId,
     token: authSession?.access_token,
@@ -3551,6 +3560,10 @@ function App() {
           />
         )}
 
+        {isSoundDiagnosticsOwner && <SoundDiagnosticsMarkers />}
+        {activeAppSection === 'more' && isSoundDiagnosticsOwner && (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 12px 0' }}><SoundDiagnosticsPanel /></div>
+        )}
         {activeAppSection === 'more' && (
           <MoreSection
   activeSection={activeAppSection}

@@ -5,6 +5,7 @@ export const runningRelease = typeof __VK_APP_RELEASE__ !== 'undefined' ? __VK_A
 export const APP_UPDATE_REQUEST = 'infoonthego:request-app-update'
 
 // laterDismissed lives in memory only, so Later hides the card until the next app start.
+// required: the new release must be installed before the app can be used again.
 const initialState = { status: 'idle', available: false, required: false, laterDismissed: false, message: '' }
 let state = initialState
 let pendingCheck = null
@@ -41,8 +42,16 @@ export async function fetchAppRelease({ current = runningRelease, fetcher = glob
     throw new Error('Invalid release manifest')
   }
   const available = latest.buildId !== current.buildId
-  // A release marked required in app-version.json cannot be postponed with Later.
-  return { available, required: available && latest.required === true, latest }
+  return { available, required: available && isRequiredRelease(latest, current), latest }
+}
+
+// A release is required when it was built with a higher required-update level
+// than the running app (APP_REQUIRED_UPDATE_LEVEL in vite.config.js). Level 0,
+// the default, never requires an update.
+export function isRequiredRelease(latest, current = runningRelease) {
+  const latestLevel = Number(latest?.requiredLevel) || 0
+  const currentLevel = Number(current?.requiredLevel) || 0
+  return latestLevel > 0 && latestLevel > currentLevel
 }
 
 export function checkAppRelease() {
@@ -50,8 +59,9 @@ export function checkAppRelease() {
   publish({ status: 'checking' })
   pendingCheck = fetchAppRelease()
     .then(({ available, required }) => {
-      publish({ status: 'ready', available, required: Boolean(required) })
-      return { available, required: Boolean(required) }
+      // Once a required release is seen it stays required for this session.
+      publish({ status: 'ready', available, required: Boolean(required || (available && state.required)) })
+      return { available, required }
     })
     .catch(() => {
       // Keep a previously discovered release visible if a later request fails.
@@ -62,7 +72,9 @@ export function checkAppRelease() {
   return pendingCheck
 }
 
-// Later: hide the update card until the app is started again. Never for a required update.
+// Later: hide the update card until the app is started again. Only the card is
+// hidden; the update gate and service worker updates work exactly as before.
+// A required update cannot be postponed.
 export function postponeAppReleaseUpdate() {
   if (state.required) return false
   publish({ laterDismissed: true })

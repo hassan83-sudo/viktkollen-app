@@ -922,3 +922,17 @@ html {
   -webkit-background-clip: padding-box;
   transition: background-color 99999s ease-out 0s;
 }
+
+/* 26 Dec 2026: after a section change, focus moves to the view's heading
+   (focusViewHeading) so screen readers announce the new view. That heading is
+   not a Tab stop, so the browser's blue focus frame around it is not needed:
+   it is hidden after a tap or click, and on touch screens. The focus move
+   itself is kept, and VoiceOver and TalkBack still show their own cursor. */
+:is(h1, h2)[tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  :is(h1, h2)[tabindex='-1']:focus {
+    outline: none;
+  }
+}

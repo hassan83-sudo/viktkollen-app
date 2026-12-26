@@ -19957,3 +19957,82 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   min-height: auto;
 }
 .nature-source.nature-ai-notice { color: #FF8A8A; }
+
+/* Home: date, clock, weather and place (26 Dec 2026). The section sits about
+   12 px lower and its text is about 30 % larger. `top` moves it without
+   changing the layout, so the Scan & Get Info card and the bottom menu stay
+   exactly where they are. Text still wraps on narrow phones. */
+#app-section-home.is-active .overview-live-meta {
+  position: relative;
+  top: 12px;
+  font-size: 0.884rem;
+}
+#app-section-home.is-active .overview-live-meta .overview-weather-empty,
+#app-section-home.is-active .overview-live-meta .overview-weather-source {
+  font-size: 0.884rem;
+}
+#app-section-home.is-active .overview-live-meta .overview-svg-icon {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 380px) {
+  #app-section-home.is-active .overview-live-meta,
+  #app-section-home.is-active .overview-live-meta .overview-weather-empty,
+  #app-section-home.is-active .overview-live-meta .overview-weather-source {
+    font-size: 0.832rem;
+  }
+}
+
+/* Required update (off by default). While a payment, scan or the camera is in
+   progress a notice sits at the top; afterwards the app is covered until the
+   update is installed. */
+.pwa-banner.is-update.is-required-waiting {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 3100;
+  display: flex;
+  width: min(540px, calc(100% - 20px));
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.pwa-banner.is-update.is-required-waiting > div { display: grid; gap: 4px; }
+.required-update {
+  position: fixed;
+  inset: 0;
+  z-index: 3200;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(4, 6, 20, 0.92);
+}
+body.required-update-open { overflow: hidden; }
+body.required-update-open .bottom-nav { display: none !important; }
+.required-update-card {
+  display: grid;
+  gap: 12px;
+  width: min(420px, 100%);
+  box-sizing: border-box;
+  padding: 22px 18px;
+  border: 1px solid #a78bfa;
+  border-radius: 16px;
+  background: #f3efff;
+  color: #20172e;
+  text-align: center;
+}
+.required-update-card h2 { margin: 0; color: #20172e; font-size: 1.2rem; }
+.required-update-card p { margin: 0; color: #584e68; line-height: 1.45; }
+.required-update-card .required-update-status { color: #20172e; font-weight: 600; }
+.required-update-card button {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: #7c3aed;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+}
+.required-update-card button:disabled { opacity: 0.6; }
+.required-update-card button:focus-visible { outline: 3px solid #20172e; outline-offset: 2px; }

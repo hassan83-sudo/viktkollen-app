@@ -227,9 +227,14 @@ export default defineConfig(({ mode }) => {
   // Each built deployment has its own identity, even when package.json is unchanged.
   const buildId = randomUUID()
   const packageVersion = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
+  // Required updates are off by default (level 0). To require an update, raise
+  // APP_REQUIRED_UPDATE_LEVEL (1, 2, 3 …) in Vercel and deploy: every app built
+  // with a lower level must then update before it can be used again.
+  const requiredLevel = Math.max(0, Number.parseInt(process.env.APP_REQUIRED_UPDATE_LEVEL || '0', 10) || 0)
   const appVersion = {
     buildId,
     version: process.env.VITE_APP_VERSION || packageVersion,
+    requiredLevel,
   }
   const releaseManifest = {
     name: 'infoonthego-release-manifest',

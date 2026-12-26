@@ -1,10 +1,11 @@
 // Install guides, one per device and browser, shown one at a time in the
 // Install or open InfoOnTheGo card. Files live in public/guides/. Nothing is
 // loaded until the card is opened, and the video only when Play is pressed.
+// tabletColumns: 3 when a three-column all-steps image exists for tablets.
 export const INSTALL_GUIDES = [
-  { slug: 'iphone-ipad-safari', title: 'iPhone / iPad – Safari' },
-  { slug: 'android-chrome', title: 'Android – Chrome' },
-  { slug: 'samsung-internet', title: 'Samsung – Samsung Internet' },
+  { slug: 'iphone-ipad-safari', tabletColumns: 3, title: 'iPhone / iPad – Safari' },
+  { slug: 'android-chrome', tabletColumns: 3, title: 'Android – Chrome' },
+  { slug: 'samsung-internet', tabletColumns: 3, title: 'Samsung – Samsung Internet' },
   { slug: 'windows-chrome', title: 'Windows – Chrome' },
   { slug: 'windows-edge', title: 'Windows – Edge' },
   { slug: 'mac-safari', title: 'Mac – Safari' },

@@ -128,6 +128,11 @@
 
 .help-information .help-information-title {
   display: flex;
+  min-height: 56px;
+  box-sizing: border-box;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 800;
   align-items: center;
   gap: 12px;
   margin: 0;
@@ -140,6 +145,20 @@
 }
 
 .help-information .help-information-title svg { color: #b38cff; flex: none; }
+.help-information:not([open]) > .help-information-title { border-bottom: 0; }
+.help-information > .help-information-title::-webkit-details-marker { display: none; }
+.help-information > .help-information-title:focus-visible { outline: 2px solid #b38cff; outline-offset: -3px; }
+.help-information > .help-information-title::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  flex: none;
+  margin-left: auto;
+  border: solid #aebdd6;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-3px) rotate(45deg);
+}
+.help-information[open] > .help-information-title::after { transform: translateY(2px) rotate(-135deg); }
 .help-information .help-information-item + .help-information-item { border-top: 1px solid #27324a; }
 
 .help-information .help-information-row {

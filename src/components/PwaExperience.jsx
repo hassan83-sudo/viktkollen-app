@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   applyServiceWorkerUpdate,
@@ -142,6 +143,77 @@ function PwaDiagnostics({
         <div><dt>Appversion</dt><dd>{PWA_APP_VERSION}</dd></div>
       </dl>
     </details>
+  )
+}
+
+// Required update (off by default; see APP_REQUIRED_UPDATE_LEVEL). It reuses
+// the update gate: while a payment, scan or the camera is in progress only a
+// notice is shown, so the activity can finish. After that the app is covered
+// until the update is installed, and Update now can be pressed again if it fails.
+function updateGateBusy() {
+  return isAppUpdateBlocked() || isNativeCaptureActive()
+}
+
+function useUpdateGateBusy() {
+  const [busy, setBusy] = useState(updateGateBusy)
+  useEffect(() => {
+    const refresh = () => setBusy(updateGateBusy())
+    const stopGate = subscribeAppUpdateGate(refresh)
+    // The system camera has no event of its own; check it once a second.
+    const timer = window.setInterval(refresh, 1000)
+    document.addEventListener('visibilitychange', refresh)
+    refresh()
+    return () => {
+      stopGate()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+  return busy
+}
+
+function RequiredUpdate({ copy, message, onUpdate }) {
+  const busy = useUpdateGateBusy()
+  const buttonRef = useRef(null)
+  const failed = message === 'Update failed. Please try again.'
+  const working = message === 'Updating…' || message === 'Checking for the latest version…'
+
+  useEffect(() => {
+    if (busy) return undefined
+    const shell = document.querySelector('.app-shell')
+    shell?.setAttribute('inert', '')
+    document.body.classList.add('required-update-open')
+    buttonRef.current?.focus({ preventScroll: true })
+    return () => {
+      shell?.removeAttribute('inert')
+      document.body.classList.remove('required-update-open')
+    }
+  }, [busy])
+
+  if (typeof document === 'undefined') return null
+  if (busy) {
+    return createPortal(
+      <div className="pwa-banner is-update is-required-waiting" role="status" aria-live="polite">
+        <div>
+          <strong>{copy.requiredTitle}</strong>
+          <span>{copy.requiredWaiting}</span>
+        </div>
+      </div>,
+      document.body,
+    )
+  }
+  return createPortal(
+    <div className="required-update" role="alertdialog" aria-modal="true" aria-labelledby="required-update-title" aria-describedby="required-update-body">
+      <div className="required-update-card">
+        <h2 id="required-update-title">{copy.requiredTitle}</h2>
+        <p id="required-update-body">{copy.requiredBody}</p>
+        {message ? <p className="required-update-status" role="status">{copy.status(message)}</p> : null}
+        <button type="button" disabled={working} onClick={onUpdate} ref={buttonRef}>
+          {failed ? copy.tryAgain : copy.updateNow}
+        </button>
+      </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -428,21 +500,23 @@ function PwaExperience({ showDiagnostics = false, showInstallGuide = false, show
         </div>
       )}
 
-      {showUpdateCard && release.available && (release.required || !release.laterDismissed) && (
+      {release.available && release.required ? (
+        <RequiredUpdate copy={updateCopy} message={release.message} onUpdate={updateNow} />
+      ) : null}
+
+      {showUpdateCard && release.available && !release.required && !release.laterDismissed && (
         <div className="pwa-banner is-update" role="status" aria-live="polite">
           <div>
             <strong>{updateCopy.title}</strong>
-            <span>{release.required ? updateCopy.bodyRequired : updateCopy.body}</span>
+            <span>{updateCopy.body}</span>
             {release.message ? <span className="pwa-update-status">{updateCopy.status(release.message)}</span> : null}
           </div>
           <button type="button" onClick={updateNow}>
             {updateCopy.updateNow}
           </button>
-          {release.required ? null : (
-            <button type="button" className="pwa-update-later" onClick={postponeAppReleaseUpdate}>
-              {updateCopy.later}
-            </button>
-          )}
+          <button type="button" className="pwa-update-later" onClick={postponeAppReleaseUpdate}>
+            {updateCopy.later}
+          </button>
         </div>
       )}
 

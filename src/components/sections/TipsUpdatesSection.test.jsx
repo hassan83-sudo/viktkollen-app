@@ -142,7 +142,9 @@ describe('Tips & Updates', () => {
       const video = card.querySelector('.tips-guide-video video')
       expect(img.getAttribute('src')).toBe(`/guides/${slug}-all-steps.webp`)
       expect(img.getAttribute('loading')).toBe('lazy')
-      expect(card.querySelector('.tips-guide-image a').getAttribute('href')).toBe(`/guides/${slug}-all-steps.webp`)
+      // Two columns on phones; the image opens in the dark viewer, not a new tab.
+      expect(card.querySelector('.tips-guide-image source[media="(max-width: 599px)"]').getAttribute('srcset')).toBe(`/guides/${slug}-all-steps-2col.webp`)
+      expect(card.querySelector('.tips-guide-image a')).toBeNull()
       expect(video.getAttribute('src')).toBe(`/guides/${slug}-video.mp4`)
       expect(video.getAttribute('poster')).toBe(`/guides/${slug}-poster.webp`)
       expect(video.getAttribute('preload')).toBe('none')
@@ -222,13 +224,42 @@ describe('Tips & Updates', () => {
 
     act(() => card.querySelector('.tips-launch-thumbs button').click())
     const dialog = document.querySelector('.tips-viewer[role="dialog"]')
+    // Rendered in document.body, outside the panel, with the bottom menu hidden.
+    expect(dialog.parentElement).toBe(document.body)
+    expect(view.contains(dialog)).toBe(false)
+    expect(document.body.classList.contains('tips-viewer-open')).toBe(true)
+    expect(dialog.querySelector('[role="status"]').textContent).toContain('Loading image')
+    act(() => dialog.querySelector('img').dispatchEvent(new Event('load')))
+    expect(dialog.querySelector('[role="status"]')).toBeNull()
     expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/launch/better-scan-results-step-1.webp')
     act(() => [...dialog.querySelectorAll('button')].find((b) => b.textContent.includes('Next')).click())
     expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/launch/better-scan-results-step-2.webp')
     act(() => [...dialog.querySelectorAll('button')].find((b) => b.textContent.includes('Previous')).click())
     act(() => [...dialog.querySelectorAll('button')].find((b) => b.textContent.includes('Previous')).click())
     expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/launch/better-scan-results-series.webp')
+    act(() => dialog.querySelector('img').dispatchEvent(new Event('error')))
+    expect(dialog.querySelector('[role="alert"]').textContent).toContain('could not be loaded')
+    act(() => [...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Try again').click())
+    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/launch/better-scan-results-series.webp?retry=1')
+    expect(dialog.querySelector('.tips-viewer-close')).not.toBeNull()
     act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
+    expect(document.querySelector('.tips-viewer')).toBeNull()
+    expect(document.body.classList.contains('tips-viewer-open')).toBe(false)
+  })
+
+  it('opens an install guide\'s all-steps image in the dark viewer and closes it again', () => {
+    const view = render({ isAuthenticated: true })
+    const card = view.querySelector('details.tips-install-card')
+    act(() => {
+      card.open = true
+      card.dispatchEvent(new Event('toggle'))
+    })
+    act(() => card.querySelector('.tips-guide-image-open').click())
+    const dialog = document.querySelector('.tips-viewer[role="dialog"]')
+    expect(dialog.parentElement).toBe(document.body)
+    expect(dialog.querySelector('.tips-viewer-image').classList.contains('is-fit-width')).toBe(true)
+    expect(dialog.querySelectorAll('.tips-viewer-nav')).toHaveLength(0)
+    act(() => dialog.querySelector('.tips-viewer-close').click())
     expect(document.querySelector('.tips-viewer')).toBeNull()
   })
 

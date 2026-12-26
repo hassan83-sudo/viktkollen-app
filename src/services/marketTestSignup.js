@@ -3,9 +3,9 @@
 // On the sign-up form, a closed country can be chosen only for an exact,
 // listed email address, and only until the exception expires. The address is
 // not stored here: only a salted SHA-256 hash of it. This only changes what
-// the form offers. The database decides on its own (billing.market_test_signups
-// and the trigger on auth.users) whether the new account gets the
-// server-owned market_test_exception flag; without it the account stays blocked.
+// the form offers. The account only gets access when the server sets the
+// server-owned market_test_exception flag on it; without it the account stays
+// blocked like every other account from a closed country.
 const SALT = 'infoonthego-signup-test:'
 
 export const SIGNUP_TEST_EXCEPTIONS = Object.freeze([

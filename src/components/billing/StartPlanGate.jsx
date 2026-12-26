@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 import TrialOffer from './TrialOffer.jsx'
+import './StartPlan.css'
 import { decideStartPlan, lastStartPlanDecision, peekPrefetchedSubscription, rememberStartPlanDecision, takePrefetchedSubscription } from './startPlanDecision.js'
 import { LOCATION_RESTRICTION_MESSAGE, notifyLocationRestriction } from './trialLocationRestriction.js'
 
@@ -66,15 +67,13 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan,
   if (state === 'ready') return children
 
   return (
-    <section className="welcome-card" style={{ margin: '1.5rem auto', maxWidth: 420 }}>
+    <section className="welcome-card start-plan-card">
       <h2>InfoOnTheGo</h2>
-      <p>{t('billing.trialNotStarted')}</p>
+      <p className="start-plan-lead">{t('billing.startPlanLead')}</p>
       <TrialOffer initialTrial={initialTrial} onStarted={() => setState('ready')} />
-      <p>
-        <button type="button" className="secondary-button" onClick={() => onChoosePlan?.()}>
-          {t('billing.choosePaidPlan')}
-        </button>
-      </p>
+      <button type="button" className="start-plan-paid" onClick={() => onChoosePlan?.()}>
+        {t('billing.choosePaidPlan')}
+      </button>
     </section>
   )
 }

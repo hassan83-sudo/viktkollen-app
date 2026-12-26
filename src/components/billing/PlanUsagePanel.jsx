@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { isCustomerVisibleQuotaMeter } from '../../services/customerSurface.js'
 import { supabase } from '../../services/supabaseClient.js'
 import CopyablePurchaseNumber from './CopyablePurchaseNumber.jsx'
+import { TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
 import './PlanUsagePanel.css'
 
 
@@ -28,8 +29,9 @@ function localizePlanValue(value, language, t) {
   if (text === 'Gratis') return t('billing.freePlanName')
   if (text === 'Provperiod') return t('billing.trialPlanName')
   if (text === '30 dagar gratis') return t('billing.trialPlanPrice')
+  // Paid plans run for 30 days, not a calendar month.
   const monthly = text.match(/^(\d+(?:[.,]\d+)?)\s*kr\/mån$/)
-  if (monthly && language !== 'sv') return `SEK ${monthly[1]}/month`
+  if (monthly) return t('billing.perThirtyDays', { price: language === 'sv' ? `${monthly[1]} kr` : `SEK ${monthly[1]}` })
   const amount = text.match(/^(\d+(?:[.,]\d+)?)\s*kr$/)
   if (amount && language !== 'sv') return `SEK ${amount[1]}`
   return text
@@ -82,6 +84,82 @@ function rowsWithSharedScanQuota(rows, t) {
     noun: food.ownerUnlimited ? t('billing.features.ai_nature') : food.noun,
   }
   return rows.flatMap((row) => (row.key === 'food_scan' ? [row, nature] : [row]))
+}
+
+// Customer view of the current plan: one card with the plan, how long it is
+// valid, and the scans used and left (purple bar). A free trial shows no
+// quota reset, because it does not renew.
+function CustomerPlanCard({ accessLabel, language, priceLabel, quotas, resetLabel, snapshot, state, t }) {
+  const isTrial = snapshot?.plan?.id === TRIAL_PLAN_ID
+  const isFree = snapshot?.plan?.id === 'plan.free'
+  const scan = quotas.find((row) => row.key === 'ai_nature') || quotas.find((row) => row.key === 'food_scan') || null
+  const percent = scan && !scan.ownerUnlimited && scan.limit > 0
+    ? Math.min(100, Math.round((scan.used / scan.limit) * 100))
+    : 0
+  return (
+    <section className="app-information plan-usage plan-usage-card" aria-labelledby="plan-usage-title">
+      <h3 id="plan-usage-title" className="plan-usage-label">{t('billing.currentPlan')}</h3>
+      {state === 'loading' ? <p role="status">{t('billing.loading')}</p> : null}
+      {state === 'signed-out' ? <p>{t('billing.signInUsage')}</p> : null}
+      {state === 'unavailable' ? <p role="status">{t('billing.unavailable')}</p> : null}
+      {state === 'ready' && snapshot ? (
+        <>
+          <p className="plan-usage-name">{isTrial ? t('billing.trialCardTitle') : priceLabel}</p>
+          {isFree && !snapshot?.access?.end ? <p className="plan-usage-muted">{t('billing.trialNotStarted')}</p> : null}
+          {accessLabel ? <p className="plan-usage-muted">{t('billing.accessUntil', { date: accessLabel })}</p> : null}
+          {!isTrial && resetLabel && resetLabel !== accessLabel ? (
+            <p className="plan-usage-muted">{t('billing.quotaResets', { date: resetLabel })}</p>
+          ) : null}
+          {snapshot.subscriptionStatus === 'PAST_DUE' ? (
+            <p className="form-error" role="alert">{t('billing.renewalPaymentFailed')}</p>
+          ) : null}
+          {scan ? (
+            <div className="plan-usage-scans">
+              <div className="plan-usage-scans-head">
+                <strong>{t('billing.scansLabel')}</strong>
+                {scan.ownerUnlimited
+                  ? <span>{t('billing.unlimitedFor', { name: t('billing.scansLabel').toLowerCase(), count: scan.dailyCap })}</span>
+                  : <span>{t('billing.remaining', { count: scan.remaining })}</span>}
+              </div>
+              {scan.ownerUnlimited ? (
+                scan.usedLast24h !== null ? <p className="plan-usage-muted">{t('billing.last24Hours', { count: scan.usedLast24h })}</p> : null
+              ) : (
+                <>
+                  <div
+                    className="plan-usage-bar"
+                    role="progressbar"
+                    aria-label={t('billing.scansLabel')}
+                    aria-valuemin={0}
+                    aria-valuemax={scan.limit}
+                    aria-valuenow={scan.used}
+                    aria-valuetext={t('billing.usedOf', { used: scan.used, limit: scan.limit })}
+                  >
+                    <span style={{ width: `${percent}%` }} />
+                  </div>
+                  <p className="plan-usage-muted">
+                    {t('billing.usedOf', { used: scan.used, limit: scan.limit })}
+                    {scan.remaining === 0 ? `. ${t('billing.quotaEmpty')}` : ''}
+                  </p>
+                </>
+              )}
+            </div>
+          ) : (
+            <p>{t('billing.noQuota')}</p>
+          )}
+          {isTrial ? <p className="plan-usage-muted">{t('billing.noAutoRenewal')}</p> : null}
+          {Array.isArray(snapshot.purchases) ? snapshot.purchases.map((purchase) => (
+            <CopyablePurchaseNumber
+              key={purchase.checkout_id}
+              checkoutId={purchase.checkout_id}
+              copiedLabel={t('billing.purchaseNumberCopied')}
+              copyLabel={t('billing.copyPurchaseNumber')}
+              purchasedAtLabel={`${t('billing.purchaseNumber')} · ${t('billing.purchasedOn', { date: formatQuotaReset(purchase.purchased_at, language) || purchase.purchased_at })}`}
+            />
+          )) : null}
+        </>
+      ) : null}
+    </section>
+  )
 }
 
 function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated = false, t, language }) {
@@ -153,6 +231,21 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
   const unlimited = isAdmin && Array.isArray(snapshot?.unlimited)
     ? snapshot.unlimited.map((row) => row?.key ? quotaLabel(row.key, t) : '').filter(Boolean)
     : []
+
+  if (!isAdmin) {
+    return (
+      <CustomerPlanCard
+        accessLabel={accessLabel}
+        language={language}
+        priceLabel={priceLabel}
+        quotas={quotas}
+        resetLabel={resetLabel}
+        snapshot={snapshot}
+        state={state}
+        t={t}
+      />
+    )
+  }
 
   return (
     <section className="app-information plan-usage" aria-labelledby="plan-usage-title">

@@ -103,9 +103,12 @@ export function buildUsageSnapshot({
     if (!row || row.enabled === false || row.limit_kind !== 'UNLIMITED') continue
     unlimited.push({ key: item.key })
   }
+  const planFields = plan.id === 'plan.trial.30days' ? { name: 'Provperiod', priceText: '30 dagar gratis' } : priceFields(plan.price_minor)
   const snapshot = {
     period: { end: period.period_end },
-    plan: plan.id === 'plan.trial.30days' ? { name: 'Provperiod', priceText: '30 dagar gratis' } : priceFields(plan.price_minor),
+    // The plan id comes from the server's own plan lookup, so the app can tell
+    // no plan, a free trial and a paid plan apart without guessing from the price text.
+    plan: typeof plan.id === 'string' && plan.id ? { id: plan.id, ...planFields } : planFields,
     quotas,
     unlimited,
   }

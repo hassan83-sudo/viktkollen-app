@@ -8,7 +8,7 @@ describe('usage snapshot', () => {
   it('reads the free plan allowances from the server plan, not a client override', () => {
     const plan = getPlanById('plan.free')
     const snapshot = snapshotForPlan({ now: NOW, plan })
-    expect(snapshot.plan).toEqual({ name: 'Gratis', priceText: '0 kr/mån' })
+    expect(snapshot.plan).toEqual({ id: 'plan.free', name: 'Gratis', priceText: '0 kr/mån' })
     expect(snapshot.quotas).toEqual([
       { key: 'ai_coach', limit: 20, remaining: 20, used: 0 },
       { key: 'food_scan', limit: 5, remaining: 5, used: 0 },
@@ -146,9 +146,22 @@ describe('usage snapshot', () => {
       now: NOW,
       plan: getPlanById('plan.prelim.sek.month.09'),
     })
-    expect(snapshot.plan).toEqual({ name: '9 kr', priceText: '9 kr/mån' })
+    expect(snapshot.plan).toEqual({ id: 'plan.prelim.sek.month.09', name: '9 kr', priceText: '9 kr/mån' })
     expect(snapshot.quotas.find((row) => row.key === 'ai_coach').limit).toBe(70)
     expect(snapshot).not.toHaveProperty('checkout')
     expect(snapshot).not.toHaveProperty('purchase')
+  })
+
+  it('includes the server plan id exactly as the database reader passes it (no plan, trial, paid)', () => {
+    const period = { period_end: '2027-01-26T00:00:00.000Z', period_start: '2026-12-27T00:00:00.000Z' }
+    // Same shape as readPostgresUsageSnapshot: { id: plan.plan_id, price_minor }.
+    expect(buildUsageSnapshot({ period, plan: { id: 'plan.free', price_minor: 0 } }).plan)
+      .toEqual({ id: 'plan.free', name: 'Gratis', priceText: '0 kr/mån' })
+    expect(buildUsageSnapshot({ period, plan: { id: 'plan.trial.30days', price_minor: 0 } }).plan)
+      .toEqual({ id: 'plan.trial.30days', name: 'Provperiod', priceText: '30 dagar gratis' })
+    expect(buildUsageSnapshot({ period, plan: { id: 'plan.prelim.sek.month.12', price_minor: 1200 } }).plan)
+      .toEqual({ id: 'plan.prelim.sek.month.12', name: '12 kr', priceText: '12 kr/mån' })
+    // Without an id the snapshot is unchanged.
+    expect(buildUsageSnapshot({ period, plan: { price_minor: 400 } }).plan).toEqual({ name: '4 kr', priceText: '4 kr/mån' })
   })
 })

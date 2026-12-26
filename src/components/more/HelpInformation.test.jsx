@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { HelpInformation } from './CustomerAccount.jsx'
+import { HELP_INFORMATION_ITEMS } from '../../content/helpInformation.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -23,7 +24,16 @@ afterEach(() => {
 })
 
 describe('Settings > Help & Information', () => {
-  it('lists the help topics moved from Tips & Updates as closed rows', () => {
+  it('is one closed card that opens to show the rows', () => {
+    const view = render()
+    const card = view.querySelector('details.help-information')
+    expect(card.open).toBe(false)
+    expect(card.querySelector(':scope > summary').textContent).toBe('Help & Information')
+    act(() => { card.open = true })
+    expect(card.open).toBe(true)
+  })
+
+  it('lists the help topics moved from Tips & Updates as closed rows, Technology & AI hidden', () => {
     const view = render()
     expect(view.querySelector('#help-information-heading').textContent).toBe('Help & Information')
     expect([...view.querySelectorAll('.help-information-row')].map((row) => row.textContent)).toEqual([
@@ -32,8 +42,8 @@ describe('Settings > Help & Information', () => {
       'Upload photos from your computer',
       'Display & Layout',
       'Share InfoOnTheGo',
-      'Technology & AI',
     ])
+    expect(view.querySelector('#help-technology-ai')).toBeNull()
     expect([...view.querySelectorAll('details')].every((item) => !item.open)).toBe(true)
   })
 
@@ -47,8 +57,17 @@ describe('Settings > Help & Information', () => {
     const share = view.querySelector('#help-share a')
     expect([share.getAttribute('href'), share.getAttribute('target'), share.getAttribute('rel')])
       .toEqual(['https://infoonthego.vercel.app/', '_blank', 'noopener noreferrer'])
-    const providers = [...view.querySelectorAll('#help-technology-ai a')].map((link) => link.getAttribute('href'))
+  })
+
+  it('keeps the Technology & AI content so it can be shown again', () => {
+    const item = HELP_INFORMATION_ITEMS.find((entry) => entry.id === 'technology-ai')
+    expect(item.hidden).toBe(true)
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    act(() => root.render(item.body))
+    const providers = [...container.querySelectorAll('a')].map((link) => link.getAttribute('href'))
     expect(providers).toEqual(['https://supabase.com/', 'https://vercel.com/', 'https://ai.google/'])
-    expect(view.textContent).toContain('AI-generated results may contain errors.')
+    expect(container.textContent).toContain('AI-generated results may contain errors.')
   })
 })

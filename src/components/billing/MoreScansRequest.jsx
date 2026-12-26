@@ -11,6 +11,7 @@ export default function MoreScansRequest({
   buttonLabel = 'Request more scans',
   description = 'If you need more scans than our current plans offer, send us a request.',
   isAuthenticated = false,
+  onOpenSupport = null,
   title = 'Need more scans?',
 }) {
   const [open, setOpen] = useState(false)
@@ -18,6 +19,7 @@ export default function MoreScansRequest({
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
+  const [sent, setSent] = useState(false)
 
   if (!isAuthenticated) return null
 
@@ -49,6 +51,7 @@ export default function MoreScansRequest({
     setScans('')
     setNote('')
     setStatus(CONFIRMATION)
+    setSent(true)
   }
 
   return (
@@ -56,7 +59,7 @@ export default function MoreScansRequest({
       {title ? <h3>{title}</h3> : null}
       {description ? <p>{description}</p> : null}
       {!open ? (
-        <button type="button" className="secondary-button" onClick={() => { setOpen(true); setStatus('') }}>
+        <button type="button" className="secondary-button" onClick={() => { setOpen(true); setStatus(''); setSent(false) }}>
           {buttonLabel}
         </button>
       ) : (
@@ -86,6 +89,12 @@ export default function MoreScansRequest({
         </form>
       )}
       {status ? <p role="status">{status}</p> : null}
+      {sent && onOpenSupport ? (
+        <>
+          <p>You can follow your request and our reply under Customer service.</p>
+          <button type="button" className="secondary-button" onClick={onOpenSupport}>Open Customer service</button>
+        </>
+      ) : null}
     </div>
   )
 }

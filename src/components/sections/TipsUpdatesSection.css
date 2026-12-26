@@ -388,25 +388,24 @@
   cursor: pointer;
 }
 
+/* Step images in a grid: two per row on phones, more on tablets and
+   computers, so no step is shown as a tiny image in a long row. */
 .tips-launch-thumbs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin: 0;
-  padding: 2px 2px 8px;
+  padding: 0;
   list-style: none;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  -webkit-overflow-scrolling: touch;
 }
 
 .tips-launch-thumbs li {
-  flex: 0 0 auto;
-  scroll-snap-align: start;
+  min-width: 0;
 }
 
 .tips-launch-thumbs button {
   display: block;
+  width: 100%;
   padding: 0;
   border: 1px solid rgba(181, 107, 255, 0.45);
   border-radius: 12px;
@@ -417,9 +416,17 @@
 
 .tips-launch-thumbs img {
   display: block;
-  width: 108px;
+  width: 100%;
   height: auto;
   aspect-ratio: 9 / 16;
+}
+
+@media (min-width: 600px) {
+  .tips-launch-thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 900px) {
+  .tips-launch-thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .tips-launch-thumbs button:focus-visible,
@@ -434,17 +441,27 @@
   font-size: 0.8rem;
 }
 
+/* Full-screen image viewer, rendered in document.body (GuideImageViewer). */
 .tips-viewer {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: 3000;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 8px;
-  padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
-  background: #06041a;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: #000;
   color: #fff;
+  overscroll-behavior: contain;
 }
+
+/* The bottom menu is hidden while an image is shown, and the page behind
+   does not scroll. */
+body.tips-viewer-open { overflow: hidden; }
+body.tips-viewer-open .bottom-nav { display: none !important; }
 
 .tips-viewer-bar,
 .tips-viewer-nav {
@@ -462,19 +479,77 @@
 }
 
 .tips-viewer-image {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 0;
   overflow: auto;
+  /* Two fingers still zoom the image. */
+  touch-action: pan-x pan-y pinch-zoom;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tips-viewer-image picture {
+  display: contents;
 }
 
 .tips-viewer-image img {
   display: block;
   width: auto;
-  max-width: 100%;
   height: auto;
+  max-width: 100%;
   max-height: 100%;
   border-radius: 12px;
+  object-fit: contain;
+}
+
+.tips-viewer-image.is-fit-width {
+  place-items: start center;
+}
+
+.tips-viewer-image.is-fit-width img {
+  width: 100%;
+  max-width: 1200px;
+  max-height: none;
+}
+
+.tips-viewer-image[data-status='loading'] img,
+.tips-viewer-image[data-status='error'] img {
+  visibility: hidden;
+}
+
+.tips-viewer-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  padding: 20px;
+  color: #e9e6ff;
+  text-align: center;
+}
+
+.tips-viewer-error p {
+  max-width: 320px;
+  margin: 0;
+}
+
+.tips-viewer-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(181, 107, 255, 0.3);
+  border-top-color: #b56bff;
+  border-radius: 50%;
+  animation: tips-viewer-spin 0.9s linear infinite;
+}
+
+@keyframes tips-viewer-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tips-viewer-spinner { animation: none; }
 }
 
 .tips-viewer button {
@@ -497,6 +572,22 @@
 .tips-viewer button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 2px;
+}
+
+/* The all-steps image in an install guide opens in the viewer. */
+.tips-guide-image-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.tips-guide-image-open:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  border-radius: 12px;
 }
 
 @media (min-width: 640px) {

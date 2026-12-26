@@ -367,9 +367,9 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
         <HeadsetIcon className="support-heading-icon" />
         <h2>{chrome.customerTitle}</h2>
       </header>
+      <SupportHoursCard />
       <p>{chrome.policy}</p>
       <button type="button" className="secondary-button" onClick={() => setOpened(true)}>{chrome.check}</button>
-      <SupportHoursCard />
     </>}
     {!opened && admin && <button type="button" className="secondary-button" onClick={() => setOpened(true)}>{chrome.check}</button>}
     {opened && admin && <>
@@ -425,6 +425,8 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
         <HeadsetIcon className="support-heading-icon" />
         <h2>{chrome.customerTitle}</h2>
       </header>
+      {/* Order: support hours at the top, requests in the middle, new message at the bottom. */}
+      <SupportHoursCard />
       <div className="support-tabs" aria-label={chrome.customerTitle}>
         <button type="button" className="support-tab" aria-pressed={customerTab === 'waiting'} onClick={() => setCustomerTab('waiting')}>
           {chrome.waitingTab} <span className="support-badge">{waitingCount}</span>
@@ -470,7 +472,6 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
           }}
         />
       ) : null}
-      <SupportHoursCard />
     </>}
   </section>
 }

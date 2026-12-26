@@ -15,6 +15,10 @@ export const UPDATE_CARD_COPY = Object.freeze({
     body: 'Updating usually takes just a few seconds. You can also update later.',
     updateNow: 'Update now',
     later: 'Later',
+    requiredTitle: 'Update required',
+    requiredBody: 'This update is needed to keep using InfoOnTheGo. Updating usually takes just a few seconds.',
+    requiredWaiting: 'An important update is ready. It starts when you have finished your current payment or scan.',
+    tryAgain: 'Try again',
     status: (message) => message,
   }),
   sv: Object.freeze({
@@ -22,6 +26,10 @@ export const UPDATE_CARD_COPY = Object.freeze({
     body: 'Uppdateringen tar oftast bara några sekunder. Du kan också uppdatera senare.',
     updateNow: 'Uppdatera nu',
     later: 'Senare',
+    requiredTitle: 'Uppdatering krävs',
+    requiredBody: 'Den här uppdateringen behövs för att du ska kunna fortsätta använda InfoOnTheGo. Uppdateringen tar oftast bara några sekunder.',
+    requiredWaiting: 'En viktig uppdatering är klar. Den startar när du har avslutat din pågående betalning eller skanning.',
+    tryAgain: 'Försök igen',
     status: (message) => STATUS_SV[message] || message,
   }),
 })

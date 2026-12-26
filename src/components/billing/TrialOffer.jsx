@@ -5,7 +5,7 @@ import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 
 import { isLocationRestriction, LOCATION_RESTRICTION_MESSAGE, notifyLocationRestriction } from './trialLocationRestriction.js'
 
-export default function TrialOffer({ onStarted, initialTrial }) {
+export default function TrialOffer({ heading = null, onStarted, initialTrial }) {
   const { t } = useTranslation('settings')
   const [state, setState] = useState('checking')
   const [message, setMessage] = useState('')
@@ -65,6 +65,7 @@ export default function TrialOffer({ onStarted, initialTrial }) {
 
   return <>
     {['eligible', 'starting'].includes(state) && <div className="trial-offer">
+      {heading}
       <button type="button" className="trial-start-button" disabled={state === 'starting'} onClick={start}>
         {state === 'starting' ? t('billing.trialStarting') : t('billing.trialStart')}
       </button>

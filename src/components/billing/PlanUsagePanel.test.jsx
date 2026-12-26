@@ -10,6 +10,10 @@ import { emitBillingChanged } from '../../services/billing/billingChanged.js'
 
 const getSession = vi.fn()
 
+vi.mock('../../services/ai/aiAuthTransport.js', () => ({
+  getCurrentAiAuthorization: async () => ({ ok: true, authorizationHeader: 'Bearer session-token', userScope: 'user-1' }),
+}))
+
 vi.mock('../../services/supabaseClient.js', () => ({
   supabase: {
     auth: {
@@ -224,6 +228,43 @@ describe('PlanUsagePanel', () => {
     expect(screen.getByText('No automatic renewal.')).toBeTruthy()
     expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('5')
     expect(screen.queryByText(/Quota resets/)).toBeNull()
+    await changeAppLanguage('sv')
+  })
+
+  it('shows No active plan with the free trial offer only for eligible customers, without price, quota or bar', async () => {
+    await changeAppLanguage('en')
+    const freeSnapshot = {
+      ...snapshot,
+      plan: { id: 'plan.free', name: 'Gratis', priceText: '0 kr/mån' },
+      quotas: [{ key: 'food_scan', limit: 0, remaining: 0, used: 0 }],
+    }
+    function mockFree(eligible) {
+      getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
+      vi.stubGlobal('fetch', vi.fn(async (url) => ({
+        json: async () => (String(url).startsWith('/api/billing/trial')
+          ? { ok: true, trial: { eligible, used: !eligible } }
+          : { ok: true, snapshot: freeSnapshot }),
+        ok: true,
+        status: 200,
+      })))
+    }
+    mockFree(true)
+    const { container, unmount } = render(<PlanUsagePanel isAuthenticated />)
+    expect(await screen.findByText('No active plan')).toBeTruthy()
+    expect(await screen.findByText('Free trial available')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Start 30 days free' })).toBeTruthy()
+    expect(screen.getByText(/Get 5 free scans to use within 30 days/)).toBeTruthy()
+    for (const hidden of ['Free', 'SEK 0 / 30 days', '0 of 0 used']) expect(screen.queryByText(hidden)).toBeNull()
+    expect(screen.queryByText(/Quota resets|Quota exhausted/)).toBeNull()
+    expect(container.querySelector('[role="progressbar"]')).toBeNull()
+    unmount()
+
+    mockFree(false)
+    render(<PlanUsagePanel isAuthenticated />)
+    expect(await screen.findByText('No active plan')).toBeTruthy()
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some((call) => String(call[0]).startsWith('/api/billing/trial'))).toBe(true))
+    expect(screen.queryByText('Free trial available')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Start 30 days free' })).toBeNull()
     await changeAppLanguage('sv')
   })
 

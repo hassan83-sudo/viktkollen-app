@@ -81,3 +81,6 @@
   border-radius: inherit;
   background: #a78bfa;
 }
+.plan-usage-card .trial-offer { margin-top: 10px; text-align: left; }
+.plan-usage-card .trial-offer > .plan-usage-muted { margin: -6px 0 2px; }
+.plan-usage-card .trial-offer .trial-description { text-align: left; }

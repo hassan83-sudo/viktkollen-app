@@ -447,7 +447,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       {returnedCheckoutId && isAuthenticated ? (
         <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />
       ) : null}
-      {isAuthenticated && !paid && <TrialOffer onStarted={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />}
+      {/* Customers get the free trial offer in the plan card above (PlanUsagePanel). */}
+      {isAuthenticated && isAdmin && !paid && <TrialOffer onStarted={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />}
       {/* Customers see the same facts in Choose a plan below (prices and scans per 30 days). */}
       {isAdmin ? <p>{t('billing.freePlanIntro')}</p> : null}
         {billingCountry === 'US' && billingRegion === 'US-FL' ? (

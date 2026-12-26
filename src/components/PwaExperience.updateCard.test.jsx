@@ -3,8 +3,8 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const release = { status: 'ready', available: true, required: false, laterDismissed: false, message: '' }
-const postpone = vi.fn(() => { release.laterDismissed = true; listeners.forEach((fn) => fn()) })
+let release = { status: 'ready', available: true, required: false, laterDismissed: false, message: '' }
+const postpone = vi.fn(() => { release = { ...release, laterDismissed: true }; listeners.forEach((fn) => fn()) })
 const listeners = new Set()
 let language = 'en'
 
@@ -36,7 +36,7 @@ function render() {
 }
 
 beforeEach(() => {
-  Object.assign(release, { available: true, required: false, laterDismissed: false, message: '' })
+  release = { status: 'ready', available: true, required: false, laterDismissed: false, message: '' }
   postpone.mockClear()
   language = 'en'
 })
@@ -65,8 +65,7 @@ describe('update card', () => {
   })
 
   it('a required update has no Later button and stays visible', () => {
-    release.required = true
-    release.laterDismissed = true
+    release = { ...release, required: true, laterDismissed: true }
     const view = render()
     const card = view.querySelector('.pwa-banner.is-update')
     expect(card).not.toBeNull()

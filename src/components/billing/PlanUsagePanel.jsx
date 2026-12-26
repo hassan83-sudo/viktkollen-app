@@ -89,7 +89,7 @@ function rowsWithSharedScanQuota(rows, t) {
 // Customer view of the current plan: one card with the plan, how long it is
 // valid, and the scans used and left (purple bar). A free trial shows no
 // quota reset, because it does not renew.
-function CustomerPlanCard({ accessLabel, language, priceLabel, quotas, resetLabel, snapshot, state, t }) {
+function CustomerPlanCard({ accessLabel, displayName, language, planName, priceLabel, quotas, resetLabel, snapshot, state, t }) {
   const isTrial = snapshot?.plan?.id === TRIAL_PLAN_ID
   const isFree = snapshot?.plan?.id === 'plan.free'
   const scan = quotas.find((row) => row.key === 'ai_nature') || quotas.find((row) => row.key === 'food_scan') || null
@@ -104,6 +104,7 @@ function CustomerPlanCard({ accessLabel, language, priceLabel, quotas, resetLabe
       {state === 'unavailable' ? <p role="status">{t('billing.unavailable')}</p> : null}
       {state === 'ready' && snapshot ? (
         <>
+          {!isTrial && displayName ? <p className="plan-usage-muted">{planName}</p> : null}
           <p className="plan-usage-name">{isTrial ? t('billing.trialCardTitle') : priceLabel}</p>
           {isFree && !snapshot?.access?.end ? <p className="plan-usage-muted">{t('billing.trialNotStarted')}</p> : null}
           {accessLabel ? <p className="plan-usage-muted">{t('billing.accessUntil', { date: accessLabel })}</p> : null}
@@ -236,7 +237,9 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
     return (
       <CustomerPlanCard
         accessLabel={accessLabel}
+        displayName={displayName}
         language={language}
+        planName={planName}
         priceLabel={priceLabel}
         quotas={quotas}
         resetLabel={resetLabel}

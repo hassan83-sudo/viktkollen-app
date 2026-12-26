@@ -65,7 +65,7 @@
   border-top: 1px solid #27324a;
 }
 .plan-usage-scans-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 800; }
-.plan-usage-scans-head strong { color: #fff; }
+.plan-usage-scans-head strong { flex: none; color: #fff; white-space: nowrap; }
 .plan-usage-scans-head span { color: #fff; text-align: right; }
 .plan-usage-scans p { margin: 0; }
 .plan-usage-bar {

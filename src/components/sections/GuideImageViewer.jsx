@@ -33,14 +33,18 @@ function restoreScroll(saved) {
 
 export default function GuideImageViewer({ images, start = 0, title, onClose }) {
   const [index, setIndex] = useState(() => Math.min(Math.max(0, start), images.length - 1))
-  const [status, setStatus] = useState('loading')
   const [attempt, setAttempt] = useState(0)
+  // Load state per image and attempt; a new image or a retry starts as loading.
+  const [loadState, setLoadState] = useState({ key: '', value: 'loading' })
   const closeRef = useRef(null)
   const imageRef = useRef(null)
   const savedScroll = useRef(null)
   const opener = useRef(null)
   const total = images.length
   const item = images[index]
+  const loadKey = `${index}#${attempt}`
+  const status = loadState.key === loadKey ? loadState.value : 'loading'
+  const setStatus = useCallback((value) => setLoadState({ key: loadKey, value }), [loadKey])
 
   const close = useCallback(() => onClose?.(), [onClose])
   const go = useCallback((step) => {
@@ -75,14 +79,6 @@ export default function GuideImageViewer({ images, start = 0, title, onClose }) 
     return () => document.removeEventListener('keydown', onKey)
   }, [close, go])
 
-  // A new image starts as loading. An image that is already in the cache can
-  // be complete before React attaches onLoad, so check it directly too.
-  useEffect(() => {
-    setStatus('loading')
-    const image = imageRef.current
-    if (image?.complete) setStatus(image.naturalWidth > 0 ? 'loaded' : 'error')
-  }, [index, attempt])
-
   // After the screen is locked and unlocked, iOS can leave an image half
   // drawn or its load event unsent. Check it again when the page is visible.
   useEffect(() => {
@@ -99,7 +95,7 @@ export default function GuideImageViewer({ images, start = 0, title, onClose }) 
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('pageshow', onVisible)
     }
-  }, [])
+  }, [setStatus])
 
   if (!item || typeof document === 'undefined') return null
   const retry = attempt > 0 ? `${item.src.includes('?') ? '&' : '?'}retry=${attempt}` : ''

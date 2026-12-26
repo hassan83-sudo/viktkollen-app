@@ -647,3 +647,12 @@
 .tips-lightweight h4 {
   margin: 0;
 }
+
+/* Pricing & Plans: a compact price list inside the card. */
+.tips-price-table { width: 100%; border-collapse: collapse; margin: 4px 0 12px; font-variant-numeric: tabular-nums; }
+.tips-price-table th, .tips-price-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.tips-price-table th { font-size: 0.85rem; font-weight: 700; opacity: 0.8; }
+.tips-price-table td { font-size: 1rem; font-weight: 700; }
+.tips-price-table th:nth-child(2), .tips-price-table td:nth-child(2) { text-align: right; }
+.tips-price-table tbody tr:last-child td { border-bottom: 0; }
+

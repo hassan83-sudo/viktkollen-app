@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import MoreScansRequest from '../billing/MoreScansRequest.jsx'
+import { freeTrialAllowance, pricingCopy, publicPricingPlans } from '../../content/pricingPlans.js'
 import { INSTALL_GUIDES, suggestedInstallGuide } from '../../content/installGuides.js'
 import './TipsUpdatesSection.css'
 
@@ -268,6 +270,34 @@ function TipCard({ icon, title, summary, tone = 'guide', media, children }) {
   )
 }
 
+function PricingPlansCard() {
+  const { i18n } = useTranslation()
+  const copy = pricingCopy(i18n?.resolvedLanguage || i18n?.language)
+  const plans = publicPricingPlans()
+  const trial = freeTrialAllowance()
+  return (
+    <TipCard icon="card" title={copy.title} summary={copy.summary} tone="subscription">
+      <table className="tips-price-table">
+        <thead>
+          <tr><th scope="col">{copy.price}</th><th scope="col">{copy.scans}</th><th scope="col">{copy.period}</th></tr>
+        </thead>
+        <tbody>
+          {plans.map((plan) => (
+            <tr key={plan.id}><td>{copy.money(plan.priceSek)}</td><td>{plan.scans}</td><td>{copy.days(plan.days)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      {trial.scans ? (
+        <>
+          <h4>{copy.trialTitle}</h4>
+          <p>{copy.trial(trial.scans, trial.days)}</p>
+        </>
+      ) : null}
+      <p>{copy.payment}</p>
+    </TipCard>
+  )
+}
+
 function TipGroup({ id, tone, title, children }) {
   return (
     <section className={`tips-group tips-group-${tone}`} aria-labelledby={id}>
@@ -314,6 +344,7 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
       </TipGroup>
 
       <TipGroup id="tips-subscriptions" title="Subscriptions & scans" tone="subscription">
+        <PricingPlansCard />
         <LaunchGuideCard slug="free-trial" />
         <TipCard icon="swap" title="Upgrading or downgrading your subscription" tone="subscription">
           <h4>Upgrading</h4>

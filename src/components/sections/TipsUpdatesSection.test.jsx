@@ -38,6 +38,7 @@ describe('Tips & Updates', () => {
       'Scan & Get Info',
       'Get better scan results',
       'AI accuracy & feedback',
+      'Pricing & Plans',
       'Start your free trial',
       'Upgrading or downgrading your subscription',
       'Need more scans?',
@@ -47,6 +48,23 @@ describe('Tips & Updates', () => {
     expect(view.querySelectorAll('.tips-card-media, .tips-guide-media, .tips-launch-media, video, img:not([src^="/brand-logos"])')).toHaveLength(0)
     // Moved to Settings > Help & Information.
     expect(view.textContent).not.toMatch(/Updated app icon|Use InfoOnTheGo on your computer|Upload photos from your computer|Share InfoOnTheGo|Display & Layout/)
+  })
+
+  it('shows Pricing & Plans from the app\'s plan catalog, with the free trial and SumUp', () => {
+    const view = render({ isAuthenticated: true })
+    const card = [...view.querySelectorAll('details.tips-card')].find((c) => c.querySelector('.tips-card-title').textContent === 'Pricing & Plans')
+    const rows = [...card.querySelectorAll('tbody tr')].map((row) => [...row.cells].map((cell) => cell.textContent))
+    expect(rows).toEqual([
+      ['12 SEK', '150', '30 days'],
+      ['19 SEK', '250', '30 days'],
+      ['29 SEK', '400', '30 days'],
+      ['39 SEK', '550', '30 days'],
+      ['49 SEK', '700', '30 days'],
+    ])
+    expect(card.textContent).toContain('5 free scans within 30 days. No payment details required. No automatic charges.')
+    expect(card.textContent).toContain('Payments are processed by SumUp.')
+    // The existing Payment information card stays.
+    expect([...view.querySelectorAll('.tips-card-title')].map((n) => n.textContent)).toContain('Payment information')
   })
 
   it('keeps the news about more scans and the app stores in one card', () => {

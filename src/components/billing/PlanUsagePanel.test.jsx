@@ -74,7 +74,7 @@ describe('PlanUsagePanel', () => {
     expect(screen.getByText('7 of 25 used')).toBeTruthy()
     expect(screen.getByText('18 remaining')).toBeTruthy()
     expect(screen.getByText('Free')).toBeTruthy()
-    expect(screen.getByText('SEK 0/month')).toBeTruthy()
+    expect(screen.getByText('SEK 0 / 30 days')).toBeTruthy()
     expect(screen.getByText(/Quota resets October 1/)).toBeTruthy()
     expect(screen.queryByText(/Access until/)).toBeNull()
     expect(screen.getByText('Included without a usage limit')).toBeTruthy()
@@ -99,8 +99,9 @@ describe('PlanUsagePanel', () => {
 
     expect(await screen.findByText('Your plan')).toBeTruthy()
     expect(screen.getByText('Free')).toBeTruthy()
-    expect(screen.getByText('SEK 0/month')).toBeTruthy()
-    expect(screen.getByText('Discover Nature')).toBeTruthy()
+    expect(screen.getByText('SEK 0 / 30 days')).toBeTruthy()
+    expect(screen.getByText('Scans')).toBeTruthy()
+    expect(screen.queryByText('Discover Nature')).toBeNull()
     expect(screen.queryByText('Food scan')).toBeNull()
     expect(screen.getByText('2 of 5 used')).toBeTruthy()
     expect(screen.getByText('3 remaining')).toBeTruthy()
@@ -126,7 +127,7 @@ describe('PlanUsagePanel', () => {
     await changeAppLanguage('sv')
   })
 
-  it('shows only Discover Nature for customers using the unchanged shared server limit', async () => {
+  it('shows only Scans for customers using the unchanged shared server limit', async () => {
     mockSnapshot({
       ok: true,
       snapshot: {
@@ -142,9 +143,11 @@ describe('PlanUsagePanel', () => {
     const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'PlanUsagePanel.jsx'), 'utf8')
     render(<PlanUsagePanel isAuthenticated />)
 
-    expect(await screen.findByText('Discover Nature')).toBeTruthy()
+    expect(await screen.findByText('Scans')).toBeTruthy()
+    expect(screen.queryByText('Discover Nature')).toBeNull()
     expect(screen.queryByText('Food scan')).toBeNull()
     expect(screen.getAllByText('12 of 150 used')).toHaveLength(1)
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('12')
     expect(screen.getAllByText('138 remaining')).toHaveLength(1)
     expect(screen.queryByText('AI Coach')).toBeNull()
     expect(screen.queryByText('Body scan')).toBeNull()
@@ -166,7 +169,7 @@ describe('PlanUsagePanel', () => {
     })
     render(<PlanUsagePanel isAuthenticated />)
     expect(await screen.findByText(/Quota resets November 1/)).toBeTruthy()
-    expect(screen.getByText('SEK 4/month')).toBeTruthy()
+    expect(screen.getByText('SEK 4 / 30 days')).toBeTruthy()
     expect(screen.queryByText('4 kr')).toBeNull()
     expect(screen.queryByText('SEK 4')).toBeNull()
     expect(screen.getByText(/Access until November 27 at 10:22 AM/)).toBeTruthy()
@@ -201,6 +204,29 @@ describe('PlanUsagePanel', () => {
     expect(screen.queryByText('Testplan before')).toBeNull()
   })
 
+  it('shows an active free trial with its end, scans used and left, and no quota reset', async () => {
+    await changeAppLanguage('en')
+    mockSnapshot({
+      ok: true,
+      snapshot: {
+        ...snapshot,
+        access: { end: '2027-01-25T18:04:00.000Z' },
+        period: { end: '2027-01-25T18:04:00.000Z' },
+        plan: { id: 'plan.trial.30days', name: 'Provperiod', priceText: '30 dagar gratis' },
+        quotas: [{ key: 'food_scan', limit: 5, remaining: 4, used: 1 }],
+      },
+    })
+    render(<PlanUsagePanel isAuthenticated />)
+    expect(await screen.findByText('30-day free trial')).toBeTruthy()
+    expect(screen.getByText(/Access until January 25 at 07:04 PM/)).toBeTruthy()
+    expect(screen.getByText('4 remaining')).toBeTruthy()
+    expect(screen.getByText('1 of 5 used')).toBeTruthy()
+    expect(screen.getByText('No automatic renewal.')).toBeTruthy()
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('5')
+    expect(screen.queryByText(/Quota resets/)).toBeNull()
+    await changeAppLanguage('sv')
+  })
+
   it('stays safe when signed out or the server fails', async () => {
     const { rerender } = render(<PlanUsagePanel isAuthenticated={false} />)
     expect(screen.getByText('Sign in to view your subscription and usage.')).toBeTruthy()
@@ -232,7 +258,7 @@ describe('PlanUsagePanel', () => {
     })
     render(<PlanUsagePanel isAuthenticated />)
 
-    expect(await screen.findByText('Unlimited Discover Nature – max 100 per 24 hours')).toBeTruthy()
+    expect(await screen.findByText('Unlimited scans – max 100 per 24 hours')).toBeTruthy()
     expect(screen.queryByText(/Unlimited Food scan/)).toBeNull()
     expect(screen.getAllByText(/12 in the last 24 hours/)).toHaveLength(1)
     expect(screen.queryByText(/Quota exhausted/)).toBeNull()

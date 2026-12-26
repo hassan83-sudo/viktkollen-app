@@ -42,3 +42,42 @@
 .plan-usage-note {
   margin-top: 0.75rem;
 }
+
+/* Customer plan card (dark theme, purple progress bar). */
+.plan-usage-card {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 16px;
+  border: 1px solid #27324a;
+  border-radius: 16px;
+  background: #10192d;
+}
+.plan-usage-card > p { margin: 0; }
+.plan-usage-card .plan-usage-label { margin: 0; font-size: 1rem; font-weight: 800; }
+.plan-usage-card .plan-usage-name { margin: 6px 0 0; color: #fff; font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
+.plan-usage-card .plan-usage-muted { margin: 0; color: #c3cbe0; }
+.plan-usage-scans {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #27324a;
+}
+.plan-usage-scans-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 800; }
+.plan-usage-scans-head strong { color: #fff; }
+.plan-usage-scans-head span { color: #fff; text-align: right; }
+.plan-usage-scans p { margin: 0; }
+.plan-usage-bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #2a3550;
+}
+.plan-usage-bar > span {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: inherit;
+  background: #a78bfa;
+}

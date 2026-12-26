@@ -382,12 +382,8 @@ function MoreSection({
         {activeFolder === 'abonnemang' && (
           // #236: Abonnemang lives under Inställningar. The existing panels are
           // moved here unchanged (plan, quota, trial, plan choice, cancellation).
-          <article className="panel account-settings-panel" id="abonnemang">
-            <div className="panel-heading">
-              <div>
-                <h2>{t('subscriptionTitle')}</h2>
-              </div>
-            </div>
+          // The view heading above already says Subscriptions; no second heading.
+          <article className="panel account-settings-panel subscriptions-panel" id="abonnemang" aria-label={t('subscriptionTitle')}>
             <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
             <PlanComparison key={userId} authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
             <ContractWithdrawal key={userId} isAuthenticated={isAuthenticated} />

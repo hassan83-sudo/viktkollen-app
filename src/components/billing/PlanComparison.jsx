@@ -11,7 +11,7 @@ import {
   suggestedBillingCountry,
 } from '../../services/billing/billingCountries.js'
 import BillingCountryPicker from './BillingCountryPicker.jsx'
-import { marketTestExceptionCountry } from '../../services/marketAccess.js'
+import { marketTestExceptionCountry, readMarketAccessMetadata } from '../../services/marketAccess.js'
 import { emitBillingChanged, onBillingChanged } from '../../services/billing/billingChanged.js'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import './PlanComparison.css'
@@ -155,10 +155,17 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     if (!isAuthenticated || !supabase) return undefined
     let active = true
     supabase.auth.getSession().then(({ data }) => {
-      const country = marketTestExceptionCountry(data?.session?.user || {})
-      if (!active || !country) return
-      setTestCountry(country)
-      setBillingCountry((current) => current || country)
+      if (!active) return
+      const user = data?.session?.user || {}
+      const exceptionCountry = marketTestExceptionCountry(user)
+      if (exceptionCountry) setTestCountry(exceptionCountry)
+      // The customer's registered country is chosen in advance; they can still change it.
+      const registered = readMarketAccessMetadata(user)
+      if (registered.residenceCountry && (isPaymentMarketEnabled(registered.residenceCountry, registered.residenceRegion)
+        || registered.residenceCountry === exceptionCountry)) {
+        setBillingCountry(registered.residenceCountry)
+        setBillingRegion(registered.residenceRegion || '')
+      }
     }).catch(() => {})
     return () => { active = false }
   }, [isAuthenticated])
@@ -441,9 +448,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
         <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />
       ) : null}
       {isAuthenticated && !paid && <TrialOffer onStarted={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />}
-      <p>{t(isAdmin ? 'billing.freePlanIntro' : (
-        autoRenewCheckoutAvailable ? 'billing.customerPlanIntroWithAutoRenew' : 'billing.customerPlanIntro'
-      ))}</p>
+      {/* Customers see the same facts in Choose a plan below (prices and scans per 30 days). */}
+      {isAdmin ? <p>{t('billing.freePlanIntro')}</p> : null}
         {billingCountry === 'US' && billingRegion === 'US-FL' ? (
           <p role="note"><strong>Florida consumer cancellation rights:</strong> You may cancel your purchase without penalty or obligation within 3 business days of the purchase date and receive a full refund. You may also cancel if, on a doctor's order, you cannot physically receive the services or if the services cease to be offered as stated. For these additional reasons, a proportionate charge for services already used may apply. To request cancellation, email support@appsonthego.se with the subject Florida cancellation and include your purchase reference and purchase date. We handle eligible refunds manually. Any refund required under Florida law will be issued within 20 days after receiving your cancellation notice.</p>
         ) : null}
@@ -580,7 +586,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               {isDowngrade && !renewable ? (
                 <p role="note">{t('billing.downgradeOneTimeInfo', { date: formatPeriodEnd(subscription?.current_period_end, language) })}</p>
               ) : null}
-              {(!paid || isUpgrade) && autoRenewCheckoutAvailable ? (
+              {/* One-time payment is always shown; auto-renewal only when the server
+                  reports that automatic renewal is enabled (unchanged setting and logic). */}
+              {(!paid || isUpgrade) ? (
                 <fieldset className="plan-payment-mode">
                   <legend>{t('billing.paymentMethodTitle')}</legend>
                   <label className={`plan-payment-mode-option${paymentMode === 'one_time' ? ' plan-compare-option--selected' : ''}`}>
@@ -594,12 +602,13 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                         setCheckout({ pending: null, error: '' })
                       }}
                     />
-                    <span>
+                    <span className="plan-payment-mode-text">
                       <strong>{t('billing.oneTimePaymentTitle')}</strong>
                       <span className="plan-compare-option-meta">{t('billing.oneTimePaymentHint')}</span>
                     </span>
                   </label>
-                  <label className="plan-payment-mode-option">
+                  {autoRenewCheckoutAvailable ? (
+                  <label className={`plan-payment-mode-option${paymentMode === 'recurring' ? ' plan-compare-option--selected' : ''}`}>
                     <input
                       type="radio"
                       name="payment-mode"
@@ -609,9 +618,10 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                         setCheckout({ pending: null, error: '' })
                       }}
                     />
-                    <span><strong>{t('billing.autoRenewalTitle')}</strong></span>
+                    <span className="plan-payment-mode-text"><strong>{t('billing.autoRenewalTitle')}</strong></span>
                   </label>
-                  {paymentMode === 'recurring' ? (
+                  ) : null}
+                  {autoRenewCheckoutAvailable && paymentMode === 'recurring' ? (
                     <label className="plan-payment-mode-consent">
                       <input
                         type="checkbox"

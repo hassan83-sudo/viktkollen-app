@@ -201,3 +201,35 @@
 .plan-compare-country select { width: 100%; min-height: 44px; }
 .plan-compare-country p { margin: 0; font-size: .82rem; }
 .plan-compare-country input { width: 100%; min-height: 44px; box-sizing: border-box; }
+
+/* Free Trial & Subscriptions (26 Dec 2026): purple selection, purple Continue,
+   payment option title and hint on separate lines, tighter spacing. */
+.plan-compare { --plan-purple: #8b5cf6; }
+.plan-compare .plan-compare-heading { margin-top: 0.5rem; }
+.plan-compare-option-label,
+.plan-payment-mode-option {
+  border: 2px solid #27324a;
+  border-radius: 14px;
+  background: #10192d;
+}
+.plan-payment-mode-option { padding: 0.85rem 0.9rem; cursor: pointer; }
+.plan-compare-option--selected .plan-compare-option-label,
+.plan-payment-mode-option.plan-compare-option--selected {
+  border-color: var(--plan-purple);
+  box-shadow: 0 0 0 1px var(--plan-purple);
+  background: #1b1a3d;
+}
+.plan-compare input[type="radio"],
+.plan-compare input[type="checkbox"] { accent-color: var(--plan-purple); }
+.plan-payment-mode-text { display: grid; gap: 0.15rem; min-width: 0; }
+.plan-payment-mode-text .plan-compare-option-meta { display: block; }
+.plan-payment-mode legend { font-size: 1.1rem; font-weight: 800; }
+button.plan-compare-continue {
+  border: 0;
+  background: #7c3aed;
+  color: #fff;
+  box-shadow: none;
+}
+button.plan-compare-continue:disabled { opacity: 0.55; }
+button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.subscriptions-panel { padding-top: 12px; }

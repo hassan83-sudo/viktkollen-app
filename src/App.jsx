@@ -3113,6 +3113,10 @@ function App() {
     } else if (sectionId === 'economy') {
       setMoreIntent({ id: Date.now(), targetId: targetId || 'ekonomi' })
       setActiveAppSection('more')
+    } else if (sectionId === 'abonnemang') {
+      // Choose a paid plan (first customer view): Settings → Subscriptions.
+      setMoreIntent({ id: Date.now(), targetId: 'abonnemang' })
+      setActiveAppSection('more')
     } else if (isCustomerVisibleAppSection(sectionId, isBillingAdmin)) {
       setActiveAppSection(sectionId)
     }

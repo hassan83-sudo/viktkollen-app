@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import MoreScansRequest from '../billing/MoreScansRequest.jsx'
 import { freeTrialAllowance, pricingCopy, publicPricingPlans } from '../../content/pricingPlans.js'
+import { cameraIndicatorCopy } from '../../content/cameraIndicator.js'
 import { INSTALL_GUIDES, suggestedInstallGuide } from '../../content/installGuides.js'
 import './TipsUpdatesSection.css'
 
@@ -298,6 +299,21 @@ function PricingPlansCard() {
   )
 }
 
+function CameraIndicatorCard({ onOpenSupport }) {
+  const { i18n } = useTranslation()
+  const copy = cameraIndicatorCopy(i18n?.resolvedLanguage || i18n?.language)
+  return (
+    <TipCard icon="camera" title={copy.title} summary={copy.summary} tone="guide">
+      {copy.intro.map((text) => <p key={text}>{text}</p>)}
+      <h4>{copy.stepsTitle}</h4>
+      <ul>
+        {copy.steps.map((step) => <li key={step}>{step}</li>)}
+      </ul>
+      {onOpenSupport ? <button className="secondary-button" type="button" onClick={onOpenSupport}>{copy.contact}</button> : null}
+    </TipCard>
+  )
+}
+
 function TipGroup({ id, tone, title, children }) {
   return (
     <section className={`tips-group tips-group-${tone}`} aria-labelledby={id}>
@@ -341,6 +357,7 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
         <LaunchGuideCard slug="scan-get-info" />
         <LaunchGuideCard slug="better-scan-results" />
         <LaunchGuideCard slug="ai-feedback" />
+        <CameraIndicatorCard onOpenSupport={onOpenSupport} />
       </TipGroup>
 
       <TipGroup id="tips-subscriptions" title="Subscriptions & scans" tone="subscription">

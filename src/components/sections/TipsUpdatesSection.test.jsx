@@ -38,6 +38,7 @@ describe('Tips & Updates', () => {
       'Scan & Get Info',
       'Get better scan results',
       'AI accuracy & feedback',
+      'Camera indicator on iPhone',
       'Pricing & Plans',
       'Start your free trial',
       'Upgrading or downgrading your subscription',
@@ -65,6 +66,23 @@ describe('Tips & Updates', () => {
     expect(card.textContent).toContain('Payments are processed by SumUp.')
     // The existing Payment information card stays.
     expect([...view.querySelectorAll('.tips-card-title')].map((n) => n.textContent)).toContain('Payment information')
+  })
+
+  it('explains the iPhone camera indicator with steps and a link to Customer Service', () => {
+    const onOpenSupport = vi.fn()
+    const view = render({ isAuthenticated: true, onOpenSupport })
+    const card = [...view.querySelectorAll('details.tips-card')].find((c) => c.querySelector('.tips-card-title').textContent === 'Camera indicator on iPhone')
+    expect(card.closest('section').id).toBe('')
+    expect(card.closest('section').getAttribute('aria-labelledby')).toBe('tips-getting-started')
+    expect(card.textContent).toContain('The green indicator on your iPhone is a privacy feature that shows when the camera is being accessed.')
+    expect([...card.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+      'Close and reopen InfoOnTheGo.',
+      'Check Control Center to see which app is accessing the camera.',
+      'If the indicator remains visible, restart your iPhone.',
+      'If the issue continues, contact Customer Service.',
+    ])
+    act(() => card.querySelector('button').click())
+    expect(onOpenSupport).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the news about more scans and the app stores in one card', () => {

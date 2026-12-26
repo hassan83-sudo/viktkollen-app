@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { freeTrialAllowance, pricingCopy, publicPricingPlans } from './pricingPlans.js'
+import { cameraIndicatorCopy } from './cameraIndicator.js'
 
 describe('pricing plans content', () => {
   it('reads the public prices and scan allowances from the plan catalog', () => {
@@ -17,5 +18,12 @@ describe('pricing plans content', () => {
     expect(sv.payment).toBe('Betalningar hanteras av SumUp.')
     expect(pricingCopy('en').title).toBe('Pricing & Plans')
     expect(pricingCopy(undefined).money(49)).toBe('49 SEK')
+  })
+
+  it('has a Swedish camera indicator text when Swedish is chosen', () => {
+    const sv = cameraIndicatorCopy('sv')
+    expect(sv.title).toBe('Kameraindikatorn på iPhone')
+    expect(sv.steps).toHaveLength(4)
+    expect(cameraIndicatorCopy('en-GB').title).toBe('Camera indicator on iPhone')
   })
 })

@@ -6,6 +6,7 @@ export const natureResultCopy = {
   exampleImage: 'Example image – exact species not confirmed.',
   groupMismatch: 'The group name could not be confirmed, so no example photo is shown.',
   mismatch: 'The common and scientific names could not be confirmed as the same species, so no reference photo is shown. Treat this result as uncertain.',
+  noReference: 'No reference image available.',
   neverRely: 'Never eat, touch or handle a plant, berry, animal or insect because of this result. AI results can be wrong.',
   referenceLoading: 'Loading reference photo…',
   uncertainTitle: 'Cannot be identified with certainty',

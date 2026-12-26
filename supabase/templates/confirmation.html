@@ -3,31 +3,41 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="supported-color-schemes" content="dark light" />
   <title>Confirm your email for InfoOnTheGo</title>
 </head>
-<body style="margin:0;padding:0;background:#030711;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+<body style="margin:0;padding:0;background:#0B1020;" bgcolor="#0B1020">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Confirm your email address to activate your account and start using InfoOnTheGo.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B1020" style="background:#0B1020;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+      <td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#151C2F" style="max-width:560px;background:#151C2F;border:1px solid #2A3550;border-radius:24px;">
           <tr>
-            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
-              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;border-radius:16px;" />
-              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">InfoOnTheGo</p>
-            </td>
-          </tr>
-          <tr>
-            <td dir="ltr" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:left;">
-              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">Welcome to InfoOnTheGo</h1>
-              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">Tap the button to confirm your email address and open the app.</p>
-              <table role="presentation" cellpadding="0" cellspacing="0" align="left">
+            <td align="center" dir="ltr" style="padding:36px 28px 32px;text-align:center;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;color:#FFFFFF;">
+              <img src="https://infoonthego.vercel.app/icons/infoonthego-v20261223-192.png" width="56" height="56" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;width:56px;height:56px;border:0;border-radius:14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:12px;color:#C4B5FD;" />
+              <p style="margin:0 0 24px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">InfoOnTheGo</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 22px;">
                 <tr>
-                  <td style="border-radius:12px;background:#168b9c;">
-                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">Confirm email</a>
+                  <td width="72" height="72" align="center" valign="middle" bgcolor="#2A1F4D" style="width:72px;height:72px;border-radius:36px;background:#2A1F4D;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:32px;line-height:72px;color:#C4B5FD;">&#9993;</td>
+                </tr>
+              </table>
+              <h1 style="margin:0 0 14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">Confirm your email</h1>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:19px;line-height:26px;font-weight:700;color:#E2E8F0;">Welcome to InfoOnTheGo!</p>
+              <p style="margin:0 0 28px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:16px;line-height:24px;color:#E2E8F0;">Confirm your email address to activate your account and start using InfoOnTheGo.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+                <tr>
+                  <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:16px 36px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:17px;line-height:20px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:12px;">Confirm email</a>
                   </td>
                 </tr>
               </table>
-              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">If you did not create this account, you can ignore this email.</p>
+              <p style="margin:24px 0 0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:14px;line-height:21px;color:#CBD5E1;">If you did not create this account, you can safely ignore this email.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 20px;">
+                <tr><td height="1" bgcolor="#2A3550" style="height:1px;line-height:1px;font-size:1px;background:#2A3550;">&nbsp;</td></tr>
+              </table>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:15px;line-height:22px;color:#A5C8FF;">Need help? <a href="mailto:support@appsonthego.se" style="color:#A5C8FF;text-decoration:underline;">support@appsonthego.se</a></p>
+              <p style="margin:0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:13px;line-height:20px;color:#94A3B8;">© 2026 AppsOnTheGo</p>
             </td>
           </tr>
         </table>
@@ -40,31 +50,41 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="supported-color-schemes" content="dark light" />
   <title>أكد بريدك الإلكتروني في InfoOnTheGo</title>
 </head>
-<body style="margin:0;padding:0;background:#030711;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+<body style="margin:0;padding:0;background:#0B1020;" bgcolor="#0B1020">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">أكد عنوان بريدك الإلكتروني لتفعيل حسابك والبدء في استخدام InfoOnTheGo.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B1020" style="background:#0B1020;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+      <td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#151C2F" style="max-width:560px;background:#151C2F;border:1px solid #2A3550;border-radius:24px;">
           <tr>
-            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
-              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;border-radius:16px;" />
-              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">InfoOnTheGo</p>
-            </td>
-          </tr>
-          <tr>
-            <td dir="rtl" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:right;">
-              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">مرحبًا بك في InfoOnTheGo</h1>
-              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">اضغط على الزر لتأكيد بريدك الإلكتروني وفتح التطبيق.</p>
-              <table role="presentation" cellpadding="0" cellspacing="0" align="right">
+            <td align="center" dir="rtl" style="padding:36px 28px 32px;text-align:center;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;color:#FFFFFF;">
+              <img src="https://infoonthego.vercel.app/icons/infoonthego-v20261223-192.png" width="56" height="56" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;width:56px;height:56px;border:0;border-radius:14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:12px;color:#C4B5FD;" />
+              <p style="margin:0 0 24px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">InfoOnTheGo</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 22px;">
                 <tr>
-                  <td style="border-radius:12px;background:#168b9c;">
-                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">تأكيد البريد الإلكتروني</a>
+                  <td width="72" height="72" align="center" valign="middle" bgcolor="#2A1F4D" style="width:72px;height:72px;border-radius:36px;background:#2A1F4D;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:32px;line-height:72px;color:#C4B5FD;">&#9993;</td>
+                </tr>
+              </table>
+              <h1 style="margin:0 0 14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">أكد بريدك الإلكتروني</h1>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:19px;line-height:26px;font-weight:700;color:#E2E8F0;">مرحبًا بك في InfoOnTheGo!</p>
+              <p style="margin:0 0 28px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:16px;line-height:24px;color:#E2E8F0;">أكد عنوان بريدك الإلكتروني لتفعيل حسابك والبدء في استخدام InfoOnTheGo.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+                <tr>
+                  <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:16px 36px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:17px;line-height:20px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:12px;">تأكيد البريد الإلكتروني</a>
                   </td>
                 </tr>
               </table>
-              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">إذا لم تُنشئ هذا الحساب يمكنك تجاهل هذه الرسالة.</p>
+              <p style="margin:24px 0 0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:14px;line-height:21px;color:#CBD5E1;">إذا لم تُنشئ هذا الحساب، يمكنك تجاهل هذه الرسالة بأمان.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 20px;">
+                <tr><td height="1" bgcolor="#2A3550" style="height:1px;line-height:1px;font-size:1px;background:#2A3550;">&nbsp;</td></tr>
+              </table>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:15px;line-height:22px;color:#A5C8FF;">هل تحتاج إلى مساعدة؟ <a href="mailto:support@appsonthego.se" style="color:#A5C8FF;text-decoration:underline;">support@appsonthego.se</a></p>
+              <p style="margin:0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:13px;line-height:20px;color:#94A3B8;">© 2026 AppsOnTheGo</p>
             </td>
           </tr>
         </table>
@@ -77,31 +97,41 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="supported-color-schemes" content="dark light" />
   <title>Confirma tu correo de InfoOnTheGo</title>
 </head>
-<body style="margin:0;padding:0;background:#030711;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+<body style="margin:0;padding:0;background:#0B1020;" bgcolor="#0B1020">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Confirma tu dirección de correo para activar tu cuenta y empezar a usar InfoOnTheGo.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B1020" style="background:#0B1020;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+      <td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#151C2F" style="max-width:560px;background:#151C2F;border:1px solid #2A3550;border-radius:24px;">
           <tr>
-            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
-              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;border-radius:16px;" />
-              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">InfoOnTheGo</p>
-            </td>
-          </tr>
-          <tr>
-            <td dir="ltr" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:left;">
-              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">Bienvenido a InfoOnTheGo</h1>
-              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">Pulsa el botón para confirmar tu correo electrónico y abrir la aplicación.</p>
-              <table role="presentation" cellpadding="0" cellspacing="0" align="left">
+            <td align="center" dir="ltr" style="padding:36px 28px 32px;text-align:center;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;color:#FFFFFF;">
+              <img src="https://infoonthego.vercel.app/icons/infoonthego-v20261223-192.png" width="56" height="56" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;width:56px;height:56px;border:0;border-radius:14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:12px;color:#C4B5FD;" />
+              <p style="margin:0 0 24px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">InfoOnTheGo</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 22px;">
                 <tr>
-                  <td style="border-radius:12px;background:#168b9c;">
-                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">Confirmar correo</a>
+                  <td width="72" height="72" align="center" valign="middle" bgcolor="#2A1F4D" style="width:72px;height:72px;border-radius:36px;background:#2A1F4D;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:32px;line-height:72px;color:#C4B5FD;">&#9993;</td>
+                </tr>
+              </table>
+              <h1 style="margin:0 0 14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">Confirma tu correo</h1>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:19px;line-height:26px;font-weight:700;color:#E2E8F0;">¡Bienvenido a InfoOnTheGo!</p>
+              <p style="margin:0 0 28px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:16px;line-height:24px;color:#E2E8F0;">Confirma tu dirección de correo para activar tu cuenta y empezar a usar InfoOnTheGo.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+                <tr>
+                  <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:16px 36px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:17px;line-height:20px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:12px;">Confirmar correo</a>
                   </td>
                 </tr>
               </table>
-              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">Si no creaste esta cuenta, puedes ignorar este correo.</p>
+              <p style="margin:24px 0 0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:14px;line-height:21px;color:#CBD5E1;">Si no creaste esta cuenta, puedes ignorar este correo con tranquilidad.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 20px;">
+                <tr><td height="1" bgcolor="#2A3550" style="height:1px;line-height:1px;font-size:1px;background:#2A3550;">&nbsp;</td></tr>
+              </table>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:15px;line-height:22px;color:#A5C8FF;">¿Necesitas ayuda? <a href="mailto:support@appsonthego.se" style="color:#A5C8FF;text-decoration:underline;">support@appsonthego.se</a></p>
+              <p style="margin:0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:13px;line-height:20px;color:#94A3B8;">© 2026 AppsOnTheGo</p>
             </td>
           </tr>
         </table>
@@ -114,31 +144,41 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="supported-color-schemes" content="dark light" />
   <title>确认你的 InfoOnTheGo 邮箱</title>
 </head>
-<body style="margin:0;padding:0;background:#030711;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+<body style="margin:0;padding:0;background:#0B1020;" bgcolor="#0B1020">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">确认你的电子邮箱地址，以激活账户并开始使用 InfoOnTheGo。</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B1020" style="background:#0B1020;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+      <td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#151C2F" style="max-width:560px;background:#151C2F;border:1px solid #2A3550;border-radius:24px;">
           <tr>
-            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
-              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;border-radius:16px;" />
-              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">InfoOnTheGo</p>
-            </td>
-          </tr>
-          <tr>
-            <td dir="ltr" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:left;">
-              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">欢迎使用 InfoOnTheGo</h1>
-              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">点击按钮确认你的电子邮箱并打开应用。</p>
-              <table role="presentation" cellpadding="0" cellspacing="0" align="left">
+            <td align="center" dir="ltr" style="padding:36px 28px 32px;text-align:center;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;color:#FFFFFF;">
+              <img src="https://infoonthego.vercel.app/icons/infoonthego-v20261223-192.png" width="56" height="56" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;width:56px;height:56px;border:0;border-radius:14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:12px;color:#C4B5FD;" />
+              <p style="margin:0 0 24px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">InfoOnTheGo</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 22px;">
                 <tr>
-                  <td style="border-radius:12px;background:#168b9c;">
-                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">确认邮箱</a>
+                  <td width="72" height="72" align="center" valign="middle" bgcolor="#2A1F4D" style="width:72px;height:72px;border-radius:36px;background:#2A1F4D;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:32px;line-height:72px;color:#C4B5FD;">&#9993;</td>
+                </tr>
+              </table>
+              <h1 style="margin:0 0 14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">确认你的邮箱</h1>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:19px;line-height:26px;font-weight:700;color:#E2E8F0;">欢迎使用 InfoOnTheGo！</p>
+              <p style="margin:0 0 28px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:16px;line-height:24px;color:#E2E8F0;">确认你的电子邮箱地址，以激活账户并开始使用 InfoOnTheGo。</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+                <tr>
+                  <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:16px 36px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:17px;line-height:20px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:12px;">确认邮箱</a>
                   </td>
                 </tr>
               </table>
-              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">如果你没有创建此账户，可以忽略这封邮件。</p>
+              <p style="margin:24px 0 0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:14px;line-height:21px;color:#CBD5E1;">如果你没有创建此账户，可以放心忽略这封邮件。</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 20px;">
+                <tr><td height="1" bgcolor="#2A3550" style="height:1px;line-height:1px;font-size:1px;background:#2A3550;">&nbsp;</td></tr>
+              </table>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:15px;line-height:22px;color:#A5C8FF;">需要帮助？ <a href="mailto:support@appsonthego.se" style="color:#A5C8FF;text-decoration:underline;">support@appsonthego.se</a></p>
+              <p style="margin:0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:13px;line-height:20px;color:#94A3B8;">© 2026 AppsOnTheGo</p>
             </td>
           </tr>
         </table>
@@ -151,31 +191,41 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="supported-color-schemes" content="dark light" />
   <title>確認你的 InfoOnTheGo 電子郵件</title>
 </head>
-<body style="margin:0;padding:0;background:#030711;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+<body style="margin:0;padding:0;background:#0B1020;" bgcolor="#0B1020">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">確認你的電子郵件地址，以啟用帳戶並開始使用 InfoOnTheGo。</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B1020" style="background:#0B1020;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+      <td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#151C2F" style="max-width:560px;background:#151C2F;border:1px solid #2A3550;border-radius:24px;">
           <tr>
-            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
-              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;border-radius:16px;" />
-              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">InfoOnTheGo</p>
-            </td>
-          </tr>
-          <tr>
-            <td dir="ltr" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:left;">
-              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">歡迎使用 InfoOnTheGo</h1>
-              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">點選按鈕確認你的電子郵件並開啟應用程式。</p>
-              <table role="presentation" cellpadding="0" cellspacing="0" align="left">
+            <td align="center" dir="ltr" style="padding:36px 28px 32px;text-align:center;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;color:#FFFFFF;">
+              <img src="https://infoonthego.vercel.app/icons/infoonthego-v20261223-192.png" width="56" height="56" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;width:56px;height:56px;border:0;border-radius:14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:12px;color:#C4B5FD;" />
+              <p style="margin:0 0 24px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">InfoOnTheGo</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 22px;">
                 <tr>
-                  <td style="border-radius:12px;background:#168b9c;">
-                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">確認電子郵件</a>
+                  <td width="72" height="72" align="center" valign="middle" bgcolor="#2A1F4D" style="width:72px;height:72px;border-radius:36px;background:#2A1F4D;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:32px;line-height:72px;color:#C4B5FD;">&#9993;</td>
+                </tr>
+              </table>
+              <h1 style="margin:0 0 14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">確認你的電子郵件</h1>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:19px;line-height:26px;font-weight:700;color:#E2E8F0;">歡迎使用 InfoOnTheGo！</p>
+              <p style="margin:0 0 28px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:16px;line-height:24px;color:#E2E8F0;">確認你的電子郵件地址，以啟用帳戶並開始使用 InfoOnTheGo。</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+                <tr>
+                  <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:16px 36px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:17px;line-height:20px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:12px;">確認電子郵件</a>
                   </td>
                 </tr>
               </table>
-              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">如果你沒有建立此帳戶，可以忽略這封郵件。</p>
+              <p style="margin:24px 0 0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:14px;line-height:21px;color:#CBD5E1;">如果你沒有建立此帳戶，可以放心忽略這封郵件。</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 20px;">
+                <tr><td height="1" bgcolor="#2A3550" style="height:1px;line-height:1px;font-size:1px;background:#2A3550;">&nbsp;</td></tr>
+              </table>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:15px;line-height:22px;color:#A5C8FF;">需要協助嗎？ <a href="mailto:support@appsonthego.se" style="color:#A5C8FF;text-decoration:underline;">support@appsonthego.se</a></p>
+              <p style="margin:0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:13px;line-height:20px;color:#94A3B8;">© 2026 AppsOnTheGo</p>
             </td>
           </tr>
         </table>
@@ -188,31 +238,41 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="supported-color-schemes" content="dark light" />
   <title>Bekräfta din e-post till InfoOnTheGo</title>
 </head>
-<body style="margin:0;padding:0;background:#030711;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#030711;padding:32px 12px;">
+<body style="margin:0;padding:0;background:#0B1020;" bgcolor="#0B1020">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Bekräfta din e-postadress för att aktivera ditt konto och börja använda InfoOnTheGo.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B1020" style="background:#0B1020;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#09101f;border:1px solid rgba(22,139,156,0.35);border-radius:18px;overflow:hidden;">
+      <td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#151C2F" style="max-width:560px;background:#151C2F;border:1px solid #2A3550;border-radius:24px;">
           <tr>
-            <td style="padding:28px 28px 16px;text-align:center;background:linear-gradient(180deg,#0c3a42, #09101f);">
-              <img src="https://viktkollen-app.vercel.app/pwa-icon-192.png" width="72" height="72" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;border-radius:16px;" />
-              <p style="margin:0;font:700 13px/1.4 Arial,sans-serif;letter-spacing:0.08em;color:#168b9c;">InfoOnTheGo</p>
-            </td>
-          </tr>
-          <tr>
-            <td dir="ltr" style="padding:8px 28px 32px;font:16px/1.55 Arial,sans-serif;color:#fbfdff;text-align:left;">
-              <h1 style="margin:0 0 12px;font:700 24px/1.3 Arial,sans-serif;color:#fbfdff;">Välkommen till InfoOnTheGo</h1>
-              <p style="margin:0 0 24px;color:rgba(225,233,255,0.86);">Klicka på knappen för att bekräfta din e-postadress och öppna appen.</p>
-              <table role="presentation" cellpadding="0" cellspacing="0" align="left">
+            <td align="center" dir="ltr" style="padding:36px 28px 32px;text-align:center;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;color:#FFFFFF;">
+              <img src="https://infoonthego.vercel.app/icons/infoonthego-v20261223-192.png" width="56" height="56" alt="InfoOnTheGo" style="display:block;margin:0 auto 12px;width:56px;height:56px;border:0;border-radius:14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:12px;color:#C4B5FD;" />
+              <p style="margin:0 0 24px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">InfoOnTheGo</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 22px;">
                 <tr>
-                  <td style="border-radius:12px;background:#168b9c;">
-                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font:700 16px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;">Bekräfta e-post</a>
+                  <td width="72" height="72" align="center" valign="middle" bgcolor="#2A1F4D" style="width:72px;height:72px;border-radius:36px;background:#2A1F4D;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:32px;line-height:72px;color:#C4B5FD;">&#9993;</td>
+                </tr>
+              </table>
+              <h1 style="margin:0 0 14px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:700;color:#FFFFFF;">Bekräfta din e-post</h1>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:19px;line-height:26px;font-weight:700;color:#E2E8F0;">Välkommen till InfoOnTheGo!</p>
+              <p style="margin:0 0 28px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:16px;line-height:24px;color:#E2E8F0;">Bekräfta din e-postadress för att aktivera ditt konto och börja använda InfoOnTheGo.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+                <tr>
+                  <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:16px 36px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:17px;line-height:20px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:12px;">Bekräfta e-post</a>
                   </td>
                 </tr>
               </table>
-              <p style="margin:24px 0 0;font:13px/1.5 Arial,sans-serif;color:rgba(225,233,255,0.62);">Om du inte skapade kontot kan du ignorera det här mejlet.</p>
+              <p style="margin:24px 0 0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:14px;line-height:21px;color:#CBD5E1;">Om du inte skapade det här kontot kan du lugnt ignorera mejlet.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 20px;">
+                <tr><td height="1" bgcolor="#2A3550" style="height:1px;line-height:1px;font-size:1px;background:#2A3550;">&nbsp;</td></tr>
+              </table>
+              <p style="margin:0 0 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:15px;line-height:22px;color:#A5C8FF;">Behöver du hjälp? <a href="mailto:support@appsonthego.se" style="color:#A5C8FF;text-decoration:underline;">support@appsonthego.se</a></p>
+              <p style="margin:0;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-size:13px;line-height:20px;color:#94A3B8;">© 2026 AppsOnTheGo</p>
             </td>
           </tr>
         </table>

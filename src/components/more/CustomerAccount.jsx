@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+import { HELP_INFORMATION_ITEMS } from '../../content/helpInformation.jsx'
 import './CustomerAccount.css'
 
 const paths = {
@@ -9,6 +10,7 @@ const paths = {
   shield: 'M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6ZM8 12l3 3 5-6',
   document: 'M5 2h10l5 5v15H5ZM14 2v6h6M9 12h7M9 16h6',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v6M12 7v.3',
+  list: 'M5 4h14v16H5ZM5 8h14M5 12h14M5 16h14',
 }
 
 function SymbolIcon({ name }) {
@@ -70,5 +72,23 @@ export function CustomerInformation({ terms, privacy, company }) {
         <Disclosure icon="info" label="About InfoOnTheGo">{company}</Disclosure>
       </div>
     </>
+  )
+}
+
+// Help & Information: practical help moved here from Tips & Updates.
+// The whole card opens and closes; it starts closed. Each row then opens in
+// place, and nothing is loaded until it is opened. Items marked `hidden`
+// (Technology & AI for now) keep their content but are not shown.
+export function HelpInformation() {
+  return (
+    <details className="help-information">
+      <summary className="help-information-title" id="help-information-heading"><SymbolIcon name="list" />Help &amp; Information</summary>
+      {HELP_INFORMATION_ITEMS.filter((item) => !item.hidden).map((item) => (
+        <details className="help-information-item" id={`help-${item.id}`} key={item.id}>
+          <summary className="help-information-row">{item.title}</summary>
+          <div className="help-information-detail">{item.body}</div>
+        </details>
+      ))}
+    </details>
   )
 }

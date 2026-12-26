@@ -41,25 +41,6 @@ export default async function handler(request, response) {
     })
   }
 
-  // The shared consent step must not cap the unlimited scan accounts below
-  // their scan routes; a token is image-bound and starts no AI request.
-  const rateLimit = isUnlimitedScanAccount(auth.user)
-    ? { limited: false }
-    : checkAiRouteRateLimit({
-      limit: process.env.ANALYSIS_CONSENT_RATE_LIMIT_MAX,
-      route: 'analysisConsent',
-      userId: auth.user.id,
-    })
-  if (rateLimit.limited) {
-    response.setHeader('Retry-After', String(rateLimit.retryAfterSeconds))
-    return sendSafeAiError(response, {
-      code: aiRouteErrorCodes.RATE_LIMITED,
-      requestId,
-      retryable: true,
-      retryAfterSeconds: rateLimit.retryAfterSeconds,
-      status: 429,
-    })
-  }
 
   let body
   try {
@@ -96,6 +77,29 @@ export default async function handler(request, response) {
       code: aiRouteErrorCodes.CONSENT_REQUIRED,
       requestId,
       status: 403,
+    })
+  }
+
+  // The shared consent step must not cap the unlimited scan accounts below
+  // their scan routes; a token is image-bound and starts no AI request.
+  // Nature scan tokens are counted against the nature scan limit, so the shared
+  // consent cap does not stop nature scans earlier; all other purposes keep it.
+  const natureScan = purpose === analysisConsentPurposes.natureScanAnalysis
+  const rateLimit = isUnlimitedScanAccount(auth.user)
+    ? { limited: false }
+    : checkAiRouteRateLimit({
+      limit: natureScan ? process.env.NATURE_SCAN_RATE_LIMIT_MAX : process.env.ANALYSIS_CONSENT_RATE_LIMIT_MAX,
+      route: natureScan ? 'natureScanConsent' : 'analysisConsent',
+      userId: auth.user.id,
+    })
+  if (rateLimit.limited) {
+    response.setHeader('Retry-After', String(rateLimit.retryAfterSeconds))
+    return sendSafeAiError(response, {
+      code: aiRouteErrorCodes.RATE_LIMITED,
+      requestId,
+      retryable: true,
+      retryAfterSeconds: rateLimit.retryAfterSeconds,
+      status: 429,
     })
   }
 

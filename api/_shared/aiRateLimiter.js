@@ -12,7 +12,10 @@ const DEFAULT_LIMITS = {
   forgottenItems: 10,
   legacyAi: 20,
   mealAnalysis: 10,
-  natureScan: 12,
+  natureScan: 50,
+  // Consent tokens for nature scans follow the nature scan limit, so the shared
+  // consent cap (analysisConsent) does not stop nature scans below it.
+  natureScanConsent: 50,
   nutritionPhoto: 12,
   unauthenticated: 24,
 }
@@ -82,6 +85,7 @@ export function checkAiRouteRateLimit({
     'legacyAi',
     'mealAnalysis',
     'natureScan',
+    'natureScanConsent',
     'nutritionPhoto',
     'unauthenticated',
   ].includes(route) ? route : 'adaptiveCoach'

@@ -3,7 +3,7 @@ import { prepareNativeCapture, resetCaptureInput } from '../../shared/camera/cam
 
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
 import { analyzeNatureScanPhoto, logNatureScanTiming, reportNatureScanTiming } from '../../../services/natureScanAnalysis.js'
-import { lookupNatureReference } from '../../../services/natureScanReference.js'
+import { lookupNatureReference, referenceOutcomeCode } from '../../../services/natureScanReference.js'
 import NatureScanFeedback from './NatureScanFeedback.jsx'
 import { NatureConsent, NatureResult, NatureScanTime } from './NatureScanResult.jsx'
 import { NATURE_CONSENT_STORAGE_KEY, natureScanProvider, savedNatureConsentIsValid } from '../../../services/natureScanProvider.js'
@@ -14,6 +14,7 @@ const copy = {
   capture: 'Scan',
   capturing: 'Preparing photo…',
   failed: 'The photo could not be identified. Please try again.',
+  rateLimited: 'Scanning limit reached. Please try again in a few minutes.',
   identifying: 'Identifying',
   photoUnavailable: 'The photo could not be read. Please try again.',
   preview: 'Your photo',
@@ -73,6 +74,10 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const [reference, setReference] = useState(null)
   const [hasPendingPhoto, setHasPendingPhoto] = useState(false)
   const [rememberConsent, setRememberConsent] = useState(false)
+  // Read by the Home photo hand-off below, which runs in an effect.
+  const consentGivenRef = useRef(consentGiven)
+  consentGivenRef.current = consentGiven
+  const analyseRef = useRef(null)
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
@@ -117,12 +122,13 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     recordTiming(timing, 'scan_finished')
     const shownMs = timing.preparationMs + Math.max(0, Date.now() - timing.analysisStarted)
     setTotalElapsedMs(shownMs)
-    if (timing.attemptId && timing.marks) reportNatureScanTiming(timing.attemptId, { ...timing.marks, scan_time_shown_ms: shownMs })
+    if (timing.attemptId && timing.marks) reportNatureScanTiming(timing.attemptId, { ...timing.marks, scan_time_shown_ms: shownMs }, { referenceOutcome: timing.referenceOutcome })
   }
 
   function loadReference(result, timing) {
     // Only a named species or a securely identified group can get a reference.
     if (result?.state !== 'identified' || !['species', 'group'].includes(result.kind) || !result.latin) {
+      if (timing && result?.state === 'identified') timing.referenceOutcome = 'no_scientific_name'
       stopReference()
       settleScan(timing, 'referenceSettled')
       return
@@ -142,8 +148,22 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       if (referenceRunRef.current !== controller) return
       referenceRunRef.current = null
       recordTiming(timing, 'reference_lookup_finished')
+      // Diagnostics only: a failure here must never stop the reference from showing.
+      try { if (timing) timing.referenceOutcome = referenceOutcomeCode(outcome) } catch { /* diagnostics only */ }
       if (outcome.ok) {
-        setReference({ facts: example ? [] : outcome.facts || [], image: outcome.image, example, status: 'ready', onImageSettled: () => { recordTiming(timing, 'reference_image_settled'); settleScan(timing, 'referenceSettled') } })
+        const images = Array.isArray(outcome.images) && outcome.images.length ? outcome.images : (outcome.image ? [outcome.image] : [])
+        const onImageSettled = () => { recordTiming(timing, 'reference_image_settled'); settleScan(timing, 'referenceSettled') }
+        // A photo that cannot be loaded is replaced by the next verified one, with its own credit.
+        const onImageFailed = (failedUrl) => setReference((current) => {
+          if (!current || current.image?.url !== failedUrl) return current
+          const rest = (current.images || []).filter((photo) => photo.url !== failedUrl)
+          if (!rest.length) {
+            if (timing) timing.referenceOutcome = 'photos_failed_to_load'
+            onImageSettled()
+          }
+          return { ...current, image: rest[0] || null, images: rest }
+        })
+        setReference({ facts: example ? [] : outcome.facts || [], image: images[0] || null, images, example, status: 'ready', onImageSettled, onImageFailed })
         if (!outcome.image?.url) settleScan(timing, 'referenceSettled')
       } else {
         setReference(outcome.reason === 'name_mismatch' ? { status: 'mismatch', example } : null)
@@ -232,7 +252,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     if (!outcome.ok) {
       stopReference()
       setDecision(null)
-      setNotice(copy.failed)
+      setNotice(outcome.reason === 'RATE_LIMITED' ? copy.rateLimited : copy.failed)
       finishScanTime(timing)
       return
     }
@@ -262,6 +282,13 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       timing.preparationMs = Math.max(0, Date.now() - timing.preparationStarted)
       setNotice('')
       setPreviewUrl(loaded.url)
+      // A saved "Don't show again" consent for the current AI provider counts for
+      // photos taken on Home too; otherwise the photo waits for consent.
+      if (consentGivenRef.current && analyseRef.current) {
+        setBusy(true)
+        analyseRef.current(loaded.canvas).finally(() => setBusy(false))
+        return
+      }
       pendingCanvasRef.current = loaded.canvas
       setHasPendingPhoto(true)
       setAskingConsent(true)
@@ -275,6 +302,8 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       if (!settled) initialPhotoRef.current = null
     }
   }, [initialPhoto])
+
+  analyseRef.current = analyse
 
   async function handlePhotoSelected(event) {
     const input = event.target
@@ -343,7 +372,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
           <strong>{copy.identifying}</strong>
           <span className="nature-loading-dots" aria-hidden="true"><i /><i /><i /></span>
           <span>Usually takes up to 5 seconds.</span>
-          <span>Sometimes longer.</span>
+          <span>Internet connection, device performance and service response times may affect analysis speed.</span>
         </div>
       ) : notice && <p className="smart-camera-note" role="status">{notice}</p>}
       {!busy && !askingConsent && feedbackContext && !decision ? <NatureScanTime elapsedMs={totalElapsedMs} /> : null}

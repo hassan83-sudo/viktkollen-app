@@ -51,6 +51,18 @@ describe('multilingual confirmation email', () => {
     }
   })
 
+  it('uses the dark purple design, readable without images, with a centred button and support footer', () => {
+    const html = renderConfirmationEmailHtml({ languageCode: 'en' })
+    expect(html).toContain('>Confirm your email</h1>')
+    expect(html).toContain('Welcome to InfoOnTheGo!')
+    expect(html).toContain('>InfoOnTheGo</p>')
+    expect(html).toMatch(/<td align="center" bgcolor="#7C3AED"[^>]*>\s*<a href="\{\{ \.ConfirmationURL \}\}"[^>]*color:#FFFFFF[^>]*>Confirm email<\/a>/)
+    expect(html.indexOf('Confirm email</a>')).toBeLessThan(html.indexOf('safely ignore this email'))
+    expect(html).toContain('mailto:support@appsonthego.se')
+    expect(html).toContain('© 2026 AppsOnTheGo')
+    expect(html).not.toMatch(/supabase|resend/i)
+  })
+
   it('builds a Go template with Swedish as the final fallback', () => {
     const html = buildConfirmationEmailHtmlTemplate()
     const subject = buildConfirmationEmailSubjectTemplate()

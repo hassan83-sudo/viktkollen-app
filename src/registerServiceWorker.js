@@ -1,7 +1,8 @@
+/* global __VK_APP_RELEASE__ */
 import { isAppUpdateBlocked } from './services/appUpdateGate.js'
 
 export const PWA_CACHE_VERSION = 'v8'
-export const PWA_APP_VERSION = import.meta.env.VITE_APP_VERSION || '0.0.0'
+export const PWA_APP_VERSION = (typeof __VK_APP_RELEASE__ !== 'undefined' && __VK_APP_RELEASE__.version) || import.meta.env.VITE_APP_VERSION || '0.0.0'
 
 export function shouldRegisterServiceWorker({
   hasServiceWorker = typeof navigator !== 'undefined' && 'serviceWorker' in navigator,

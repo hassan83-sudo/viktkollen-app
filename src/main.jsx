@@ -4,6 +4,8 @@ import './index.css'
 import './i18n/index.js'
 import { installPullHoldRefresh } from './services/pullHoldRefresh.js'
 import { installCameraStartGuard } from './features/shared/camera/cameraStartGuard.js'
+// TEMPORARY: admin-only click-sound diagnostics (remove when the cause is found).
+import { installSoundDiagnosticsIfEnabled } from './features/diagnostics/soundDiagnostics.js'
 import './features/place/familyMapDomEnhancer.js'
 import './components/app/homeLiveClockEnhancer.js'
 import './components/app/homeWindGustEnhancer.js'
@@ -29,6 +31,8 @@ import './styles/accessibility.css'
 import { installFocusVisibility } from './services/accessibilityFocusVisibility.js'
 // Ingen kamera får starta innan användaren har tryckt någonstans (t.ex. vid uppstart på Hem).
 installCameraStartGuard()
+// Runs only on a device where the admin switched diagnostics on.
+installSoundDiagnosticsIfEnabled()
 installPullHoldRefresh()
 
 // A11Y-8I: keep keyboard focus visible above the fixed bottom navigation and

@@ -1,5 +1,6 @@
 import { resolveConfirmationEmailLocale } from './auth/confirmationEmail.js'
 import { marketAccessUserData } from './marketAccess.js'
+import { getConfirmationRedirectUrl } from './auth/authLinkError.js'
 import {
   getSupabaseStatus,
   isSupabaseConfigured,
@@ -186,6 +187,7 @@ export async function signUpWithEmail({ email, password, languageCode, country, 
     email,
     password,
     options: {
+      emailRedirectTo: getConfirmationRedirectUrl(),
       data: {
         locale,
         ...marketAccessUserData({ country, region }),

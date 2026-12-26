@@ -19,6 +19,13 @@ describe('nature scan client timing (diagnostic only)', () => {
     expect(sanitizeClientTiming({ attemptId: 'bad id', marks: { scan_finished: 1 } })).toBeNull()
   })
 
+  it('keeps only a known reference outcome code, never free text', () => {
+    expect(sanitizeClientTiming({ attemptId: 'nature-12345678-abcd', marks: { scan_finished: 1 }, referenceOutcome: 'ambiguous_name' }))
+      .toEqual({ attemptId: 'nature-12345678-abcd', marks: { scan_finished: 1 }, referenceOutcome: 'ambiguous_name' })
+    expect(sanitizeClientTiming({ attemptId: 'nature-12345678-abcd', marks: { scan_finished: 1 }, referenceOutcome: 'Malus domestica' }))
+      .toEqual({ attemptId: 'nature-12345678-abcd', marks: { scan_finished: 1 } })
+  })
+
   it('requires a signed-in user and logs nothing but the clean timings', async () => {
     const log = vi.spyOn(console, 'info').mockImplementation(() => {})
     const anonymous = response()

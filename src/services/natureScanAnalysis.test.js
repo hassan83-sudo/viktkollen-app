@@ -110,4 +110,13 @@ describe('natureScanAnalysis (client)', () => {
     expect(result.result).toMatchObject({ kind: 'flag', name: 'Japan', facts: 'Final facts.' })
   })
 
+  it('reports the scanning limit from the consent step and from the scan route', async () => {
+    requestAnalysisConsentToken.mockRejectedValueOnce(Object.assign(new Error('consent_token_denied'), { code: 'RATE_LIMITED' }))
+    vi.stubGlobal('fetch', vi.fn())
+    expect(await analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true })).toEqual({ ok: false, reason: 'RATE_LIMITED' })
+    expect(fetch).not.toHaveBeenCalled()
+
+    vi.stubGlobal('fetch', vi.fn(async () => ({ json: async () => ({ ok: false, error: { code: 'RATE_LIMITED' } }), ok: false, status: 429 })))
+    expect(await analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true })).toEqual({ ok: false, reason: 'RATE_LIMITED' })
+  })
 })

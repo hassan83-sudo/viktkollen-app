@@ -115,11 +115,11 @@ const ok = savedSubject === subject
   && savedContent.includes('{{ .ConfirmationURL }}')
   && savedContent.includes('dir="rtl"')
   && savedContent.includes('{{ if eq .Data.locale "ar" }}')
-  && savedContent.includes('Välkommen till Viktkollen')
+  && savedContent.includes('Välkommen till InfoOnTheGo!')
 
 process.stdout.write(`project: ${PRODUCTION}\n`)
 process.stdout.write(`status: ${ok ? 'configured' : 'mismatch'}\n`)
 process.stdout.write(`confirmation_url: ${savedContent.includes('{{ .ConfirmationURL }}')}\n`)
 process.stdout.write(`arabic_rtl: ${savedContent.includes('dir="rtl"')}\n`)
-process.stdout.write(`swedish_fallback: ${savedContent.includes('Välkommen till Viktkollen')}\n`)
+process.stdout.write(`swedish_fallback: ${savedContent.includes('Välkommen till InfoOnTheGo!')}\n`)
 process.exit(ok ? 0 : 1)

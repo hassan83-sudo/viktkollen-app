@@ -12,6 +12,7 @@ import PlanCommercialAdmin from './PlanCommercialAdmin.jsx'
 import SumUpCheckoutInspectAdmin from './SumUpCheckoutInspectAdmin.jsx'
 import SalesSummaryAdmin from './SalesSummaryAdmin.jsx'
 import PaymentMonitoringAdmin from './PaymentMonitoringAdmin.jsx'
+import UserStatisticsAdmin from './UserStatisticsAdmin.jsx'
 import './AdminPanel.css'
 
 const ADMIN_SECTIONS=[
@@ -116,6 +117,7 @@ export default function BugMonitorAdminEntry(){
   {activePanel==='overview'?<>
    <div className="admin-panel__metrics admin-panel__metrics--five" role="group" aria-label="Administratörsöversikt">{metrics.map(metric=><button type="button" className="admin-panel__metric" key={metric.id} onClick={()=>openQueue(metric.id)} aria-label={`Öppna ${metric.label.toLowerCase()}: ${metric.value}`}><small>{metric.label}</small><strong>{metric.value}</strong></button>)}</div>
    <nav className="admin-panel__grid" aria-label="Adminområden">{ADMIN_SECTIONS.map(section=><button key={section.id} type="button" className="admin-panel__card" onClick={()=>setActivePanel(section.id)}><span className="admin-panel__card-symbol" aria-hidden="true">{section.symbol}</span><span><strong>{section.title}</strong><small>{section.description}</small></span><span className="admin-panel__chevron" aria-hidden="true">›</span></button>)}</nav>
+   <button type="button" className="admin-panel__card" style={{width:'100%',marginBottom:'.5rem'}} onClick={()=>setActivePanel('statistics')}><span className="admin-panel__card-symbol" aria-hidden="true">▤</span><span><strong>User Statistics</strong><small>Användare, gratisperioder, betalande och skanningar</small></span><span className="admin-panel__chevron" aria-hidden="true">›</span></button>
    <button type="button" className="admin-panel__card" style={{width:'100%'}} onClick={()=>setActivePanel('nature-feedback')}><span className="admin-panel__card-symbol" aria-hidden="true">⌁</span><span><strong>Naturfeedback</strong><small>{natureFeedbackFailed?'Kunde inte hämta antal':natureFeedback?`${natureFeedback.count} öppna${natureFeedback.limited?' (senaste 500 rapporterna)':''}`:'Hämtar antal…'}</small></span><span className="admin-panel__chevron" aria-hidden="true">›</span></button>
    <TicketList title="Senaste supportärenden" tickets={tickets.slice(0,3)} onReply={openTicket}/>
   </>:null}
@@ -139,6 +141,7 @@ export default function BugMonitorAdminEntry(){
    {activePanel==='payments'?<><div className="admin-panel__section-heading"><h3>Betalningar och abonnemang</h3></div><PaymentMonitoringAdmin token={token}/><SumUpCheckoutInspectAdmin/><SalesSummaryAdmin token={token}/></>:null}
    {activePanel==='users'?<><div className="admin-panel__section-heading"><h3>Användare och behörigheter</h3></div><AccountAccessAdmin token={token}/><PlanCommercialAdmin/></>:null}
    {activePanel==='nature-feedback'?<TestFeedbackAdminPanel natureOnly/>:null}
+   {activePanel==='statistics'?<UserStatisticsAdmin token={token}/>:null}
    {activePanel==='system'?<><div className="admin-panel__section-heading"><h3>Systemstatus</h3></div><BugMonitorPanel token={token}/><SecurityCenterPanel token={token}/><TestFeedbackAdminPanel/></>:null}
   </div>
  </section>

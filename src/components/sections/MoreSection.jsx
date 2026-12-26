@@ -32,7 +32,8 @@ import {
   revokeNutritionRemoteConsent,
 } from '../../services/nutritionRemoteConsent.js'
 import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
-import CustomerAccount, { CustomerInformation } from '../more/CustomerAccount.jsx'
+import CustomerAccount, { CustomerInformation, HelpInformation } from '../more/CustomerAccount.jsx'
+import AppVersionSettings from '../AppVersionSettings.jsx'
 import { AI_DEVELOPMENT_NOTICE } from '../../content/aiNotice.js'
 
 // Loaded when the security or archive folder is first opened.
@@ -381,12 +382,8 @@ function MoreSection({
         {activeFolder === 'abonnemang' && (
           // #236: Abonnemang lives under Inställningar. The existing panels are
           // moved here unchanged (plan, quota, trial, plan choice, cancellation).
-          <article className="panel account-settings-panel" id="abonnemang">
-            <div className="panel-heading">
-              <div>
-                <h2>{t('subscriptionTitle')}</h2>
-              </div>
-            </div>
+          // The view heading above already says Subscriptions; no second heading.
+          <article className="panel account-settings-panel subscriptions-panel" id="abonnemang" aria-label={t('subscriptionTitle')}>
             <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
             <PlanComparison key={userId} authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
             <ContractWithdrawal key={userId} isAuthenticated={isAuthenticated} />
@@ -476,6 +473,8 @@ function MoreSection({
               />
             )}
 
+            <HelpInformation />
+
             <AccountInformation isAdmin={isAdmin} t={t} />
 
             <div className="account-settings-actions">
@@ -507,6 +506,7 @@ function MoreSection({
                 <p>
                   {t('aboutBody')}
                 </p>
+                <AppVersionSettings />
               </div>
             )}
 
@@ -586,6 +586,7 @@ function AccountInformation({ isAdmin, t }) {
     <>
       <p>{t('company.intro')}</p>
       <p>{AI_DEVELOPMENT_NOTICE}</p>
+      {!isAdmin && <AppVersionSettings />}
       <p><strong>{t('legal.provider')}:</strong> AppsOnTheGo</p>
       <p><strong>{t('company.name')}:</strong> Hassan Kayed</p>
       <p><strong>{t('company.address')}:</strong> Harlyckegatan 5 C, 256 58 Helsingborg</p>

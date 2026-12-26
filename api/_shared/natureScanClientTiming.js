@@ -1,7 +1,7 @@
 // Diagnostic only: receives the app's own step timings for one nature scan
 // and writes them to the server log. Only whitelisted step names with numeric
-// millisecond values are kept; no images, names, results or user data are
-// logged. The attempt id matches the server's own Timing log line.
+// millisecond values are kept, plus one fixed code for the reference photo
+// outcome; no images, names, results or user data are logged. The attempt id matches the server's own Timing log line.
 import { setNoStoreHeaders } from './aiRouteErrors.js'
 import { verifySupabaseUser } from './verifySupabaseUser.js'
 
@@ -31,6 +31,11 @@ export const CLIENT_TIMING_STAGES = Object.freeze([
   'scan_finished',
   'scan_time_shown_ms',
 ])
+// Why the reference photo was or was not shown: fixed codes only, never names or results.
+export const REFERENCE_OUTCOME_CODES = Object.freeze([
+  'found', 'no_photos', 'no_photos_incomplete', 'no_scientific_name', 'uncertain_match', 'ambiguous_name',
+  'synonym_unconfirmed', 'name_mismatch', 'lookup_unavailable', 'timeout', 'aborted', 'network_error', 'photos_failed_to_load',
+])
 const MAX_MS = 300000
 const PER_USER_LIMIT = 30
 const WINDOW_MS = 10 * 60 * 1000
@@ -44,7 +49,9 @@ export function sanitizeClientTiming(body) {
     const value = Number(body.marks[stage])
     if (Object.hasOwn(body.marks, stage) && Number.isFinite(value) && value >= 0 && value <= MAX_MS) marks[stage] = Math.round(value)
   }
-  return Object.keys(marks).length ? { attemptId, marks } : null
+  if (!Object.keys(marks).length) return null
+  const outcome = REFERENCE_OUTCOME_CODES.includes(body.referenceOutcome) ? body.referenceOutcome : ''
+  return outcome ? { attemptId, marks, referenceOutcome: outcome } : { attemptId, marks }
 }
 
 function limited(userId, now = Date.now()) {

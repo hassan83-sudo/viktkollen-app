@@ -7,7 +7,7 @@ const analyzeNatureScanPhoto = vi.fn(async () => ({ ok: true, result: { state: '
 const reportNatureScanTiming = vi.fn()
 vi.mock('../../../services/natureScanAnalysis.js', () => ({ analyzeNatureScanPhoto, logNatureScanTiming: vi.fn(), reportNatureScanTiming }))
 const lookupNatureReference = vi.fn(async () => ({ ok: false }))
-vi.mock('../../../services/natureScanReference.js', () => ({ lookupNatureReference }))
+vi.mock('../../../services/natureScanReference.js', async (importOriginal) => ({ lookupNatureReference, referenceOutcomeCode: (await importOriginal()).referenceOutcomeCode }))
 
 const submitTestFeedback = vi.fn(async () => ({ ok: true }))
 vi.mock('../../testFeedback/testFeedbackClient.js', () => ({ submitTestFeedback }))
@@ -28,6 +28,7 @@ class LoadingImage {
 
 describe('Nature scan with a photo from Discover', () => {
   beforeEach(() => {
+    window.localStorage.clear()
     analyzeNatureScanPhoto.mockClear()
     lookupNatureReference.mockClear()
     submitTestFeedback.mockClear()
@@ -61,6 +62,51 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()
   })
 
+  it('analyses a Home photo straight away when "Don\'t show again" was saved for the current AI provider', async () => {
+    window.localStorage.setItem('viktkollen:nature-scan-consent', 'google')
+    const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
+    await act(async () => { render(<NatureScan initialPhoto={photo} />) })
+    await act(async () => { await Promise.resolve() })
+    expect(analyzeNatureScanPhoto).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Agree and identify' })).toBeNull()
+  })
+
+  it('shows the loading hint about what may affect analysis speed while identifying', async () => {
+    window.localStorage.setItem('viktkollen:nature-scan-consent', 'google')
+    analyzeNatureScanPhoto.mockImplementationOnce(() => new Promise(() => {}))
+    const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
+    await act(async () => { render(<NatureScan initialPhoto={photo} />) })
+    await act(async () => { await Promise.resolve() })
+    const status = screen.getByText('Identifying').closest('[role="status"]')
+    expect(status.textContent).toContain('Usually takes up to 5 seconds.')
+    expect(status.textContent).toContain('Internet connection, device performance and service response times may affect analysis speed.')
+    expect(status.textContent).not.toContain('Sometimes longer')
+  })
+
+  it('asks again when the saved consent was given for another AI provider', async () => {
+    window.localStorage.setItem('viktkollen:nature-scan-consent', '1')
+    const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
+    await act(async () => { render(<NatureScan initialPhoto={photo} />) })
+    expect(await screen.findByRole('button', { name: 'Agree and identify' })).toBeTruthy()
+    expect(analyzeNatureScanPhoto).not.toHaveBeenCalled()
+  })
+
+  it('remembers "Don\'t show again" after the app is closed and opened again', async () => {
+    const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
+    const first = render(<NatureScan initialPhoto={photo} />)
+    await screen.findByRole('button', { name: 'Agree and identify' })
+    fireEvent.click(screen.getByRole('checkbox', { name: "Don't show again" }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
+    expect(analyzeNatureScanPhoto).toHaveBeenCalledTimes(1)
+    first.unmount()
+    // A full restart mounts the scan again from scratch with a new Home photo.
+    const second = new File(['y'], 'daisy.jpg', { type: 'image/jpeg' })
+    await act(async () => { render(<NatureScan initialPhoto={second} />) })
+    await act(async () => { await Promise.resolve() })
+    expect(analyzeNatureScanPhoto).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('button', { name: 'Agree and identify' })).toBeNull()
+  })
+
   it('shows optional feedback after a scan and sends it without a photo', async () => {
     const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
     await act(async () => { render(<NatureScan initialPhoto={photo} />) })
@@ -81,7 +127,7 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()
   })
 
-  it('shows elapsed scan time below the result header only after analysis', async () => {
+  it('shows elapsed scan time at the very end of the result only after analysis', async () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
     analyzeNatureScanPhoto.mockImplementationOnce(async () => {
       clock.mockReturnValue(11200)
@@ -91,8 +137,10 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.queryByText(/Scan time:/)).toBeNull()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
     const time = screen.getByText('Scan time: 10.2 s')
-    expect(time.previousElementSibling.className).toBe('nature-result-head')
-    expect(time.previousElementSibling.textContent).toContain('European robin')
+    expect(time.nextElementSibling).toBeNull()
+    expect(time.closest('section').classList.contains('nature-result-details')).toBe(true)
+    const sections = document.querySelectorAll('section.nature-result')
+    expect(sections[sections.length - 1]).toBe(time.closest('section'))
   })
 
   it('includes photo preparation, reference lookup and actual image loading, excluding consent wait', async () => {
@@ -171,6 +219,15 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.queryByText(/Scan time:/)).toBeNull()
     fireEvent.load(thumb.querySelector('img'))
     expect(screen.getByText(/Scan time:/)).toBeTruthy()
+  })
+
+  it('says that the scanning limit was reached instead of the general error', async () => {
+    analyzeNatureScanPhoto.mockImplementationOnce(async () => ({ ok: false, reason: 'RATE_LIMITED' }))
+    const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
+    await act(async () => { render(<NatureScan initialPhoto={photo} />) })
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Agree and identify' })) })
+    expect(await screen.findByText('Scanning limit reached. Please try again in a few minutes.')).toBeTruthy()
+    expect(screen.queryByText('The photo could not be identified. Please try again.')).toBeNull()
   })
 
   it('discards the photo without analysis when the user cancels', async () => {

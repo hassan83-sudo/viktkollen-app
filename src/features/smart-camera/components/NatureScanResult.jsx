@@ -54,7 +54,7 @@ export function NatureConsent({ busy = false, hasPendingPhoto = false, rememberC
         <h4>What InfoOnTheGo saves</h4>
         <p>InfoOnTheGo does not save your photo or the identification result.</p>
         <h4>Reference photos and facts (GBIF)</h4>
-        <p>When a species or group is identified, only its scientific name is looked up in GBIF (gbif.org) in Denmark to find a reference photo and, for species, facts. Your photo is never sent to GBIF. The reference photo loads from the website where it was published, so GBIF and that website receive your IP address.</p>
+        <p>When a species or group is identified, only its scientific name is looked up in GBIF (gbif.org, Denmark), iNaturalist and Wikidata/Wikimedia Commons (USA) to find reference photos and, for species, facts. Your photo is never sent to them. Reference photos load from where they were published, so these services receive your IP address.</p>
         <h4>Full privacy information</h4>
         <p>
           {'Read our '}
@@ -104,6 +104,7 @@ function ReferenceLightbox({ image, name, example, onClose }) {
         {`${natureResultCopy.credit}: ${image.creator}, `}
         <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
         {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
+        {` · via ${image.sourceName || 'GBIF'}`}
       </p>
       <button ref={closeRef} className="nature-secondary-button" type="button" onClick={onClose}>Close</button>
     </div>
@@ -123,9 +124,9 @@ function ReferenceThumb({ name, reference }) {
     )
   }
   const image = reference?.status === 'ready' ? reference.image : null
-  // Keep the 100px image column even when no photo is available or it fails.
-  // Removing the column would shift the already-displayed species name.
-  if (!image?.url || failed) return <div className="nature-ref-thumb" style={{ visibility: 'hidden' }} aria-hidden="true" />
+  // Keep the 100px image column when no verified photo is available or it fails,
+  // so the species name does not move. Never the customer's own or an AI photo.
+  if (!image?.url || failed) return <div className="nature-ref-thumb nature-ref-empty" role="note"><span>{natureResultCopy.noReference}</span></div>
   return (
     <>
       <button className="nature-ref-thumb" type="button" aria-label={reference.example ? `Enlarge example photo of ${name}` : natureResultCopy.enlarge(name)} onClick={() => setOpen(true)}>
@@ -137,8 +138,10 @@ function ReferenceThumb({ name, reference }) {
           src={src}
           width="100"
           onLoad={() => reference.onImageSettled?.()}
+          style={image.shareAlike ? { objectFit: 'contain' } : undefined}
           onError={() => {
             if (image.fallbackUrl && src !== image.fallbackUrl) setSrc(image.fallbackUrl)
+            else if (reference.onImageFailed && (reference.images || []).length > 1) reference.onImageFailed(image.url)
             else {
               setFailed(true)
               reference.onImageSettled?.()
@@ -151,13 +154,45 @@ function ReferenceThumb({ name, reference }) {
   )
 }
 
+// Extra verified photos, closed by default; nothing is downloaded until opened.
+function MoreReferenceImages({ images, name }) {
+  const [open, setOpen] = useState(false)
+  const [shown, setShown] = useState(null)
+  if (!images?.length) return null
+  return (
+    <details className="nature-more-refs" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>More reference images</summary>
+      {open ? (
+        <ul className="nature-more-refs-list">
+          {images.map((photo) => (
+            <li key={photo.url}>
+              <button type="button" className="nature-more-refs-thumb" aria-label={`Enlarge reference photo of ${name}`} onClick={() => setShown(photo)}>
+                <img alt="" decoding="async" loading="lazy" referrerPolicy="no-referrer" src={photo.url} width="96" height="96"
+                  style={photo.shareAlike ? { objectFit: 'contain' } : undefined}
+                  onError={(event) => { event.currentTarget.closest('li')?.setAttribute('hidden', '') }} />
+              </button>
+              <p className="nature-source">
+                {`${photo.creator}, `}
+                <a href={photo.licenseUrl} rel="noopener noreferrer" target="_blank">{photo.licenseLabel}</a>
+                {photo.sourceUrl ? <>{' · '}<a href={photo.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
+                {` · ${photo.sourceName || 'GBIF'}`}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {shown ? <ReferenceLightbox image={shown} name={name} example={false} onClose={() => setShown(null)} /> : null}
+    </details>
+  )
+}
+
 export function NatureScanTime({ elapsedMs }) {
   if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return null
   return <p className="nature-source">Scan time: {(elapsedMs / 1000).toFixed(1)} s</p>
 }
 
 function NatureAiNotice() {
-  return <p className="nature-source" role="note">AI-generated results may be incorrect. For informational and educational purposes only.</p>
+  return <p className="nature-source nature-ai-notice" role="note">AI-generated results may be incorrect. For informational and educational purposes only.</p>
 }
 
 function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
@@ -180,7 +215,6 @@ function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
           <h3 className="nature-result-name">{decision.name}</h3>
         </div>
       </div>
-      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
       <NatureAiNotice />
       {resultActions}
       {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>
@@ -192,6 +226,7 @@ function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
       ))}
       {decision.source ? <p className="nature-source">{decision.source}</p> : null}
       </>)}
+      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
     </section>
   )
 }
@@ -208,8 +243,8 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {uncertain ? natureResultCopy.uncertainTitle : decision.detail}
         </h3>
         {uncertain ? <p className="nature-uncertain">{natureResultCopy.uncertainText}</p> : null}
-        <NatureScanTime elapsedMs={elapsedMs} />
         <NatureAiNotice />
+        <NatureScanTime elapsedMs={elapsedMs} />
       </section>
     )
   }
@@ -242,6 +277,8 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
   const visibleFactKeys = splitDetails ? [] : factKeys
   const deferredFactKeys = splitDetails ? factKeys : []
 
+  const moreReferenceImages = image && !group ? <MoreReferenceImages images={(eligibleReference?.images || []).filter((photo) => photo.url !== image.url).slice(0, 4)} name={decision.name} /> : null
+
   const resultBody = (
     <>
       {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
@@ -263,9 +300,10 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {`${natureResultCopy.credit}: ${image.creator}, `}
           <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
           {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
-          {' · via GBIF'}
+          {` · via ${image.sourceName || 'GBIF'}`}
         </p>
       ) : null}
+      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
     </>
   )
 
@@ -276,7 +314,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {(!group || headerReference?.status === 'loading' || image) ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
           <div className="nature-result-names"><h3 className="nature-result-name">{decision.name}</h3>{decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}</div>
         </div>
-        {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
+        {moreReferenceImages}
         <NatureAiNotice />
         {resultBody}
       </section>
@@ -292,7 +330,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}
         </div>
       </div>
-      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
+      {moreReferenceImages}
       <NatureAiNotice />
       {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
       {group && image ? <p className="nature-uncertain" role="note">{natureResultCopy.exampleImage}</p> : null}
@@ -318,9 +356,10 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           {`${natureResultCopy.credit}: ${image.creator}, `}
           <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
           {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
-          {' · via GBIF'}
+          {` · via ${image.sourceName || 'GBIF'}`}
         </p>
       ) : null}
+      {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
     </section>
   )
 }

@@ -148,14 +148,15 @@ async function readNatureScanStream(response, onIdentification, mark) {
 // aldrig bild, svar eller användaruppgifter. Ligger här så att kamerakomponenten
 // själv aldrig loggar något.
 // Diagnostic only: sends the scan's own step timings (numbers only) to the
-// server log once the scan has finished. Never blocks or changes the scan.
-export function reportNatureScanTiming(attemptId, marks) {
+// server log once the scan has finished, with a fixed code for why a reference
+// photo is missing (never a name). Never blocks or changes the scan.
+export function reportNatureScanTiming(attemptId, marks, { referenceOutcome = '' } = {}) {
   if (!attemptId || !marks || typeof fetch !== 'function') return
   Promise.resolve().then(async () => {
     const auth = await getCurrentAiAuthorization()
     if (!auth?.ok) return
     await fetch('/api/ai?__vk_route=nature-scan-timing', {
-      body: JSON.stringify({ attemptId, marks }),
+      body: JSON.stringify(referenceOutcome ? { attemptId, marks, referenceOutcome } : { attemptId, marks }),
       headers: { Authorization: auth.authorizationHeader, 'Content-Type': 'application/json' },
       keepalive: true,
       method: 'POST',
@@ -207,8 +208,8 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, 
         signal: timeout.signal,
       })
       mark('consent_token_ready')
-    } catch {
-      return { ok: false, reason: 'consent_token_denied' }
+    } catch (error) {
+      return { ok: false, reason: error?.code === 'RATE_LIMITED' ? 'RATE_LIMITED' : 'consent_token_denied' }
     }
 
     const formData = new FormData()

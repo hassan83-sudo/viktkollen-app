@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import './StartPlan.css'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 
 import { isLocationRestriction, LOCATION_RESTRICTION_MESSAGE, notifyLocationRestriction } from './trialLocationRestriction.js'
@@ -63,11 +64,11 @@ export default function TrialOffer({ onStarted, initialTrial }) {
   }
 
   return <>
-    {['eligible', 'starting'].includes(state) && <div>
-      <button type="button" disabled={state === 'starting'} onClick={start}>
+    {['eligible', 'starting'].includes(state) && <div className="trial-offer">
+      <button type="button" className="trial-start-button" disabled={state === 'starting'} onClick={start}>
         {state === 'starting' ? t('billing.trialStarting') : t('billing.trialStart')}
       </button>
-      <p>{t('billing.trialDescription')}</p>
+      <p className="trial-description">{t('billing.trialDescription')}</p>
     </div>}
     {message && <p role="status">{message}</p>}
   </>

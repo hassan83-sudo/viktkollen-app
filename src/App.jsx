@@ -1,4 +1,6 @@
 ﻿import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import SoundDiagnosticsPanel, { SoundDiagnosticsMarkers } from './features/diagnostics/SoundDiagnosticsPanel.jsx'
+import { disableSoundDiagnostics } from './features/diagnostics/soundDiagnostics.js'
 import { currentCameraEpoch, releaseAllCameraStreams, releaseCameraStream, releaseVideoElement, retainCameraStream } from './features/shared/camera/cameraLifecycle.js'
 import { useDailyCoachRequest } from './services/ai/useDailyCoachRequest.js'
 import { useProactiveCoachRequest } from './services/ai/useProactiveCoachRequest.js'
@@ -143,6 +145,8 @@ import { restorePendingHomeFoodScan } from './services/nutritionScanHomeCapture.
 import i18n, { changeAppLanguage, getActiveLanguageCode } from './i18n/index.js'
 import { getFeatureFlags, isFeatureEnabled } from './features/featureRegistry.js'
 import TipsUpdatesSection from './components/sections/TipsUpdatesSection.jsx'
+import AuthLinkErrorScreen from './components/AuthLinkErrorScreen.jsx'
+import { INITIAL_AUTH_LINK_ERROR, clearAuthLinkErrorFromUrl } from './services/auth/authLinkError.js'
 
 const LaunchReadinessPanel = lazy(() => import('./components/LaunchReadinessPanel.jsx'))
 // Not needed on Home: loaded when first opened (inside the sections' Suspense).
@@ -945,6 +949,13 @@ function App() {
       cancelled = true
     }
   }, [authUserId])
+  // TEMPORARY sound diagnostics: only for the owner account (verified Supabase
+  // user ID, as for unlimited scanning); switched off on a device where anyone
+  // else signs in. Remove together with the diagnostics module.
+  const isSoundDiagnosticsOwner = isScanOwnerUserId(authUserId)
+  useEffect(() => {
+    if (authUserId && !isSoundDiagnosticsOwner) disableSoundDiagnostics()
+  }, [authUserId, isSoundDiagnosticsOwner])
   const trialLocation = useTrialLocationGate({
     userId: authUserId,
     token: authSession?.access_token,
@@ -975,6 +986,8 @@ function App() {
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [currentLanguage, setCurrentLanguage] = useState(() => getActiveLanguageCode())
   const [activeAppSection, setActiveAppSection] = useState('home')
+  // A failed email link (expired, used or invalid) is shown first, never as Home.
+  const [authLinkError, setAuthLinkError] = useState(INITIAL_AUTH_LINK_ERROR)
   const featureFlags = getFeatureFlags()
   const reminderHubUiEnabled = isFeatureEnabled('reminderHubUi', featureFlags)
   const socialUiEnabled = isFeatureEnabled('socialUi', featureFlags)
@@ -3110,6 +3123,10 @@ function App() {
     } else if (sectionId === 'economy') {
       setMoreIntent({ id: Date.now(), targetId: targetId || 'ekonomi' })
       setActiveAppSection('more')
+    } else if (sectionId === 'abonnemang') {
+      // Choose a paid plan (first customer view): Settings → Subscriptions.
+      setMoreIntent({ id: Date.now(), targetId: 'abonnemang' })
+      setActiveAppSection('more')
     } else if (isCustomerVisibleAppSection(sectionId, isBillingAdmin)) {
       setActiveAppSection(sectionId)
     }
@@ -3177,6 +3194,16 @@ function App() {
   // Keep the loading screen until the authenticated user's profile is hydrated.
   // Otherwise a cold start briefly mounts Home with placeholder data before
   // the queued hydration switches its layout (and may trigger a visible jump).
+  if (authLinkError) {
+    return (
+      <AuthLinkErrorScreen
+        error={authLinkError}
+        signedInEmail={authLoading ? '' : authSession?.user?.email || ''}
+        onContinue={() => { clearAuthLinkErrorFromUrl(); setAuthLinkError(null) }}
+      />
+    )
+  }
+
   if (authLoading || (authSession && !profileWeightsHydrated)) {
     return <AppLoadingScreen />
   }
@@ -3184,7 +3211,7 @@ function App() {
   if (!authSession) {
     return (
       <>
-        <PwaExperience />
+        <PwaExperience showInstallGuide />
         <AuthPanel
           authError={authError}
           authLoading={authLoading}
@@ -3380,7 +3407,7 @@ function App() {
       {t('skipToContent')}
     </a>
     <main className="app-shell">
-        <PwaExperience showDiagnostics={showInternalTools} />
+        <PwaExperience showDiagnostics={showInternalTools} showUpdateCard={activeAppSection === 'home'} />
         <GlobalSyncStatus />
         {authSession && isBillingAdmin && <div style={{display:'flex',justifyContent:'flex-end',padding:'4px 12px'}}><SupportInboxButton key={authUserId} userId={authUserId} onOpen={() => { handleAppSectionChange('support'); setTimeout(() => window.dispatchEvent(new Event('viktkollen:open-human-support')), 0) }} /></div>}
         {isBillingAdmin && <ReminderBanner
@@ -3546,6 +3573,10 @@ function App() {
           />
         )}
 
+        {isSoundDiagnosticsOwner && <SoundDiagnosticsMarkers />}
+        {activeAppSection === 'more' && isSoundDiagnosticsOwner && (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 12px 0' }}><SoundDiagnosticsPanel /></div>
+        )}
         {activeAppSection === 'more' && (
           <MoreSection
   activeSection={activeAppSection}

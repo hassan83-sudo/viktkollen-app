@@ -25,7 +25,9 @@ describe('usage snapshot', () => {
       'sos',
       'ai_ear',
     ])
-    expect(JSON.stringify(snapshot)).not.toMatch(/ai\.text\.request|food\.scan|body\.scan|ai\.eye\.analysis|tts\.request|gps_standard|ready_avatar|smart_ai|plan\.free/)
+    expect(JSON.stringify(snapshot)).not.toMatch(/ai\.text\.request|food\.scan|body\.scan|ai\.eye\.analysis|tts\.request|gps_standard|ready_avatar|smart_ai/)
+    // The plan id is the server's own (also returned by /api/billing/subscription); internal feature ids stay out.
+    expect(snapshot.plan.id).toBe('plan.free')
   })
 
   it('counts committed and pending usage inside the server period and clamps remaining at zero', () => {

@@ -19825,6 +19825,7 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 .pwa-banner.is-update button.pwa-update-later {
   min-height: 40px;
   background: transparent;
+  box-shadow: none;
   color: #6b5a86;
   font-weight: 700;
 }

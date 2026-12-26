@@ -19816,6 +19816,13 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   color: #fff;
   font-weight: 700;
 }
+.pwa-banner.is-update .pwa-update-status { font-weight: 600; }
+.pwa-banner.is-update button.pwa-update-later {
+  min-height: 40px;
+  background: transparent;
+  color: #6b5a86;
+  font-weight: 700;
+}
 .app-version-settings { display: grid; gap: 8px; margin-block: 12px; }
 .app-version-settings > p:empty { display: none; }
 

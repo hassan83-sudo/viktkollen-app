@@ -14,7 +14,9 @@ import {
 } from '../registerServiceWorker.js'
 import { getBrowserInstallDevice, getSocialInstallDevice } from './socialBrowserInstallGuide.js'
 import { isAppUpdateBlocked, subscribeAppUpdateGate } from '../services/appUpdateGate.js'
-import { APP_UPDATE_REQUEST, checkAppRelease, setAppReleaseMessage, useAppRelease } from '../services/appRelease.js'
+import { APP_UPDATE_REQUEST, checkAppRelease, postponeAppReleaseUpdate, setAppReleaseMessage, useAppRelease } from '../services/appRelease.js'
+import { useTranslation } from 'react-i18next'
+import { updateCardCopy } from '../content/updateCard.js'
 
 function getInitialOnlineStatus() {
   return typeof navigator === 'undefined' ? true : navigator.onLine !== false
@@ -160,6 +162,8 @@ function PwaExperience({ showDiagnostics = false, showInstallGuide = false, show
   const updateInProgressRef = useRef(false)
   const updateTimeoutRef = useRef(null)
   const release = useAppRelease()
+  const { i18n } = useTranslation()
+  const updateCopy = updateCardCopy(i18n?.resolvedLanguage || i18n?.language)
 
   useEffect(() => {
     function handleOnline() {
@@ -424,15 +428,21 @@ function PwaExperience({ showDiagnostics = false, showInstallGuide = false, show
         </div>
       )}
 
-      {showUpdateCard && release.available && (
+      {showUpdateCard && release.available && (release.required || !release.laterDismissed) && (
         <div className="pwa-banner is-update" role="status" aria-live="polite">
           <div>
-            <strong>New version available</strong>
-            <span>{release.message || 'Update to the latest version.'}</span>
+            <strong>{updateCopy.title}</strong>
+            <span>{release.required ? updateCopy.bodyRequired : updateCopy.body}</span>
+            {release.message ? <span className="pwa-update-status">{updateCopy.status(release.message)}</span> : null}
           </div>
           <button type="button" onClick={updateNow}>
-            Update now
+            {updateCopy.updateNow}
           </button>
+          {release.required ? null : (
+            <button type="button" className="pwa-update-later" onClick={postponeAppReleaseUpdate}>
+              {updateCopy.later}
+            </button>
+          )}
         </div>
       )}
 

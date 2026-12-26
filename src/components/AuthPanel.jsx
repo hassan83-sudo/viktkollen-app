@@ -9,6 +9,7 @@ import {
 } from '../services/authService.js'
 import { isPaymentMarketEnabled, regionRequired } from '../services/billing/billingCountries.js'
 import BillingCountryPicker from './billing/BillingCountryPicker.jsx'
+import { signupTestCountry } from '../services/marketTestSignup.js'
 import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
 import BrandLockup from './app/BrandLockup.jsx'
 import './AccountCreated.css'
@@ -86,11 +87,20 @@ function AuthPanel({
   const [ageConfirmed, setAgeConfirmed] = useState(false)
   const [residenceCountry, setResidenceCountry] = useState('')
   const [residenceRegion, setResidenceRegion] = useState('')
+  // Time-limited registration test exception for one exact address (see marketTestSignup.js).
+  const [testCountry, setTestCountry] = useState('')
   const isConfigured = Boolean(authStatus?.authEnabled)
   const isResettingPassword = mode === 'reset-password'
   const isSigningUp = mode === 'sign-up'
   const isChoosingNewPassword = mode === 'choose-new-password'
   const isBusy = authLoading || resetLoading
+
+  useEffect(() => {
+    if (mode !== 'sign-up') return undefined
+    let active = true
+    signupTestCountry(email).then((country) => { if (active) setTestCountry(country) }).catch(() => {})
+    return () => { active = false }
+  }, [email, mode])
 
   useEffect(() => {
     function showPasswordRecovery() {
@@ -224,7 +234,8 @@ function AuthPanel({
         setFormError('You must be 18 or older to use InfoOnTheGo.')
         return
       }
-      if (!isPaymentMarketEnabled(residenceCountry, residenceRegion)) {
+      if (!isPaymentMarketEnabled(residenceCountry, residenceRegion)
+        && !(testCountry && residenceCountry === testCountry && !residenceRegion)) {
         setFormError(regionRequired(residenceCountry) ? 'Select an approved US state.' : 'Select an approved country.')
         return
       }
@@ -375,6 +386,7 @@ function AuthPanel({
                 <span>I confirm that I am 18 years of age or older.</span>
               </label>
               <BillingCountryPicker
+                extraCountries={testCountry ? [testCountry] : []}
                 language={getActiveLanguageCode()}
                 value={residenceCountry}
                 region={residenceRegion}

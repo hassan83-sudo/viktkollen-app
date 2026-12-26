@@ -111,7 +111,8 @@ describe('GET /api/billing/usage', () => {
       },
     }))
     expect(response.statusCode).toBe(200)
-    expect(response.body.snapshot.plan).toEqual({ name: 'Gratis', priceText: '0 kr/mån' })
+    // The server's plan id, not the client's claimed plan.prelim.sek.month.99.
+    expect(response.body.snapshot.plan).toEqual({ id: 'plan.free', name: 'Gratis', priceText: '0 kr/mån' })
     expect(response.body.snapshot.quotas.map((row) => [row.key, row.limit, row.used, row.remaining])).toEqual([
       ['ai_coach', 20, 0, 20],
       ['food_scan', 5, 0, 5],

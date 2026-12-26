@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import PlanUsagePanel from './PlanUsagePanel.jsx'
 import { changeAppLanguage } from '../../i18n/index.js'
 import { emitBillingChanged } from '../../services/billing/billingChanged.js'
+import { buildUsageSnapshot } from '../../services/billing/usageSnapshot.js'
 
 const getSession = vi.fn()
 
@@ -212,13 +213,14 @@ describe('PlanUsagePanel', () => {
     await changeAppLanguage('en')
     mockSnapshot({
       ok: true,
-      snapshot: {
-        ...snapshot,
-        access: { end: '2027-01-25T18:04:00.000Z' },
-        period: { end: '2027-01-25T18:04:00.000Z' },
-        plan: { id: 'plan.trial.30days', name: 'Provperiod', priceText: '30 dagar gratis' },
-        quotas: [{ key: 'food_scan', limit: 5, remaining: 4, used: 1 }],
-      },
+      snapshot: buildUsageSnapshot({
+        accessPeriodEnd: '2027-01-25T18:04:00.000Z',
+        entitlements: [{ enabled: true, feature: 'food.scan', limit_kind: 'NUMBER', limit_value: 5, unit: 'requests' }],
+        now: new Date('2026-12-27T10:00:00.000Z'),
+        period: { period_end: '2027-01-25T18:04:00.000Z', period_start: '2026-12-26T18:04:00.000Z', plan_id: 'plan.trial.30days', quota_window: 'subscription' },
+        plan: { id: 'plan.trial.30days', price_minor: 0 },
+        reservations: [{ actual_quantity: 1, feature: 'food.scan', period_start: '2026-12-26T18:04:00.000Z', quantity: 1, status: 'COMMITTED', unit: 'requests', created_at: '2026-12-27T09:00:00.000Z', plan_id: 'plan.trial.30days' }],
+      }),
     })
     render(<PlanUsagePanel isAuthenticated />)
     expect(await screen.findByText('30-day free trial')).toBeTruthy()
@@ -233,11 +235,13 @@ describe('PlanUsagePanel', () => {
 
   it('shows No active plan with the free trial offer only for eligible customers, without price, quota or bar', async () => {
     await changeAppLanguage('en')
-    const freeSnapshot = {
-      ...snapshot,
-      plan: { id: 'plan.free', name: 'Gratis', priceText: '0 kr/mån' },
-      quotas: [{ key: 'food_scan', limit: 0, remaining: 0, used: 0 }],
-    }
+    // The real API format: built by the same server function as /api/billing/usage.
+    const freeSnapshot = buildUsageSnapshot({
+      entitlements: [{ enabled: true, feature: 'food.scan', limit_kind: 'NUMBER', limit_value: 0, unit: 'requests' }],
+      period: { period_end: '2027-01-01T00:00:00.000Z', period_start: '2026-12-01T00:00:00.000Z' },
+      plan: { id: 'plan.free', price_minor: 0 },
+    })
+    expect(freeSnapshot.plan.id).toBe('plan.free')
     function mockFree(eligible) {
       getSession.mockResolvedValue({ data: { session: { access_token: 'session-token' } } })
       vi.stubGlobal('fetch', vi.fn(async (url) => ({

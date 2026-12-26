@@ -4,7 +4,8 @@ import { useSyncExternalStore } from 'react'
 export const runningRelease = typeof __VK_APP_RELEASE__ !== 'undefined' ? __VK_APP_RELEASE__ : null
 export const APP_UPDATE_REQUEST = 'infoonthego:request-app-update'
 
-const initialState = { status: 'idle', available: false, message: '' }
+// laterDismissed lives in memory only, so Later hides the card until the next app start.
+const initialState = { status: 'idle', available: false, laterDismissed: false, message: '' }
 let state = initialState
 let pendingCheck = null
 const listeners = new Set()
@@ -57,6 +58,13 @@ export function checkAppRelease() {
     })
     .finally(() => { pendingCheck = null })
   return pendingCheck
+}
+
+// Later: hide the update card until the app is started again. Only the card is
+// hidden; the update gate and service worker updates work exactly as before.
+export function postponeAppReleaseUpdate() {
+  publish({ laterDismissed: true })
+  return true
 }
 
 export function requestAppReleaseUpdate() {

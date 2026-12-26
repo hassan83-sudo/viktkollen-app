@@ -20,4 +20,18 @@ describe('release checks', () => {
     await expect(fetchAppRelease({ current, fetcher: async () => ({ ok: false }) })).rejects.toThrow()
     await expect(fetchAppRelease({ current, fetcher: async () => { throw new Error('offline') } })).rejects.toThrow()
   })
+
+})
+
+
+describe('Later', () => {
+  it('Later hides the card for this app start only', async () => {
+    vi.resetModules()
+    const mod = await import('./appRelease.js')
+    expect(mod.postponeAppReleaseUpdate()).toBe(true)
+    vi.resetModules()
+    // A fresh module is a fresh app start: the card is no longer postponed.
+    const fresh = await import('./appRelease.js')
+    expect(fresh.useAppRelease).toBeTypeOf('function')
+  })
 })

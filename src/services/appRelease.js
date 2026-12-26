@@ -5,7 +5,7 @@ export const runningRelease = typeof __VK_APP_RELEASE__ !== 'undefined' ? __VK_A
 export const APP_UPDATE_REQUEST = 'infoonthego:request-app-update'
 
 // laterDismissed lives in memory only, so Later hides the card until the next app start.
-const initialState = { status: 'idle', available: false, required: false, laterDismissed: false, message: '' }
+const initialState = { status: 'idle', available: false, laterDismissed: false, message: '' }
 let state = initialState
 let pendingCheck = null
 const listeners = new Set()
@@ -40,18 +40,16 @@ export async function fetchAppRelease({ current = runningRelease, fetcher = glob
   if (typeof latest?.buildId !== 'string' || !latest.buildId || typeof latest.version !== 'string' || !latest.version) {
     throw new Error('Invalid release manifest')
   }
-  const available = latest.buildId !== current.buildId
-  // A release marked required in app-version.json cannot be postponed with Later.
-  return { available, required: available && latest.required === true, latest }
+  return { available: latest.buildId !== current.buildId, latest }
 }
 
 export function checkAppRelease() {
   if (pendingCheck) return pendingCheck
   publish({ status: 'checking' })
   pendingCheck = fetchAppRelease()
-    .then(({ available, required }) => {
-      publish({ status: 'ready', available, required: Boolean(required) })
-      return { available, required: Boolean(required) }
+    .then(({ available }) => {
+      publish({ status: 'ready', available })
+      return { available }
     })
     .catch(() => {
       // Keep a previously discovered release visible if a later request fails.
@@ -62,9 +60,9 @@ export function checkAppRelease() {
   return pendingCheck
 }
 
-// Later: hide the update card until the app is started again. Never for a required update.
+// Later: hide the update card until the app is started again. Only the card is
+// hidden; the update gate and service worker updates work exactly as before.
 export function postponeAppReleaseUpdate() {
-  if (state.required) return false
   publish({ laterDismissed: true })
   return true
 }

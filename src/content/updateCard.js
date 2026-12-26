@@ -13,7 +13,6 @@ export const UPDATE_CARD_COPY = Object.freeze({
   en: Object.freeze({
     title: 'New version available',
     body: 'Updating usually takes just a few seconds. You can also update later.',
-    bodyRequired: 'Updating usually takes just a few seconds.',
     updateNow: 'Update now',
     later: 'Later',
     status: (message) => message,
@@ -21,7 +20,6 @@ export const UPDATE_CARD_COPY = Object.freeze({
   sv: Object.freeze({
     title: 'Ny version tillgänglig',
     body: 'Uppdateringen tar oftast bara några sekunder. Du kan också uppdatera senare.',
-    bodyRequired: 'Uppdateringen tar oftast bara några sekunder.',
     updateNow: 'Uppdatera nu',
     later: 'Senare',
     status: (message) => STATUS_SV[message] || message,

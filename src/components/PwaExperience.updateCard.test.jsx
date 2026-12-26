@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-let release = { status: 'ready', available: true, required: false, laterDismissed: false, message: '' }
+let release = { status: 'ready', available: true, laterDismissed: false, message: '' }
 const postpone = vi.fn(() => { release = { ...release, laterDismissed: true }; listeners.forEach((fn) => fn()) })
 const listeners = new Set()
 let language = 'en'
@@ -36,7 +36,7 @@ function render() {
 }
 
 beforeEach(() => {
-  release = { status: 'ready', available: true, required: false, laterDismissed: false, message: '' }
+  release = { status: 'ready', available: true, laterDismissed: false, message: '' }
   postpone.mockClear()
   language = 'en'
 })
@@ -64,13 +64,22 @@ describe('update card', () => {
     expect(view.querySelector('.pwa-experience').childElementCount).toBe(0)
   })
 
-  it('a required update has no Later button and stays visible', () => {
-    release = { ...release, required: true, laterDismissed: true }
-    const view = render()
-    const card = view.querySelector('.pwa-banner.is-update')
-    expect(card).not.toBeNull()
-    expect([...card.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Update now'])
-    expect(card.textContent).not.toContain('update later')
+
+  it('works with the existing update gate: Later leaves it untouched and Update now still waits for the activity', async () => {
+    const { beginAppUpdateBlock, isAppUpdateBlocked } = await import('../services/appUpdateGate.js')
+    const { setAppReleaseMessage } = await import('../services/appRelease.js')
+    const release = beginAppUpdateBlock('payment')
+    try {
+      const view = render()
+      const update = [...view.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Update now')
+      await act(async () => { update.click() })
+      expect(setAppReleaseMessage).toHaveBeenCalledWith('Finish your current activity before updating.')
+      const later = [...view.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Later')
+      act(() => later.click())
+      expect(isAppUpdateBlocked()).toBe(true)
+    } finally {
+      release()
+    }
   })
 
   it('is shown in Swedish when Swedish is chosen', () => {

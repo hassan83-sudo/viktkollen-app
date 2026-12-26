@@ -428,21 +428,19 @@ function PwaExperience({ showDiagnostics = false, showInstallGuide = false, show
         </div>
       )}
 
-      {showUpdateCard && release.available && (release.required || !release.laterDismissed) && (
+      {showUpdateCard && release.available && !release.laterDismissed && (
         <div className="pwa-banner is-update" role="status" aria-live="polite">
           <div>
             <strong>{updateCopy.title}</strong>
-            <span>{release.required ? updateCopy.bodyRequired : updateCopy.body}</span>
+            <span>{updateCopy.body}</span>
             {release.message ? <span className="pwa-update-status">{updateCopy.status(release.message)}</span> : null}
           </div>
           <button type="button" onClick={updateNow}>
             {updateCopy.updateNow}
           </button>
-          {release.required ? null : (
-            <button type="button" className="pwa-update-later" onClick={postponeAppReleaseUpdate}>
-              {updateCopy.later}
-            </button>
-          )}
+          <button type="button" className="pwa-update-later" onClick={postponeAppReleaseUpdate}>
+            {updateCopy.later}
+          </button>
         </div>
       )}
 

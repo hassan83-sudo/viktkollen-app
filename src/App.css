@@ -19960,6 +19960,9 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 #app-section-home.is-active .overview-live-meta {
   position: relative;
   top: 12px;
+  /* The larger text makes the rows about 12 px taller; the same amount is
+     taken back below, so the Scan & Get Info card keeps its place. */
+  margin-bottom: -16px;
   font-size: 0.884rem;
 }
 #app-section-home.is-active .overview-live-meta .overview-weather-empty,

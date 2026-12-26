@@ -129,6 +129,28 @@ describe('ranking', () => {
     ])
   })
 
+  it('measures both licence tiers at the same time, so ranking waits at most one measuring window', async () => {
+    vi.useFakeTimers()
+    // Thumbnails that never finish loading: each measuring window ends on its 1.2 s timer.
+    vi.stubGlobal('Image', class { set src(value) { this._src = value } })
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) })
+    try {
+      let done = false
+      const pending = rankPhotos([
+        photo('https://a.example/1.jpg', { thumbUrl: 'https://a.example/t1.jpg' }),
+        photo('https://a.example/2.jpg', { thumbUrl: 'https://a.example/t2.jpg' }),
+        photo('https://b.example/3.jpg', { tier: 1, shareAlike: true, thumbUrl: 'https://b.example/t3.jpg' }),
+        photo('https://b.example/4.jpg', { tier: 1, shareAlike: true, thumbUrl: 'https://b.example/t4.jpg' }),
+      ]).then((ranked) => { done = true; return ranked })
+      await vi.advanceTimersByTimeAsync(1250)
+      expect(done).toBe(true)
+      expect((await pending).map((p) => p.url)).toEqual(['https://a.example/1.jpg', 'https://a.example/2.jpg', 'https://b.example/3.jpg', 'https://b.example/4.jpg'])
+    } finally {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
+  })
+
   it('scores a sharp pattern above a flat, blurry one', () => {
     const flat = new Uint8ClampedArray(64 * 64 * 4).fill(128)
     const sharp = new Uint8ClampedArray(64 * 64 * 4)

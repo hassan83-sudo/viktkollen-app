@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { prepareNativeCapture, resetCaptureInput } from '../../shared/camera/cameraLifecycle.js'
 
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
 import { analyzeNatureScanPhoto, logNatureScanTiming, reportNatureScanTiming } from '../../../services/natureScanAnalysis.js'
@@ -151,8 +152,19 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     })
   }
 
+  useEffect(() => {
+    const input = fileInputRef.current
+    if (!input) return undefined
+    const onCancel = () => resetCaptureInput(input)
+    input.addEventListener('cancel', onCancel)
+    return () => input.removeEventListener('cancel', onCancel)
+  }, [])
+
   function openSystemCamera() {
-    fileInputRef.current?.click()
+    const input = fileInputRef.current
+    if (!input) return
+    prepareNativeCapture(input)
+    input.click()
   }
 
   function startPhotograph() {
@@ -267,7 +279,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   async function handlePhotoSelected(event) {
     const input = event.target
     const file = input.files?.[0]
-    input.value = ''
+    resetCaptureInput(input)
     if (!file) return
     const timing = { preparationStarted: Date.now(), preparationMs: 0, analysisStarted: 0, finished: false }
     scanTimingRef.current = timing

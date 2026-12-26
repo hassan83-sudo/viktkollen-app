@@ -113,6 +113,7 @@ afterEach(() => {
   view = null
   vi.restoreAllMocks()
   vi.useRealTimers()
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
 })
 
 function expectNoImageEgressOrStorage() {
@@ -213,7 +214,7 @@ describe('LocalBodyScan', () => {
 
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
     act(() => document.dispatchEvent(new Event('visibilitychange')))
-    expect(stream.track.stop).toHaveBeenCalledTimes(1)
+    expect(stream.track.stop).toHaveBeenCalled()
     expect(view.container.textContent).toContain('Kameran stängdes')
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
 
@@ -223,6 +224,20 @@ describe('LocalBodyScan', () => {
     view.unmount()
     view = null
     expect(stream.track.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops a camera stream that finishes after the customer left the scan', async () => {
+    let grant
+    spies.getUserMedia.mockImplementationOnce(() => new Promise((resolve) => { grant = resolve }))
+    view = mount({ createAnalyzer: async () => ({ analyze: vi.fn(), close: vi.fn() }) })
+    view.click('Starta lokal analys')
+    await view.flush()
+    view.unmount()
+    view = null
+    const late = createFakeStream()
+    grant(late)
+    await act(async () => {})
+    expect(late.track.stop).toHaveBeenCalled()
   })
 })
 

@@ -95,6 +95,23 @@ describe('NutritionScannerV2 live preview', () => {
     expect(getUserMedia).toHaveBeenCalledTimes(1)
   })
 
+  it('does not restart the meal preview when the page becomes visible again', async () => {
+    const stream = createStream()
+    const getUserMedia = vi.fn(async () => stream)
+    mount(getUserMedia)
+    await act(async () => {})
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
+
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(stream.track.stop).toHaveBeenCalled()
+
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await act(async () => {})
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
+  })
+
   it('starts the preview again once when the iPhone camera is cancelled', async () => {
     const streams = [createStream(), createStream()]
     const getUserMedia = vi.fn(async () => streams[getUserMedia.mock.calls.length - 1])

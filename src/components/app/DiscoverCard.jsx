@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import { prepareNativeCapture, resetCaptureInput } from '../../features/shared/camera/cameraLifecycle.js'
 
 const CATEGORIES = [
   { icon: 'ladybug', label: 'Animals, birds, fish & insects' },
@@ -69,16 +70,24 @@ function CameraIcon() {
 export default function DiscoverCard({ onPhoto }) {
   const inputRef = useRef(null)
 
+  useEffect(() => {
+    const input = inputRef.current
+    if (!input) return undefined
+    const onCancel = () => resetCaptureInput(input)
+    input.addEventListener('cancel', onCancel)
+    return () => input.removeEventListener('cancel', onCancel)
+  }, [])
+
   function openCamera() {
     const input = inputRef.current
     if (!input) return
-    input.value = ''
+    prepareNativeCapture(input)
     input.click()
   }
 
   function handleChange(event) {
     const file = event.target.files?.[0]
-    event.target.value = ''
+    resetCaptureInput(event.target)
     if (file) onPhoto?.(file)
   }
 

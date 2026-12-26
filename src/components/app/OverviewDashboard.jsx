@@ -3,6 +3,7 @@ import SubscriptionGate from '../billing/SubscriptionGate.jsx'
 import { useTranslation } from 'react-i18next'
 import AchievementPreviewCard from './AchievementPreviewCard.jsx'
 import DiscoverCard from './DiscoverCard.jsx'
+import { prepareNativeCapture, releaseAllCameraStreams, resetCaptureInput } from '../../features/shared/camera/cameraLifecycle.js'
 import GlobalSearch from './GlobalSearch.jsx'
 import DailyCoachCard from './DailyCoachCard.jsx'
 import DailyMealPlannerCard from './DailyMealPlannerCard.jsx'
@@ -802,6 +803,7 @@ function OverviewPrimaryActions({
       // Matscannerns appdelar hämtas medan kameran är öppen, så att de inte
       // laddas först efter "Använd bild".
       preloadFoodScanner()
+      prepareNativeCapture(foodCameraInput)
       foodCameraInput.click()
       return
     }
@@ -810,7 +812,7 @@ function OverviewPrimaryActions({
 
   const handleFoodCameraFile = (event) => {
     const file = event.target.files?.[0] || null
-    event.target.value = ''
+    resetCaptureInput(event.target)
     // Avbruten kamera: stanna kvar på Hem.
     if (!file) {
       clearHomeFoodCameraIntent()
@@ -1857,6 +1859,7 @@ function OverviewDashboard({
             />
           )}
           onClose={() => {
+            releaseAllCameraStreams()
             setNaturePhoto(null)
             setSmartCameraOpen(false)
             setSmartCameraInitialMode('')

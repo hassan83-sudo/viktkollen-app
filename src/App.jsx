@@ -1,5 +1,5 @@
 ﻿import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { currentCameraEpoch, releaseCameraStream, releaseVideoElement, retainCameraStream } from './features/shared/camera/cameraLifecycle.js'
+import { currentCameraEpoch, releaseAllCameraStreams, releaseCameraStream, releaseVideoElement, retainCameraStream } from './features/shared/camera/cameraLifecycle.js'
 import { useDailyCoachRequest } from './services/ai/useDailyCoachRequest.js'
 import { useProactiveCoachRequest } from './services/ai/useProactiveCoachRequest.js'
 import { useTranslation } from 'react-i18next'
@@ -1133,6 +1133,16 @@ function App() {
   useEffect(() => {
     if (previousAppSectionRef.current === activeAppSection) return
     previousAppSectionRef.current = activeAppSection
+    barcodeRequestRef.current += 1
+    if (barcodeTimerRef.current) {
+      window.clearInterval(barcodeTimerRef.current)
+      barcodeTimerRef.current = null
+    }
+    releaseCameraStream(barcodeStreamRef.current)
+    barcodeStreamRef.current = null
+    releaseVideoElement(barcodeVideoRef.current)
+    setBarcodeScannerActive(false)
+    releaseAllCameraStreams()
     if (getOpenDialogCount() > 0) return
     focusViewHeading(document.getElementById(`app-section-${activeAppSection}`))
   }, [activeAppSection])

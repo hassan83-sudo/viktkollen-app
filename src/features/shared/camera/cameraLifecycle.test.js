@@ -3,8 +3,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   currentCameraEpoch,
+  liveCameraStreamCount,
+  prepareNativeCapture,
   releaseAllCameraStreams,
   releaseCameraStream,
+  resetCaptureInput,
   retainCameraStream,
 } from './cameraLifecycle.js'
 
@@ -58,5 +61,28 @@ describe('cameraLifecycle', () => {
     document.dispatchEvent(new Event('visibilitychange'))
 
     expect(stream.track.stop).toHaveBeenCalled()
+    expect(liveCameraStreamCount()).toBe(0)
+  })
+
+  it('clears a capture input and bumps the epoch before the OS camera opens', () => {
+    const stream = createStream()
+    const epoch = currentCameraEpoch()
+    retainCameraStream(stream, epoch)
+    const input = { value: 'C:\\fakepath\\leaf.jpg' }
+
+    prepareNativeCapture(input)
+
+    expect(input.value).toBe('')
+    expect(stream.track.stop).toHaveBeenCalled()
+    expect(liveCameraStreamCount()).toBe(0)
+    const late = createStream()
+    expect(retainCameraStream(late, epoch)).toBeNull()
+    expect(late.track.stop).toHaveBeenCalled()
+  })
+
+  it('resets a capture input even when no live stream exists', () => {
+    const input = { value: 'pending' }
+    resetCaptureInput(input)
+    expect(input.value).toBe('')
   })
 })

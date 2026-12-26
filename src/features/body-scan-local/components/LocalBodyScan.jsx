@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAppUpdateBlock } from '../../../services/appUpdateGate.js'
+import { currentCameraEpoch, prepareNativeCapture, retainCameraStream } from '../../shared/camera/cameraLifecycle.js'
 import {
   defaultBodyScanFacingMode,
   getBodyScanVideoConstraints,
@@ -324,11 +325,14 @@ export default function LocalBodyScan({
     if (!navigator.mediaDevices?.getUserMedia) {
       throw Object.assign(new Error('no camera'), { name: 'NotSupportedError' })
     }
-    const stream = await navigator.mediaDevices.getUserMedia(getBodyScanVideoConstraints(facing))
+    const epoch = currentCameraEpoch()
+    const opened = await navigator.mediaDevices.getUserMedia(getBodyScanVideoConstraints(facing))
     if (requestId !== cameraRequestRef.current) {
-      stopMediaStream(stream)
+      stopMediaStream(opened)
       return false
     }
+    const stream = retainCameraStream(opened, epoch)
+    if (!stream) return false
     streamRef.current = stream
     setStreamVersion((version) => version + 1)
     return true
@@ -672,7 +676,10 @@ export default function LocalBodyScan({
               </button>
             )}
             {!currentResult && source === 'native' && (
-              <button className="primary-button" disabled={busy} type="button" onClick={() => fileInputRef.current?.click()}>
+              <button className="primary-button" disabled={busy} type="button" onClick={() => {
+                prepareNativeCapture(fileInputRef.current)
+                fileInputRef.current?.click()
+              }}>
                 {busy ? 'Analyserar…' : `Öppna kamera-appen (${view.label.toLowerCase()})`}
               </button>
             )}

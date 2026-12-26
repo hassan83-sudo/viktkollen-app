@@ -70,3 +70,24 @@ export function releaseCameraStream(stream) {
   openCameraStreams.delete(stream)
   stopTracks(stream)
 }
+
+export function resetCaptureInput(input) {
+  if (!input) return false
+  try {
+    input.value = ''
+  } catch {
+    // Some browsers reject writes on a detached file input.
+  }
+  return true
+}
+
+// Bump the epoch and stop live tracks before the OS camera picker opens, so a
+// getUserMedia call that finishes after the customer left the scan is dropped.
+export function prepareNativeCapture(input) {
+  releaseAllCameraStreams()
+  resetCaptureInput(input)
+}
+
+export function liveCameraStreamCount() {
+  return openCameraStreams.size
+}

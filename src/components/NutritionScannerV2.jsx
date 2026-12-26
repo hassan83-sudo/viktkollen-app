@@ -1,7 +1,7 @@
 import './NutritionScannerAnalysisStatus.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppUpdateBlock } from '../services/appUpdateGate.js'
-import { currentCameraEpoch, releaseCameraStream, releaseVideoElement, retainCameraStream } from '../features/shared/camera/cameraLifecycle.js'
+import { currentCameraEpoch, prepareNativeCapture, releaseCameraStream, releaseVideoElement, retainCameraStream } from '../features/shared/camera/cameraLifecycle.js'
 import { createPortal } from 'react-dom'
 import { getFoodEmoji } from '../services/nutrition/foodEmoji.js'
 import { useTranslation } from 'react-i18next'
@@ -675,11 +675,9 @@ function NutritionScannerV2({
   function handleCameraInputClick(event) {
     const input = event.currentTarget
     logCameraDiagnostic('camera native input click', input)
-    input.value = ''
-    // Släpp förhandsvisningens kamera innan iPhones kamera tar över, så att
-    // kameran inte startas och avbryts flera gånger runt bytet.
     nativeCameraOpenRef.current = true
     liveCameraControlsRef.current?.stop()
+    prepareNativeCapture(input)
   }
 
   function handleCameraInputCancel(event) {
@@ -832,11 +830,7 @@ function NutritionScannerV2({
     else startLiveCamera()
 
     function handleVisibilityChange() {
-      if (document.visibilityState === 'hidden') {
-        stopLiveCamera()
-      } else if (!observer) {
-        startLiveCamera()
-      }
+      if (document.visibilityState === 'hidden') stopLiveCamera()
     }
 
     function handlePageHide() {

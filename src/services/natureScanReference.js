@@ -339,11 +339,13 @@ export async function rankPhotos(candidates, signal, { visual = true } = {}) {
   }
   const tiers = [unique.filter((p) => p.tier === 0), unique.filter((p) => p.tier !== 0)]
   const canMeasure = visual && typeof Image !== 'undefined' && typeof document !== 'undefined'
-  for (const tier of tiers) {
-    tier.sort((x, y) => y.score - x.score)
-    if (canMeasure && tier.length > 1 && !signal?.aborted) await measure(tier.slice(0, 6), signal)
-    tier.sort((x, y) => y.score - x.score)
+  for (const tier of tiers) tier.sort((x, y) => y.score - x.score)
+  // Both licence tiers are measured at the same time (each was up to 1.2 s one
+  // after the other). Same candidates and scoring; only the waiting overlaps.
+  if (canMeasure && !signal?.aborted) {
+    await Promise.all(tiers.filter((tier) => tier.length > 1).map((tier) => measure(tier.slice(0, 6), signal)))
   }
+  for (const tier of tiers) tier.sort((x, y) => y.score - x.score)
   return [...tiers[0], ...tiers[1]].slice(0, MAX_IMAGES).map(publicPhoto)
 }
 

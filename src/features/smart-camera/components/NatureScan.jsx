@@ -73,6 +73,10 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const [reference, setReference] = useState(null)
   const [hasPendingPhoto, setHasPendingPhoto] = useState(false)
   const [rememberConsent, setRememberConsent] = useState(false)
+  // Read by the Home photo hand-off below, which runs in an effect.
+  const consentGivenRef = useRef(consentGiven)
+  consentGivenRef.current = consentGiven
+  const analyseRef = useRef(null)
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
@@ -266,6 +270,13 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       timing.preparationMs = Math.max(0, Date.now() - timing.preparationStarted)
       setNotice('')
       setPreviewUrl(loaded.url)
+      // A saved "Don't show again" consent for the current AI provider counts for
+      // photos taken on Home too; otherwise the photo waits for consent.
+      if (consentGivenRef.current && analyseRef.current) {
+        setBusy(true)
+        analyseRef.current(loaded.canvas).finally(() => setBusy(false))
+        return
+      }
       pendingCanvasRef.current = loaded.canvas
       setHasPendingPhoto(true)
       setAskingConsent(true)
@@ -279,6 +290,8 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       if (!settled) initialPhotoRef.current = null
     }
   }, [initialPhoto])
+
+  analyseRef.current = analyse
 
   async function handlePhotoSelected(event) {
     const input = event.target
@@ -347,7 +360,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
           <strong>{copy.identifying}</strong>
           <span className="nature-loading-dots" aria-hidden="true"><i /><i /><i /></span>
           <span>Usually takes up to 5 seconds.</span>
-          <span>Sometimes longer.</span>
+          <span>Internet connection, device performance and service response times may affect analysis speed.</span>
         </div>
       ) : notice && <p className="smart-camera-note" role="status">{notice}</p>}
       {!busy && !askingConsent && feedbackContext && !decision ? <NatureScanTime elapsedMs={totalElapsedMs} /> : null}

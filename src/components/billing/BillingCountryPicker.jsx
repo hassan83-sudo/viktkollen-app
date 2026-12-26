@@ -1,8 +1,9 @@
 import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { billingCountryOptions, billingRegionOptions } from '../../services/billing/billingCountries.js'
+import { billingCountryName, billingCountryOptions, billingRegionOptions } from '../../services/billing/billingCountries.js'
 
 export default function BillingCountryPicker({
+  extraCountries = [],
   language = 'en',
   moreCountriesNote = '',
   onChange,
@@ -12,7 +13,15 @@ export default function BillingCountryPicker({
 }) {
   const id = useId()
   const { t } = useTranslation('settings')
-  const options = useMemo(() => billingCountryOptions(language), [language])
+  // extraCountries: a time-limited test exception for this account only.
+  const extraKey = extraCountries.join(',')
+  const options = useMemo(() => {
+    const base = billingCountryOptions(language)
+    const added = (extraKey ? extraKey.split(',') : [])
+      .filter((code) => !base.some((option) => option.code === code))
+      .map((code) => ({ code, enabled: true, name: billingCountryName(code, language) }))
+    return [...added, ...base]
+  }, [language, extraKey])
   const selected = options.find((option) => option.code === value) || null
   const regions = selected ? billingRegionOptions(value, { enabledOnly: true }) : []
   const selectedRegion = regions.find((option) => option.code === region) || null

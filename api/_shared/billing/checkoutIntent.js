@@ -104,6 +104,7 @@ export async function beginCheckout({
   body,
   env = process.env,
   isBillingAdmin = lookupBillingAdmin,
+  marketTestException = '',
   oneTimePorts,
   recurringPorts,
   ports = checkoutPortsOverride || createServerCheckoutIntentPorts(),
@@ -140,7 +141,12 @@ export async function beginCheckout({
 
   // Bosättningsland: kundens val, kontrolleras mot servern och databasens landspolicy.
   const countryCode = normalizeCountryCode(input.billing_country)
-  if (!isPaymentCountryEnabled(countryCode)) return fail('COUNTRY_NOT_SUPPORTED', 403)
+  // A time-limited test exception (see marketAccess.js) allows only the
+  // account's own residence country; the database checks it again.
+  if (!isPaymentCountryEnabled(countryCode)
+    && !(countryCode && normalizeCountryCode(marketTestException) === countryCode)) {
+    return fail('COUNTRY_NOT_SUPPORTED', 403)
+  }
   // Delstat/provins (USA, Kanada): krävs, måste vara öppen och kontrolleras igen i databasen.
   const rawRegion = String(input.billing_region || '').trim()
   const regionCode = regionRequired(countryCode) ? normalizeRegionCode(countryCode, rawRegion) : ''
@@ -395,6 +401,7 @@ export async function handleCheckoutRequest(request, response) {
   if (await sendAppAccessDenied(response, auth, requestId)) return response
   const result = await beginCheckout({
     body: request.body,
+    marketTestException: auth.user.marketTestException || '',
     requestIpCountry: request.headers?.['x-vercel-ip-country'],
     requestIpRegion: request.headers?.['x-vercel-ip-country-region'],
     userId: auth.user.id,

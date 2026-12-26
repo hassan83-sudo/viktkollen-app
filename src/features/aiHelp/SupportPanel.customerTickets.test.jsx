@@ -91,6 +91,28 @@ describe('customer support tickets', () => {
     expect(screen.queryByText('Starta om telefonen.')).toBeNull()
   })
 
+  it('puts support hours at the top, requests in the middle and the new message at the bottom', async () => {
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    await screen.findByRole('button', { name: /Waiting|Väntar/ })
+    const shell = document.querySelector('.support-shell')
+    const order = ['.support-heading', '.support-hours', '.support-tabs', '.support-tickets', 'textarea']
+      .map((selector) => shell.querySelector(selector))
+    expect(order.every(Boolean)).toBe(true)
+    for (let i = 1; i < order.length; i += 1) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(shell.querySelectorAll('.support-hours')).toHaveLength(1)
+  })
+
+  it('shows a Request more scans request under its own title', async () => {
+    requestSupport.mockResolvedValue({ ok: true, eligible: true, page: 1, pageCount: 1, tickets: [
+      { ...tickets[0], id: 'scan-request', ticket_number: 114, category: 'request_more_scans', status: 'open' },
+    ] })
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    expect(await screen.findByText('Request more scans')).toBeTruthy()
+    expect(screen.getByText('#114')).toBeTruthy()
+  })
+
   it('opens the conversation, marks replies read and lets the customer answer', async () => {
     requestSupport.mockImplementation(async ({ command } = {}) => {
       if (command?.action === 'reply') return { ok: true, ticket: tickets[0] }

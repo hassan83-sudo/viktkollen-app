@@ -66,7 +66,9 @@ export const HELP_INFORMATION_ITEMS = [
     ),
   },
   {
+    // Hidden for now (26 Dec 2026). Kept so it can be shown again by removing `hidden`.
     id: 'technology-ai',
+    hidden: true,
     title: 'Technology & AI',
     body: (
       <p>

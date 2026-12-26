@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fetchAppRelease } from './appRelease.js'
+import { fetchAppRelease, isRequiredRelease } from './appRelease.js'
 
 const current = { buildId: 'running', version: '1.0.0' }
 const response = (data) => ({ ok: true, json: async () => data })
@@ -33,5 +33,27 @@ describe('Later', () => {
     // A fresh module is a fresh app start: the card is no longer postponed.
     const fresh = await import('./appRelease.js')
     expect(fresh.useAppRelease).toBeTypeOf('function')
+  })
+})
+
+describe('required updates', () => {
+  it('are off by default: level 0 or a missing level never requires an update', async () => {
+    expect(isRequiredRelease({ buildId: 'new' }, current)).toBe(false)
+    expect(isRequiredRelease({ buildId: 'new', requiredLevel: 0 }, { ...current, requiredLevel: 0 })).toBe(false)
+    expect(await fetchAppRelease({ current, fetcher: async () => response({ ...current, buildId: 'new' }) })).toMatchObject({ available: true, required: false })
+  })
+
+  it('require the update when the new build has a higher level than the running app', async () => {
+    const running = { ...current, requiredLevel: 1 }
+    expect(isRequiredRelease({ requiredLevel: 2 }, running)).toBe(true)
+    expect(isRequiredRelease({ requiredLevel: 1 }, running)).toBe(false)
+    expect(isRequiredRelease({ requiredLevel: 1 }, current)).toBe(true)
+    const result = await fetchAppRelease({ current: running, fetcher: async () => response({ ...current, buildId: 'new', requiredLevel: 2 }) })
+    expect(result).toMatchObject({ available: true, required: true })
+  })
+
+  it('are never required on the build that is already running', async () => {
+    const running = { ...current, requiredLevel: 0 }
+    expect(await fetchAppRelease({ current: running, fetcher: async () => response({ ...running, requiredLevel: 3 }) })).toMatchObject({ available: false, required: false })
   })
 })

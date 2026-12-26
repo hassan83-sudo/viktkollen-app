@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import MoreScansRequest from '../billing/MoreScansRequest.jsx'
 import { freeTrialAllowance, pricingCopy, publicPricingPlans } from '../../content/pricingPlans.js'
 import { cameraIndicatorCopy } from '../../content/cameraIndicator.js'
 import { INSTALL_GUIDES, suggestedInstallGuide } from '../../content/installGuides.js'
+import GuideImageViewer from './GuideImageViewer.jsx'
 import './TipsUpdatesSection.css'
 
 // Simple line icons, drawn in the card's accent colour.
@@ -102,37 +103,16 @@ function GuideVideo({ label, poster, src }) {
   )
 }
 
-function GuideViewer({ guide, base, start, onClose }) {
-  const [index, setIndex] = useState(start)
-  const closeRef = useRef(null)
-  const total = guide.steps + 1 // all steps + each step
-  useEffect(() => {
-    closeRef.current?.focus()
-    function onKey(event) {
-      if (event.key === 'Escape') onClose()
-      if (event.key === 'ArrowRight') setIndex((i) => Math.min(total - 1, i + 1))
-      if (event.key === 'ArrowLeft') setIndex((i) => Math.max(0, i - 1))
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose, total])
-  const src = index === 0 ? `${base}-series.webp` : `${base}-step-${index}.webp`
-  const label = index === 0 ? 'All steps' : `Step ${index} of ${guide.steps}`
-  return (
-    <div className="tips-viewer" role="dialog" aria-modal="true" aria-label={`${guide.title}: ${label}`}>
-      <div className="tips-viewer-bar">
-        <span>{label}</span>
-        <button className="tips-viewer-close" type="button" onClick={onClose} ref={closeRef}>Close</button>
-      </div>
-      <div className="tips-viewer-image">
-        <img alt={`${guide.title}: ${label}`} decoding="async" height="1920" src={src} width="1080" />
-      </div>
-      <div className="tips-viewer-nav">
-        <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0}>‹ Previous</button>
-        <button type="button" onClick={() => setIndex((i) => Math.min(total - 1, i + 1))} disabled={index === total - 1}>Next ›</button>
-      </div>
-    </div>
-  )
+// Step images for a launch guide: the overview first, then each step.
+function launchViewerImages(guide, base) {
+  return [
+    { src: `${base}-series.webp`, label: 'All steps', alt: `${guide.title}: all steps` },
+    ...Array.from({ length: guide.steps }, (_, i) => ({
+      src: `${base}-step-${i + 1}.webp`,
+      label: `Step ${i + 1} of ${guide.steps}`,
+      alt: `${guide.title}: step ${i + 1}`,
+    })),
+  ]
 }
 
 function LaunchGuideMedia({ slug, guide }) {
@@ -162,7 +142,7 @@ function LaunchGuideMedia({ slug, guide }) {
         </ul>
         <p className="tips-launch-hint">Tap an image to enlarge it.</p>
       </div>
-      {viewer !== null ? <GuideViewer base={base} guide={guide} onClose={() => setViewer(null)} start={viewer} /> : null}
+      {viewer !== null ? <GuideImageViewer images={launchViewerImages(guide, base)} onClose={() => setViewer(null)} start={viewer} title={guide.title} /> : null}
     </div>
   )
 }
@@ -198,20 +178,42 @@ function BrandLink({ href, logo, name }) {
   )
 }
 
+// The all-steps image in a layout for the screen: two columns on phones,
+// three on tablets (where a version exists) and the original on computers.
+// All versions are made from the same high-resolution image.
+function installImageSources(guide) {
+  const base = `/guides/${guide.slug}`
+  const sources = [{ media: '(max-width: 599px)', srcSet: `${base}-all-steps-2col.webp` }]
+  if (guide.tabletColumns === 3) sources.push({ media: '(max-width: 899px)', srcSet: `${base}-all-steps-3col.webp` })
+  return sources
+}
+
 function InstallGuideMedia({ guide }) {
   const base = `/guides/${guide.slug}`
+  const [viewerOpen, setViewerOpen] = useState(false)
+  const sources = installImageSources(guide)
   return (
     <div className="tips-guide-media">
       <figure className="tips-guide-image">
-        <a href={`${base}-all-steps.webp`} rel="noopener" target="_blank">
-          <img alt={`${guide.title}: all steps`} decoding="async" height="1300" loading="lazy" src={`${base}-all-steps.webp`} width="2400" />
-        </a>
+        <button className="tips-guide-image-open" type="button" onClick={() => setViewerOpen(true)} aria-label={`${guide.title}: open all steps in full size`}>
+          <picture>
+            {sources.map((source) => <source key={source.media} media={source.media} srcSet={source.srcSet} />)}
+            <img alt={`${guide.title}: all steps`} decoding="async" loading="lazy" src={`${base}-all-steps.webp`} />
+          </picture>
+        </button>
         <figcaption>All steps · tap to open full size</figcaption>
       </figure>
       <figure className="tips-guide-video">
         <GuideVideo label={`${guide.title}: video guide`} poster={`${base}-poster.webp`} src={`${base}-video.mp4`} />
         <figcaption>Video guide · about 20 seconds</figcaption>
       </figure>
+      {viewerOpen ? (
+        <GuideImageViewer
+          images={[{ src: `${base}-all-steps.webp`, sources, fit: 'width', label: 'All steps', alt: `${guide.title}: all steps` }]}
+          onClose={() => setViewerOpen(false)}
+          title={guide.title}
+        />
+      ) : null}
     </div>
   )
 }
@@ -375,7 +377,7 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
         <TipCard icon="spark" title="Need more scans?" tone="subscription">
           <p>If you need more scans than our standard subscription plans include, please contact us to discuss a custom plan.</p>
           {isAuthenticated
-            ? <MoreScansRequest buttonLabel="Contact us" description="" isAuthenticated title="Custom plan" />
+            ? <MoreScansRequest buttonLabel="Contact us" description="" isAuthenticated onOpenSupport={onOpenSupport} title="Custom plan" />
             : (
               <div className="app-information">
                 <h3>Custom plan</h3>

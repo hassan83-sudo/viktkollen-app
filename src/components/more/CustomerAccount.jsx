@@ -76,17 +76,19 @@ export function CustomerInformation({ terms, privacy, company }) {
 }
 
 // Help & Information: practical help moved here from Tips & Updates.
-// Each row opens in place; nothing is loaded until it is opened.
+// The whole card opens and closes; it starts closed. Each row then opens in
+// place, and nothing is loaded until it is opened. Items marked `hidden`
+// (Technology & AI for now) keep their content but are not shown.
 export function HelpInformation() {
   return (
-    <section className="help-information" aria-labelledby="help-information-heading">
-      <h2 className="help-information-title" id="help-information-heading"><SymbolIcon name="list" />Help &amp; Information</h2>
-      {HELP_INFORMATION_ITEMS.map((item) => (
+    <details className="help-information">
+      <summary className="help-information-title" id="help-information-heading"><SymbolIcon name="list" />Help &amp; Information</summary>
+      {HELP_INFORMATION_ITEMS.filter((item) => !item.hidden).map((item) => (
         <details className="help-information-item" id={`help-${item.id}`} key={item.id}>
           <summary className="help-information-row">{item.title}</summary>
           <div className="help-information-detail">{item.body}</div>
         </details>
       ))}
-    </section>
+    </details>
   )
 }

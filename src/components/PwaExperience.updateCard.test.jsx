@@ -90,4 +90,52 @@ describe('update card', () => {
     expect(card.querySelector('span').textContent).toBe('Uppdateringen tar oftast bara några sekunder. Du kan också uppdatera senare.')
     expect([...card.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Uppdatera nu', 'Senare'])
   })
+
+  it('a required update hides Later and covers the app until it is installed', () => {
+    release = { ...release, required: true }
+    const view = render()
+    expect(view.querySelector('.pwa-banner.is-update')).toBeNull()
+    const dialog = document.querySelector('.required-update[role="alertdialog"]')
+    expect(dialog).not.toBeNull()
+    expect(dialog.querySelector('h2').textContent).toBe('Update required')
+    expect([...dialog.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Update now'])
+    expect(document.body.textContent).not.toContain('Later')
+    expect(document.body.classList.contains('required-update-open')).toBe(true)
+  })
+
+  it('a required update offers Try again when the update fails', () => {
+    release = { ...release, required: true, message: 'Update failed. Please try again.' }
+    render()
+    const dialog = document.querySelector('.required-update')
+    expect(dialog.querySelector('.required-update-status').textContent).toBe('Update failed. Please try again.')
+    const button = dialog.querySelector('button')
+    expect(button.textContent.trim()).toBe('Try again')
+    expect(button.disabled).toBe(false)
+  })
+
+  it('a required update waits while a payment or scan is in progress', async () => {
+    const { beginAppUpdateBlock } = await import('../services/appUpdateGate.js')
+    const end = beginAppUpdateBlock('scan')
+    release = { ...release, required: true }
+    render()
+    try {
+      expect(document.querySelector('.required-update')).toBeNull()
+      const notice = document.querySelector('.is-required-waiting')
+      expect(notice.textContent).toContain('It starts when you have finished your current payment or scan.')
+      expect(notice.querySelector('button')).toBeNull()
+    } finally {
+      act(() => end())
+    }
+    expect(document.querySelector('.required-update')).not.toBeNull()
+    expect(document.querySelector('.is-required-waiting')).toBeNull()
+  })
+
+  it('a required update is shown in Swedish when Swedish is chosen', () => {
+    language = 'sv'
+    release = { ...release, required: true }
+    render()
+    const dialog = document.querySelector('.required-update')
+    expect(dialog.querySelector('h2').textContent).toBe('Uppdatering krävs')
+    expect(dialog.querySelector('button').textContent.trim()).toBe('Uppdatera nu')
+  })
 })

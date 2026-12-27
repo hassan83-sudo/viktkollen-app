@@ -102,7 +102,7 @@ function CustomerPlanCard({ accessLabel, displayName, language, planName, priceL
   return (
     <section className="app-information plan-usage plan-usage-card" aria-labelledby="plan-usage-title">
       <h3 id="plan-usage-title" className="plan-usage-label">{t('billing.currentPlan')}</h3>
-      {state === 'loading' ? <p role="status">{t('billing.loading')}</p> : null}
+      {state === 'loading' ? <p className="plan-usage-loading" role="status">{t('billing.loading')}</p> : null}
       {state === 'signed-out' ? <p>{t('billing.signInUsage')}</p> : null}
       {state === 'unavailable' ? <p role="status">{t('billing.unavailable')}</p> : null}
       {state === 'ready' && snapshot && isFree ? (
@@ -120,6 +120,8 @@ function CustomerPlanCard({ accessLabel, displayName, language, planName, priceL
         <>
           {!isTrial && displayName ? <p className="plan-usage-muted">{planName}</p> : null}
           <p className="plan-usage-name">{isTrial ? t('billing.trialCardTitle') : priceLabel}</p>
+          {/* Active free trial: SEK 0 for 30 days, from the same price format as paid plans. */}
+          {isTrial ? <p className="plan-usage-muted">{t('billing.perThirtyDays', { price: language === 'sv' ? '0 kr' : 'SEK 0' })}</p> : null}
           {accessLabel ? <p className="plan-usage-muted">{t('billing.accessUntil', { date: accessLabel })}</p> : null}
           {!isTrial && resetLabel && resetLabel !== accessLabel ? (
             <p className="plan-usage-muted">{t('billing.quotaResets', { date: resetLabel })}</p>
@@ -160,7 +162,6 @@ function CustomerPlanCard({ accessLabel, displayName, language, planName, priceL
           ) : (
             <p>{t('billing.noQuota')}</p>
           )}
-          {isTrial ? <p className="plan-usage-muted">{t('billing.noAutoRenewal')}</p> : null}
           {Array.isArray(snapshot.purchases) ? snapshot.purchases.map((purchase) => (
             <CopyablePurchaseNumber
               key={purchase.checkout_id}

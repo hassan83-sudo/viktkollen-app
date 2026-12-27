@@ -14,6 +14,7 @@ import BillingCountryPicker from './BillingCountryPicker.jsx'
 import { marketTestExceptionCountry, readMarketAccessMetadata } from '../../services/marketAccess.js'
 import { emitBillingChanged, onBillingChanged } from '../../services/billing/billingChanged.js'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
+import { purchaseSummary } from './purchaseSummary.js'
 import './PlanComparison.css'
 import TrialOffer from './TrialOffer.jsx'
 import MoreScansRequest from './MoreScansRequest.jsx'
@@ -465,8 +466,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
 
   // Purchase information follows the chosen plan and payment option.
   const noticePrice = selectedPrice != null ? `SEK ${selectedPrice / 100}` : undefined
-  // Order: country and currency, then the purchase information for that country.
-  const countryAndPurchaseInfo = (
+  // Country and currency come right after Your plan; the full purchase
+  // information sits below the buy button, with a short summary above it.
+  const countryPicker = (
     <>
         {isAuthenticated ? (
           <BillingCountryPicker
@@ -485,6 +487,10 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
             }}
           />
         ) : null}
+    </>
+  )
+  const purchaseInfo = (
+    <>
         {isAuthenticated && billingCountry ? (
           <CountryPurchaseNotice country={billingCountry} offerAutoRenewal={autoRenewCheckoutAvailable && ((!paid || isUpgrade) ? paymentMode === 'recurring' : true)} price={noticePrice} />
         ) : null}
@@ -498,6 +504,11 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
           </div>
         ) : null}
     </>
+  )
+  const summaryText = purchaseSummary(
+    billingCountry,
+    noticePrice,
+    autoRenewCheckoutAvailable && (!paid || isUpgrade) && paymentMode === 'recurring',
   )
 
   const unlimited = []
@@ -516,8 +527,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       {isAuthenticated && isAdmin && !paid && <TrialOffer onStarted={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />}
       {/* Customers see the same facts in Choose a plan below (prices and scans per 30 days). */}
       {isAdmin ? <p>{t('billing.freePlanIntro')}</p> : null}
-        {isAdmin ? countryAndPurchaseInfo : null}
-        {state === 'loading' ? <p role="status">{t('billing.loading')}</p> : null}
+        {isAdmin ? <>{countryPicker}{purchaseInfo}</> : null}
+        {/* Customers already see "Loading subscription…" once in Your plan above. */}
+        {state === 'loading' && isAdmin ? <p role="status">{t('billing.loading')}</p> : null}
         {state === 'signed-out' ? <p>{t('billing.signInCompare')}</p> : null}
         {state === 'unavailable' ? <p role="status">{t('billing.compareUnavailable')}</p> : null}
         {state === 'ready' && plans.length ? (
@@ -566,6 +578,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
             <>
               {/* One-time purchase (or a cancelled renewal): the plan simply ends. */}
               {paid && subscription?.cancel_at_period_end ? <p className="plan-compare-expiry" role="note">{t('billing.oneTimeExpires')}</p> : null}
+              {countryPicker}
               <h3 className="plan-compare-heading">{t('billing.choosePlanTitle')}</h3>
               <p className="plan-compare-subheading">{t('billing.scansPer30Days')}</p>
               <ul className="plan-compare-option-list" role="radiogroup" aria-label={t('billing.choosePlanTitle')}>
@@ -676,7 +689,6 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                   ) : null}
                 </fieldset>
               ) : null}
-              {countryAndPurchaseInfo}
               {isUpgrade ? (
                 <label className="plan-payment-mode-consent">
                   <input
@@ -705,6 +717,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               ) : null}
               {/* No buy button for the current plan, or when no purchase is possible for the selection. */}
               {subscriptionFailed ? <p role="status">{t('billing.subscriptionUnavailable')}</p> : null}
+              {selectedPlan && !subscriptionFailed && (!paid || isUpgrade) && summaryText ? (
+                <p className="plan-compare-summary">{summaryText}</p>
+              ) : null}
               {selectedPlan && !subscriptionFailed && (!paid || isUpgrade || (isDowngrade && renewable)) ? (
                 <button
                   type="button"
@@ -727,6 +742,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                       : t('billing.continueWithPrice', { price: displayMoney(selectedPlan, language) })}
                 </button>
               ) : null}
+              {purchaseInfo}
               <MoreScansRequest isAuthenticated={isAuthenticated} />
               {/* Cancelling lives in CancelSubscriptionSelfService below: one button. */}
               {paid && pendingPlan ? (

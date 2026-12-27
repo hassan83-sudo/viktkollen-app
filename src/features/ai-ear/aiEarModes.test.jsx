@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { aiEarRouteInternals } from '../../../api/ai-ear/interpret/index.js'
@@ -162,8 +162,10 @@ describe('AI Örat modes (AI-EAR-1)', () => {
     const deps = { ...makeDeps(), createLevelMeter: () => null, getUserMedia, identifyHumming, loadHummingAccess: vi.fn(async () => true), MediaRecorderImpl: FakeRecorder }
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
     fireEvent.click(screen.getByRole('radio', { name: /^Hum \/ sing/ }))
-    const record = await screen.findByRole('button', { name: 'Record' })
-    expect(record.getAttribute('aria-describedby')).toBe('ai-ear-humming-start-notice')
+    // The humming mode checks its access first; until then the previous mode's
+    // Record button is still shown. Wait for the humming Record button itself.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Record' }).getAttribute('aria-describedby')).toBe('ai-ear-humming-start-notice'))
+    const record = screen.getByRole('button', { name: 'Record' })
     expect(document.getElementById('ai-ear-humming-start-notice').textContent).toContain('ACRCloud')
     fireEvent.click(record)
     await screen.findByRole('button', { name: 'Stop recording' })

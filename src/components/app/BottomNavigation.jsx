@@ -40,13 +40,13 @@ function BottomNavigation({
     event.preventDefault()
     // The click that may follow a touch that already navigated.
     const last = lastTouchNavRef.current
-    if (last.sectionId === sectionId && Date.now() - last.at < 800) return
+    if (last.sectionId === sectionId && event.timeStamp - last.at < 800) return
     navigate(sectionId)
   }
 
   function handleTouchStart(event) {
     const touch = event.touches?.[0]
-    touchRef.current = touch && event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY, at: Date.now() } : null
+    touchRef.current = touch && event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY, at: event.timeStamp } : null
   }
 
   function handleTouchEnd(event, sectionId) {
@@ -55,9 +55,9 @@ function BottomNavigation({
     const touch = event.changedTouches?.[0]
     if (!start || !touch || !onSectionChange) return
     const still = Math.abs(touch.clientX - start.x) < 12 && Math.abs(touch.clientY - start.y) < 12
-    if (!still || Date.now() - start.at > 800) return
+    if (!still || event.timeStamp - start.at > 800) return
     if (event.cancelable) event.preventDefault()
-    lastTouchNavRef.current = { sectionId, at: Date.now() }
+    lastTouchNavRef.current = { sectionId, at: event.timeStamp }
     navigate(sectionId)
   }
 

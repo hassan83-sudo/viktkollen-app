@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../i18n/index.js'
+import { translationResources } from '../i18n/resources.js'
 
 vi.mock('../services/supabaseClient.js', () => ({ supabase: { auth: { resend: vi.fn() } } }))
 vi.mock('../services/marketTestSignup.js', () => ({ signupTestCountry: () => Promise.resolve('') }))
@@ -58,14 +59,14 @@ describe('sign-up texts', () => {
     expect(dialog.textContent).toContain('Supabase (EU) and Vercel (USA)')
   })
 
-  it('has Swedish texts with 0–3 % spelled the Swedish way', async () => {
-    await openSignUp('sv')
-    const text = container.textContent
-    expect(text).toContain('Vi arbetar på att göra InfoOnTheGo tillgängligt i fler länder.')
-    expect(text).toContain('vanligtvis 0–3 % eller mer')
-    expect(text).toContain('Dina kontouppgifter lagras hos våra driftleverantörer i EU och USA.')
-    expect(text).toContain('köpvillkor')
-    expect(text).toContain('integritetspolicy')
-    await act(() => i18n.changeLanguage('en'))
+  it('has matching Swedish texts with 0–3 % spelled the Swedish way', () => {
+    const sv = translationResources.sv.settings.billing
+    expect(sv.signupMoreCountries).toBe('Vi arbetar på att göra InfoOnTheGo tillgängligt i fler länder.')
+    expect(sv.signupCurrencyNotice).toContain('vanligtvis 0–3 % eller mer')
+    expect(translationResources.en.settings.billing.signupCurrencyNotice).toContain('typically 0–3% or more')
+    expect(sv.signupStorage).toBe('Dina kontouppgifter lagras hos våra driftleverantörer i EU och USA.')
+    expect(sv.signupLegal).toContain('<terms>köpvillkor</terms>')
+    expect(sv.signupLegal).toContain('<privacy>integritetspolicy</privacy>')
+    expect(sv.signupAge).toBe('InfoOnTheGo är tillgängligt för kunder som är 18 år eller äldre i länder som stöds.')
   })
 })

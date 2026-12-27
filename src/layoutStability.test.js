@@ -39,7 +39,7 @@ describe('layout stability on phones', () => {
     expect(rule).toMatch(/bottom: 0;/)
     expect(rule).toMatch(/margin: auto 0;/)
     expect(rule).toMatch(/transform: none !important;/)
-    expect(rule).not.toMatch(/transform: translateY/)
+    expect(rule.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/transform: translateY/)
   })
 
   it('shows the dark app background, not the light-blue Home fill, while Home is starting', () => {

@@ -36,22 +36,9 @@ function getInitialSocialGuideDismissed() {
 // Install steps per device and browser, matching the install guides in Tips & Updates.
 // In-app browsers (Instagram, Facebook, TikTok …) first need the page opened in a real browser.
 const IN_APP_STEPS = {
-  iphone: {
-    browser: 'Safari',
-    steps: [
-      'Tap ••• or the share menu and choose **“Open in external browser”** or **“Open in Safari”**.',
-      'In Safari, tap **•••** and then **Share**, or tap **Share** in the toolbar.',
-      'Tap **Add to Home Screen**, then **Add**.',
-    ],
-  },
-  ipad: {
-    browser: 'Safari',
-    steps: [
-      'Tap ••• or the share menu and choose **“Open in external browser”** or **“Open in Safari”**.',
-      'In Safari, tap **Share** at the top right.',
-      'Tap **Add to Home Screen**, then **Add**.',
-    ],
-  },
+  // iPhone and iPad: the steps are SafariSteps below (Menu, More or Share).
+  iphone: { browser: 'Safari' },
+  ipad: { browser: 'Safari' },
   android: {
     browser: 'Chrome',
     steps: [
@@ -71,8 +58,7 @@ const IN_APP_STEPS = {
 }
 
 const BROWSER_STEPS = {
-  iphone: ['Tap **•••** at the bottom, then **Share** – or tap **Share** in the toolbar.', 'Tap **Add to Home Screen**.', 'Tap **Add**.'],
-  ipad: ['Tap **Share** at the top right.', 'Tap **Add to Home Screen**.', 'Tap **Add**.'],
+  // iPhone and iPad use SafariSteps below.
   android: ['Tap **⋮** at the top right.', 'Tap **Install app** or **Add to Home screen**.', 'Tap **Install**.'],
   samsung: ['Tap **Menu ≡** at the bottom right.', 'Tap **Add page to → Home screen**.', 'Tap **Add**.'],
   'windows-chrome': ['Click **⋮** at the top right.', 'Choose **Cast, save and share → Install page as app**.', 'Click **Install**.'],
@@ -88,27 +74,60 @@ function StepText({ text }) {
 
 export const NO_INSTALLATION_REQUIRED = 'No installation required – you can also use InfoOnTheGo directly in your browser.'
 
+// iPhone and iPad Safari: depending on the Safari layout, the Share menu is reached
+// through Menu (≡), More (•••) or Share itself, so the guide shows all three icons.
+const SAFARI_DEVICES = new Set(['iphone', 'ipad'])
+const SAFARI_OPEN_STEP = 'Tap ••• or the share menu and choose **“Open in external browser”** or **“Open in Safari”**.'
+
+function SafariIcon({ name }) {
+  const common = { 'aria-hidden': true, focusable: 'false', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }
+  if (name === 'menu') return <svg {...common}><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>
+  if (name === 'more') return <svg {...common} stroke="none" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+  return <svg {...common}><path d="M9 9.5H6.5v11h11v-11H15M12 3v11M8.5 6.5 12 3l3.5 3.5" /></svg>
+}
+
+function SafariSteps({ inApp }) {
+  return (
+    <ol className="pwa-social-install-steps">
+      {inApp ? <li><StepText text={SAFARI_OPEN_STEP} /></li> : null}
+      <li>
+        <strong>Find one of these icons in Safari:</strong>
+        <ul className="pwa-safari-icons" aria-label="Safari icons">
+          <li><SafariIcon name="menu" /><span>Menu</span></li>
+          <li><SafariIcon name="more" /><span>More</span></li>
+          <li><SafariIcon name="share" /><span>Share</span></li>
+        </ul>
+      </li>
+      <li>Tap Share if the menu opens.</li>
+      <li><strong>Tap Add to Home Screen.</strong></li>
+      <li><strong>Tap Add.</strong></li>
+    </ol>
+  )
+}
+
 // The one install guide: in in-app browsers, on the sign-in page, and wherever the
 // browser offers installation. It sits in the normal page flow, so it never covers
 // the logo, buttons or fields, and installation is always optional.
 export function InstallGuide({ device = null, inApp = false, canInstall = false, compact = false, onInstall, onDismiss }) {
   const inAppGuide = inApp ? (IN_APP_STEPS[device] || IN_APP_STEPS.iphone) : null
-  const steps = compact ? [] : (inAppGuide ? inAppGuide.steps : (BROWSER_STEPS[device] || []))
+  const safari = !compact && SAFARI_DEVICES.has(inApp ? (IN_APP_STEPS[device] ? device : 'iphone') : device)
+  const steps = compact || safari ? [] : ((inAppGuide ? inAppGuide.steps : BROWSER_STEPS[device]) || [])
   return (
-    <div className={`pwa-social-install${compact ? ' is-compact' : ''}`} role="region" aria-label="Install InfoOnTheGo">
+    <div className={`pwa-social-install${compact ? ' is-compact' : ''}${safari ? ' is-safari' : ''}`} role="region" aria-label="Install InfoOnTheGo">
       <div className="pwa-social-install-text">
         <strong className="pwa-social-install-title">Install InfoOnTheGo</strong>
         <p className="pwa-social-install-optional"><strong>Installation is optional.</strong> {NO_INSTALLATION_REQUIRED}</p>
         {canInstall && !inApp ? (
           <button className="pwa-social-install-action" type="button" onClick={onInstall}>Install app</button>
         ) : null}
+        {safari ? <SafariSteps inApp={inApp} /> : null}
         {steps.length ? (
           <ol className="pwa-social-install-steps">
             {steps.map((step) => <li key={step}><StepText text={step} /></li>)}
           </ol>
         ) : null}
         {inAppGuide ? <p>If these options are unavailable, copy the link and open it directly in {inAppGuide.browser}.</p> : null}
-        {compact ? null : <p>You can use two fingers to zoom in or out, where supported by your browser.</p>}
+        {compact ? null : <p className="pwa-social-install-zoom">You can use two fingers to zoom in or out, where supported by your browser.</p>}
       </div>
       <button className="pwa-social-install-close" type="button" aria-label="Dismiss installation guide" onClick={onDismiss}>
         Close

@@ -19946,6 +19946,50 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   outline-offset: 2px;
 }
 
+/* iPhone and iPad Safari (27 Dec 2026): Menu, More and Share icons, as in the
+   approved design. Card, Close and colours are the same as above. */
+.pwa-social-install.is-safari .pwa-social-install-optional strong {
+  display: block;
+}
+
+.pwa-social-install.is-safari .pwa-social-install-steps {
+  gap: 12px;
+}
+
+.pwa-social-install .pwa-safari-icons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.pwa-social-install .pwa-safari-icons li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 4px 8px;
+  border: 1px solid rgba(167, 139, 250, 0.55);
+  border-radius: 12px;
+  background: #16233f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pwa-social-install .pwa-safari-icons svg {
+  width: 26px;
+  height: 26px;
+}
+
+.pwa-social-install.is-safari .pwa-social-install-zoom {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  color: #b4bdd6;
+}
+
 /* The sign-in form starts right below the guide instead of after its usual top space. */
 .pwa-experience:has(.pwa-social-install) + .welcome-shell {
   padding-top: 16px;

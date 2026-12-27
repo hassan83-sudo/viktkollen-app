@@ -123,7 +123,7 @@ function LaunchGuideMedia({ slug, guide }) {
     <div className="tips-launch-media">
       <p>{guide.description}</p>
       <figure className="tips-guide-video">
-        <GuideVideo label={`${guide.title}: video guide`} poster={`${base}-poster.webp`} src={`${base}-video.mp4`} />
+        <GuideVideo label={`${guide.title}: video guide`} poster={`${base}-poster.webp`} src={guideFile(guide, 'video.mp4')} />
         <figcaption>Video guide · about {guide.seconds} seconds</figcaption>
       </figure>
       <div className="tips-launch-series">
@@ -181,10 +181,14 @@ function BrandLink({ href, logo, name }) {
 // The all-steps image in a layout for the screen: two columns on phones,
 // three on tablets (where a version exists) and the original on computers.
 // All versions are made from the same high-resolution image.
+function guideFile(guide, name) {
+  const version = guide.mediaVersion ? `?v=${guide.mediaVersion}` : ''
+  return `/guides/${guide.slug}-${name}${version}`
+}
+
 function installImageSources(guide) {
-  const base = `/guides/${guide.slug}`
-  const sources = [{ media: '(max-width: 599px)', srcSet: `${base}-all-steps-2col.webp` }]
-  if (guide.tabletColumns === 3) sources.push({ media: '(max-width: 899px)', srcSet: `${base}-all-steps-3col.webp` })
+  const sources = [{ media: '(max-width: 599px)', srcSet: guideFile(guide, 'all-steps-2col.webp') }]
+  if (guide.tabletColumns === 3) sources.push({ media: '(max-width: 899px)', srcSet: guideFile(guide, 'all-steps-3col.webp') })
   return sources
 }
 
@@ -198,18 +202,18 @@ function InstallGuideMedia({ guide }) {
         <button className="tips-guide-image-open" type="button" onClick={() => setViewerOpen(true)} aria-label={`${guide.title}: open all steps in full size`}>
           <picture>
             {sources.map((source) => <source key={source.media} media={source.media} srcSet={source.srcSet} />)}
-            <img alt={`${guide.title}: all steps`} decoding="async" loading="lazy" src={`${base}-all-steps.webp`} />
+            <img alt={`${guide.title}: all steps`} decoding="async" loading="lazy" src={guideFile(guide, 'all-steps.webp')} />
           </picture>
         </button>
         <figcaption>All steps · tap to open full size</figcaption>
       </figure>
       <figure className="tips-guide-video">
-        <GuideVideo label={`${guide.title}: video guide`} poster={`${base}-poster.webp`} src={`${base}-video.mp4`} />
+        <GuideVideo label={`${guide.title}: video guide`} poster={`${base}-poster.webp`} src={guideFile(guide, 'video.mp4')} />
         <figcaption>Video guide · about 20 seconds</figcaption>
       </figure>
       {viewerOpen ? (
         <GuideImageViewer
-          images={[{ src: `${base}-all-steps.webp`, sources, fit: 'width', label: 'All steps', alt: `${guide.title}: all steps` }]}
+          images={[{ src: guideFile(guide, 'all-steps.webp'), sources, fit: 'width', label: 'All steps', alt: `${guide.title}: all steps` }]}
           onClose={() => setViewerOpen(false)}
           title={guide.title}
         />

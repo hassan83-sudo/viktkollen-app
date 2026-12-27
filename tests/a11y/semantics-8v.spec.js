@@ -24,7 +24,7 @@ async function openFolder(page, folder) {
   // so the folder is found by position and its title read from the screen.
   const index = moreHubFolders.findIndex((entry) => entry.id === folder.id)
   const button = page.locator('#app-section-more .more-hub-folder').nth(index)
-  const title = (await button.locator('strong').innerText()).trim()
+  const title = (await button.locator('strong').textContent()).trim()
   await expect(button).toHaveAccessibleName(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'))
   await button.focus()
   await page.keyboard.press('Enter')

@@ -130,7 +130,7 @@ function presentPlan(plan, t, language, isAdmin) {
   }
 }
 
-function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin = false, choosePlanFlow = false }) {
+function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin = false }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
   const [remote, setRemote] = useState({ authKey, autoRenewCheckoutAvailable: false, comparison: null, status: 'idle' })
   const [checkout, setCheckout] = useState({ pending: null, error: '' })
@@ -581,9 +581,10 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               {countryPicker}
               <h3 className="plan-compare-heading">{t('billing.choosePlanTitle')}</h3>
               <p className="plan-compare-subheading">{t('billing.scansPer30Days')}</p>
-              {/* Choose a paid plan from Home: a quiet pointer that only scrolls down to
-                  Payment options. It selects nothing and starts no payment. */}
-              {choosePlanFlow && (!paid || isUpgrade) ? (
+              {/* A pointer that only scrolls down to Payment options, shown whenever
+                  Payment options are (same condition as the fieldset below). It
+                  selects nothing and starts no payment. */}
+              {(!paid || isUpgrade) ? (
                 <button
                   type="button"
                   className="plan-payment-hint"

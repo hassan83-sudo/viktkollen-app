@@ -293,21 +293,21 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
   justify-self: start;
   width: auto;
   min-height: 32px;
-  margin: 2px 0 6px;
-  padding: 4px 2px;
-  border: 0;
-  background: none;
+  margin: 4px 0 8px;
+  padding: 5px 12px;
+  border: 1px solid rgba(167, 139, 250, 0.55);
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.12);
   box-shadow: none;
   transform: none;
-  color: #c4b5fd;
+  color: #ddd6fe;
   font: inherit;
   font-size: 0.9rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 650;
+  text-decoration: none;
   cursor: pointer;
 }
-.plan-compare .plan-payment-hint svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.plan-compare .plan-payment-hint svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Payment options stop just below the top when the pointer scrolls there. The
    page's own bottom space keeps the last items above the bottom menu, so no
    extra empty space is added here. */

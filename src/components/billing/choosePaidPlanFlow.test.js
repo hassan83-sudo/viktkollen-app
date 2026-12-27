@@ -29,12 +29,13 @@ describe('Choose a paid plan from Home', () => {
     expect(css).toMatch(/\.subscriptions-panel\.is-choose-plan \.plan-compare-country select \{ width: 100%;/)
   })
 
-  it('points to Payment options in that flow without choosing or paying anything', () => {
+  it('points to Payment options whenever they are shown, without choosing or paying anything', () => {
     const plans = read('components/billing/PlanComparison.jsx')
-    expect(plans).toContain("{choosePlanFlow && (!paid || isUpgrade) ? (")
+    // Same condition as the Payment options fieldset: Home → Choose a paid plan and Settings → Subscriptions.
+    expect(plans).toMatch(/\{\(!paid \|\| isUpgrade\) \? \(\s*<button\s+type="button"\s+className="plan-payment-hint"/)
+    expect(plans.match(/\{\(!paid \|\| isUpgrade\) \? \(/g).length).toBeGreaterThanOrEqual(2)
     expect(plans).toContain("onClick={() => document.getElementById('plan-payment-options')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}")
     expect(plans).toContain('<fieldset className="plan-payment-mode" id="plan-payment-options">')
-    expect(read('components/sections/MoreSection.jsx')).toContain('choosePlanFlow={plansOnly}')
     expect(read('i18n/resources.js')).toContain("paymentOptionsBelow: 'Payment options below'")
   })
 })

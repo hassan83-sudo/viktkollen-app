@@ -24,6 +24,17 @@ describe('Choose a paid plan from Home', () => {
 
   it('uses a compact country box in that flow only', () => {
     const css = read('components/billing/PlanComparison.css')
-    expect(css).toMatch(/\.subscriptions-panel\.is-choose-plan \.plan-compare-country \{[^}]*grid-template-columns: auto minmax\(0, 1fr\)/)
+    // Country list on its own row, full width, so the whole name shows.
+    expect(css).toMatch(/\.subscriptions-panel\.is-choose-plan \.plan-compare-country \{[^}]*grid-template-columns: minmax\(0, 1fr\)/)
+    expect(css).toMatch(/\.subscriptions-panel\.is-choose-plan \.plan-compare-country select \{ width: 100%;/)
+  })
+
+  it('points to Payment options in that flow without choosing or paying anything', () => {
+    const plans = read('components/billing/PlanComparison.jsx')
+    expect(plans).toContain("{choosePlanFlow && (!paid || isUpgrade) ? (")
+    expect(plans).toContain("onClick={() => document.getElementById('plan-payment-options')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}")
+    expect(plans).toContain('<fieldset className="plan-payment-mode" id="plan-payment-options">')
+    expect(read('components/sections/MoreSection.jsx')).toContain('choosePlanFlow={plansOnly}')
+    expect(read('i18n/resources.js')).toContain("paymentOptionsBelow: 'Payment options below'")
   })
 })

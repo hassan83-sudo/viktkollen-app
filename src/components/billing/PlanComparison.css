@@ -272,13 +272,42 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
    trial card here (Home and Settings keep it); the country box is one compact
    row with its two short notes, so all five plans sit high on the screen. */
 .subscriptions-panel.is-choose-plan .plan-compare-country {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 4px 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
   margin: 0 0 6px;
   padding: 8px 10px;
 }
 .subscriptions-panel.is-choose-plan .plan-compare-country label { font-size: 0.9rem; }
-.subscriptions-panel.is-choose-plan .plan-compare-country select { min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
+.subscriptions-panel.is-choose-plan .plan-compare-country select { width: 100%; min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
 .subscriptions-panel.is-choose-plan .plan-compare-country p { grid-column: 1 / -1; font-size: 0.78rem; line-height: 1.35; }
 .subscriptions-panel.is-choose-plan .plan-compare-heading { margin-top: 0.25rem; }
+
+/* "Payment options below": a quiet link that only scrolls to Payment options. */
+.plan-compare .plan-payment-hint,
+.plan-compare .plan-payment-hint:hover,
+.plan-compare .plan-payment-hint:hover:not(:disabled),
+.plan-compare .plan-payment-hint:active {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  width: auto;
+  min-height: 32px;
+  margin: 2px 0 6px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  color: #c4b5fd;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.plan-compare .plan-payment-hint svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Room to scroll: Payment options and the last plans can sit fully above the bottom menu. */
+.plan-compare #plan-payment-options { scroll-margin-top: 16px; scroll-margin-bottom: calc(var(--vk-nav-height, 76px) + 24px + env(safe-area-inset-bottom, 0px)); }
+.subscriptions-panel.is-choose-plan { padding-bottom: calc(var(--vk-nav-height, 76px) + 24px + env(safe-area-inset-bottom, 0px)); }

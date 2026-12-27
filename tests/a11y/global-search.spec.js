@@ -98,7 +98,7 @@ test.describe('GlobalSearch combobox (8M B4)', () => {
     // alternatives are a labelled group of options, so the popup stays open.
     await combobox.fill('zzqx')
     await expect(status).toHaveText('No exact matches for "zzqx". Here are nearby alternatives.')
-    await expect(page.getByRole('group', { name: /Inga exakta träffar/ }).getByRole('option').first()).toBeVisible()
+    await expect(page.getByRole('group', { name: /No exact matches/ }).getByRole('option').first()).toBeVisible()
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
     await expectNoBlockingAxeViolations(page, testInfo, 'global-search-empty', { block: moderate, include: '.global-search-dialog' })
 

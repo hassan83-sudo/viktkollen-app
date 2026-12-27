@@ -68,7 +68,7 @@ test.describe('axe views (default, more surfaces)', () => {
     await goToSection(page, 'Place', 'place')
     await page.locator('#app-section-place input[type=checkbox]').first().check()
     await page.locator('#app-section-place .place-feature-card.is-openable', { hasText: 'Batterisnålt' }).first().click()
-    await expect(page.getByRole('dialog', { name: /Batterisnålt/ })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: /Battery saver/ })).toBeVisible()
     await expectNoBlockingAxeViolations(page, testInfo, 'place-dialog')
   })
 })

@@ -19,30 +19,30 @@ test.describe('keyboard: navigation', () => {
     await page.keyboard.press('Enter')
     const homeHeading = page.locator('#app-section-home').getByRole('heading', { level: 1, name: 'Home' })
     await expect(homeHeading).toBeFocused()
-    await expect(page).toHaveTitle('Hem – InfoOnTheGo')
+    await expect(page).toHaveTitle('Home – InfoOnTheGo')
   })
 
   test('bottom navigation moves focus to each new view heading and updates the title', async ({ page }) => {
     await openApp(page)
     await goToSection(page, 'Mer', 'more')
     await expect(page.locator('#app-section-more').getByRole('heading', { level: 1 }).first()).toBeFocused()
-    await expect(page).toHaveTitle('Inställningar – InfoOnTheGo')
+    await expect(page).toHaveTitle('Settings – InfoOnTheGo')
 
     const folder = page.locator('#app-section-more').getByRole('button', { name: /^Accessibility & aids/ })
     await folder.focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: 'Accessibility & aids' })).toBeFocused()
-    await expect(page).toHaveTitle('Tillgänglighet & hjälpmedel – InfoOnTheGo')
+    await expect(page).toHaveTitle('Accessibility & aids – InfoOnTheGo')
 
     await page.locator('#app-section-more').getByRole('button', { name: /Back/ }).first().focus()
     await page.keyboard.press('Enter')
     await expect(folder).toBeFocused()
-    await expect(page).toHaveTitle('Inställningar – InfoOnTheGo')
+    await expect(page).toHaveTitle('Settings – InfoOnTheGo')
 
     await bottomNavLink(page, 'Home').focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('#app-section-home').getByRole('heading', { level: 1, name: 'Home' })).toBeFocused()
-    await expect(page).toHaveTitle('Hem – InfoOnTheGo')
+    await expect(page).toHaveTitle('Home – InfoOnTheGo')
   })
 })
 
@@ -117,7 +117,7 @@ test.describe('keyboard: walkie-talkie', () => {
       mountWalkie({ familyId: 'family-1', familyMembers: [{ display_name: 'Anna', family_id: 'family-1', user_id: 'anna' }], targetUserId: 'anna' })
     })
     const panel = page.locator('#walkie-host')
-    await expect(panel.getByText(/Samtal pågår med/)).toBeVisible({ timeout: 15000 })
+    await expect(panel.getByText(/Call in progress with/)).toBeVisible({ timeout: 15000 })
 
     const walkieSwitch = panel.getByRole('checkbox', { name: 'Walkie-talkie' })
     await walkieSwitch.focus()
@@ -230,7 +230,7 @@ test.describe('keyboard: Redo! "I forgot something" confirmation', () => {
     await field.focus()
     await page.keyboard.type('Jag glömde nycklarna')
     await page.keyboard.press('Enter')
-    const question = page.getByRole('group', { name: /Vill du lägga till .* på checklistan\?/ })
+    const question = page.getByRole('group', { name: /Do you want to add .* to the checklist\?/ })
     return { field, question }
   }
 

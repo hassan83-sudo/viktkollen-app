@@ -33,6 +33,7 @@ import {
 } from '../../services/nutritionRemoteConsent.js'
 import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
 import CustomerAccount, { CustomerInformation, HelpInformation } from '../more/CustomerAccount.jsx'
+import { PrivacyPolicyText, PurchaseTermsText } from '../legal/LegalDocuments.jsx'
 import AppVersionSettings from '../AppVersionSettings.jsx'
 import { AI_DEVELOPMENT_NOTICE } from '../../content/aiNotice.js'
 
@@ -558,31 +559,8 @@ function MoreSection({
 export default MoreSection
 
 function AccountInformation({ isAdmin, t }) {
-  const terms = (
-    <div>
-      <h4>{t('legal.subscription')}</h4>
-      <p>{t('legal.paymentText')}</p>
-      <h4>{t('legal.usage')}</h4>
-      <p>{t('legal.usageText')}</p>
-      <h4>{t('legal.consumerRights')}</h4>
-      <p>{t('legal.consumerRightsText')}</p>
-      <h4>{t('legal.contact')}</h4>
-      <p>AppsOnTheGo · {t('legal.emailLabel')}: <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
-    </div>
-  )
-  const privacy = (
-    <div>
-      <h4>{t('legal.data')}</h4>
-      <p>{t('legal.dataText')}</p>
-      <h4>{t('legal.ai')}</h4>
-      <p>{t('legal.aiText')}</p>
-      <h4>{t('legal.choices')}</h4>
-      <p>{t('legal.choicesText')}</p>
-      <h4>{t('legal.contact')}</h4>
-      <p>AppsOnTheGo · {t('legal.emailLabel')}: <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
-
-    </div>
-  )
+  const terms = <PurchaseTermsText t={t} />
+  const privacy = <PrivacyPolicyText t={t} />
   const company = (
     <>
       <p>{t('company.intro')}</p>

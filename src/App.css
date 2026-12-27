@@ -20186,3 +20186,47 @@ body.required-update-open .bottom-nav { display: none !important; }
 }
 .required-update-card button:disabled { opacity: 0.6; }
 .required-update-card button:focus-visible { outline: 3px solid #20172e; outline-offset: 2px; }
+
+/* Nature scan: the customer's photo next to the reference photos. */
+.nature-compare {
+  margin: 0.4rem 0 0.2rem;
+  padding: 12px;
+  border: 1px solid rgba(196, 181, 253, 0.55);
+  border-radius: 18px;
+  background: rgba(10, 16, 40, 0.6);
+}
+.nature-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.nature-compare-cell { display: grid; align-content: start; gap: 8px; min-width: 0; margin: 0; }
+.nature-compare-cell > figcaption { font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
+.nature-compare-photo,
+.nature-ref-thumb.is-large {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid rgba(196, 181, 253, 0.4);
+  border-radius: 14px;
+  box-sizing: border-box;
+  object-fit: cover;
+}
+.nature-ref-thumb.is-large.nature-ref-empty { font-size: 0.9rem; font-weight: 600; padding: 0.8rem; border-style: solid; }
+.nature-compare-credit { margin: 0; font-size: 0.72rem; text-align: center; color: rgba(255, 255, 255, 0.72); }
+.nature-compare-credit a { color: inherit; }
+.nature-compare .nature-more-refs { margin-top: 0.7rem; }
+
+/* Nature scan safety box: colour and label follow the risk level.
+   Unknown keeps the red style; it is never shown as low risk. */
+.nature-fact.is-danger .nature-risk-level { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; font-weight: 700; }
+.nature-risk-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
+.nature-fact.is-danger.is-risk-low { border-left-color: #facc15; background: rgba(250, 204, 21, 0.1); }
+.nature-fact.is-danger.is-risk-low h4,
+.nature-fact.is-danger.is-risk-low p { color: #facc15; }
+.nature-fact.is-danger.is-risk-moderate { border-left-color: #fb923c; background: rgba(251, 146, 60, 0.11); }
+.nature-fact.is-danger.is-risk-moderate h4,
+.nature-fact.is-danger.is-risk-moderate p { color: #fb923c; }
+/* The general AI warning at the bottom is always red. */
+.nature-result .nature-warning { color: #ff6b6b; }

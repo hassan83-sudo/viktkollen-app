@@ -28,6 +28,14 @@ const FACT_ORDER = {
 
 const SAFETY_KEY = { animal: 'safety', plant: 'toxicity', produce: 'safety' }
 
+// Safety box colour and label follow the risk level from the same AI answer.
+const RISK_LABELS = {
+  low: 'Low risk',
+  moderate: 'Moderate risk',
+  high: 'High risk',
+  unknown: 'Risk level not determined',
+}
+
 const SAFETY_FALLBACK = {
   animal: 'No verified safety information. Do not assume this animal is harmless.',
   plant: 'No verified toxicity information. Do not assume this plant is safe for people or animals.',
@@ -111,14 +119,15 @@ function ReferenceLightbox({ image, name, example, onClose }) {
   )
 }
 
-function ReferenceThumb({ name, reference }) {
+function ReferenceThumb({ name, reference, large = false, emptyText = natureResultCopy.noReference }) {
+  const sizeClass = large ? ' is-large' : ''
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState(false)
   // Remounted per photo (see key below), so these start fresh for each reference.
   const [src, setSrc] = useState(reference?.image?.url || '')
   if (reference?.status === 'loading') {
     return (
-      <div className="nature-ref-thumb is-loading" role="status" aria-label={natureResultCopy.referenceLoading}>
+      <div className={`nature-ref-thumb is-loading${sizeClass}`} role="status" aria-label={natureResultCopy.referenceLoading}>
         <span className="nature-spinner" aria-hidden="true" />
       </div>
     )
@@ -126,17 +135,17 @@ function ReferenceThumb({ name, reference }) {
   const image = reference?.status === 'ready' ? reference.image : null
   // Keep the 100px image column when no verified photo is available or it fails,
   // so the species name does not move. Never the customer's own or an AI photo.
-  if (!image?.url || failed) return <div className="nature-ref-thumb nature-ref-empty" role="note"><span>{natureResultCopy.noReference}</span></div>
+  if (!image?.url || failed) return <div className={`nature-ref-thumb nature-ref-empty${sizeClass}`} role="note"><span>{emptyText}</span></div>
   return (
     <>
-      <button className="nature-ref-thumb" type="button" aria-label={reference.example ? `Enlarge example photo of ${name}` : natureResultCopy.enlarge(name)} onClick={() => setOpen(true)}>
+      <button className={`nature-ref-thumb${sizeClass}`} type="button" aria-label={reference.example ? `Enlarge example photo of ${name}` : natureResultCopy.enlarge(name)} onClick={() => setOpen(true)}>
         <img
           alt=""
           decoding="async"
-          height="100"
+          height={large ? 160 : 100}
           referrerPolicy="no-referrer"
           src={src}
-          width="100"
+          width={large ? 160 : 100}
           onLoad={() => reference.onImageSettled?.()}
           style={image.shareAlike ? { objectFit: 'contain' } : undefined}
           onError={() => {
@@ -186,6 +195,34 @@ function MoreReferenceImages({ images, name }) {
   )
 }
 
+// The customer's own photo next to the verified reference photos. The photo is
+// the local preview already on the device; it is not uploaded or stored again.
+function ImageComparison({ photoUrl, name, reference, moreImages }) {
+  const image = reference?.status === 'ready' ? reference.image : null
+  return (
+    <section className="nature-compare" aria-label="Image comparison">
+      <div className="nature-compare-grid">
+        <figure className="nature-compare-cell">
+          <figcaption>Your photo</figcaption>
+          <img className="nature-compare-photo" alt="Your photo" src={photoUrl} width="160" height="160" />
+        </figure>
+        <figure className="nature-compare-cell">
+          <figcaption>Reference images</figcaption>
+          <ReferenceThumb key={reference?.image?.url || reference?.status || 'none'} large name={name} reference={reference} emptyText={natureResultCopy.noReferenceAvailable} />
+          {image ? (
+            <p className="nature-compare-credit">
+              <a href={image.sourceUrl || image.licenseUrl} rel="noopener noreferrer" target="_blank">Source</a>
+              {' & '}
+              <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">license</a>
+            </p>
+          ) : null}
+        </figure>
+      </div>
+      {moreImages}
+    </section>
+  )
+}
+
 export function NatureScanTime({ elapsedMs }) {
   if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return null
   return <p className="nature-source">Scan time: {(elapsedMs / 1000).toFixed(1)} s</p>
@@ -231,7 +268,7 @@ function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
   )
 }
 
-export function NatureResult({ decision, reference, loadingFacts = false, elapsedMs, splitDetails = false, resultActions = null }) {
+export function NatureResult({ decision, reference, loadingFacts = false, elapsedMs, splitDetails = false, resultActions = null, photoUrl = '' }) {
   if (!decision) return null
   if (decision.kind === 'flag') return <FlagResult decision={decision} loadingFacts={loadingFacts} elapsedMs={elapsedMs} resultActions={resultActions} />
 
@@ -253,6 +290,8 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
   const group = decision.kind !== 'species'
   const facts = decision.facts || {}
   const safetyKey = SAFETY_KEY[category]
+  // Without a safety text, or when the model was unsure, the level is unknown, never low.
+  const riskLevel = facts[safetyKey] && Object.hasOwn(RISK_LABELS, decision.riskLevel || '') ? decision.riskLevel : 'unknown'
   const conservation = !group && category === 'animal' && reference?.status === 'ready'
     ? (reference.facts || []).find((fact) => /^Conservation status/.test(fact.label))
     : null
@@ -265,8 +304,9 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
   const renderFact = (key) => {
     if (key === safetyKey) {
       return (
-        <div className="nature-fact is-danger" key={key}>
+        <div className={`nature-fact is-danger is-risk-${riskLevel}`} key={key}>
           <h4>{FACT_LABELS[key]}</h4>
+          <p className="nature-risk-level"><span className="nature-risk-dot" aria-hidden="true" />{RISK_LABELS[riskLevel]}</p>
           <p>{facts[key] || SAFETY_FALLBACK[category]}</p>
         </div>
       )
@@ -278,6 +318,11 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
   const deferredFactKeys = splitDetails ? factKeys : []
 
   const moreReferenceImages = image && !group ? <MoreReferenceImages images={(eligibleReference?.images || []).filter((photo) => photo.url !== image.url).slice(0, 4)} name={decision.name} /> : null
+  // With the customer's photo, all pictures sit together in one comparison card.
+  const comparison = photoUrl ? <ImageComparison photoUrl={photoUrl} name={decision.name} reference={headerReference} moreImages={moreReferenceImages} /> : null
+  const headThumb = !photoUrl && (!group || headerReference?.status === 'loading' || image)
+    ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} />
+    : null
 
   const resultBody = (
     <>
@@ -311,10 +356,10 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
     <>
       <section className="nature-result nature-result-primary" style={{ minHeight: '42dvh' }} aria-live="polite">
         <div className="nature-result-head">
-          {(!group || headerReference?.status === 'loading' || image) ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
+          {headThumb}
           <div className="nature-result-names"><h3 className="nature-result-name">{decision.name}</h3>{decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}</div>
         </div>
-        {moreReferenceImages}
+        {comparison || moreReferenceImages}
         <NatureAiNotice />
         {resultBody}
       </section>
@@ -324,13 +369,13 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
   ) : (
     <section className="nature-result" aria-live="polite">
       <div className="nature-result-head">
-        {(!group || headerReference?.status === 'loading' || image) ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} /> : null}
+        {headThumb}
         <div className="nature-result-names">
           <h3 className="nature-result-name">{decision.name}</h3>
           {decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}
         </div>
       </div>
-      {moreReferenceImages}
+      {comparison || moreReferenceImages}
       <NatureAiNotice />
       {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
       {group && image ? <p className="nature-uncertain" role="note">{natureResultCopy.exampleImage}</p> : null}

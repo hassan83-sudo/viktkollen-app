@@ -349,6 +349,10 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     </>
   ) : null
 
+  // An identified species or group shows the photo in the comparison card instead.
+  const shownResult = decision || earlyIdentity
+  const comparisonShown = Boolean(previewUrl) && shownResult?.state === 'identified' && shownResult?.kind !== 'flag'
+
   return (
     <div className="smart-camera-nature">
       <input
@@ -359,13 +363,13 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         type="file"
         onChange={handlePhotoSelected}
       />
-      {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} /> : null}
+      {previewUrl && !comparisonShown ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} /> : null}
       {decision?.state === 'uncertain' ? (
         <div style={{ minHeight: '42dvh', flexShrink: 0 }}>
           <NatureResult decision={decision} reference={reference} elapsedMs={totalElapsedMs} splitDetails />
         </div>
       ) : (
-        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} elapsedMs={totalElapsedMs} splitDetails resultActions={middleActions} />
+        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} elapsedMs={totalElapsedMs} splitDetails resultActions={middleActions} photoUrl={comparisonShown ? previewUrl : ''} />
       )}
       {busy ? (
         <div className="nature-identifying" role="status" aria-live="polite">

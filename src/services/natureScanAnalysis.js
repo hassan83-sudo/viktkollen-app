@@ -104,7 +104,15 @@ function normalizeResult(payload) {
     latin: String(result.latin || ''),
     detail: shortText(result.detail, 600),
     facts: normalizeFacts(result.facts),
+    riskLevel: normalizeRiskLevel(result.riskLevel, result.facts),
   }
+}
+
+// An unclear or missing risk level is never shown as low risk.
+function normalizeRiskLevel(value, facts) {
+  const level = String(value || '').toLowerCase()
+  const hasSafetyText = Boolean(facts && typeof facts === 'object' && (facts.safety || facts.toxicity))
+  return hasSafetyText && ['low', 'moderate', 'high'].includes(level) ? level : 'unknown'
 }
 
 async function readNatureScanStream(response, onIdentification, mark) {

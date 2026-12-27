@@ -23,12 +23,13 @@ export const NATURE_SCAN_PROMPT = [
   'Facts must be well-established and in plain English sentences. Leave a fact empty when you are not sure; never invent a fact.',
   'For rank group fill only about and the safety field; leave the other facts empty.',
   'Safety (animal and produce) and toxicity (plant) state known venom, toxicity, danger, look-alike risks and relevant allergens (for example peanut allergy). Never state that something is safe to eat, edible without risk, harmless or non-toxic.',
+  'riskLevel rates the health risk to people described in the safety or toxicity field: low for minor health risks, mild irritation or a low risk of infection; moderate for significant health risks; high for serious health risks, for example dangerously poisonous plants, fungi or animals. Use unknown whenever you are not sure; never choose low when unsure.',
   'Use only the fact fields for the category: animal: habitat, distribution, size, lifespan, diet, safety, interestingFacts. plant: habitat, distribution, size, floweringSeason, lifespan, toxicity, interestingFacts. produce: origin, distribution, growingSeason, appearance, safety, interestingFacts.',
   'about is up to three sentences with description and key features. Each fact is up to two sentences.',
   'For status flag: fill category with flag, iso with the country code, and flagFacts with one or two well-established, not time-sensitive facts about the country; leave other text fields empty.',
   'For blocked: fill reason only. For uncertain: leave text fields empty except category flag for an unidentified flag.',
   'Reply with JSON on one line only, no markdown:',
-  '{"status":"identified|blocked|uncertain|flag","reason":"human|fungus|food|","iso":"","category":"animal|plant|produce|flag|","rank":"species|group|","name":"","latin":"","about":"","facts":{"habitat":"","distribution":"","size":"","lifespan":"","diet":"","floweringSeason":"","toxicity":"","origin":"","growingSeason":"","appearance":"","safety":"","interestingFacts":""},"flagFacts":""}',
+  '{"status":"identified|blocked|uncertain|flag","reason":"human|fungus|food|","iso":"","category":"animal|plant|produce|flag|","rank":"species|group|","name":"","latin":"","about":"","facts":{"habitat":"","distribution":"","size":"","lifespan":"","diet":"","floweringSeason":"","toxicity":"","origin":"","growingSeason":"","appearance":"","safety":"","interestingFacts":""},"riskLevel":"low|moderate|high|unknown","flagFacts":""}',
 ].join(' ')
 
 export const NATURE_FACT_KEYS = Object.freeze({
@@ -38,6 +39,14 @@ export const NATURE_FACT_KEYS = Object.freeze({
 })
 
 const SAFETY_KEYS = new Set(['safety', 'toxicity'])
+const RISK_LEVELS = new Set(['low', 'moderate', 'high'])
+
+/** low, moderate or high only with a safety text to back it; anything else is unknown, never low. */
+export function riskLevelOf(value, facts = {}) {
+  const level = String(value || '').trim().toLowerCase()
+  const hasSafetyText = Boolean(facts.safety || facts.toxicity)
+  return hasSafetyText && RISK_LEVELS.has(level) ? level : 'unknown'
+}
 // A claim that something is safe is never shown; the app shows its own caution instead.
 // Matched per sentence and clause, so a concrete warning next to such a claim is kept.
 const SAFETY_CLAIM = new RegExp([
@@ -165,6 +174,7 @@ export function decisionFromModel(text) {
     latin: species ? latin : textOf(latin, 60),
     detail: cleanFact('about', parsed.about || parsed.description || parsed.beskrivning),
     facts,
+    riskLevel: riskLevelOf(parsed.riskLevel, facts),
   }
 }
 
@@ -201,6 +211,7 @@ export function publicNatureScanResult(decision) {
         latin: decision.latin || '',
         detail: decision.detail || '',
         facts: decision.facts || {},
+        riskLevel: riskLevelOf(decision.riskLevel, decision.facts || {}),
       },
     }
   }

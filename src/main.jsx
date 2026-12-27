@@ -7,8 +7,6 @@ import { installCameraStartGuard } from './features/shared/camera/cameraStartGua
 // TEMPORARY: admin-only click-sound diagnostics (remove when the cause is found).
 import { installSoundDiagnosticsIfEnabled } from './features/diagnostics/soundDiagnostics.js'
 import './features/place/familyMapDomEnhancer.js'
-import './components/app/homeLiveClockEnhancer.js'
-import './components/app/homeWindGustEnhancer.js'
 import './features/account/passwordSettingsEnhancer.js'
 import './features/social/ambientSoundEnhancer.js'
 import './features/social/chatTranslationEnhancer.js'

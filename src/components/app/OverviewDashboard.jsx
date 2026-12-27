@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useEffect, useMemo, useState } from 'react'
 import SubscriptionGate from '../billing/SubscriptionGate.jsx'
 import { useTranslation } from 'react-i18next'
 import AchievementPreviewCard from './AchievementPreviewCard.jsx'
@@ -13,14 +13,11 @@ import WeeklyProgressSection from './WeeklyProgressSection.jsx'
 import BodyScanRings from './BodyScanRings.jsx'
 import OverviewBodyScanStage from './OverviewBodyScanStage.jsx'
 import OverviewCoachStage from './OverviewCoachStage.jsx'
-import WeatherDayDetail from './WeatherDayDetail.jsx'
 import {
   createFallbackWeatherContext,
   createOverviewLiveContext,
   formatWeatherValue,
-  getWeatherPermissionState,
 } from '../../services/overviewLiveContext.js'
-import { loadOverviewWeather, readCachedOverviewWeather, writeCachedOverviewWeather } from '../../services/overviewWeather.js'
 import { noteHomeStartPart } from '../../services/startTiming.js'
 import {
   clearHomeFoodCameraIntent,
@@ -319,135 +316,6 @@ function SmartFeedCard({ liveContext }) {
       {/* A span: `.smart-feed-card > p` is positioned in the card layout. */}
       <span className="sr-only" role="status">{announcement}</span>
     </section>
-  )
-}
-
-function shortWeekday(value) {
-  const text = String(value || '').trim()
-  if (!text) return ''
-  return `${text.slice(0, 1).toLocaleUpperCase('sv-SE')}${text.slice(1, 3)}`
-}
-
-function OverviewLiveMeta({
-  isAdmin = false,
-  liveContext,
-  onConnectWeather,
-  onOpenWeatherDay,
-  weatherAnnouncement = '',
-  weatherPending = false,
-  weatherStatus = '',
-}) {
-  const { t } = useTranslation('home')
-  const weather = liveContext.weather
-  const hasWeatherDetails = Boolean(weather.hasLiveWeather)
-  const city = hasWeatherDetails && weather.city && weather.city !== 'Vald stad' && weather.city !== 'Din plats' ? weather.city : ''
-  const weatherRowPending = !hasWeatherDetails && weatherPending
-  const weatherFailed = !hasWeatherDetails && !weatherPending
-  const metaRef = useRef(null)
-  const reservedHeightRef = useRef(0)
-
-  // Höjden som sidhuvudet har medan vädret laddas (med väderrad, byvind och
-  // solrad reserverade, eller med sparat väder) mäts här, före varje målning.
-  useLayoutEffect(() => {
-    if (!weatherPending) return undefined
-    const element = metaRef.current
-    if (!element) return undefined
-    const record = () => {
-      reservedHeightRef.current = Math.max(reservedHeightRef.current, element.getBoundingClientRect().height)
-    }
-    record()
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(record) : null
-    observer?.observe(element)
-    return () => observer?.disconnect()
-  }, [weatherPending])
-
-  // Misslyckas hämtningen behåller sidhuvudet den reserverade höjden, så att
-  // Hem inte hoppar uppåt när "Väder ej anslutet" visas.
-  useLayoutEffect(() => {
-    const element = metaRef.current
-    if (!element) return
-    const keepHeight = weatherFailed && reservedHeightRef.current > 0
-    element.style.minHeight = keepHeight ? `${reservedHeightRef.current}px` : ''
-    // Raderna ligger kvar överst; det reserverade utrymmet hamnar under dem.
-    element.style.alignContent = keepHeight ? 'start' : ''
-  }, [weatherFailed])
-
-  return (
-    <div className="overview-live-meta" ref={metaRef}>
-      <p>
-        <span><OverviewIcon name="calendar" /> {shortWeekday(liveContext.weekday)} {liveContext.dateLabel}</span>
-        <span><OverviewIcon name="clock" /> {liveContext.timeLabel}</span>
-        <span
-          className="overview-weather-city"
-          aria-hidden={city ? undefined : 'true'}
-          style={{ flexBasis: '100%', minHeight: '1.2em', visibility: city ? undefined : 'hidden' }}
-        >{city || ' '}</span>
-      </p>
-      <p
-        className="overview-weather-row"
-        aria-hidden={weatherRowPending ? 'true' : undefined}
-        style={weatherRowPending ? { visibility: 'hidden' } : undefined}
-      >
-        {/* Under första hämtningen har raden redan väderlayouten (osynlig),
-            så att den inte byter höjd och flyttar Hem när vädret visas. */}
-        {weatherRowPending ? (
-          <>
-            <span>--°C</span>
-            <span><OverviewIcon name="wind" /> -- m/s</span>
-            <span><OverviewIcon name="drop" /> -- %</span>
-            {isAdmin && (
-            <button className="overview-weather-day-link" type="button" tabIndex={-1}>
-              {t('weatherDay.viewFullDay')}
-            </button>
-            )}
-          </>
-        ) : hasWeatherDetails ? (
-          <>
-            <span>{formatWeatherValue(weather.temperatureC, '°C')}</span>
-            <span><OverviewIcon name="wind" /> {formatWeatherValue(weather.windSpeedMs, ' m/s')}</span>
-            <span><OverviewIcon name="drop" /> {formatWeatherValue(weather.precipitationRiskPercent, ' %')}</span>
-            {isAdmin && (
-            <button className="overview-weather-day-link" type="button" onClick={onOpenWeatherDay}>
-              {t('weatherDay.viewFullDay')}
-            </button>
-            )}
-          </>
-        ) : (
-          <>
-            <span className="overview-weather-empty">
-              {weatherStatus || t('weatherNotConnected')}
-            </span>
-            <button className="overview-weather-connect" type="button" onClick={onConnectWeather}>
-              {t('myLocation')}
-            </button>
-          </>
-        )}
-      </p>
-      {hasWeatherDetails && (
-        <p>
-          <span><OverviewIcon name="sunrise" /> {weather.sunriseLabel}</span>
-          <span><OverviewIcon name="sunset" /> {weather.sunsetLabel}</span>
-          <button className="overview-weather-connect" type="button" onClick={onConnectWeather}>
-            {t('myLocation')}
-          </button>
-        </p>
-      )}
-      {/* Medan vädret laddas reserveras solraden osynligt, så att Hem inte
-          hoppar nedåt när den riktiga raden visas. */}
-      {!hasWeatherDetails && weatherPending && (
-        <p className="overview-weather-pending" aria-hidden="true" style={{ visibility: 'hidden' }}>
-          <span><OverviewIcon name="sunrise" /> --:--</span>
-          <span><OverviewIcon name="sunset" /> --:--</span>
-          <button className="overview-weather-connect" type="button" tabIndex={-1}>
-            {t('myLocation')}
-          </button>
-        </p>
-      )}
-      {/* A11Y-8Q (8M B7): one polite status region for the connect-weather
-          button. It is always rendered, so loading, success and failure are
-          announced once each without moving focus. */}
-      <span className="sr-only" role="status">{weatherAnnouncement}</span>
-    </div>
   )
 }
 
@@ -1315,7 +1183,6 @@ function OverviewDashboard({
     && ['forgotten', 'ai-ear'].includes(navigationIntent?.mode)
     ? navigationIntent.mode
     : ''
-  const [now, setNow] = useState(() => new Date())
   const [bodyScanOpen, setBodyScanOpen] = useState(false)
   const [bodyCaptureOpen, setBodyCaptureOpen] = useState(false)
   const [earPreviewOpen, setEarPreviewOpen] = useState(false)
@@ -1330,20 +1197,8 @@ function OverviewDashboard({
   const [socialPreview, setSocialPreview] = useState([])
   const [socialLoading, setSocialLoading] = useState(false)
   const [socialError, setSocialError] = useState('')
-  const [weatherStatus, setWeatherStatus] = useState('')
-  // Första väderhämtningen pågår (bara när enheten är online).
-  const [weatherPending, setWeatherPending] = useState(
-    () => typeof navigator === 'undefined' || navigator.onLine !== false,
-  )
-  const [weatherAnnouncement, setWeatherAnnouncement] = useState('')
   const [profilePhoto, setProfilePhoto] = useState(() => readProfilePhoto())
-  // The last live weather (at most 30 minutes old) is shown at once, so that
-  // date, clock and weather appear together; the live weather replaces it.
-  const [weather, setWeather] = useState(() => {
-    const cached = readCachedOverviewWeather()
-    return cached ? { ...createFallbackWeatherContext(), ...cached, fromCache: true } : createFallbackWeatherContext()
-  })
-  const [weatherDayOpen, setWeatherDayOpen] = useState(false)
+  const weather = useMemo(() => createFallbackWeatherContext(), [])
   // Shown only after the start checks: one part of the start timing mark.
   useEffect(() => { noteHomeStartPart('dashboard') }, [])
   const socialUiEnabled = isFeatureEnabled('socialUi', flags)
@@ -1355,7 +1210,7 @@ function OverviewDashboard({
   }, [navigationIntent, onNavigationIntentConsumed])
 
   useEffect(() => warmupMealCalendarWhenIdle(), [])
-  const liveContext = useMemo(() => createOverviewLiveContext(now, weather), [now, weather])
+  const liveContext = useMemo(() => createOverviewLiveContext(new Date(), weather), [weather])
   const initials = getInitials(profile, email)
   const hasPendingNotifications = Boolean(
     reminderState?.reminders?.some((reminder) => !reminder.completed && !reminder.dismissed)
@@ -1383,23 +1238,6 @@ function OverviewDashboard({
     if (onNavigateSection) onNavigateSection('social')
   }
 
-  async function connectWeather() {
-    setWeatherStatus(t('home:fetchingWeather'))
-    setWeatherAnnouncement(t('home:fetchingWeather'))
-    try {
-      const nextWeather = await loadOverviewWeather({ preferDevice: true })
-      if (!nextWeather.hasLiveWeather) throw new Error('weather_unavailable')
-      setWeather(nextWeather)
-      writeCachedOverviewWeather(nextWeather)
-      setWeatherStatus('')
-      setWeatherAnnouncement(t('home:weatherUpdated'))
-    } catch {
-      setWeather(createFallbackWeatherContext())
-      setWeatherStatus(t('home:weatherFetchFailed'))
-      setWeatherAnnouncement(t('home:weatherFetchFailed'))
-    }
-  }
-
   function onAvatarClick() {
     if (!profilePhoto) {
       document.getElementById('overview-profile-photo-input')?.click()
@@ -1419,46 +1257,6 @@ function OverviewDashboard({
       setProfilePhoto(readProfilePhoto())
     }
   }
-
-  useEffect(() => {
-    const clock = window.setInterval(() => setNow(new Date()), 30_000)
-
-    return () => window.clearInterval(clock)
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    // Saved weather is shown only until the live answer: it is dropped when
-    // location is no longer allowed or the live weather cannot be fetched.
-    const dropCachedWeather = () => setWeather((current) => (current.fromCache ? createFallbackWeatherContext() : current))
-    getWeatherPermissionState().then(async (permissionState) => {
-      if (cancelled) return
-      if (permissionState !== 'granted') {
-        dropCachedWeather()
-        return
-      }
-      const nextWeather = await loadOverviewWeather({ preferDevice: true })
-      if (cancelled) return
-      if (nextWeather.hasLiveWeather) {
-        setWeather(nextWeather)
-        writeCachedOverviewWeather(nextWeather)
-        setWeatherStatus('')
-      } else {
-        dropCachedWeather()
-      }
-    }).catch(() => {
-      if (cancelled) return
-      dropCachedWeather()
-      setWeatherStatus(t('home:weatherNotConnected'))
-    }).finally(() => {
-      if (!cancelled) setWeatherPending(false)
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [t])
 
   useEffect(() => {
     if (!socialLiveEnabled || !isAuthenticated) {
@@ -1490,18 +1288,6 @@ function OverviewDashboard({
     <div className="home-overview-shell">
       <header className="overview-app-header">
         <h1 className="sr-only">{t('home:labels.home')}</h1>
-        <OverviewLiveMeta
-          isAdmin={isAdmin}
-          liveContext={liveContext}
-          onConnectWeather={connectWeather}
-          onOpenWeatherDay={() => setWeatherDayOpen(true)}
-          weatherAnnouncement={weatherAnnouncement}
-          weatherPending={weatherPending}
-          weatherStatus={weatherStatus}
-        />
-        <div className="overview-header-weather-art" aria-hidden="true">
-          <span className="overview-weather-hero-icon">{liveContext.weather?.icon || '☁'}</span>
-        </div>
         {isAdmin && (
         <div style={{ position: 'relative', zIndex: 2, marginTop: 12, marginBottom: 8, maxWidth: 420 }}>
           <GlobalSearch compact onNavigate={onSearchNavigate} />
@@ -1749,13 +1535,6 @@ function OverviewDashboard({
       </section>
       )}
 
-      {weatherDayOpen && (
-        <WeatherDayDetail
-          initialWeather={weather}
-          preferDevice={Boolean(weather?.city === 'Din plats')}
-          onClose={() => setWeatherDayOpen(false)}
-        />
-      )}
       {bodyScanOpen && (
         <OverviewBodyScanStage
           chatInput={chatInput}

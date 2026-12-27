@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { NatureResult } from './NatureScanResult.jsx'
 
@@ -24,6 +24,22 @@ describe('Your photo and reference images', () => {
     expect(card.querySelector('.nature-compare-credit').textContent).toBe('Source & license')
     // The reference photo is not repeated in the header.
     expect(container.querySelectorAll('.nature-result-head .nature-ref-thumb')).toHaveLength(0)
+  })
+
+  it('keeps every reference image with its photographer, licence and source', () => {
+    const reference = { status: 'ready', image: image(1), images: [image(1), image(2), image(3), image(4), image(5)] }
+    const { container } = render(<NatureResult decision={plant('low')} reference={reference} photoUrl="blob:local-photo" splitDetails />)
+    const details = container.querySelector('details.nature-more-refs')
+    act(() => { details.open = true; details.dispatchEvent(new Event('toggle')) })
+    const extra = [...container.querySelectorAll('.nature-more-refs-list li')]
+    expect(extra.map((li) => li.querySelector('img').getAttribute('src'))).toEqual([image(2).url, image(3).url, image(4).url, image(5).url])
+    for (const li of extra) {
+      expect(li.textContent).toContain('A. Person')
+      expect(li.querySelector('a[href="https://creativecommons.org/licenses/by/4.0/"]').textContent).toBe('CC BY 4.0')
+      expect(li.querySelector('a[href^="https://src.example/"]')).toBeTruthy()
+    }
+    // The full credit for the main reference photo stays below the facts.
+    expect(container.querySelector('.nature-result-details').textContent).toContain('Reference photo: A. Person, CC BY 4.0')
   })
 
   it('shows the customer photo with "No reference image available" when there is no reference', () => {

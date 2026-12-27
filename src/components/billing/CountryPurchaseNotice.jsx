@@ -5,11 +5,13 @@ import React from 'react'
  * price, currency, period, renewal, cancellation.
  * Payment eligibility stays in billingCountries and the server.
  */
-const PRICE = 'SEK 12'
+// The price follows the plan the customer has chosen (from the plan catalogue);
+// SEK 12 is only the fallback when no plan is chosen yet.
+const DEFAULT_PRICE = 'SEK 12'
 const PERIOD = '30 days'
 const CURRENCY = 'SEK'
 
-const noticesOneTime = {
+const noticesOneTime = (PRICE) => ({
   ES: {
     lang: 'es',
     title: 'Información de compra',
@@ -75,9 +77,9 @@ const noticesOneTime = {
     title: 'Köpinformation',
     body: `Pris: ${PRICE} per 30 dagar. Betalas i svenska kronor (${CURRENCY}); priset inkluderar svensk moms. Engångsköp utan automatisk förnyelse. Du kan avsluta i appen när som helst, utan bindningstid eller uppsägningstid; tillgången gäller till slutet av den betalda perioden och inga fler dragningar görs.`,
   },
-}
+})
 
-const noticesWithAutoRenew = {
+const noticesWithAutoRenew = (PRICE) => ({
   ES: {
     lang: 'es',
     title: 'Información de compra',
@@ -143,10 +145,10 @@ const noticesWithAutoRenew = {
     title: 'Köpinformation',
     body: `Pris: ${PRICE} per 30 dagar. Betalas i svenska kronor (${CURRENCY}); priset inkluderar svensk moms. Du väljer engångsköp utan automatisk förnyelse eller automatisk förnyelse med ditt uttryckliga samtycke före betalningen. Du kan avsluta i appen när som helst, utan bindningstid eller uppsägningstid; tillgången gäller till slutet av den betalda perioden och dragningarna upphör när du avslutar.`,
   },
-}
+})
 
-export default function CountryPurchaseNotice({ country, offerAutoRenewal = false }) {
-  const notice = (offerAutoRenewal ? noticesWithAutoRenew : noticesOneTime)[country]
+export default function CountryPurchaseNotice({ country, offerAutoRenewal = false, price = DEFAULT_PRICE }) {
+  const notice = (offerAutoRenewal ? noticesWithAutoRenew : noticesOneTime)(price || DEFAULT_PRICE)[country]
   if (!notice) return null
   return (
     <aside className="billing-country-disclosure" lang={notice.lang} aria-label={notice.title}>
@@ -156,4 +158,4 @@ export default function CountryPurchaseNotice({ country, offerAutoRenewal = fals
   )
 }
 
-export const PURCHASE_NOTICE_COUNTRIES = Object.freeze(Object.keys(noticesOneTime))
+export const PURCHASE_NOTICE_COUNTRIES = Object.freeze(Object.keys(noticesOneTime(DEFAULT_PRICE)))

@@ -28,6 +28,14 @@ const PRODUCTION_APP_HOSTS = new Set([
   'viktkollen-app-git-main-appsonthego-s-projects.vercel.app',
 ])
 
+/**
+ * The customer-facing Production address (27 Dec 2026). In Live the customer
+ * returns here from SumUp, so they come back to the app address they use and
+ * keep their sign-in. The webhook address is unchanged. Server constant only;
+ * never taken from the request.
+ */
+export const CUSTOMER_APP_ORIGIN = 'https://infoonthego.vercel.app'
+
 export function supabaseProjectRef(value) {
   try {
     return new URL(String(value || '')).hostname.split('.')[0]
@@ -220,8 +228,9 @@ export function hostedCheckoutUrls(checkoutId, env = process.env) {
     return null
   }
   const origin = base.origin
+  const customerOrigin = live && productionHost ? CUSTOMER_APP_ORIGIN : origin
   return {
-    redirectUrl: `${origin}/?vk_checkout=${encodeURIComponent(checkoutId)}#installningar`,
+    redirectUrl: `${customerOrigin}/?vk_checkout=${encodeURIComponent(checkoutId)}#installningar`,
     returnUrl: `${origin}/api/billing/webhook`,
   }
 }

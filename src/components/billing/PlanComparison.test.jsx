@@ -281,7 +281,11 @@ describe('PlanComparison', () => {
 
     subscription.cancel_at_period_end = true
     render(<PlanComparison isAuthenticated />)
-    expect(await screen.findByText('Switch to Free scheduled at the end of the paid period.')).toBeTruthy()
+    expect(await screen.findByText('Your plan expires automatically at the end of the paid period. No automatic renewal.')).toBeTruthy()
+    expect(screen.queryByText(/Switch to Free scheduled/)).toBeNull()
+    // The current plan has no buy button; the plan is marked Current plan.
+    expect(screen.queryByRole('button', { name: /Continue with/ })).toBeNull()
+    expect(screen.getAllByText('Current plan').length).toBeGreaterThan(0)
     expect(request.mock.calls.some(([url]) => url === '/api/ai-help' || url === '/api/billing/checkout')).toBe(false)
   })
 

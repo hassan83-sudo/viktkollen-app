@@ -77,7 +77,7 @@
 .plan-usage-bar > span {
   display: block;
   height: 100%;
-  min-width: 4px;
+  min-width: 0;
   border-radius: inherit;
   background: #a78bfa;
 }

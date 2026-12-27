@@ -73,22 +73,10 @@ export default function CancelSubscriptionSelfService({ isAuthenticated = false 
       </section>
     )
   }
-  if (status === 'none' || status === 'loading') {
-    return (
-      <section className="app-information" aria-label={t('billing.cancelTitle')}>
-        <h3>{t('billing.cancelTitle')}</h3>
-        <p>{status === 'loading' ? t('billing.loading') : t('billing.cancelNoActive')}</p>
-      </section>
-    )
-  }
-  if (status === 'trial') {
-    return (
-      <section className="app-information" aria-label={t('billing.cancelTitle')}>
-        <h3>{t('billing.cancelTitle')}</h3>
-        <p>{t('billing.cancelTrialEnds')}</p>
-      </section>
-    )
-  }
+  // Shown only when there is an active automatic renewal to stop. No plan, a
+  // free trial or a one-time purchase (which already ends by itself) gets no
+  // section, so the page never says there is no paid subscription when there is.
+  if (status === 'none' || status === 'loading' || status === 'trial') return null
   return (
     <section className="app-information" aria-label={t('billing.cancelTitle')}>
       <h3>{t('billing.cancelTitle')}</h3>

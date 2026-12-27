@@ -2,7 +2,7 @@ import { Component, useEffect, useState } from 'react'
 import { useAppUpdateBlock } from '../../services/appUpdateGate.js'
 import { supabase } from '../../services/supabaseClient.js'
 import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
-import { openHostedCheckout, readReturnedCheckoutId } from '../../services/billing/checkoutReturn.js'
+import { openHostedCheckout, readReturnedCheckoutId, rememberPendingCheckout, takePendingCheckout } from '../../services/billing/checkoutReturn.js'
 import { useTranslation } from 'react-i18next'
 import {
   isNewCustomerMarketOpen,
@@ -172,6 +172,29 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   const countryReady = isNewCustomerMarketOpen(billingCountry, billingRegion)
     || Boolean(testCountry && billingCountry === testCountry && !billingRegion)
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
+  // Installed app on iPhone: SumUp ran in a separate sheet and the app never got
+  // ?vk_checkout. When the app is shown again, check the purchase started here.
+  const [resumedCheckoutId, setResumedCheckoutId] = useState('')
+  useEffect(() => {
+    if (!isAuthenticated || typeof window === 'undefined') return undefined
+    if (returnedCheckoutId) {
+      takePendingCheckout()
+      return undefined
+    }
+    const resume = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      const id = takePendingCheckout()
+      if (id) setResumedCheckoutId(id)
+    }
+    resume()
+    document.addEventListener('visibilitychange', resume)
+    window.addEventListener('pageshow', resume)
+    return () => {
+      document.removeEventListener('visibilitychange', resume)
+      window.removeEventListener('pageshow', resume)
+    }
+  }, [isAuthenticated, returnedCheckoutId])
+  const statusCheckoutId = returnedCheckoutId || resumedCheckoutId
   const [reloadKey, setReloadKey] = useState(0)
   // Reload after a cancellation or purchase confirmed elsewhere on the page.
   useEffect(() => onBillingChanged(() => setReloadKey((value) => value + 1)), [])
@@ -210,6 +233,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       if (response.status !== 202 || !payload?.hostedCheckoutUrl) throw new Error(t('billing.paymentCouldNotStart'))
       const url = new URL(payload.hostedCheckoutUrl)
       if (url.protocol !== 'https:' || url.hostname !== 'checkout.sumup.com') throw new Error(t('billing.invalidPaymentLink'))
+      rememberPendingCheckout(payload.checkoutId)
       openHostedCheckout(url.href)
     } catch (error) {
       setCheckout({ pending: null, error: error.message || t('billing.paymentCouldNotStart') })
@@ -247,6 +271,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       if (response.status !== 202 || !payload?.hostedCheckoutUrl) throw new Error(t('billing.paymentCouldNotStart'))
       const url = new URL(payload.hostedCheckoutUrl)
       if (url.protocol !== 'https:' || url.hostname !== 'checkout.sumup.com') throw new Error(t('billing.invalidPaymentLink'))
+      rememberPendingCheckout(payload.checkoutId)
       openHostedCheckout(url.href)
     } catch (error) {
       setCheckout({ pending: null, error: error.message || t('billing.paymentCouldNotStart') })
@@ -435,34 +460,11 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     setChange({ target: selectedPlanId, busy: false, notice: '' })
   }
 
-  const unlimited = []
-  for (const plan of plans) {
-    for (const label of plan.unlimited) {
-      if (!unlimited.includes(label)) unlimited.push(label)
-    }
-  }
-
-  return (
-    <section className="app-information plan-compare" aria-label={t('subscriptionTitle')}>
-      {returnedCheckoutId && isAuthenticated ? (
-        <CheckoutReturnStatus checkoutId={returnedCheckoutId} onPaid={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />
-      ) : null}
-      {/* Customers get the free trial offer in the plan card above (PlanUsagePanel). */}
-      {isAuthenticated && isAdmin && !paid && <TrialOffer onStarted={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />}
-      {/* Customers see the same facts in Choose a plan below (prices and scans per 30 days). */}
-      {isAdmin ? <p>{t('billing.freePlanIntro')}</p> : null}
-        {billingCountry === 'US' && billingRegion === 'US-FL' ? (
-          <p role="note"><strong>Florida consumer cancellation rights:</strong> You may cancel your purchase without penalty or obligation within 3 business days of the purchase date and receive a full refund. You may also cancel if, on a doctor's order, you cannot physically receive the services or if the services cease to be offered as stated. For these additional reasons, a proportionate charge for services already used may apply. To request cancellation, email support@appsonthego.se with the subject Florida cancellation and include your purchase reference and purchase date. We handle eligible refunds manually. Any refund required under Florida law will be issued within 20 days after receiving your cancellation notice.</p>
-        ) : null}
-        {billingCountry === 'AR' ? (
-          <div className="billing-country-disclosure" lang="es">
-            <p>Información para consumidores en Argentina: podés solicitar la revocación de una compra dentro del plazo legal. Para hacerlo sin iniciar sesión, usá el botón “Botón de Arrepentimiento” y recibí un número de identificación del trámite.</p>
-            <a href="#contract-withdrawal">Botón de Arrepentimiento</a>
-          </div>
-        ) : null}
-        {isAuthenticated && billingCountry ? (
-          <CountryPurchaseNotice country={billingCountry} offerAutoRenewal={autoRenewCheckoutAvailable} />
-        ) : null}
+  // Purchase information follows the chosen plan and payment option.
+  const noticePrice = selectedPrice != null ? `SEK ${selectedPrice / 100}` : undefined
+  // Order: country and currency, then the purchase information for that country.
+  const countryAndPurchaseInfo = (
+    <>
         {isAuthenticated ? (
           <BillingCountryPicker
             extraCountries={testCountry ? [testCountry] : []}
@@ -480,6 +482,38 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
             }}
           />
         ) : null}
+        {isAuthenticated && billingCountry ? (
+          <CountryPurchaseNotice country={billingCountry} offerAutoRenewal={autoRenewCheckoutAvailable && ((!paid || isUpgrade) ? paymentMode === 'recurring' : true)} price={noticePrice} />
+        ) : null}
+        {billingCountry === 'US' && billingRegion === 'US-FL' ? (
+          <p role="note"><strong>Florida consumer cancellation rights:</strong> You may cancel your purchase without penalty or obligation within 3 business days of the purchase date and receive a full refund. You may also cancel if, on a doctor's order, you cannot physically receive the services or if the services cease to be offered as stated. For these additional reasons, a proportionate charge for services already used may apply. To request cancellation, email support@appsonthego.se with the subject Florida cancellation and include your purchase reference and purchase date. We handle eligible refunds manually. Any refund required under Florida law will be issued within 20 days after receiving your cancellation notice.</p>
+        ) : null}
+        {billingCountry === 'AR' ? (
+          <div className="billing-country-disclosure" lang="es">
+            <p>Información para consumidores en Argentina: podés solicitar la revocación de una compra dentro del plazo legal. Para hacerlo sin iniciar sesión, usá el botón “Botón de Arrepentimiento” y recibí un número de identificación del trámite.</p>
+            <a href="#contract-withdrawal">Botón de Arrepentimiento</a>
+          </div>
+        ) : null}
+    </>
+  )
+
+  const unlimited = []
+  for (const plan of plans) {
+    for (const label of plan.unlimited) {
+      if (!unlimited.includes(label)) unlimited.push(label)
+    }
+  }
+
+  return (
+    <section className="app-information plan-compare" aria-label={t('subscriptionTitle')}>
+      {statusCheckoutId && isAuthenticated ? (
+        <CheckoutReturnStatus key={statusCheckoutId} checkoutId={statusCheckoutId} onPaid={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />
+      ) : null}
+      {/* Customers get the free trial offer in the plan card above (PlanUsagePanel). */}
+      {isAuthenticated && isAdmin && !paid && <TrialOffer onStarted={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />}
+      {/* Customers see the same facts in Choose a plan below (prices and scans per 30 days). */}
+      {isAdmin ? <p>{t('billing.freePlanIntro')}</p> : null}
+        {isAdmin ? countryAndPurchaseInfo : null}
         {state === 'loading' ? <p role="status">{t('billing.loading')}</p> : null}
         {state === 'signed-out' ? <p>{t('billing.signInCompare')}</p> : null}
         {state === 'unavailable' ? <p role="status">{t('billing.compareUnavailable')}</p> : null}
@@ -527,6 +561,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
             </>
           ) : (
             <>
+              {/* One-time purchase (or a cancelled renewal): the plan simply ends. */}
+              {paid && subscription?.cancel_at_period_end ? <p className="plan-compare-expiry" role="note">{t('billing.oneTimeExpires')}</p> : null}
               <h3 className="plan-compare-heading">{t('billing.choosePlanTitle')}</h3>
               <p className="plan-compare-subheading">{t('billing.scansPer30Days')}</p>
               <ul className="plan-compare-option-list" role="radiogroup" aria-label={t('billing.choosePlanTitle')}>
@@ -637,6 +673,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                   ) : null}
                 </fieldset>
               ) : null}
+              {countryAndPurchaseInfo}
               {isUpgrade ? (
                 <label className="plan-payment-mode-consent">
                   <input
@@ -663,7 +700,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                   <span>{t('billing.planChangeConsent')}</span>
                 </label>
               ) : null}
-              {selectedPlan ? (
+              {/* No buy button for the current plan, or when no purchase is possible for the selection. */}
+              {selectedPlan && (!paid || isUpgrade || (isDowngrade && renewable)) ? (
                 <button
                   type="button"
                   className="plan-compare-continue"
@@ -687,7 +725,6 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               ) : null}
               <MoreScansRequest isAuthenticated={isAuthenticated} />
               {/* Cancelling lives in CancelSubscriptionSelfService below: one button. */}
-              {paid && subscription?.cancel_at_period_end ? <p>{t('billing.switchFreeScheduled')}</p> : null}
               {paid && pendingPlan ? (
                 <div className="app-information plan-downgrade-scheduled">
                   <p>{t('billing.downgradeScheduled', {

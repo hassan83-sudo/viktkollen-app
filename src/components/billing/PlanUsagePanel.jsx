@@ -94,8 +94,10 @@ function CustomerPlanCard({ accessLabel, displayName, language, planName, priceL
   const isTrial = snapshot?.plan?.id === TRIAL_PLAN_ID
   const isFree = snapshot?.plan?.id === 'plan.free'
   const scan = quotas.find((row) => row.key === 'ai_nature') || quotas.find((row) => row.key === 'food_scan') || null
+  // Empty at 0 used, proportional in between, full at 100 %. The limit already
+  // includes scans carried over by an upgrade, so the bar follows it too.
   const percent = scan && !scan.ownerUnlimited && scan.limit > 0
-    ? Math.min(100, Math.round((scan.used / scan.limit) * 100))
+    ? Math.min(100, Math.max(0, (scan.used / scan.limit) * 100))
     : 0
   return (
     <section className="app-information plan-usage plan-usage-card" aria-labelledby="plan-usage-title">
@@ -146,7 +148,7 @@ function CustomerPlanCard({ accessLabel, displayName, language, planName, priceL
                     aria-valuenow={scan.used}
                     aria-valuetext={t('billing.usedOf', { used: scan.used, limit: scan.limit })}
                   >
-                    <span style={{ width: `${percent}%` }} />
+                    {percent > 0 ? <span style={{ width: `${percent}%` }} /> : null}
                   </div>
                   <p className="plan-usage-muted">
                     {t('billing.usedOf', { used: scan.used, limit: scan.limit })}

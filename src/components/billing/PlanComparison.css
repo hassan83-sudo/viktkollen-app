@@ -233,3 +233,9 @@ button.plan-compare-continue {
 button.plan-compare-continue:disabled { opacity: 0.55; }
 button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .subscriptions-panel { padding-top: 12px; }
+
+/* One-time purchase: the plan ends by itself (27 Dec 2026). */
+.plan-compare .plan-compare-expiry {
+  margin: 0 0 14px;
+  color: #cbd5f5;
+}

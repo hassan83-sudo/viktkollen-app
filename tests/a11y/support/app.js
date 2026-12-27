@@ -123,7 +123,7 @@ export async function goToSection(page, label, sectionId) {
   // the same visible entry points a user can activate from the app.
   if (sectionId === 'place') {
     await goToSection(page, 'Home', 'home')
-    const button = page.locator('#app-section-home').getByRole('button', { name: 'Open Place' })
+    const button = page.locator('#app-section-home').getByRole('button', { name: 'Open location' })
     await button.focus()
     await page.keyboard.press('Enter')
   } else if (sectionId === 'redo') {

@@ -352,6 +352,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
         status: 'ready',
         subscription: subscriptionResponse?.ok && subscriptionPayload?.ok === true && subscriptionPayload.accessGranted === true
           ? subscriptionPayload.subscription : null,
+        // A failed read is not "no plan": a paying customer must never be offered a new purchase by mistake.
+        subscriptionFailed: !(subscriptionResponse?.ok && subscriptionPayload?.ok === true),
         userScope: data?.session?.user?.id || '',
       })
     }
@@ -366,6 +368,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   const comparison = remote.authKey === authKey ? remote.comparison : null
   const autoRenewCheckoutAvailable = remote.authKey === authKey && remote.autoRenewCheckoutAvailable === true
   const subscription = remote.authKey === authKey ? remote.subscription : null
+  const subscriptionFailed = remote.authKey === authKey && remote.subscriptionFailed === true
   const paid = subscription?.status === 'ACTIVE' && Boolean(subscription?.plan_id)
     && !['plan.free', TRIAL_PLAN_ID].includes(subscription.plan_id)
   // subscriptionRead only extends access past the period end when the existing
@@ -701,7 +704,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                 </label>
               ) : null}
               {/* No buy button for the current plan, or when no purchase is possible for the selection. */}
-              {selectedPlan && (!paid || isUpgrade || (isDowngrade && renewable)) ? (
+              {subscriptionFailed ? <p role="status">{t('billing.subscriptionUnavailable')}</p> : null}
+              {selectedPlan && !subscriptionFailed && (!paid || isUpgrade || (isDowngrade && renewable)) ? (
                 <button
                   type="button"
                   className="plan-compare-continue"

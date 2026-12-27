@@ -51,7 +51,8 @@ export default function BillingCountryPicker({
         </>
       ) : null}
       <p>{moreCountriesNote || t('billing.moreCountries')}</p>
-      <p>{t('billing.currencyNotice')}</p>
+      {/* Customers in Sweden pay in their own currency: no exchange note. */}
+      <p>{t(value === 'SE' ? 'billing.currencyNoticeSweden' : 'billing.currencyNotice')}</p>
     </div>
   )
 }

@@ -1882,6 +1882,7 @@
       "countryPaymentUnavailable": "{{country}}: los pagos todavía no están disponibles",
       "noCountryMatch": "Ningún país coincide con tu búsqueda.",
       "countryNotOpen": "Los pagos desde {{country}} todavía no están disponibles. Abriremos más países cuando se hayan aclarado las normas de pago e impuestos.",
+      "currencyNoticeSweden": "Se te cobrará en coronas suecas (SEK).",
       "currencyNotice": "Se te cobrará en coronas suecas (SEK). Tu banco convertirá automáticamente el importe a tu moneda y puede cobrar una comisión por cambio de divisa, normalmente del 0 al 3 %. Consulta las condiciones de tu banco.",
       "trialLogin": "Inicia sesión con tu correo electrónico y contraseña.",
       "trialEmailRequired": "Tu cuenta necesita una dirección de correo electrónico y una contraseña para iniciar el periodo de prueba.",

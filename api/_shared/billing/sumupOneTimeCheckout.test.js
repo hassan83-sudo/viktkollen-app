@@ -473,6 +473,12 @@ describe('start av engångsköp', () => {
 
   it('godtar bara en https-ursprungsadress som bas', () => {
     expect(hostedCheckoutUrls('chk_1', { BILLING_PUBLIC_BASE_URL: 'https://app.example' })).toMatchObject({ returnUrl: 'https://app.example/api/billing/webhook' })
+    // Outside Live (Preview and Sandbox) the customer returns to the configured address.
+    expect(hostedCheckoutUrls('chk_1', { BILLING_PUBLIC_BASE_URL: 'https://app.example' })).toMatchObject({ redirectUrl: 'https://app.example/?vk_checkout=chk_1#installningar' })
+    expect(hostedCheckoutUrls('chk_1', { BILLING_PUBLIC_BASE_URL: 'https://viktkollen-app.vercel.app', BILLING_SUMUP_LIVE_ENABLED: 'true' })).toEqual({
+      redirectUrl: 'https://infoonthego.vercel.app/?vk_checkout=chk_1#installningar',
+      returnUrl: 'https://viktkollen-app.vercel.app/api/billing/webhook',
+    })
     for (const value of [
       'http://app.example',
       'https://app.example/sub',
@@ -566,7 +572,8 @@ describe('start av engångsköp', () => {
       expect(calls.create[0]).toMatchObject({
         amount: 12,
         currency: 'SEK',
-        redirect_url: `${origin}/?vk_checkout=chk_new#installningar`,
+        // Live: the customer returns to the customer address; the webhook is unchanged.
+        redirect_url: 'https://infoonthego.vercel.app/?vk_checkout=chk_new#installningar',
         return_url: `${origin}/api/billing/webhook`,
       })
       expect(calls.create[0].purpose).toBeUndefined()

@@ -21,6 +21,15 @@ describe('CountryPurchaseNotice', () => {
     }
   })
 
+  it('shows the price of the chosen plan, in each country\'s own text', () => {
+    for (const [price, country] of [['SEK 19', 'SE'], ['SEK 29', 'ES'], ['SEK 49', 'US']]) {
+      const { container, unmount } = render(<CountryPurchaseNotice country={country} price={price} />)
+      expect(container.textContent).toContain(price)
+      expect(container.textContent).not.toMatch(/SEK 12\b/)
+      unmount()
+    }
+  })
+
   it('states Argentine IVA is collected by local banks, not added at checkout', () => {
     const { container } = render(<CountryPurchaseNotice country="AR" />)
     expect(container.textContent).toMatch(/21 %/)

@@ -29,25 +29,24 @@ const FACT_ORDER = {
 const SAFETY_KEY = { animal: 'safety', plant: 'toxicity', produce: 'safety' }
 
 // The safety text keeps its risk types apart: each labelled part on its own line.
-const SAFETY_PART = /(?:^|\s)(Eating|Touch|Allergy|Varieties|Identification):\s*/g
+function splitSafetyParts(text) {
+  const matches = [...String(text).matchAll(/(?:^|\s)(Eating|Touch|Allergy|Varieties|Identification):\s*/g)]
+  if (!matches.length) return { lead: String(text), parts: [] }
+  const parts = matches.map((match, index) => {
+    const start = match.index + match[0].length
+    const end = index + 1 < matches.length ? matches[index + 1].index : text.length
+    return { label: match[1], text: text.slice(start, end).trim() }
+  })
+  return { lead: text.slice(0, matches[0].index).trim(), parts: parts.filter((part) => part.text) }
+}
+
 function SafetyParts({ text }) {
-  const parts = []
-  let match
-  let last = null
-  let lead = ''
-  SAFETY_PART.lastIndex = 0
-  while ((match = SAFETY_PART.exec(text))) {
-    if (last) last.text = text.slice(last.start, match.index).trim()
-    else lead = text.slice(0, match.index).trim()
-    last = { label: match[1], start: SAFETY_PART.lastIndex }
-    parts.push(last)
-  }
-  if (!parts.length) return <p>{text}</p>
-  last.text = text.slice(last.start).trim()
+  const { lead, parts } = splitSafetyParts(text)
+  if (!parts.length) return <p>{lead}</p>
   return (
     <>
       {lead ? <p>{lead}</p> : null}
-      {parts.filter((part) => part.text).map((part, index) => <p className="nature-risk-part" key={`${part.label}-${index}`}><strong>{part.label}:</strong> {part.text}</p>)}
+      {parts.map((part, index) => <p className="nature-risk-part" key={`${part.label}-${index}`}><strong>{part.label}:</strong> {part.text}</p>)}
     </>
   )
 }

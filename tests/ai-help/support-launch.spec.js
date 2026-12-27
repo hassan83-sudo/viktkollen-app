@@ -74,7 +74,10 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
     await route.fulfill({ json: command ? { ok: true, ticket: tickets[0] } : { ok: true, eligible: true, pendingCount: tickets.filter((t) => t.notification_pending).length, tickets } })
   })
   const help = await openHelp(page)
-  await expect(page.getByRole('region', { name: 'Säkerhetscentral' })).toContainText('0 senaste händelser.')
+  // The Security Center now lives in the admin System status tab
+  // (BugMonitorAdminEntry), not beside the support queue; its polling stays
+  // mocked above so nothing reaches the network if it mounts.
+  await expect(page.getByRole('region', { name: 'Säkerhetscentral' })).toHaveCount(0)
   const support = await openSupportThroughHandoff(help, {
     handoff: 'Continue with human support',
     placeholder: 'Ask about InfoOnTheGo',

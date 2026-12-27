@@ -49,7 +49,7 @@ test.describe('label in name (WCAG 2.5.3)', () => {
     await openApp(page)
     const labels = await visibleLabels(page, '.bottom-nav a', 'strong')
     expect(await chromeNames(page, '.bottom-nav a')).toEqual(labels)
-    for (const label of ['Hem', 'Inställningar']) await expect(bottomNavLink(page, label)).toBeVisible()
+    for (const label of ['Home', 'Settings']) await expect(bottomNavLink(page, label)).toBeVisible()
   })
 
   test('Mer folders: name starts with the visible title and contains the description', async ({ page }) => {
@@ -78,9 +78,9 @@ test.describe('label in name (WCAG 2.5.3)', () => {
   })
 
   const views = [
-    ['Hem', null],
-    ['Redo!', 'redo'],
-    ['Plats', 'place'],
+    ['Home', null],
+    ['Ready!', 'redo'],
+    ['Place', 'place'],
     ['Mer', 'more'],
   ]
   for (const [label, sectionId] of views) {
@@ -93,7 +93,7 @@ test.describe('label in name (WCAG 2.5.3)', () => {
 
   test('axe label-content-name-mismatch + landmark-unique: Min resa, Stället, Tillgänglighet', async ({ page }) => {
     await openApp(page)
-    for (const [label, sectionId] of [['Min resa', 'journey'], ['Stället', 'social']]) {
+    for (const [label, sectionId] of [['My journey', 'journey'], ['The Spot', 'social']]) {
       await goToSection(page, label, sectionId)
       expect(await nameAndLandmarkFindings(page), label).toEqual([])
     }
@@ -106,8 +106,8 @@ test.describe('landmarks on Hem', () => {
   test('Dagens läge and InfoOnTheGo Live are each one named region', async ({ page }) => {
     await openApp(page)
     const home = page.locator('#app-section-home')
-    await expect(home.getByRole('region', { name: 'Dagens läge', exact: true })).toHaveCount(1)
+    await expect(home.getByRole('region', { name: 'Today’s mood', exact: true })).toHaveCount(1)
     await expect(home.getByRole('region', { name: 'InfoOnTheGo Live', exact: true })).toHaveCount(1)
-    await expect(home.getByRole('region', { name: 'Dagens läge', exact: true })).toHaveAttribute('aria-labelledby', 'overview-today-title')
+    await expect(home.getByRole('region', { name: 'Today’s mood', exact: true })).toHaveAttribute('aria-labelledby', 'overview-today-title')
   })
 })

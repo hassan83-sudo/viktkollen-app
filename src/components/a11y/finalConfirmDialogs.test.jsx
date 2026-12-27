@@ -36,7 +36,7 @@ function openDialog(trigger, name) {
   fireEvent.click(trigger)
   const dialog = screen.getByRole('alertdialog', { name })
   expect(dialog.getAttribute('aria-modal')).toBe('true')
-  expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Avbryt' }))
+  expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' }))
   return dialog
 }
 
@@ -59,32 +59,32 @@ describe('final confirm dialogs (8M B13)', () => {
   })
   afterEach(cleanup)
 
-  it('GoalsHabitsPanel: "Ta bort permanent" asks; Avbryt and Escape keep the item; confirm removes it once; focus to the archive heading', () => {
+  it('GoalsHabitsPanel: "Delete permanently" asks; Avbryt and Escape keep the item; confirm removes it once; focus to the archive heading', () => {
     const onChange = vi.fn()
     render(<GoalsHarness onChange={onChange} />)
     fireEvent.click(screen.getByRole('button', { name: /Visa arkiv/ }))
-    const remove = () => screen.getByRole('button', { name: 'Ta bort permanent' })
+    const remove = () => screen.getByRole('button', { name: 'Delete permanently' })
 
-    let dialog = openDialog(remove(), 'Ta bort arkiverat objekt')
-    expect(description(dialog)).toBe('Vill du ta bort det arkiverade objektet permanent?')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Avbryt' }))
+    let dialog = openDialog(remove(), 'Delete archived item')
+    expect(description(dialog)).toBe('Do you want to permanently delete the archived item?')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('alertdialog')).toBeNull()
-    openDialog(remove(), 'Ta bort arkiverat objekt')
+    openDialog(remove(), 'Delete archived item')
     pressEscape()
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(onChange).not.toHaveBeenCalled()
 
-    dialog = openDialog(remove(), 'Ta bort arkiverat objekt')
-    const confirm = within(dialog).getByRole('button', { name: 'Ta bort permanent' })
+    dialog = openDialog(remove(), 'Delete archived item')
+    const confirm = within(dialog).getByRole('button', { name: 'Delete permanently' })
     fireEvent.click(confirm)
     fireEvent.click(confirm)
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange.mock.calls[0][0].goals.find((goal) => goal.id === 'g-old')).toBeUndefined()
-    expect(screen.queryByRole('button', { name: 'Ta bort permanent' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete permanently' })).toBeNull()
     expect(document.activeElement.textContent).toBe('Arkiv och historik')
   })
 
-  it('CoachMemoryReview: "Glöm" asks; Escape closes only the dialog, not the review; confirm forgets once', () => {
+  it('CoachMemoryReview: "Forget" asks; Escape closes only the dialog, not the review; confirm forgets once', () => {
     const onClose = vi.fn()
     const onFeedbackChange = vi.fn()
     render(
@@ -102,17 +102,17 @@ describe('final confirm dialogs (8M B13)', () => {
     )
     const trigger = screen.getByRole('button', { name: 'Glöm alla härledda minnen' })
 
-    let dialog = openDialog(trigger, 'Glöm härledda coachminnen')
-    expect(description(dialog)).toBe('Vill du glömma alla härledda coachminnen? Preferenser behålls.')
+    let dialog = openDialog(trigger, 'Forget derived coach memories')
+    expect(description(dialog)).toBe('Do you want to forget all derived coach memories? Preferences are kept.')
     pressEscape()
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(onClose).not.toHaveBeenCalled()
     expect(onFeedbackChange).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(trigger)
 
-    dialog = openDialog(trigger, 'Glöm härledda coachminnen')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Glöm' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Glöm' }))
+    dialog = openDialog(trigger, 'Forget derived coach memories')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Forget' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Forget' }))
     expect(onFeedbackChange).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('status').textContent).toBe('Härledda coachminnen glömdes.')
     expect(document.activeElement).not.toBe(document.body)
@@ -129,7 +129,7 @@ describe('final confirm dialogs (8M B13)', () => {
 
     let dialog = openDialog(create, 'Skapa TESTDATA')
     expect(description(dialog)).toBe('Skapa markerad TESTDATA för acceptance-test?')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Avbryt' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(fixtures.install).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(create)
 
@@ -147,7 +147,7 @@ describe('final confirm dialogs (8M B13)', () => {
     expect(document.activeElement).toBe(clean)
 
     dialog = openDialog(clean, 'Rensa TESTDATA')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Rensa' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Clear' }))
     expect(fixtures.cleanup.mock.calls.filter(([options]) => options?.confirm)).toHaveLength(1)
     expect(screen.getByText('TESTDATA rensades: 3 objekt.')).toBeTruthy()
   })

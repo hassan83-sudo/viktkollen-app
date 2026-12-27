@@ -32,7 +32,7 @@ function makeDeps(overrides = {}) {
 async function readyWithFile(deps) {
   render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
   chooseFile()
-  await screen.findByText('Analysera ljudet')
+  await screen.findByText('Analyse the sound')
 }
 
 function fakeRecorderEnv() {
@@ -67,8 +67,8 @@ describe('AiEarMode', () => {
     const deps = makeDeps()
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
 
-    expect(screen.getByText('Spela in')).toBeTruthy()
-    expect(screen.getByText('Välj ljudfil')).toBeTruthy()
+    expect(screen.getByText('Record')).toBeTruthy()
+    expect(screen.getByText('Choose audio file')).toBeTruthy()
     expect(deps.interpret).not.toHaveBeenCalled()
     expect(deps.blobToWav).not.toHaveBeenCalled()
   })
@@ -87,7 +87,7 @@ describe('AiEarMode', () => {
     const deps = makeDeps({ interpret: vi.fn(() => new Promise((r) => { resolve = r })) })
     await readyWithFile(deps)
 
-    const button = screen.getByText('Analysera ljudet')
+    const button = screen.getByText('Analyse the sound')
     fireEvent.click(button)
     fireEvent.click(button)
     await screen.findByText(/AI-örat lyssnar/)
@@ -105,12 +105,12 @@ describe('AiEarMode', () => {
     ['music__withhold', /musik/i],
     ['human_whistle__withhold', /vissling/i],
     ['unresolved__withhold', /kunde inte avgöra/],
-    ['insufficient_signal__withhold', /Ljudsignalen räckte inte/],
+    ['insufficient_signal__withhold', /The audio signal was not enough/],
     ['unavailable__unavailable', /tillfälligt otillgängligt/],
   ])('renders %s', async (key, pattern) => {
     const deps = makeDeps({ interpret: vi.fn(async () => ({ ok: true, result: reduced(key) })) })
     await readyWithFile(deps)
-    fireEvent.click(screen.getByText('Analysera ljudet'))
+    fireEvent.click(screen.getByText('Analyse the sound'))
 
     expect((await screen.findAllByText(pattern)).length).toBeGreaterThan(0)
     expect(document.querySelector('.ai-ear-species')).toBeNull()
@@ -119,10 +119,10 @@ describe('AiEarMode', () => {
   it('shows the recording advice for insufficient signal', async () => {
     const deps = makeDeps({ interpret: vi.fn(async () => ({ ok: true, result: reduced('insufficient_signal__withhold') })) })
     await readyWithFile(deps)
-    fireEvent.click(screen.getByText('Analysera ljudet'))
+    fireEvent.click(screen.getByText('Analyse the sound'))
 
-    expect(await screen.findByText('Spela in närmare ljudet.')).toBeTruthy()
-    expect(screen.getByText('Minska bakgrundsljud.')).toBeTruthy()
+    expect(await screen.findByText('Record closer to the sound.')).toBeTruthy()
+    expect(screen.getByText('Reduce background noise.')).toBeTruthy()
   })
 
   it('rejects an oversized or non-audio file before any processing', async () => {
@@ -130,7 +130,7 @@ describe('AiEarMode', () => {
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
     chooseFile(new File([new Uint8Array(10)], 'bild.png', { type: 'image/png' }))
     expect(await screen.findByRole('alert')).toBeTruthy()
-    expect(screen.getByText('Det där är inte en ljudfil')).toBeTruthy()
+    expect(screen.getByText('That is not an audio file')).toBeTruthy()
     expect(deps.blobToWav).not.toHaveBeenCalled()
 
     cleanup()
@@ -138,7 +138,7 @@ describe('AiEarMode', () => {
     const big = new File([new Uint8Array(10)], 'stor.wav', { type: 'audio/wav' })
     Object.defineProperty(big, 'size', { value: 30 * 1024 * 1024 })
     chooseFile(big)
-    expect(await screen.findByText('Ljudfilen är för stor')).toBeTruthy()
+    expect(await screen.findByText('The audio file is too large')).toBeTruthy()
     expect(deps.blobToWav).not.toHaveBeenCalled()
   })
 
@@ -146,7 +146,7 @@ describe('AiEarMode', () => {
     const deps = makeDeps({ blobToWav: vi.fn(async () => { throw new Error('audio_undecodable') }) })
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
     chooseFile()
-    expect(await screen.findByText('Ljudet kunde inte läsas')).toBeTruthy()
+    expect(await screen.findByText('The audio could not be read')).toBeTruthy()
   })
 
   it('handles a network error and lets the user retry the same recording', async () => {
@@ -154,26 +154,26 @@ describe('AiEarMode', () => {
       .mockResolvedValueOnce({ ok: false, reason: 'network', retryable: true })
       .mockResolvedValueOnce({ ok: true, result: reduced('speech__withhold') })
     await readyWithFile(makeDeps({ interpret }))
-    fireEvent.click(screen.getByText('Analysera ljudet'))
+    fireEvent.click(screen.getByText('Analyse the sound'))
 
-    expect(await screen.findByText('Ingen kontakt med tjänsten')).toBeTruthy()
+    expect(await screen.findByText('No connection to the service')).toBeTruthy()
     expect(screen.getByRole('alert').textContent).not.toMatch(/google|token|403|401|iam/i)
-    fireEvent.click(screen.getByText('Försök igen'))
-    // AI-EAR-1: /tal/i alone also matches the "Tal → text" mode card.
+    fireEvent.click(screen.getByText('Try again'))
+    // AI-EAR-1: /tal/i alone also matches the "Speech → text" mode card.
     expect(await screen.findByText('Jag hör främst tal i inspelningen.')).toBeTruthy()
     expect(interpret).toHaveBeenCalledTimes(2)
     expect(interpret.mock.calls[1][0].wav).toBe(wavBlob)
   })
 
   it.each([
-    ['timeout', 'Det tog för lång tid'],
-    ['service_unavailable', 'AI-örat är tillfälligt otillgängligt'],
-    ['too_large', 'Ljudfilen är för stor'],
-    ['invalid_audio', 'Ljudet kunde inte läsas'],
-    ['auth_required', 'Logga in för att använda AI-örat'],
+    ['timeout', 'It took too long'],
+    ['service_unavailable', 'The AI Ear is temporarily unavailable'],
+    ['too_large', 'The audio file is too large'],
+    ['invalid_audio', 'The audio could not be read'],
+    ['auth_required', 'Sign in to use the AI Ear'],
   ])('maps the %s error to friendly copy', async (reason, title) => {
     await readyWithFile(makeDeps({ interpret: vi.fn(async () => ({ ok: false, reason, retryable: true })) }))
-    fireEvent.click(screen.getByText('Analysera ljudet'))
+    fireEvent.click(screen.getByText('Analyse the sound'))
     expect(await screen.findByText(title)).toBeTruthy()
   })
 
@@ -186,10 +186,10 @@ describe('AiEarMode', () => {
       })),
     })
     await readyWithFile(deps)
-    fireEvent.click(screen.getByText('Analysera ljudet'))
-    fireEvent.click(await screen.findByText('Avbryt'))
+    fireEvent.click(screen.getByText('Analyse the sound'))
+    fireEvent.click(await screen.findByText('Cancel'))
 
-    expect(await screen.findByText('Analysera ljudet')).toBeTruthy()
+    expect(await screen.findByText('Analyse the sound')).toBeTruthy()
     expect(signal.aborted).toBe(true)
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -201,7 +201,7 @@ describe('AiEarMode', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
     chooseFile()
-    fireEvent.click(await screen.findByText('Analysera ljudet'))
+    fireEvent.click(await screen.findByText('Analyse the sound'))
     await screen.findByText(/AI-örat lyssnar/)
 
     cleanup()
@@ -216,13 +216,13 @@ describe('AiEarMode', () => {
     const deps = makeDeps({ getUserMedia: vi.fn(async () => env.stream), MediaRecorderImpl: env.MediaRecorderImpl })
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
 
-    fireEvent.click(screen.getByText('Spela in'))
+    fireEvent.click(screen.getByText('Record'))
     expect(await screen.findByText(/Mikrofon aktiv/)).toBeTruthy()
     expect(deps.getUserMedia).toHaveBeenCalledWith({ audio: true })
     expect(deps.interpret).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByText('Stoppa inspelningen'))
-    await screen.findByText('Analysera ljudet')
+    fireEvent.click(screen.getByText('Stop recording'))
+    await screen.findByText('Analyse the sound')
     expect(env.track.stop).toHaveBeenCalled()
     expect(deps.blobToWav).toHaveBeenCalled()
     expect(deps.interpret).not.toHaveBeenCalled()
@@ -232,7 +232,7 @@ describe('AiEarMode', () => {
     const env = fakeRecorderEnv()
     const deps = makeDeps({ getUserMedia: vi.fn(async () => env.stream), MediaRecorderImpl: env.MediaRecorderImpl })
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
-    fireEvent.click(screen.getByText('Spela in'))
+    fireEvent.click(screen.getByText('Record'))
     await screen.findByText(/Mikrofon aktiv/)
 
     cleanup()
@@ -242,18 +242,18 @@ describe('AiEarMode', () => {
   it('explains denied microphone permission and offers the file alternative', async () => {
     const deps = makeDeps({ getUserMedia: vi.fn(async () => { throw Object.assign(new Error('denied'), { name: 'NotAllowedError' }) }), MediaRecorderImpl: class {} })
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
-    fireEvent.click(screen.getByText('Spela in'))
+    fireEvent.click(screen.getByText('Record'))
 
-    expect(await screen.findByText('Mikrofonen är inte tillåten')).toBeTruthy()
-    fireEvent.click(screen.getByText('Ny inspelning'))
-    expect(screen.getByText('Välj ljudfil')).toBeTruthy()
+    expect(await screen.findByText('The microphone is not allowed')).toBeTruthy()
+    fireEvent.click(screen.getByText('New recording'))
+    expect(screen.getByText('Choose audio file')).toBeTruthy()
   })
 
   it('keeps recordings out of storage', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
     await readyWithFile(makeDeps())
-    fireEvent.click(screen.getByText('Analysera ljudet'))
-    await waitFor(() => expect(screen.getByText('Ny inspelning')).toBeTruthy())
+    fireEvent.click(screen.getByText('Analyse the sound'))
+    await waitFor(() => expect(screen.getByText('New recording')).toBeTruthy())
     expect(setItem).not.toHaveBeenCalled()
     setItem.mockRestore()
   })
@@ -270,39 +270,39 @@ describe('AiEarMode accessibility (A11Y-8D)', () => {
 
   it('offers microphone recording and a file upload as keyboard-reachable, named controls', () => {
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={makeDeps()} />)
-    const record = screen.getByRole('button', { name: 'Spela in' })
-    const file = screen.getByLabelText('Välj ljudfil')
+    const record = screen.getByRole('button', { name: 'Record' })
+    const file = screen.getByLabelText('Choose audio file')
     expect(file.getAttribute('type')).toBe('file')
     expect(file.tabIndex).toBe(0)
     expect(file.disabled).toBe(false)
     expect(file.hidden).toBe(false)
     expect(record.compareDocumentPosition(file) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'AI Örat' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'AI Ear' })).toBeTruthy()
   })
 
   it('announces the microphone once as status text and keeps the per-second counter out of the live region', async () => {
     const env = fakeRecorderEnv()
     const deps = makeDeps({ getUserMedia: vi.fn(async () => env.stream), MediaRecorderImpl: env.MediaRecorderImpl })
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Spela in' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }))
 
     const status = await screen.findByRole('status')
-    expect(status.textContent).toBe('Mikrofonen är aktiv. Inspelningen pågår.')
+    expect(status.textContent).toBe('The microphone is on. Recording in progress.')
     const counter = screen.getByText(/Mikrofon aktiv –/)
     expect(counter.closest('[role="status"], [aria-live]')).toBeNull()
     expect(counter.querySelector('[aria-hidden="true"]').textContent.trim()).toBe('●')
-    expect(screen.getByRole('button', { name: 'Stoppa inspelningen' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Stop recording' })).toBeTruthy()
   })
 
   it('links the privacy note to the Analyse button and shows the result as text', async () => {
     const deps = makeDeps()
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
     chooseFile()
-    const analyse = await screen.findByRole('button', { name: 'Analysera ljudet' })
+    const analyse = await screen.findByRole('button', { name: 'Analyse the sound' })
     expect(document.getElementById(analyse.getAttribute('aria-describedby')).textContent).toMatch(/skickas just det här ljudet/)
 
     fireEvent.click(analyse)
-    const footer = await screen.findByText('AI-örat är en prototyp. Resultatet är en indikation, inte en garanti.')
+    const footer = await screen.findByText('The AI Ear is a prototype. The result is an indication, not a guarantee.')
     const result = footer.closest('[role="status"]')
     expect(result).not.toBeNull()
     // AI-EAR-1: the result heading is h5, under the mode heading (h4).

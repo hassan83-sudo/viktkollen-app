@@ -60,26 +60,26 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
       render(<PlaceVoiceCallPanel familyId="family" familyMembers={[]} open targetUserId="anna" onClose={vi.fn()} />)
       await screen.findByText(/Samtal pågår med Anna/)
       fireEvent.click(screen.getByRole('checkbox', { name: 'Walkie-talkie' }))
-      await screen.findByRole('button', { name: 'Börja prata' })
+      await screen.findByRole('button', { name: 'Start talking' })
       voiceAudio.setPlaceVoiceMicrophone.mockClear()
     }
 
     it('offers a toggle mode that starts and stops talking without holding anything', async () => {
       await openWalkie()
-      expect(screen.getByText('Walkie-talkie redo. Din mikrofon är av.').getAttribute('role')).toBe('status')
+      expect(screen.getByText('Walkie-talkie ready. Your microphone is off.').getAttribute('role')).toBe('status')
 
-      fireEvent.click(screen.getByRole('button', { name: 'Börja prata' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Start talking' }))
       expect(voiceAudio.setPlaceVoiceMicrophone).toHaveBeenLastCalledWith('call-1', true)
-      expect(screen.getByText('Du sänder. Familjemedlemmen hör dig.').getAttribute('role')).toBe('status')
+      expect(screen.getByText('You are transmitting. The family member can hear you.').getAttribute('role')).toBe('status')
 
-      fireEvent.click(screen.getByRole('button', { name: 'Sluta prata' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Stop talking' }))
       expect(voiceAudio.setPlaceVoiceMicrophone).toHaveBeenLastCalledWith('call-1', false)
-      expect(screen.getByRole('button', { name: 'Börja prata' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Start talking' })).toBeTruthy()
     })
 
     it('uses native buttons (Enter/Space come from the browser) and no pointer is needed for the toggle', async () => {
       await openWalkie()
-      const toggle = screen.getByRole('button', { name: 'Börja prata' })
+      const toggle = screen.getByRole('button', { name: 'Start talking' })
       expect(toggle.tagName).toBe('BUTTON')
       expect(toggle.getAttribute('type')).toBe('button')
       ;['onkeydown', 'onkeyup', 'onpointerdown'].forEach((handler) => expect(toggle.getAttribute(handler)).toBeNull())
@@ -93,29 +93,29 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
 
     it('keeps push-to-talk: press starts, release stops', async () => {
       await openWalkie()
-      const hold = screen.getByRole('button', { name: 'Håll inne för att prata' })
+      const hold = screen.getByRole('button', { name: 'Hold to talk' })
       fireEvent.pointerDown(hold)
       expect(voiceAudio.setPlaceVoiceMicrophone).toHaveBeenLastCalledWith('call-1', true)
-      expect(screen.getByRole('button', { name: 'Pratar…' }).getAttribute('aria-pressed')).toBe('true')
-      fireEvent.pointerUp(screen.getByRole('button', { name: 'Pratar…' }))
+      expect(screen.getByRole('button', { name: 'Talking…' }).getAttribute('aria-pressed')).toBe('true')
+      fireEvent.pointerUp(screen.getByRole('button', { name: 'Talking…' }))
       expect(voiceAudio.setPlaceVoiceMicrophone).toHaveBeenLastCalledWith('call-1', false)
     })
 
     it('lets keyboard or switch activation of the hold button toggle instead of doing nothing', async () => {
       await openWalkie()
       // A click without a pointer press (Enter, Space, switch) has detail 0.
-      fireEvent.click(screen.getByRole('button', { name: 'Håll inne för att prata' }), { detail: 0 })
+      fireEvent.click(screen.getByRole('button', { name: 'Hold to talk' }), { detail: 0 })
       expect(voiceAudio.setPlaceVoiceMicrophone).toHaveBeenLastCalledWith('call-1', true)
     })
 
     it('never ends a toggle-started transmission when the pointer just passes the hold button', async () => {
       await openWalkie()
-      fireEvent.click(screen.getByRole('button', { name: 'Börja prata' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Start talking' }))
       voiceAudio.setPlaceVoiceMicrophone.mockClear()
-      fireEvent.pointerLeave(screen.getByRole('button', { name: 'Pratar…' }))
-      fireEvent.pointerUp(screen.getByRole('button', { name: 'Pratar…' }))
+      fireEvent.pointerLeave(screen.getByRole('button', { name: 'Talking…' }))
+      fireEvent.pointerUp(screen.getByRole('button', { name: 'Talking…' }))
       expect(voiceAudio.setPlaceVoiceMicrophone).not.toHaveBeenCalled()
-      expect(screen.getByRole('button', { name: 'Sluta prata' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Stop talking' })).toBeTruthy()
     })
 
     it('shows connection problems as text status', async () => {
@@ -162,9 +162,9 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
 
     it('shows a text-based alarm with the time and what to do, not only sound', () => {
       armAndFireAlarm()
-      const alarm = screen.getByRole('alertdialog', { name: 'Väckarklockan ringer' })
+      const alarm = screen.getByRole('alertdialog', { name: 'The alarm is ringing' })
       expect(alarm.getAttribute('aria-modal')).toBe('true')
-      expect(document.getElementById(alarm.getAttribute('aria-describedby')).textContent).toBe('Dags att vakna.')
+      expect(document.getElementById(alarm.getAttribute('aria-describedby')).textContent).toBe('Time to wake up.')
       expect(alarm.textContent).toContain('Larm kl. 07:00')
       expect(window.speechSynthesis.speak).toHaveBeenCalled()
     })
@@ -179,7 +179,7 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
 
     it('focuses the stop button and can be acknowledged with the keyboard', () => {
       armAndFireAlarm()
-      const stop = screen.getByRole('button', { name: 'Stäng av larmet' })
+      const stop = screen.getByRole('button', { name: 'Turn off the alarm' })
       expect(document.activeElement).toBe(stop)
 
       fireEvent.keyDown(stop, { key: 'Escape' })
@@ -192,10 +192,10 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
 
     it('can be snoozed from the visual alarm', () => {
       armAndFireAlarm()
-      fireEvent.click(screen.getByRole('button', { name: 'Snooza 5 min' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Snooze 5 min' }))
       expect(screen.queryByRole('alertdialog')).toBeNull()
       act(() => { vi.advanceTimersByTime(5 * 60000 + 1000) })
-      expect(screen.getByRole('alertdialog', { name: 'Väckarklockan ringer' })).toBeTruthy()
+      expect(screen.getByRole('alertdialog', { name: 'The alarm is ringing' })).toBeTruthy()
     })
 
     it('vibrates as an extra signal where supported', () => {
@@ -222,11 +222,11 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
 
   describe('navigation', () => {
     it('formats document titles per section and sub view', () => {
-      expect(formatDocumentTitle('Hem')).toBe('Hem – InfoOnTheGo')
+      expect(formatDocumentTitle('Home')).toBe('Hem – InfoOnTheGo')
       expect(formatDocumentTitle('')).toBe('InfoOnTheGo')
-      setDocumentSection('home', 'Hem')
+      setDocumentSection('home', 'Home')
       expect(document.title).toBe('Hem – InfoOnTheGo')
-      setDocumentSectionDetail('more', 'Tillgänglighet & hjälpmedel')
+      setDocumentSectionDetail('more', 'Accessibility & aids')
       expect(document.title).toBe('Hem – InfoOnTheGo')
       setDocumentSection('more', 'Mer')
       expect(document.title).toBe('Tillgänglighet & hjälpmedel – InfoOnTheGo')
@@ -238,7 +238,7 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
       document.body.innerHTML = '<section id="view"><div hidden><h1>Dold</h1></div><h1>Min resa</h1><button>Knapp</button></section>'
       const view = document.getElementById('view')
       expect(focusViewHeading(view)).toBe(true)
-      expect(document.activeElement.textContent).toBe('Min resa')
+      expect(document.activeElement.textContent).toBe('My journey')
       expect(document.activeElement.getAttribute('tabindex')).toBe('-1')
       document.body.innerHTML = ''
     })
@@ -247,22 +247,22 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
       setDocumentSection('more', 'Mer')
       const props = { isAuthenticated: false, onBack: vi.fn(), onOpen: vi.fn(), syncStatus: {} }
       const { rerender } = render(<MoreHub activeFolder={null} {...props} />)
-      const card = screen.getByRole('button', { name: /^Tillgänglighet & hjälpmedel/ })
+      const card = screen.getByRole('button', { name: /^Accessibility & aids/ })
       card.focus()
 
       rerender(<MoreHub activeFolder="accessibility" {...props} />)
-      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Tillgänglighet & hjälpmedel' }))
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Accessibility & aids' }))
       expect(document.title).toBe('Tillgänglighet & hjälpmedel – InfoOnTheGo')
 
       rerender(<MoreHub activeFolder={null} {...props} />)
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Tillgänglighet & hjälpmedel/ }))
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Accessibility & aids/ }))
       expect(document.title).toBe('Mer – InfoOnTheGo')
     })
 
     it('does not move focus for changes inside the same view', () => {
       const props = { isAuthenticated: false, onBack: vi.fn(), onOpen: vi.fn() }
       const { rerender } = render(<MoreHub activeFolder={null} syncStatus={{}} {...props} />)
-      const card = screen.getByRole('button', { name: /^Mat/ })
+      const card = screen.getByRole('button', { name: /^Food/ })
       card.focus()
       rerender(<MoreHub activeFolder={null} syncStatus={{ online: false }} {...props} />)
       expect(document.activeElement).toBe(card)
@@ -278,7 +278,7 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
       expect(app).toMatch(/setDocumentSection\(activeAppSection, t\(`sections\.\$\{activeAppSection\}\.label`/)
       expect(app).toMatch(/if \(previousAppSectionRef\.current === activeAppSection\) return/)
       expect(app).toMatch(/if \(getOpenDialogCount\(\) > 0\) return/)
-      expect(i18n.t('navigation:skipToContent')).toBe('Hoppa till huvudinnehåll')
+      expect(i18n.t('navigation:skipToContent')).toBe('Skip to main content')
     })
 
     it('keeps the skip link hidden until focused, then clearly visible', () => {

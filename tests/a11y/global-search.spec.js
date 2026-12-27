@@ -16,10 +16,10 @@ async function openSearch(page) {
   const folder = page.locator('#app-section-more').getByRole('button', { name: accountAppFolderName })
   await folder.focus()
   await page.keyboard.press('Enter')
-  const opener = page.getByRole('button', { name: 'Öppna global sökning' })
+  const opener = page.getByRole('button', { name: 'Open global search' })
   await opener.focus()
   await page.keyboard.press('Enter')
-  const combobox = page.getByRole('combobox', { name: 'Sök i InfoOnTheGo' })
+  const combobox = page.getByRole('combobox', { name: 'Search in InfoOnTheGo' })
   await expect(combobox).toBeFocused()
   return { combobox, opener }
 }
@@ -72,7 +72,7 @@ test.describe('GlobalSearch combobox (8M B4)', () => {
 
     // Opened: suggestions are shown, nothing is active, the status is quiet.
     let state = await axState(page)
-    expect(state).toMatchObject({ active: null, controlsListbox: true, expanded: true, listboxName: 'Sökresultat', name: 'Sök i InfoOnTheGo', namedGeneric: [], statusText: '' })
+    expect(state).toMatchObject({ active: null, controlsListbox: true, expanded: true, listboxName: 'Search results', name: 'Search in InfoOnTheGo', namedGeneric: [], statusText: '' })
     expect(state.options.length).toBeGreaterThan(3)
     expect(state.options.every((option) => option.selected === false)).toBe(true)
     await expect(page.locator('#global-search-results [role="group"]').first()).toHaveAccessibleName(/.+/)
@@ -159,7 +159,7 @@ test.describe('GlobalSearch combobox (8M B4)', () => {
     const { combobox, opener } = await openSearch(page)
     await page.keyboard.type('vikt')
     await expect(page.locator('#global-search-results [role="option"][tabindex="0"], #global-search-results [role="option"]:not([tabindex])')).toHaveCount(0)
-    const close = page.locator('.global-search-field').getByRole('button', { name: 'Stäng' })
+    const close = page.locator('.global-search-field').getByRole('button', { name: 'Close' })
 
     await page.keyboard.press('Tab')
     await expect(close).toBeFocused()

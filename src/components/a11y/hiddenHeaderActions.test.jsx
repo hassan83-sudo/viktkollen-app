@@ -62,8 +62,8 @@ describe('Home header actions (A11Y-8L)', () => {
     expect(container.classList.contains('sr-only')).toBe(true)
     expect(container.hasAttribute('inert')).toBe(true)
     // The controls and their function still exist; they are only inert.
-    expect(container.querySelector('button[aria-label="Visa smarta notiser"]')).not.toBeNull()
-    expect(container.querySelector('button[aria-label="Lägg till profilbild"]')).not.toBeNull()
+    expect(container.querySelector('button[aria-label="Show smart notifications"]')).not.toBeNull()
+    expect(container.querySelector('button[aria-label="Add profile photo"]')).not.toBeNull()
     // No aria-hidden on a container with focusable descendants.
     expect(container.hasAttribute('aria-hidden')).toBe(false)
   })
@@ -76,10 +76,10 @@ describe('Home header actions (A11Y-8L)', () => {
     expect(container.classList.contains('sr-only')).toBe(false)
     expect(container.hasAttribute('inert')).toBe(false)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Visa smarta notiser' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show smart notifications' }))
     expect(onNavigateSection).toHaveBeenCalledWith('notices')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lägg till profilbild' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add profile photo' }))
     expect(pickFile).toHaveBeenCalledTimes(1)
   })
 })

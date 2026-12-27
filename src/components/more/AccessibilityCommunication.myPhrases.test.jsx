@@ -21,12 +21,12 @@ function renderCommunication() {
 }
 
 function openCommunication() {
-  fireEvent.click(screen.getByRole('button', { name: /^Tal & kommunikation/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Speech & communication/ }))
 }
 
 function savePhraseViaUi(text) {
-  fireEvent.change(screen.getByLabelText('Skriv en egen fras'), { target: { value: text } })
-  fireEvent.click(screen.getByRole('button', { name: 'Spara fras' }))
+  fireEvent.change(screen.getByLabelText('Write your own phrase'), { target: { value: text } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save phrase' }))
 }
 
 // A11Y-7E: local custom AAC communication phrases (create/select/delete),
@@ -56,18 +56,18 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     renderCommunication()
     openCommunication()
 
-    expect(screen.getByRole('heading', { name: 'Mina fraser', level: 3 })).toBeTruthy()
-    expect(screen.getByText('Dina sparade fraser finns bara på den här enheten. De skickas aldrig till någon server.')).toBeTruthy()
-    expect(screen.getByText('Inga sparade fraser ännu.')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'My phrases', level: 3 })).toBeTruthy()
+    expect(screen.getByText('Your saved phrases stay only on this device. They are never sent to any server.')).toBeTruthy()
+    expect(screen.getByText('No saved phrases yet.')).toBeTruthy()
   })
 
   it('blocks an empty phrase from saving', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Spara fras' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save phrase' }))
 
-    expect(screen.getByText('Skriv en text innan du sparar.')).toBeTruthy()
+    expect(screen.getByText('Write some text before saving.')).toBeTruthy()
     expect(window.localStorage.getItem(communicationPhrasesKey)).toBeNull()
   })
 
@@ -76,7 +76,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     openCommunication()
     savePhraseViaUi('     ')
 
-    expect(screen.getByText('Skriv en text innan du sparar.')).toBeTruthy()
+    expect(screen.getByText('Write some text before saving.')).toBeTruthy()
     expect(window.localStorage.getItem(communicationPhrasesKey)).toBeNull()
   })
 
@@ -94,10 +94,10 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     openCommunication()
     savePhraseViaUi('Jag behöver vila')
 
-    expect(screen.getByText('Frasen sparades.')).toBeTruthy()
+    expect(screen.getByText('Phrase saved.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Jag behöver vila' })).toBeTruthy()
     // The input clears after a successful save.
-    expect(screen.getByLabelText('Skriv en egen fras').value).toBe('')
+    expect(screen.getByLabelText('Write your own phrase').value).toBe('')
   })
 
   it('persists a saved phrase through a component remount', () => {
@@ -128,7 +128,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
 
     fireEvent.click(screen.getByRole('button', { name: 'Jag behöver hjälp med jackan' }))
 
-    expect(screen.getByRole('textbox', { name: 'Säg detta åt mig' }).value).toBe('Jag behöver hjälp med jackan')
+    expect(screen.getByRole('textbox', { name: 'Say this for me' }).value).toBe('Jag behöver hjälp med jackan')
     expect(screen.getByText('Jag behöver hjälp med jackan', { selector: 'strong' })).toBeTruthy()
   })
 
@@ -148,7 +148,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     savePhraseViaUi('Jag vill ha kaffe')
     fireEvent.click(screen.getByRole('button', { name: 'Jag vill ha kaffe' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
 
     expect(speechSynthesis.speak).toHaveBeenCalledTimes(1)
     expect(speechSynthesis.speak.mock.calls[0][0].text).toBe('Jag vill ha kaffe')
@@ -159,9 +159,9 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     openCommunication()
     savePhraseViaUi('Jag vill ha kaffe')
     fireEvent.click(screen.getByRole('button', { name: 'Jag vill ha kaffe' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stoppa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
 
     expect(speechSynthesis.cancel).toHaveBeenCalled()
   })
@@ -172,9 +172,9 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     savePhraseViaUi('Jag vill ha kaffe')
     fireEvent.click(screen.getByRole('button', { name: 'Jag vill ha kaffe' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Visa stort' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show large' }))
 
-    expect(screen.getByLabelText('Stor text').textContent).toContain('Jag vill ha kaffe')
+    expect(screen.getByLabelText('Large text').textContent).toContain('Jag vill ha kaffe')
   })
 
   it('requires a deliberate confirmation before deleting a phrase', () => {
@@ -197,10 +197,10 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     savePhraseViaUi('Jag vill ha kaffe')
     fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ja, ta bort' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
 
     expect(screen.queryByRole('button', { name: 'Jag vill ha kaffe' })).toBeNull()
-    expect(screen.getByText('Inga sparade fraser ännu.')).toBeTruthy()
+    expect(screen.getByText('No saved phrases yet.')).toBeTruthy()
     expect(window.localStorage.getItem(communicationPhrasesKey)).toBe('[]')
   })
 
@@ -210,7 +210,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     savePhraseViaUi('Jag vill ha kaffe')
     fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Avbryt' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(screen.getByRole('button', { name: 'Jag vill ha kaffe' })).toBeTruthy()
     expect(window.localStorage.getItem(communicationPhrasesKey)).toContain('Jag vill ha kaffe')
@@ -221,7 +221,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     openCommunication()
     savePhraseViaUi('Jag vill ha kaffe')
     fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ja, ta bort' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Ångra borttagning av "Jag vill ha kaffe"' }))
 
@@ -236,7 +236,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
 
     savePhraseViaUi('jag vill ha kaffe')
 
-    expect(screen.getByText('Den frasen finns redan sparad.')).toBeTruthy()
+    expect(screen.getByText('That phrase is already saved.')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Jag vill ha kaffe' })).toHaveLength(1)
   })
 
@@ -273,7 +273,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     savePhraseViaUi('Jag vill ha kaffe')
 
     fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ja, ta bort' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
 
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toContain('"highContrast":true')
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toContain('"textSize":"large"')
@@ -292,9 +292,9 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     renderCommunication()
     openCommunication()
 
-    const input = screen.getByLabelText('Skriv en egen fras')
+    const input = screen.getByLabelText('Write your own phrase')
     fireEvent.change(input, { target: { value: 'Jag behöver vila' } })
-    const saveButton = screen.getByRole('button', { name: 'Spara fras' })
+    const saveButton = screen.getByRole('button', { name: 'Save phrase' })
     saveButton.focus()
     expect(document.activeElement).toBe(saveButton)
     fireEvent.click(saveButton)
@@ -314,7 +314,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     openCommunication()
     savePhraseViaUi('Jag behöver vila')
 
-    expect(screen.getByLabelText('Skriv en egen fras').className).toBe('')
+    expect(screen.getByLabelText('Write your own phrase').className).toBe('')
     expect(screen.getByRole('button', { name: 'Jag behöver vila' }).className).toContain('accessibility-phrase-button')
     expect(screen.getByRole('button', { name: 'Ta bort frasen Jag behöver vila' }).className).toContain('accessibility-my-phrase-delete')
   })
@@ -351,7 +351,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     savePhraseViaUi('Jag behöver vila')
     fireEvent.click(screen.getByRole('button', { name: 'Jag behöver vila' }))
     fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag behöver vila' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ja, ta bort' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
 
     expect(fetchSpy).not.toHaveBeenCalled()
     fetchSpy.mockRestore()
@@ -365,7 +365,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     renderCommunication()
     openCommunication()
 
-    ;['Ja', 'Nej', 'Tack', 'Jag är hungrig', 'Jag har ont', 'Jag är trött', 'Jag vill gå hem'].forEach((phrase) => {
+    ;['Yes', 'No', 'Thank you', 'I am hungry', 'I am in pain', 'I am tired', 'I want to go home'].forEach((phrase) => {
       expect(screen.getByRole('button', { name: phrase })).toBeTruthy()
     })
   })
@@ -375,10 +375,10 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     openCommunication()
     savePhraseViaUi('Jag behöver vila')
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Säg detta åt mig' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Say this for me' }), {
       target: { value: 'En helt annan mening' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
 
     expect(speechSynthesis.speak.mock.calls[0][0].text).toBe('En helt annan mening')
     // The saved phrase is unaffected by typing something else.
@@ -389,7 +389,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     renderCommunication()
     openCommunication()
 
-    const yesButton = screen.getByRole('button', { name: 'Ja' })
+    const yesButton = screen.getByRole('button', { name: 'Yes' })
     expect(yesButton.querySelector('.accessibility-phrase-symbol').textContent).toBe('✓')
   })
 })

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { openApp } from './support/app.js'
 
-// A11Y-8L (8H A2): the Home header actions ("Visa smarta notiser", "Lägg
+// A11Y-8L (8H A2): the Home header actions ("Show smart notifications", "Lägg
 // till profilbild") are visually hidden in the current design. While hidden
 // they must not be Tab stops, not focusable, and not exposed as controls to
 // assistive technology. When shown, they must be ordinary controls again.
@@ -9,7 +9,7 @@ import { openApp } from './support/app.js'
 // axe does not detect focusable controls inside a visually hidden container,
 // so this Chromium spec (plus focus-visibility.spec.js) is the gate for A2.
 
-const hiddenNames = ['Visa smarta notiser', 'Lägg till profilbild']
+const hiddenNames = ['Show smart notifications', 'Add profile photo']
 
 async function tabOrder(page, maxStops = 60) {
   await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0) })
@@ -100,8 +100,8 @@ test.describe('Home header actions (8H A2)', () => {
     const buttons = await chromeButtonNames(page)
     for (const name of hiddenNames) expect(buttons).toContain(name)
 
-    const notices = container.getByRole('button', { name: 'Visa smarta notiser' })
-    const avatar = container.getByRole('button', { name: 'Lägg till profilbild' })
+    const notices = container.getByRole('button', { name: 'Show smart notifications' })
+    const avatar = container.getByRole('button', { name: 'Add profile photo' })
     await expect(notices).toBeVisible()
     await expect(avatar).toBeVisible()
 

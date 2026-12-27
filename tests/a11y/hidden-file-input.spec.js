@@ -170,19 +170,19 @@ test.describe('Dataimport (8M A-N4)', () => {
 const otherImports = [
   {
     name: 'Framsteg → Historik & verktyg',
-    button: 'Importera JSON',
+    button: 'Import JSON',
     open: async (page) => {
-      await openMoreFolder(page, 'Framsteg')
-      await page.locator('#app-section-more').getByRole('button', { name: /^Historik & verktyg/ }).first().click()
+      await openMoreFolder(page, 'Progress')
+      await page.locator('#app-section-more').getByRole('button', { name: /^History & tools/ }).first().click()
     },
   },
   {
     name: 'Mat → Import, recension och mer',
     button: 'Välj säkerhetskopia',
     open: async (page) => {
-      await openMoreFolder(page, 'Mat')
-      await page.locator('#app-section-more summary', { hasText: 'Verktyg' }).click()
-      await page.locator('#app-section-more').getByRole('button', { name: 'Import, recension och mer' }).click()
+      await openMoreFolder(page, 'Food')
+      await page.locator('#app-section-more summary', { hasText: 'Tools' }).click()
+      await page.locator('#app-section-more').getByRole('button', { name: 'Import, review and more' }).click()
     },
   },
 ]
@@ -223,9 +223,9 @@ for (const { name, button: buttonName, open } of otherImports) {
 test.describe('Mat → Importera mathistorik (8M A-N6)', () => {
   test('is a Tab stop with visible focus, named, and opens the file chooser once with Enter, Space and click', async ({ page }) => {
     await openApp(page, { reducedMotion: 'reduce' })
-    await openMoreFolder(page, 'Mat')
-    await page.locator('#app-section-more summary', { hasText: 'Mönster & historik' }).click()
-    await page.locator('#app-section-more').getByRole('button', { name: 'Öppna historik och veckomönster' }).click()
+    await openMoreFolder(page, 'Food')
+    await page.locator('#app-section-more summary', { hasText: 'Patterns & history' }).click()
+    await page.locator('#app-section-more').getByRole('button', { name: 'Open history and weekly patterns' }).click()
 
     const tools = page.locator('.nutrition-panel-history-tools')
     const button = tools.getByRole('button', { name: 'Importera mathistorik från JSON', exact: true })

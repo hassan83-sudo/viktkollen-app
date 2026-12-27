@@ -102,37 +102,37 @@ export async function openApp(page, { preferences = null, clockAt = null, speech
   await page.goto('/')
   await expect(page.locator('main.app-shell')).toBeVisible({ timeout: 30000 })
   await expect(page.locator('#app-section-home h1').first()).toBeVisible()
-  await expect(bottomNavLink(page, 'Min resa')).toBeVisible({ timeout: 15000 })
-  await expect(page.getByRole('region', { name: 'Dagens läge' })).toBeVisible()
+  await expect(bottomNavLink(page, 'My journey')).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole('region', { name: 'Today’s mood' })).toBeVisible()
   return { errors }
 }
 
 // A11Y-8G: bottom navigation links are named by their visible label
 // (WCAG 2.5.3), so the label is also the accessible name.
 export function bottomNavLink(page, label) {
-  return page.getByRole('navigation', { name: 'Huvudnavigation' }).getByRole('link', { name: label, exact: true })
+  return page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: label, exact: true })
 }
 
 // Visible Mer-hub folder that holds global search (settings.folders.settings).
-export const accountAppFolderName = /^Konto och app/
+export const accountAppFolderName = /^Account and app/
 
 // Keyboard navigation to a main section via the real, user-facing entry point.
 export async function goToSection(page, label, sectionId) {
   // Secondary sections are not bottom-navigation tabs. Open them through
   // the same visible entry points a user can activate from the app.
   if (sectionId === 'place') {
-    await goToSection(page, 'Hem', 'home')
-    const button = page.locator('#app-section-home').getByRole('button', { name: 'Öppna Plats' })
+    await goToSection(page, 'Home', 'home')
+    const button = page.locator('#app-section-home').getByRole('button', { name: 'Open Place' })
     await button.focus()
     await page.keyboard.press('Enter')
   } else if (sectionId === 'redo') {
-    await goToSection(page, 'Hem', 'home')
-    const button = page.locator('#app-section-home').getByRole('button', { name: 'Redo!', exact: true })
+    await goToSection(page, 'Home', 'home')
+    const button = page.locator('#app-section-home').getByRole('button', { name: 'Ready!', exact: true })
     await expect(button).toBeVisible()
     await button.focus()
     await page.keyboard.press('Enter')
   } else {
-    const navLabel = label === 'Mer' ? 'Inställningar' : label
+    const navLabel = label === 'Mer' ? 'Settings' : label
     const link = bottomNavLink(page, navLabel)
     await link.focus()
     await page.keyboard.press('Enter')
@@ -142,10 +142,10 @@ export async function goToSection(page, label, sectionId) {
 
 export async function openAccessibilityFolder(page) {
   await goToSection(page, 'Mer', 'more')
-  const folder = page.locator('#app-section-more').getByRole('button', { name: /^Tillgänglighet & hjälpmedel/ })
+  const folder = page.locator('#app-section-more').getByRole('button', { name: /^Accessibility & aids/ })
   await folder.focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: 'Tillgänglighet & hjälpmedel' })).toBeVisible()
+  await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: 'Accessibility & aids' })).toBeVisible()
 }
 
 export async function horizontalOverflow(page) {

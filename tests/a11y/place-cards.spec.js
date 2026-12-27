@@ -7,14 +7,14 @@ import { expectNoBlockingAxeViolations, runAxe } from './support/axe.js'
 // control, switch access), mouse, Enter and Space; the separate Batterisnålt
 // checkbox; target size; heading semantics; and axe.
 
-// 'Skola' is the status card, renamed by SchoolCardEnhancer (Plats UI).
-const openableTitles = ['Familjekarta', 'Barnets plats', 'Skola', 'Trygga platser', 'Trygghetslarm', 'Allt är okej', 'Platshistorik', 'Batterisnålt läge', 'Inställningar för platsdelning']
-const batteryToggleName = 'Aktivera batterisnålt läge (förberedd)'
+// 'School' is the status card, renamed by SchoolCardEnhancer (Plats UI).
+const openableTitles = ['Family map', 'Child\'s location', 'School', 'Safe places', 'Safety alert', 'All OK', 'Location history', 'Battery saver mode', 'Location sharing settings']
+const batteryToggleName = 'Enable battery saver (prepared)'
 
 async function openPlaceWithConsent(page) {
   await openApp(page, { reducedMotion: 'reduce' })
-  await goToSection(page, 'Plats', 'place')
-  await page.locator('#app-section-place').getByRole('checkbox', { name: 'Jag godkänner frivillig platsdelning' }).check()
+  await goToSection(page, 'Place', 'place')
+  await page.locator('#app-section-place').getByRole('checkbox', { name: 'I approve voluntary location sharing' }).check()
   await expect(page.locator('#app-section-place .place-feature-card.is-openable')).toHaveCount(9)
   return page.locator('#app-section-place .place-feature-grid')
 }
@@ -63,8 +63,8 @@ test.describe('Plats cards (consent given)', () => {
 
   test('mouse (anywhere on the card), Enter and Space each open the card once', async ({ page }) => {
     const grid = await openPlaceWithConsent(page)
-    const card = grid.locator('.place-feature-card.is-openable', { hasText: 'Familjekarta' })
-    const button = card.getByRole('button', { name: 'Familjekarta' })
+    const card = grid.locator('.place-feature-card.is-openable', { hasText: 'Family map' })
+    const button = card.getByRole('button', { name: 'Family map' })
     const clicks = await countClicks(button)
 
     // Real pointer on the card body text, not on the heading. (The card's
@@ -92,8 +92,8 @@ test.describe('Plats cards (consent given)', () => {
 
   test('the card button is named by its heading and described by status and text', async ({ page }) => {
     const grid = await openPlaceWithConsent(page)
-    const button = grid.getByRole('button', { name: 'Familjekarta', exact: true })
-    await expect(button).toHaveAccessibleName('Familjekarta')
+    const button = grid.getByRole('button', { name: 'Family map', exact: true })
+    await expect(button).toHaveAccessibleName('Family map')
     await expect(button).toHaveAccessibleDescription(/Se var familjemedlemmar befinner sig/)
   })
 
@@ -111,8 +111,8 @@ test.describe('Plats cards (consent given)', () => {
 
   test('Batterisnålt checkbox: separate Tab stop, named, Space and click toggle once, never opens the card', async ({ page }) => {
     const grid = await openPlaceWithConsent(page)
-    const card = grid.locator('.place-feature-card', { hasText: 'Batterisnålt läge' })
-    const cardButton = card.getByRole('button', { name: 'Batterisnålt läge' })
+    const card = grid.locator('.place-feature-card', { hasText: 'Battery saver mode' })
+    const cardButton = card.getByRole('button', { name: 'Battery saver mode' })
     const checkbox = card.getByRole('checkbox', { name: batteryToggleName })
 
     // Keyboard order: the card's button, then its checkbox.
@@ -148,10 +148,10 @@ test.describe('Plats cards (consent given)', () => {
 
   test('keyboard focus on a card button is shown around the card', async ({ page }) => {
     const grid = await openPlaceWithConsent(page)
-    const card = grid.locator('.place-feature-card.is-openable', { hasText: 'Familjekarta' })
+    const card = grid.locator('.place-feature-card.is-openable', { hasText: 'Family map' })
     // Keyboard focus (so :focus-visible applies): Tab onto the button.
-    const button = card.getByRole('button', { name: 'Familjekarta' })
-    await page.locator('#app-section-place').getByRole('checkbox', { name: 'Jag godkänner frivillig platsdelning' }).focus()
+    const button = card.getByRole('button', { name: 'Family map' })
+    await page.locator('#app-section-place').getByRole('checkbox', { name: 'I approve voluntary location sharing' }).focus()
     for (let index = 0; index < 20 && !(await button.evaluate((element) => element === document.activeElement)); index += 1) await page.keyboard.press('Tab')
     await expect(button).toBeFocused()
     const outline = await card.evaluate((element) => {

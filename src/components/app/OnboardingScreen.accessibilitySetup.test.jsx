@@ -10,7 +10,7 @@ function renderOnboarding(overrides = {}) {
   return render(
     <OnboardingScreen
       activityOptions={[{ label: 'Måttlig', value: 'moderate' }]}
-      goalOptions={[{ label: 'Gå ner i vikt', value: 'loss' }]}
+      goalOptions={[{ label: 'Lose weight', value: 'loss' }]}
       onCancel={null}
       onProfileFormChange={vi.fn()}
       onSubmit={vi.fn((event) => event.preventDefault())}
@@ -48,39 +48,39 @@ describe('OnboardingScreen accessibility setup entry (A11Y-7C)', () => {
   it('is optional and collapsed by default, never blocking the profile form', () => {
     renderOnboarding()
 
-    expect(screen.getByRole('button', { name: 'Spara och fortsätt' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Save and continue' })).toBeTruthy()
     expect(getDetails().open).toBe(false)
   })
 
   it('opens the accessibility setup from its summary trigger', () => {
     renderOnboarding()
 
-    fireEvent.click(screen.getByText('Anpassa InfoOnTheGo'))
+    fireEvent.click(screen.getByText('Customize InfoOnTheGo'))
 
     expect(getDetails().open).toBe(true)
-    expect(screen.getByRole('button', { name: 'Tydligare kontrast' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Clearer contrast' })).toBeTruthy()
   })
 
   it('lets the user skip without affecting the profile form', () => {
     const onProfileFormChange = vi.fn()
     renderOnboarding({ onProfileFormChange })
 
-    fireEvent.click(screen.getByText('Anpassa InfoOnTheGo'))
-    fireEvent.click(screen.getByRole('button', { name: 'Inte nu' }))
+    fireEvent.click(screen.getByText('Customize InfoOnTheGo'))
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
 
     expect(getDetails().open).toBe(false)
     expect(onProfileFormChange).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Spara och fortsätt' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Save and continue' })).toBeTruthy()
   })
 
   it('applies a real preference change through the shared local store and can be finished', () => {
     renderOnboarding()
 
-    fireEvent.click(screen.getByText('Anpassa InfoOnTheGo'))
-    fireEvent.click(screen.getByRole('button', { name: 'Stor text' }))
+    fireEvent.click(screen.getByText('Customize InfoOnTheGo'))
+    fireEvent.click(screen.getByRole('button', { name: 'Large text' }))
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toContain('"textSize":"large"')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Klart' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(getDetails().open).toBe(false)
     // The choice made stays saved even after the panel collapses.
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toContain('"textSize":"large"')

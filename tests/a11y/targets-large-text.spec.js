@@ -101,12 +101,12 @@ test.describe('Target size (8M B5, B-N2, B-N3)', () => {
 
   test('checkboxes: every label hit area in Må bra, Mat, Teckenspråk, Import & Export, AI Coach and Plats is at least 24 x 24', async ({ page }, testInfo) => {
     const failures = []
-    for (const title of ['Må bra', 'Mat', 'Teckenspråk', 'Import & Export', 'AI Coach']) {
+    for (const title of ['Wellbeing', 'Food', 'Sign language', 'Import & Export', 'AI Coach']) {
       await openFolder(page, title)
       const areas = await measureEach(page, '#app-section-more input[type=checkbox]')
       expect(areas.length, `${title} has checkboxes`).toBeGreaterThan(0)
       failures.push(...smallTargets(areas).map((failure) => `${title}: ${failure}`))
-      if (title === 'Må bra') {
+      if (title === 'Wellbeing') {
         // Keyboard: Space toggles, focus is visible.
         const box = page.locator('.wellbeing-reasons input[type=checkbox]').first()
         await expectKeyboardFocusVisible(page, box)
@@ -118,7 +118,7 @@ test.describe('Target size (8M B5, B-N2, B-N3)', () => {
       }
     }
     await openApp(page, { reducedMotion: 'reduce' })
-    await goToSection(page, 'Plats', 'place')
+    await goToSection(page, 'Place', 'place')
     const place = await measureEach(page, '#app-section-place input[type=checkbox]')
     expect(place.length).toBeGreaterThan(0)
     failures.push(...smallTargets(place).map((failure) => `Plats: ${failure}`))
@@ -194,10 +194,10 @@ for (const [modeName, { deviceScaleFactor, preferences, viewport }] of Object.en
 
     test('every tile shows its whole text: no ellipsis, no clipping, no sideways scroll', async ({ page }, testInfo) => {
       await openApp(page, { preferences, reducedMotion: 'reduce' })
-      await goToSection(page, 'Redo!', 'redo')
-      const nothingPlanned = page.locator('#app-section-redo .ready-info-tile-copy span', { hasText: 'Inget planerat ännu' })
+      await goToSection(page, 'Ready!', 'redo')
+      const nothingPlanned = page.locator('#app-section-redo .ready-info-tile-copy span', { hasText: 'Nothing planned yet' })
       await expect(nothingPlanned).toBeVisible()
-      await expect(page.locator('#app-section-redo .ready-action-tile strong', { hasText: 'Minnesträning' })).toBeVisible()
+      await expect(page.locator('#app-section-redo .ready-action-tile strong', { hasText: 'Memory training' })).toBeVisible()
       await scrollIntoViewAll(page, '#app-section-redo .ready-bottom-row')
       const { problems, tiles } = await page.evaluate(tileTextProblems)
       expect(tiles).toBeGreaterThanOrEqual(5)

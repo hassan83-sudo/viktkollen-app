@@ -19,7 +19,7 @@ const extraLarge = { largeControls: true, textSize: 'extra-large' }
 async function openEconomy(page, preferences = null) {
   await openApp(page, { preferences, reducedMotion: 'reduce' })
   await goToSection(page, 'Mer', 'more')
-  await page.locator('#app-section-more').getByRole('button', { name: /^Ekonomi/ }).first().click()
+  await page.locator('#app-section-more').getByRole('button', { name: /^Economy/ }).first().click()
   await page.locator('.economy-activation').getByRole('button').click()
   const tablist = page.locator('#app-section-more .economy-tabs[role=tablist]')
   await expect(tablist).toBeVisible()
@@ -55,9 +55,9 @@ test.describe('Ekonomi reflow (8Z1 B-8Z1-N1)', () => {
 
 test('Ekonomi text alternative is a real, visually hidden data table (8Y C15)', async ({ page }, testInfo) => {
   await openEconomy(page)
-  const table = page.getByRole('table', { name: 'Textalternativ till utgiftstavlan' })
+  const table = page.getByRole('table', { name: 'Text alternative for the expense board' })
   await expect(table).toHaveCount(1)
-  await expect(table.getByRole('columnheader')).toHaveText(['Kategori', 'Belopp', 'Andel'])
+  await expect(table.getByRole('columnheader')).toHaveText(['Category', 'Amount', 'Share'])
   const rowHeaders = table.getByRole('rowheader')
   expect(await rowHeaders.count()).toBeGreaterThan(0)
   // Every data row has its category as row header and one cell per column.
@@ -69,7 +69,7 @@ test('Ekonomi text alternative is a real, visually hidden data table (8Y C15)', 
   const { nodes } = await cdp.send('Accessibility.getFullAXTree')
   await cdp.detach()
   const roles = nodes.filter((node) => !node.ignored).map((node) => `${node.role?.value}:${node.name?.value || ''}`)
-  for (const header of ['Kategori', 'Belopp', 'Andel']) expect(roles).toContain(`columnheader:${header}`)
+  for (const header of ['Category', 'Amount', 'Share']) expect(roles).toContain(`columnheader:${header}`)
   // Hidden by its wrapper: nothing of the table is painted in the layout.
   const box = await table.evaluate((element) => {
     const wrapper = element.parentElement.getBoundingClientRect()
@@ -88,36 +88,36 @@ test('Ekonomi forms always say why an entry was not saved (8Y C14)', async ({ pa
   await expect(region).toHaveCount(1)
   await expect(region).toHaveAttribute('role', 'status')
   await region.evaluate((element) => { element.dataset.probe = 'same-region' })
-  await tablist.getByRole('tab', { name: 'Köp', exact: true }).click()
+  await tablist.getByRole('tab', { name: 'Purchases', exact: true }).click()
   const form = page.locator('#economy-tabpanel form').first()
   const submit = form.locator('button[type=submit]')
 
   await submit.focus()
   await page.keyboard.press('Enter')
-  await expect(region).toHaveText('Ange ett giltigt belopp.')
+  await expect(region).toHaveText('Enter a valid amount.')
   await expect(submit).toBeFocused()
 
-  await form.getByLabel('Belopp').fill('120')
+  await form.getByLabel('Amount').fill('120')
   await submit.focus()
   await page.keyboard.press('Enter')
-  await expect(region).toHaveText('Fyll i namn eller beskrivning.')
+  await expect(region).toHaveText('Enter a name or description.')
   await expect(submit).toBeFocused()
   await expectFocusVisible(page)
 
-  await form.getByLabel('Beskrivning').fill('Lunch')
+  await form.getByLabel('Description').fill('Lunch')
   await submit.focus()
   await page.keyboard.press('Enter')
-  await expect(region).toHaveText('Sparat lokalt.')
+  await expect(region).toHaveText('Saved locally.')
   await expect(region).toHaveAttribute('data-probe', 'same-region')
   // Only one live region carries the message.
-  expect(await page.locator('[role=status]:has-text("Sparat lokalt."), [aria-live]:has-text("Sparat lokalt.")').count()).toBe(1)
+  expect(await page.locator('[role=status]:has-text("Saved locally."), [aria-live]:has-text("Saved locally.")').count()).toBe(1)
   await expectNoBlockingAxeViolations(page, testInfo, 'economy-form-status', { block: moderate, include: '#economy-center' })
 })
 
 test('goal form: a goal that cannot be created is announced as an error (8Y C14)', async ({ page }, testInfo) => {
   await openApp(page, { reducedMotion: 'reduce' })
-  await goToSection(page, 'Min resa', 'journey')
-  await page.locator('#app-section-journey').getByRole('button', { name: 'Mål & vanor', exact: true }).first().click()
+  await goToSection(page, 'My journey', 'journey')
+  await page.locator('#app-section-journey').getByRole('button', { name: 'Goals & habits', exact: true }).first().click()
   const form = page.locator('#app-section-journey form').filter({ has: page.getByRole('heading', { name: 'Skapa mål' }) })
   await expect(form).toBeVisible({ timeout: 15000 })
   // A protein target of 5 g passes the native checks (required, min=1) but
@@ -136,19 +136,19 @@ test('goal form: a goal that cannot be created is announced as an error (8Y C14)
 async function openMat(page) {
   await openApp(page, { reducedMotion: 'reduce' })
   await goToSection(page, 'Mer', 'more')
-  await page.locator('#app-section-more').getByRole('button', { name: /^Mat/ }).first().click()
+  await page.locator('#app-section-more').getByRole('button', { name: /^Food/ }).first().click()
   await expect(page.locator('#app-section-more .lazy-section-fallback')).toHaveCount(0, { timeout: 15000 })
 }
 
 test('recipe form: a recipe that cannot be saved is announced, and the field is marked invalid (8Y C14)', async ({ page }, testInfo) => {
   await openMat(page)
-  await page.locator('#app-section-more').getByRole('button', { name: 'Recept', exact: true }).first().click()
+  await page.locator('#app-section-more').getByRole('button', { name: 'Recipes', exact: true }).first().click()
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Skapa recept' }) })
   const submit = form.getByRole('button', { name: 'Skapa recept' })
   await submit.focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('#app-section-more [role=status]').filter({ hasText: 'Receptet kunde inte sparas. Kontrollera fälten.' })).toHaveCount(1)
-  const name = form.getByRole('textbox', { name: 'Namn' }).first()
+  const name = form.getByRole('textbox', { name: 'Name' }).first()
   await expect(name).toHaveAttribute('aria-invalid', 'true')
   await expect(name).toHaveAccessibleDescription(/.+/)
   await expectFocusVisible(page)
@@ -157,9 +157,9 @@ test('recipe form: a recipe that cannot be saved is announced, and the field is 
 
 test('meal form: a failed save marks the field invalid and moves focus to it (8Y C14)', async ({ page }, testInfo) => {
   await openMat(page)
-  await page.locator('#app-section-more').getByRole('button', { name: 'Lägg till måltid' }).first().click()
-  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Spara måltid' }) })
-  const submit = form.getByRole('button', { name: 'Spara måltid' })
+  await page.locator('#app-section-more').getByRole('button', { name: 'Add meal' }).first().click()
+  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save meal' }) })
+  const submit = form.getByRole('button', { name: 'Save meal' })
   await submit.focus()
   await page.keyboard.press('Enter')
   // Focus goes to the first invalid field; its label carries the error text,
@@ -227,10 +227,10 @@ test.describe('8X dialog edge (8Y C-8Y-N1)', () => {
       if (forcedColors) await page.emulateMedia({ forcedColors, reducedMotion: 'reduce' })
       await openApp(page, { preferences, reducedMotion: 'reduce' })
       await openAccessibilityFolder(page)
-      const reset = page.getByRole('button', { name: 'Återställ tillgänglighetsinställningar' })
+      const reset = page.getByRole('button', { name: 'Reset accessibility settings' })
       await reset.focus()
       await page.keyboard.press('Enter')
-      const dialog = page.getByRole('alertdialog', { name: 'Återställ tillgänglighetsinställningar' })
+      const dialog = page.getByRole('alertdialog', { name: 'Reset accessibility settings' })
       await expect(dialog).toBeVisible()
       const border = await dialog.evaluate((element) => {
         const style = getComputedStyle(element)

@@ -74,8 +74,8 @@ describe('label in name and landmarks (A11Y-8G)', () => {
 
     it('Hem and Inställningar are reachable by the words on screen', () => {
       render(<BottomNavigation activeSection="more" onSectionChange={vi.fn()} />)
-      expect(screen.getByRole('link', { name: 'Hem' }).getAttribute('href')).toBe('#app-section-home')
-      expect(screen.getByRole('link', { name: 'Inställningar' }).getAttribute('aria-current')).toBe('page')
+      expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('#app-section-home')
+      expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('aria-current')).toBe('page')
     })
   })
 
@@ -125,12 +125,12 @@ describe('label in name and landmarks (A11Y-8G)', () => {
 
     it('keeps Dagens läge and InfoOnTheGo Live as exactly one named region each', () => {
       renderHome()
-      expect(screen.getAllByRole('region', { name: 'Dagens läge' })).toHaveLength(1)
+      expect(screen.getAllByRole('region', { name: 'Today’s mood' })).toHaveLength(1)
       expect(screen.getAllByRole('region', { name: 'InfoOnTheGo Live' })).toHaveLength(1)
       // Dagens läge reuses its visible heading.
-      const today = screen.getByRole('region', { name: 'Dagens läge' })
+      const today = screen.getByRole('region', { name: 'Today’s mood' })
       expect(today.getAttribute('aria-labelledby')).toBe('overview-today-title')
-      expect(within(today).getByRole('heading', { name: 'Dagens läge' })).toBeTruthy()
+      expect(within(today).getByRole('heading', { name: 'Today’s mood' })).toBeTruthy()
     })
   })
 })

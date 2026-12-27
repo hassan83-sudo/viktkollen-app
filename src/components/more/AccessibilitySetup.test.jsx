@@ -34,59 +34,59 @@ describe('AccessibilitySetup (A11Y-7C)', () => {
     render(<AccessibilitySetup onFinish={onFinish} />)
 
     expect(document.querySelectorAll('[required]').length).toBe(0)
-    fireEvent.click(screen.getByRole('button', { name: 'Klart' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(onFinish).toHaveBeenCalledTimes(1)
   })
 
   it('offers a working Skip / Inte nu action only when explicitly requested', () => {
     const onSkip = vi.fn()
     render(<AccessibilitySetup showSkip onFinish={vi.fn()} onSkip={onSkip} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Inte nu' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
     expect(onSkip).toHaveBeenCalledTimes(1)
 
     cleanup()
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: 'Inte nu' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull()
   })
 
   it('loads existing stored preferences correctly on mount', () => {
     window.localStorage.setItem(accessibilityPreferencesKey, JSON.stringify({ highContrast: true, textSize: 'large' }))
     render(<AccessibilitySetup onFinish={vi.fn()} />)
 
-    expect(screen.getByRole('button', { name: 'Stor text' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Tydligare kontrast' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Large text' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Clearer contrast' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('can select large text', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Stor text' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Large text' }))
 
-    expect(screen.getByRole('button', { name: 'Stor text' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Large text' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: 'Normal text' }).getAttribute('aria-pressed')).toBe('false')
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toContain('"textSize":"large"')
   })
 
   it('can select extra-large text', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Extra stor text' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Extra large text' }))
 
-    expect(screen.getByRole('button', { name: 'Extra stor text' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Extra large text' }).getAttribute('aria-pressed')).toBe('true')
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toContain('"textSize":"extra-large"')
   })
 
   it('only one text size is selected at a time', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Stor text' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Extra stor text' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Large text' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Extra large text' }))
 
-    expect(screen.getByRole('button', { name: 'Extra stor text' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Stor text' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Extra large text' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Large text' }).getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByRole('button', { name: 'Normal text' }).getAttribute('aria-pressed')).toBe('false')
   })
 
   it('toggles high contrast', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'Tydligare kontrast' })
+    const button = screen.getByRole('button', { name: 'Clearer contrast' })
 
     fireEvent.click(button)
     expect(button.getAttribute('aria-pressed')).toBe('true')
@@ -96,7 +96,7 @@ describe('AccessibilitySetup (A11Y-7C)', () => {
 
   it('toggles large controls', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'Större knappar och tryckytor' })
+    const button = screen.getByRole('button', { name: 'Larger buttons and tap targets' })
 
     fireEvent.click(button)
     expect(button.getAttribute('aria-pressed')).toBe('true')
@@ -105,7 +105,7 @@ describe('AccessibilitySetup (A11Y-7C)', () => {
 
   it('toggles line spacing', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'Mer luft mellan rader' })
+    const button = screen.getByRole('button', { name: 'More space between lines' })
 
     fireEvent.click(button)
     expect(button.getAttribute('aria-pressed')).toBe('true')
@@ -114,7 +114,7 @@ describe('AccessibilitySetup (A11Y-7C)', () => {
 
   it('toggles reduced motion', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'Minska animationer' })
+    const button = screen.getByRole('button', { name: 'Reduce animation' })
 
     fireEvent.click(button)
     expect(button.getAttribute('aria-pressed')).toBe('true')
@@ -123,38 +123,38 @@ describe('AccessibilitySetup (A11Y-7C)', () => {
 
   it('does not expose deferred behavioral-only flags as working choices', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: /Undvik precisa gester/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Ge mig mer tid/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Avoid precise gestures/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Give me more time/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /enkelt läge/i })).toBeNull()
   })
 
   it('applies every change live to its own preview panel', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    const preview = () => screen.getByLabelText('Förhandsvisning')
+    const preview = () => screen.getByLabelText('Preview')
 
     expect(preview().getAttribute('data-a11y-high-contrast')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Tydligare kontrast' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clearer contrast' }))
     expect(preview().getAttribute('data-a11y-high-contrast')).toBe('true')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Extra stor text' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Extra large text' }))
     expect(preview().getAttribute('data-a11y-text-size')).toBe('extra-large')
   })
 
   it('reset works live, clearing the preview and the stored preferences immediately', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Tydligare kontrast' }))
-    expect(screen.getByLabelText('Förhandsvisning').getAttribute('data-a11y-high-contrast')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Clearer contrast' }))
+    expect(screen.getByLabelText('Preview').getAttribute('data-a11y-high-contrast')).toBe('true')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Återställ' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
 
-    expect(screen.getByLabelText('Förhandsvisning').getAttribute('data-a11y-high-contrast')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Tydligare kontrast' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByLabelText('Preview').getAttribute('data-a11y-high-contrast')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Clearer contrast' }).getAttribute('aria-pressed')).toBe('false')
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toBeNull()
   })
 
   it('persists settings through the existing local preference store, not a second one', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Mer luft mellan rader' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More space between lines' }))
 
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toContain('"lineSpacing":true')
     const accessibilityKeys = Object.keys(window.localStorage).filter((key) => key.toLowerCase().includes('accessibility'))
@@ -166,8 +166,8 @@ describe('AccessibilitySetup (A11Y-7C)', () => {
       throw new Error('no network call expected')
     })
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Tydligare kontrast' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Återställ' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clearer contrast' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
 
     expect(fetchSpy).not.toHaveBeenCalled()
     fetchSpy.mockRestore()
@@ -175,7 +175,7 @@ describe('AccessibilitySetup (A11Y-7C)', () => {
 
   it('is fully keyboard operable', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    const button = screen.getByRole('button', { name: 'Tydligare kontrast' })
+    const button = screen.getByRole('button', { name: 'Clearer contrast' })
 
     button.focus()
     expect(document.activeElement).toBe(button)
@@ -189,14 +189,14 @@ describe('AccessibilitySetup (A11Y-7C)', () => {
       expect(button.textContent.trim().length).toBeGreaterThan(0)
     })
 
-    const contrastButton = screen.getByRole('button', { name: 'Tydligare kontrast' })
+    const contrastButton = screen.getByRole('button', { name: 'Clearer contrast' })
     expect(contrastButton.hasAttribute('aria-pressed')).toBe(true)
   })
 
   it('reuses already-verified, touch-target-sized accessibility classes for 390px/430px', () => {
     render(<AccessibilitySetup onFinish={vi.fn()} />)
-    expect(screen.getByRole('button', { name: 'Stor text' }).className).toContain('accessibility-option-card')
-    expect(screen.getByRole('button', { name: 'Tydligare kontrast' }).className).toContain('accessibility-preference-toggle')
+    expect(screen.getByRole('button', { name: 'Large text' }).className).toContain('accessibility-option-card')
+    expect(screen.getByRole('button', { name: 'Clearer contrast' }).className).toContain('accessibility-preference-toggle')
     expect(appCss).toContain('@media (max-width: 430px)')
     expect(appCss).toContain('.accessibility-option-card')
     expect(appCss).toContain('.accessibility-preference-toggle')

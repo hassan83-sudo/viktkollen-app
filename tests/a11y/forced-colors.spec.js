@@ -117,7 +117,7 @@ function forcedControlProblems(root) {
 test.describe('forced colors (8M B11)', () => {
   test('bottom navigation: the current section is marked, in every section; focus stays visible', async ({ page }) => {
     await openForced(page)
-    for (const [label, id] of [['Hem', null], ['Redo!', 'redo'], ['Plats', 'place'], ['Min resa', 'journey'], ['Stället', 'social'], ['Mer', 'more']]) {
+    for (const [label, id] of [['Home', null], ['Ready!', 'redo'], ['Place', 'place'], ['My journey', 'journey'], ['The Spot', 'social'], ['Mer', 'more']]) {
       if (id) await goToSection(page, label, id)
       await settle(page)
       const { compared, problems } = await page.evaluate(forcedStateProblems)
@@ -146,12 +146,12 @@ test.describe('forced colors (8M B11)', () => {
       failures.push(...stops.filter((stop) => stop.problems.length).map((stop) => `${label}: ${stop.name}: ${stop.problems.join(', ')}`))
     }
     await openForced(page)
-    await check('Hem')
-    await goToSection(page, 'Redo!', 'redo')
-    await check('Redo')
-    await goToSection(page, 'Min resa', 'journey')
-    await check('Min resa')
-    for (const title of ['Mat', 'AI Coach', 'Må bra']) {
+    await check('Home')
+    await goToSection(page, 'Ready!', 'redo')
+    await check('Ready')
+    await goToSection(page, 'My journey', 'journey')
+    await check('My journey')
+    for (const title of ['Food', 'AI Coach', 'Wellbeing']) {
       await openFolderForced(page, title)
       await check(title)
     }
@@ -160,7 +160,7 @@ test.describe('forced colors (8M B11)', () => {
 
   test('selected chips, tabs, segments and toggles are marked (Min resa, Stället, AI Coach, Tillgänglighet)', async ({ page }) => {
     await openForced(page)
-    for (const [label, id] of [['Min resa', 'journey'], ['Stället', 'social']]) {
+    for (const [label, id] of [['My journey', 'journey'], ['The Spot', 'social']]) {
       await goToSection(page, label, id)
       await settle(page)
       const { compared, problems } = await page.evaluate(forcedStateProblems)
@@ -168,9 +168,9 @@ test.describe('forced colors (8M B11)', () => {
       expect(problems, label).toEqual([])
     }
     // Min resa: the selected view is also programmatic.
-    await goToSection(page, 'Min resa', 'journey')
-    await expect(page.getByRole('group', { name: 'Min resa - navigering' }).getByRole('button', { name: 'Översikt' })).toHaveAttribute('aria-pressed', 'true')
-    for (const title of ['AI Coach', 'Tillgänglighet & hjälpmedel']) {
+    await goToSection(page, 'My journey', 'journey')
+    await expect(page.getByRole('group', { name: 'My journey - navigation' }).getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-pressed', 'true')
+    for (const title of ['AI Coach', 'Accessibility & aids']) {
       await openFolderForced(page, title)
       await settle(page)
       const { compared, problems } = await page.evaluate(forcedStateProblems)
@@ -187,7 +187,7 @@ test.describe('forced colors (8M B11)', () => {
     expect(await page.evaluate(forcedBorderProblems, ['.achievement-card', '.achievement-section', '.coach-v2-recommendation', '.social-card'])).toEqual([])
     expect(await page.evaluate(forcedControlProblems, '#achievements')).toEqual([])
 
-    await openFolderForced(page, 'Mat')
+    await openFolderForced(page, 'Food')
     expect(await page.evaluate(forcedBorderProblems, ['.nutrition-card', '.nutrition-recommendation-card'])).toEqual([])
     expect(await page.evaluate(forcedControlProblems, '#app-section-more .nutrition-action-plan')).toEqual([])
 
@@ -200,7 +200,7 @@ test.describe('forced colors (8M B11)', () => {
     dots.forEach((dot) => expect(dot.background).not.toBe(canvas))
     expect(Math.min(...dots.filter((dot) => dot.active).map((dot) => dot.width))).toBeGreaterThan(Math.max(...dots.filter((dot) => !dot.active).map((dot) => dot.width)))
 
-    await goToSection(page, 'Redo!', 'redo')
+    await goToSection(page, 'Ready!', 'redo')
     expect(await page.evaluate(forcedBorderProblems, ['.ready-checklist-card', '.ready-action-tile', '.ready-info-tile', '.ready-add-form input'])).toEqual([])
     // Validation error: text stays readable (not only colour).
     await page.locator('.ready-add-form input').focus()
@@ -209,13 +209,13 @@ test.describe('forced colors (8M B11)', () => {
     await expect(page.locator('.ready-add-form input')).toHaveAttribute('aria-invalid', 'true')
     expect(await page.evaluate(forcedControlProblems, '#app-section-redo')).toEqual([])
 
-    await openFolderForced(page, 'Må bra')
+    await openFolderForced(page, 'Wellbeing')
     expect(await page.evaluate(forcedControlProblems, '#app-section-more')).toEqual([])
   })
 
   test('dialog: bordered box, focus inside and visible, Escape closes', async ({ page }) => {
     await openForced(page)
-    await goToSection(page, 'Redo!', 'redo')
+    await goToSection(page, 'Ready!', 'redo')
     await page.locator('.ready-add-form input').fill('Nycklar')
     await page.keyboard.press('Enter')
     // Opened with the keyboard, so the initial focus is :focus-visible.
@@ -259,7 +259,7 @@ test.describe('forced colors (8M B11)', () => {
     await openForced(page)
     results.Hem = await scan()
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('.pwa-network-pill')).color)).not.toBe(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))
-    await goToSection(page, 'Redo!', 'redo')
+    await goToSection(page, 'Ready!', 'redo')
     results.Redo = await scan()
     await openFolderForced(page, 'AI Coach')
     results['AI Coach'] = await scan()

@@ -13,7 +13,7 @@ const modes = {
 
 for (const [modeName, preferences] of Object.entries(modes)) {
   test.describe(`axe views (${modeName})`, () => {
-    test('Hem', async ({ page }, testInfo) => {
+    test('Home', async ({ page }, testInfo) => {
       await openApp(page, { preferences })
       await expectNoBlockingAxeViolations(page, testInfo, `home-${modeName}`)
     })
@@ -32,7 +32,7 @@ for (const [modeName, preferences] of Object.entries(modes)) {
 
     test('AI Coach-dialog', async ({ page }, testInfo) => {
       await openApp(page, { preferences })
-      await page.getByRole('button', { name: 'Öppna Coach' }).first().click()
+      await page.getByRole('button', { name: 'Open Coach' }).first().click()
       await expect(page.getByRole('dialog', { name: 'AI Coach' })).toBeVisible()
       await expectNoBlockingAxeViolations(page, testInfo, `ai-coach-${modeName}`)
     })
@@ -40,32 +40,32 @@ for (const [modeName, preferences] of Object.entries(modes)) {
 }
 
 test.describe('axe views (default, more surfaces)', () => {
-  test('Tal & kommunikation', async ({ page }, testInfo) => {
+  test('Speech & communication', async ({ page }, testInfo) => {
     await openApp(page)
     await openAccessibilityFolder(page)
-    await page.locator('#app-section-more').getByRole('button', { name: /^Tal & kommunikation/ }).click()
-    await expect(page.getByRole('textbox', { name: /Säg detta åt mig/ })).toBeVisible()
+    await page.locator('#app-section-more').getByRole('button', { name: /^Speech & communication/ }).click()
+    await expect(page.getByRole('textbox', { name: /Say this for me/ })).toBeVisible()
     await expectNoBlockingAxeViolations(page, testInfo, 'communication')
   })
 
   test('Social-dialog', async ({ page }, testInfo) => {
     await openApp(page)
-    await page.locator('#app-section-home').getByRole('button', { name: 'Lägg till vän' }).click()
-    await expect(page.getByRole('dialog', { name: 'Vänner' })).toBeVisible()
+    await page.locator('#app-section-home').getByRole('button', { name: 'Add friend' }).click()
+    await expect(page.getByRole('dialog', { name: 'Friends' })).toBeVisible()
     await expectNoBlockingAxeViolations(page, testInfo, 'social-dialog')
   })
 
   test('Ready-dialog', async ({ page }, testInfo) => {
     await openApp(page)
-    await goToSection(page, 'Redo!', 'redo')
-    await page.locator('#app-section-redo').getByRole('button', { name: /Minnesträning/ }).first().click()
-    await expect(page.getByRole('dialog', { name: 'Alla tekniker' })).toBeVisible()
+    await goToSection(page, 'Ready!', 'redo')
+    await page.locator('#app-section-redo').getByRole('button', { name: /Memory training/ }).first().click()
+    await expect(page.getByRole('dialog', { name: 'All techniques' })).toBeVisible()
     await expectNoBlockingAxeViolations(page, testInfo, 'ready-dialog')
   })
 
   test('Place-dialog', async ({ page }, testInfo) => {
     await openApp(page)
-    await goToSection(page, 'Plats', 'place')
+    await goToSection(page, 'Place', 'place')
     await page.locator('#app-section-place input[type=checkbox]').first().check()
     await page.locator('#app-section-place .place-feature-card.is-openable', { hasText: 'Batterisnålt' }).first().click()
     await expect(page.getByRole('dialog', { name: /Batterisnålt/ })).toBeVisible()
@@ -82,11 +82,11 @@ test.describe('axe views (default, more surfaces)', () => {
 test.describe('axe main sections with visible navigation (blocks moderate)', () => {
   const block = ['critical', 'serious', 'moderate']
   const sections = [
-    ['Hem', null],
-    ['Redo!', 'redo'],
-    ['Plats', 'place'],
-    ['Min resa', 'journey'],
-    ['Stället', 'social'],
+    ['Home', null],
+    ['Ready!', 'redo'],
+    ['Place', 'place'],
+    ['My journey', 'journey'],
+    ['The Spot', 'social'],
     ['Mer', 'more'],
   ]
 
@@ -105,9 +105,9 @@ test.describe('axe main sections with visible navigation (blocks moderate)', () 
     await expectNoBlockingAxeViolations(page, testInfo, 'section-accessibility', { block })
   })
 
-  test('Notis', async ({ page }, testInfo) => {
+  test('Notices', async ({ page }, testInfo) => {
     await openApp(page)
-    await page.getByRole('button', { name: 'Alla notiser' }).click()
+    await page.getByRole('button', { name: 'All notices' }).click()
     await expect(page.locator('#app-section-notices')).toHaveClass(/is-active/)
     await expectNoBlockingAxeViolations(page, testInfo, 'section-notices', { block })
   })

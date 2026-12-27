@@ -4,7 +4,7 @@ import { inspectFocusedElement, settleFocus } from './support/hiddenFocus.js'
 
 // A11Y-8U: fixes for the 8T gap audit (docs/accessibility/
 // A11Y_8T_POST_8S_GAP_AUDIT.md): focus recovery (B-8T-N1), Home advice with
-// large text (B-8T-N3), 65+ form feedback (B-8T-N4) and the "Ring 112" hit
+// large text (B-8T-N3), 65+ form feedback (B-8T-N4) and the "Call 112" hit
 // area (B-8T-N8). Må bra reflow (B-8T-N2) is gated for every Mer folder in
 // more-folders.spec.js (C-8T-N1).
 
@@ -42,10 +42,10 @@ test.describe('focus recovery (8T B-8T-N1)', () => {
     await expectVisibleFocusNotBody(page)
   })
 
-  test('Redo: after "Ja, radera" focus goes to the next item, else the previous one, else the add field', async ({ page }) => {
+  test('Redo: after "Yes, delete" focus goes to the next item, else the previous one, else the add field', async ({ page }) => {
     await openApp(page, { reducedMotion: 'reduce' })
-    await goToSection(page, 'Redo!', 'redo')
-    const field = page.getByRole('textbox', { name: 'Lägg till sak' })
+    await goToSection(page, 'Ready!', 'redo')
+    const field = page.getByRole('textbox', { name: 'Add item' })
     for (const label of ['Nycklar', 'Plånbok', 'Mobil']) {
       await field.fill(label)
       await page.keyboard.press('Enter')
@@ -53,7 +53,7 @@ test.describe('focus recovery (8T B-8T-N1)', () => {
     const remove = async (label) => {
       await page.getByRole('button', { name: `Radera ${label}` }).focus()
       await page.keyboard.press('Enter')
-      await page.getByRole('dialog').getByRole('button', { name: 'Ja, radera' }).focus()
+      await page.getByRole('dialog').getByRole('button', { name: 'Yes, delete' }).focus()
       await page.keyboard.press('Enter')
       await expect(page.getByRole('dialog')).toHaveCount(0)
     }
@@ -89,9 +89,9 @@ test.describe('Home advice with enlarged text (8T B-8T-N3)', () => {
 test.describe('65+ medicine form feedback (8T B-8T-N4)', () => {
   test('empty and blank name: visible message in one status region, field invalid and described; correction clears it', async ({ page }) => {
     await openFolder(page, '65+')
-    const field = page.getByRole('textbox', { name: 'Medicin' })
+    const field = page.getByRole('textbox', { name: 'Medicine' })
     const message = page.locator('#senior-medicine-error')
-    const add = page.locator('#senior-65-plus form').getByRole('button', { name: 'Lägg till' })
+    const add = page.locator('#senior-65-plus form').getByRole('button', { name: 'Add' })
     const error = 'Skriv namnet på medicinen innan du lägger till.'
     await expect(message).toHaveAttribute('role', 'status')
     await expect(message).toHaveText('')
@@ -121,10 +121,10 @@ test.describe('65+ medicine form feedback (8T B-8T-N4)', () => {
   })
 })
 
-test.describe('"Ring 112" (8T B-8T-N8)', () => {
+test.describe('"Call 112" (8T B-8T-N8)', () => {
   test('emergency link: hit area at least 24 px high, keyboard focus visible', async ({ page }) => {
-    await openFolder(page, 'Graviditet')
-    const link = page.getByRole('link', { name: 'Ring 112' })
+    await openFolder(page, 'Pregnancy')
+    const link = page.getByRole('link', { name: 'Call 112' })
     await expect(link).toHaveAttribute('href', 'tel:112')
     await link.scrollIntoViewIfNeeded()
     const box = await link.boundingBox()

@@ -4,7 +4,7 @@ import { openApp, goToSection, horizontalOverflow } from '../a11y/support/app.js
 async function openHelp(page) {
   await openApp(page)
   await goToSection(page, 'Mer', 'more')
-  await page.locator('#app-section-more').getByRole('button', { name: /Konto och app/ }).click()
+  await page.locator('#app-section-more').getByRole('button', { name: /Account and app/ }).click()
   const panel = page.getByRole('region', { name: 'AI-Hjälp', exact: true })
   await panel.getByRole('button', { name: 'Öppna AI-Hjälp' }).click()
   return panel
@@ -41,8 +41,8 @@ test('free accounts get AI help and no human support submission form', async ({ 
     handoff: 'Fortsätt med mänsklig support',
     placeholder: 'Fråga om InfoOnTheGo',
     question: 'Betalningen fungerar inte',
-    region: 'Kundtjänst',
-    send: 'Skicka',
+    region: 'Customer service',
+    send: 'Send',
   })
   await support.getByRole('button', { name: 'Kontrollera supportåtkomst' }).click()
   await expect(support.getByText('Inga ärenden här.')).toBeVisible()
@@ -77,8 +77,8 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
     handoff: 'Fortsätt med mänsklig support',
     placeholder: 'Fråga om InfoOnTheGo',
     question: 'Betalningen fungerar inte',
-    region: 'Kundtjänst',
-    send: 'Skicka',
+    region: 'Customer service',
+    send: 'Send',
   })
   await support.getByRole('button', { name: 'Kontrollera supportåtkomst' }).click()
   await expect(support.getByRole('combobox')).toHaveCount(0)
@@ -90,10 +90,10 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
   await expect(queue.getByText('Nya supportförfrågningar: 1')).toBeVisible()
   await queue.getByRole('combobox', { name: 'Prioritet' }).selectOption('normal')
   await queue.getByRole('combobox', { name: 'Status' }).selectOption('in_progress')
-  await queue.getByRole('button', { name: 'Spara', exact: true }).click()
+  await queue.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(queue.getByText('Nya supportförfrågningar: 0')).toBeVisible()
-  await queue.getByRole('textbox', { name: 'Meddelande' }).fill('Vi hjälper dig med betalningsfrågan här.')
-  await queue.getByRole('button', { name: 'Svara', exact: true }).click()
+  await queue.getByRole('textbox', { name: 'Message' }).fill('Vi hjälper dig med betalningsfrågan här.')
+  await queue.getByRole('button', { name: 'Answer', exact: true }).click()
   await expect(queue.getByText('Vi hjälper dig med betalningsfrågan här.', { exact: false })).toBeVisible()
   await support.getByRole('button', { name: /Besvarade|Replied/ }).click()
   await support.locator('.support-ticket-card summary').click()
@@ -138,7 +138,7 @@ test('explicit scanner navigation uses the real app intent; AI-Hjälp itself nev
   })
   const help = await openHelp(page)
   await help.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' }).fill('Ta mig till matscanningen')
-  await help.getByRole('button', { name: 'Skicka', exact: true }).click()
+  await help.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.locator('#nutrition-scanner-v2')).toBeVisible()
   expect(await page.evaluate(() => window.__cameraCallsBeforeScanner)).toBe(0)
 })
@@ -153,7 +153,7 @@ test('the same help panel switches Swedish, English, Arabic and Spanish', async 
   })
   await openHelp(page)
   const languages = [
-    ['sv','AI-Hjälp','Fråga om InfoOnTheGo','Skicka','ltr'],
+    ['sv','AI-Hjälp','Fråga om InfoOnTheGo','Send','ltr'],
     ['en','AI Help','Ask about InfoOnTheGo','Send','ltr'],
     ['ar','مساعدة الذكاء الاصطناعي','اسأل عن InfoOnTheGo','إرسال','rtl'],
     ['es','Ayuda IA','Pregunta sobre InfoOnTheGo','Enviar','ltr'],

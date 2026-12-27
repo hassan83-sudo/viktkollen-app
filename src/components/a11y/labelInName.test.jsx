@@ -87,8 +87,15 @@ describe('label in name and landmarks (A11Y-8G)', () => {
     it('name each folder by its visible title followed by its description', () => {
       render(<MoreHub isAuthenticated syncStatus={{ online: true, statusCode: 'synced', statusLabel: 'Synkad' }} onOpen={vi.fn()} />)
       const folders = screen.getByRole('navigation', { name: /categories/i })
-      moreHubFolders.forEach((folder) => {
-        const button = within(folders).getByRole('button', { name: `${folder.title} ${folder.description}` })
+      const buttons = within(folders).getAllByRole('button')
+      expect(buttons).toHaveLength(moreHubFolders.length)
+      buttons.forEach((button) => {
+        // The name is the visible title followed by the visible description,
+        // in the app's language (the folder list itself holds Swedish defaults).
+        const title = button.querySelector('strong').textContent
+        const description = button.querySelector('small').textContent
+        expect(title).toBeTruthy()
+        expect(within(folders).getByRole('button', { name: `${title} ${description}` })).toBe(button)
         expect(button.getAttribute('aria-label')).toBeNull()
       })
       expect(labelInNameViolations(document.body)).toEqual([])

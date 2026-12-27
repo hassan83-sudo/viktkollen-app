@@ -24,6 +24,14 @@ describe('layout stability on phones', () => {
     expect(rule).not.toMatch(/touch-action:\s*(none|pan-x|pan-y)\b/)
   })
 
+  it('gives every text field at least 16px on touch screens so iOS does not zoom on focus', () => {
+    const block = css.match(/@media \(hover: none\) and \(pointer: coarse\) \{([\s\S]*?)\n\}/)?.[1] || ''
+    expect(block).toMatch(/input:not\(\[type='checkbox'\]\)/)
+    expect(block).toMatch(/\bselect,/)
+    expect(block).toMatch(/\btextarea \{/)
+    expect(block).toMatch(/font-size:\s*max\(16px, 1em\) !important;/)
+  })
+
   it('stops sideways sliding where overflow: clip is not supported', () => {
     expect(css).toMatch(/@supports not \(overflow-x: clip\) \{\s*html,\s*body \{\s*overflow-x: hidden;/)
   })

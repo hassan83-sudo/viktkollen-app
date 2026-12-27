@@ -84,10 +84,10 @@ test.describe('GlobalSearch combobox (8M B4)', () => {
     expect(count).toBeGreaterThan(1)
     const status = page.locator('#global-search-status')
     await expect(status).toHaveAttribute('role', 'status')
-    await expect(status).toHaveText(`${count} träffar`)
+    await expect(status).toHaveText(`${count} results`)
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
     state = await axState(page)
-    expect(state.statusText).toBe(`${count} träffar`)
+    expect(state.statusText).toBe(`${count} results`)
     // Only the small status is live; the list is not.
     const live = await page.locator('.global-search-dialog').evaluate((dialog) => [...dialog.querySelectorAll('[role="status"], [role="alert"], [aria-live]')].map((element) => element.id))
     expect(live).toEqual(['global-search-status'])
@@ -97,7 +97,7 @@ test.describe('GlobalSearch combobox (8M B4)', () => {
     // 0 matches: understandable feedback in the status; the nearby
     // alternatives are a labelled group of options, so the popup stays open.
     await combobox.fill('zzqx')
-    await expect(status).toHaveText('Inga exakta träffar för "zzqx". Här är närliggande alternativ.')
+    await expect(status).toHaveText('No exact matches for "zzqx". Here are nearby alternatives.')
     await expect(page.getByRole('group', { name: /Inga exakta träffar/ }).getByRole('option').first()).toBeVisible()
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
     await expectNoBlockingAxeViolations(page, testInfo, 'global-search-empty', { block: moderate, include: '.global-search-dialog' })

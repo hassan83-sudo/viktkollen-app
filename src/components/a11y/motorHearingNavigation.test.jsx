@@ -165,7 +165,7 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
       const alarm = screen.getByRole('alertdialog', { name: 'The alarm is ringing' })
       expect(alarm.getAttribute('aria-modal')).toBe('true')
       expect(document.getElementById(alarm.getAttribute('aria-describedby')).textContent).toBe('Time to wake up.')
-      expect(alarm.textContent).toContain('Larm kl. 07:00')
+      expect(alarm.textContent).toContain('Alarm at 07:00')
       expect(window.speechSynthesis.speak).toHaveBeenCalled()
     })
 

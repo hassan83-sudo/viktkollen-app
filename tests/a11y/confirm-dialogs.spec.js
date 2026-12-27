@@ -103,19 +103,19 @@ test.describe('confirm dialogs in Framsteg (8M B13)', () => {
     await page.keyboard.press('Enter')
     await expect(dialog).toHaveCount(0)
     await expect(rows).toHaveCount(2)
-    await expect(page.locator(':focus')).toHaveText('2 träffar')
+    await expect(page.locator(':focus')).toHaveText('2 results')
     await expectFocusVisibleNotBody(page)
 
     // Selected ones.
     await page.getByRole('button', { name: 'Select all visible' }).click()
     const removeSelected = page.getByRole('button', { name: 'Remove selected' })
     dialog = await openConfirm(page, removeSelected, 'Remove selected weight entries')
-    await expect(dialog).toHaveAccessibleDescription('Vill du ta bort 2 markerade viktposter?')
+    await expect(dialog).toHaveAccessibleDescription('Do you want to remove 2 selected weight entries?')
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Enter')
     await expect(dialog).toHaveCount(0)
     await expect(rows).toHaveCount(0)
-    await expect(page.locator(':focus')).toHaveText('0 träffar')
+    await expect(page.locator(':focus')).toHaveText('0 results')
     expect(native).toEqual([])
   })
 

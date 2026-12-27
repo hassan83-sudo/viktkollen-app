@@ -49,7 +49,7 @@ describe('navigation focus and confirmations (A11Y-8I)', () => {
 
     it('is a named inline question (not a modal dialog) that receives focus', () => {
       ask()
-      const question = screen.getByRole('group', { name: 'Vill du lägga till nycklarna på checklistan?' })
+      const question = screen.getByRole('group', { name: 'Do you want to add nycklarna to the checklist?' })
       expect(document.activeElement).toBe(question)
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(question.getAttribute('aria-live')).toBeNull()
@@ -62,7 +62,7 @@ describe('navigation focus and confirmations (A11Y-8I)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
       expect(screen.queryByRole('group')).toBeNull()
       expect(document.activeElement).toBe(field)
-      expect(status.textContent).toBe('nycklarna har lagts till på checklistan.')
+      expect(status.textContent).toBe('nycklarna has been added to the checklist.')
       expect(screen.getAllByRole('status')).toHaveLength(1)
     })
 

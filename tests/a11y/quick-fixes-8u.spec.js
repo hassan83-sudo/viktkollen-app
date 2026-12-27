@@ -51,7 +51,7 @@ test.describe('focus recovery (8T B-8T-N1)', () => {
       await page.keyboard.press('Enter')
     }
     const remove = async (label) => {
-      await page.getByRole('button', { name: `Radera ${label}` }).focus()
+      await page.getByRole('button', { name: `Delete ${label}` }).focus()
       await page.keyboard.press('Enter')
       await page.getByRole('dialog').getByRole('button', { name: 'Yes, delete' }).focus()
       await page.keyboard.press('Enter')
@@ -59,11 +59,11 @@ test.describe('focus recovery (8T B-8T-N1)', () => {
     }
     // Middle item: the next one takes its place.
     await remove('Plånbok')
-    await expect(page.getByRole('button', { name: 'Radera Mobil' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Delete Mobil' })).toBeFocused()
     await expectVisibleFocusNotBody(page)
     // Last item: the previous one.
     await remove('Mobil')
-    await expect(page.getByRole('button', { name: 'Radera Nycklar' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Delete Nycklar' })).toBeFocused()
     // Only item: the add field.
     await remove('Nycklar')
     await expect(field).toBeFocused()

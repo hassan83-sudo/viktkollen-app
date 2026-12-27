@@ -98,7 +98,7 @@ test.describe('confirm dialogs in Mat (8M B13)', () => {
     dialog = await openConfirm(page, removeGrot, 'Remove meal', 'Do you want to remove this meal?')
     await confirmWithKeyboard(page, dialog)
     await expect.poll(meals).toEqual(['Kvarg'])
-    await expect(page.locator(':focus')).toHaveText('1 träffar')
+    await expect(page.locator(':focus')).toHaveText('1 results')
     await expectFocusVisibleNotBody(page)
 
     // Favourite.
@@ -194,12 +194,12 @@ test.describe('confirm dialogs in Mat (8M B13)', () => {
     await templateForm.getByRole('button', { name: 'Spara mall' }).click()
     const removeTemplate = page.locator('.meal-quick-add').getByRole('button', { name: 'Delete' })
     await expect(removeTemplate).toHaveCount(1)
-    dialog = await openConfirm(page, removeTemplate, 'Delete template', 'Vill du ta bort mallen "Frukostgröt"?')
+    dialog = await openConfirm(page, removeTemplate, 'Delete template', 'Do you want to delete the template "Frukostgröt"?')
     await page.keyboard.press('Enter')
     await expect(dialog).toHaveCount(0)
     await expect(removeTemplate).toBeFocused()
     await expect(removeTemplate).toHaveCount(1)
-    dialog = await openConfirm(page, removeTemplate, 'Delete template', 'Vill du ta bort mallen "Frukostgröt"?')
+    dialog = await openConfirm(page, removeTemplate, 'Delete template', 'Do you want to delete the template "Frukostgröt"?')
     await confirmWithKeyboard(page, dialog)
     await expect(removeTemplate).toHaveCount(0)
     await expect(page.locator(':focus')).toHaveText('Sparade mallar')

@@ -182,11 +182,11 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     openCommunication()
     savePhraseViaUi('Jag vill ha kaffe')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
 
     // A11Y-8A: a labelled group that takes focus, not an assertive alert.
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.getByRole('group', { name: 'Vill du ta bort frasen "Jag vill ha kaffe"?' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Do you want to delete the phrase "Jag vill ha kaffe"?' })).toBeTruthy()
     // The phrase is not gone yet - only a confirmation is shown.
     expect(screen.getByText('Jag vill ha kaffe', { selector: '.accessibility-phrase-text' })).toBeTruthy()
   })
@@ -195,7 +195,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     renderCommunication()
     openCommunication()
     savePhraseViaUi('Jag vill ha kaffe')
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
 
@@ -208,7 +208,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     renderCommunication()
     openCommunication()
     savePhraseViaUi('Jag vill ha kaffe')
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -220,10 +220,10 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     renderCommunication()
     openCommunication()
     savePhraseViaUi('Jag vill ha kaffe')
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ångra borttagning av "Jag vill ha kaffe"' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo deleting "Jag vill ha kaffe"' }))
 
     expect(screen.getByRole('button', { name: 'Jag vill ha kaffe' })).toBeTruthy()
     expect(window.localStorage.getItem(communicationPhrasesKey)).toContain('Jag vill ha kaffe')
@@ -272,7 +272,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     openCommunication()
     savePhraseViaUi('Jag vill ha kaffe')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
 
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toContain('"highContrast":true')
@@ -285,7 +285,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     savePhraseViaUi('Jag behöver vila')
 
     expect(screen.getByRole('button', { name: 'Jag behöver vila' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Ta bort frasen Jag behöver vila' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Delete the phrase Jag behöver vila' })).toBeTruthy()
   })
 
   it('is fully keyboard operable end to end', () => {
@@ -304,7 +304,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     expect(document.activeElement).toBe(tile)
     fireEvent.click(tile)
 
-    const deleteButton = screen.getByRole('button', { name: 'Ta bort frasen Jag behöver vila' })
+    const deleteButton = screen.getByRole('button', { name: 'Delete the phrase Jag behöver vila' })
     deleteButton.focus()
     expect(document.activeElement).toBe(deleteButton)
   })
@@ -316,7 +316,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
 
     expect(screen.getByLabelText('Write your own phrase').className).toBe('')
     expect(screen.getByRole('button', { name: 'Jag behöver vila' }).className).toContain('accessibility-phrase-button')
-    expect(screen.getByRole('button', { name: 'Ta bort frasen Jag behöver vila' }).className).toContain('accessibility-my-phrase-delete')
+    expect(screen.getByRole('button', { name: 'Delete the phrase Jag behöver vila' }).className).toContain('accessibility-my-phrase-delete')
   })
 
   it('stays usable with high contrast enabled', () => {
@@ -350,7 +350,7 @@ describe('AccessibilityCommunication saved phrases - Mina fraser (A11Y-7E)', () 
     openCommunication()
     savePhraseViaUi('Jag behöver vila')
     fireEvent.click(screen.getByRole('button', { name: 'Jag behöver vila' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag behöver vila' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag behöver vila' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
 
     expect(fetchSpy).not.toHaveBeenCalled()

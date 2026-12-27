@@ -219,7 +219,7 @@ test.describe('forced colors (8M B11)', () => {
     await page.locator('.ready-add-form input').fill('Nycklar')
     await page.keyboard.press('Enter')
     // Opened with the keyboard, so the initial focus is :focus-visible.
-    await page.getByRole('button', { name: 'Radera Nycklar' }).focus()
+    await page.getByRole('button', { name: 'Delete Nycklar' }).focus()
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()

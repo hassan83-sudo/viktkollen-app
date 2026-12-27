@@ -3,7 +3,7 @@ import { goToSection, openApp } from './support/app.js'
 import { expectNoBlockingAxeViolations } from './support/axe.js'
 import { inspectFocusedElement, settleFocus } from './support/hiddenFocus.js'
 
-// A11Y-8X1 (8M B13): the date and time for "Copy" and "Lägg till idag"
+// A11Y-8X1 (8M B13): the date and time for "Copy" and "Lägg to idag"
 // in Mat (MealLogger) and "Copy" in the weight history (ProgressCenter)
 // come from a named modal with date and time fields, not window.prompt
 // (docs/accessibility/A11Y_8X1_DATE_TIME_DIALOGS.md).
@@ -37,7 +37,7 @@ async function logMeal(page, name) {
   await page.getByRole('button', { name: 'Save meal' }).click()
   await page.locator('#app-section-more summary', { hasText: 'Patterns & history' }).click()
   await page.getByRole('button', { name: 'Open history and weekly patterns' }).click()
-  const copy = page.getByRole('button', { name: `Kopiera ${name}` })
+  const copy = page.getByRole('button', { name: `Copy ${name}` })
   await expect(copy).toBeVisible()
   return copy
 }
@@ -62,11 +62,11 @@ test.describe('date and time dialogs (8M B13)', () => {
   test('Mat, "Copy": named dialog, labels, initial values, invalid, Escape, Cancel and save', async ({ page }, testInfo) => {
     const prompts = await failOnPrompt(page)
     const copy = await logMeal(page, 'Havregrynsgröt')
-    const historyCount = await page.getByRole('button', { name: 'Kopiera Havregrynsgröt' }).count()
+    const historyCount = await page.getByRole('button', { name: 'Copy Havregrynsgröt' }).count()
 
     // Open: named modal, focus in the date field, today's date and a time.
     let dialog = await openWithKeyboard(page, copy)
-    await expect(dialog).toHaveAccessibleName('Kopiera Havregrynsgröt')
+    await expect(dialog).toHaveAccessibleName('Copy Havregrynsgröt')
     await expect(dialog).toHaveAttribute('aria-modal', 'true')
     await expect(dialog).toHaveAccessibleDescription('Enter the date as YYYY-MM-DD and the time as HH:MM.')
     const date = dialog.getByLabel('Date')
@@ -125,7 +125,7 @@ test.describe('date and time dialogs (8M B13)', () => {
     await page.keyboard.press('Enter')
     await expect(dialog).toHaveCount(0)
     await expect(copy).toBeFocused()
-    await expect(page.getByRole('button', { name: 'Kopiera Havregrynsgröt' })).toHaveCount(historyCount)
+    await expect(page.getByRole('button', { name: 'Copy Havregrynsgröt' })).toHaveCount(historyCount)
 
     // Valid save with Enter in the time field: the copy is added and focus
     // returns to the trigger.
@@ -133,19 +133,19 @@ test.describe('date and time dialogs (8M B13)', () => {
     await time.fill('08:15')
     await time.press('Enter')
     await expect(dialog).toHaveCount(0)
-    await expect(page.locator(':focus')).toHaveAccessibleName('Kopiera Havregrynsgröt')
+    await expect(page.locator(':focus')).toHaveAccessibleName('Copy Havregrynsgröt')
     await expectFocusVisibleNotBody(page)
-    await expect.poll(() => page.getByRole('button', { name: 'Kopiera Havregrynsgröt' }).count()).toBeGreaterThan(historyCount)
+    await expect.poll(() => page.getByRole('button', { name: 'Copy Havregrynsgröt' }).count()).toBeGreaterThan(historyCount)
     expect(prompts).toEqual([])
   })
 
-  test('Mat, favourite "Lägg till idag": same dialog, saves and restores focus', async ({ page }, testInfo) => {
+  test('Mat, favourite "Lägg to idag": same dialog, saves and restores focus', async ({ page }, testInfo) => {
     const prompts = await failOnPrompt(page)
     await logMeal(page, 'Kvarg')
     await page.getByRole('button', { name: 'Spara Kvarg som favorit' }).click()
     await page.locator('#app-section-more summary', { hasText: 'Tools' }).click()
     await page.getByRole('button', { name: 'Favorites', exact: true }).click()
-    const add = page.getByRole('button', { name: 'Lägg till idag' }).first()
+    const add = page.getByRole('button', { name: 'Lägg to idag' }).first()
     await expect(add).toBeVisible()
     const storedKvarg = () => page.evaluate(() => {
       try {
@@ -158,7 +158,7 @@ test.describe('date and time dialogs (8M B13)', () => {
     expect(copies).toBeGreaterThan(0)
 
     const dialog = await openWithKeyboard(page, add)
-    await expect(dialog).toHaveAccessibleName('Lägg till Kvarg')
+    await expect(dialog).toHaveAccessibleName('Lägg to Kvarg')
     await expect(dialog.getByLabel('Date')).toBeFocused()
     await expectNoBlockingAxeViolations(page, testInfo, 'favorite-dialog', { block: moderate, include: '.date-time-dialog' })
     await dialog.getByRole('button', { name: 'Add' }).click()
@@ -182,7 +182,7 @@ test.describe('date and time dialogs (8M B13)', () => {
     const rows = await page.locator('#app-section-more .progress-actions').count()
 
     let dialog = await openWithKeyboard(page, copy)
-    await expect(dialog).toHaveAccessibleName(`Kopiera vikten 80,4 kg från ${entryDate}`)
+    await expect(dialog).toHaveAccessibleName(`Copy the weight 80,4 kg from ${entryDate}`)
     const date = dialog.getByLabel('Date')
     const time = dialog.getByLabel('Time')
     await expect(date).toBeFocused()

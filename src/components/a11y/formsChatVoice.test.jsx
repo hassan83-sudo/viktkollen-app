@@ -240,8 +240,8 @@ describe('forms, chat and voice accessibility (A11Y-8D)', () => {
           reminderStatus=""
         />,
       )
-      const mealTime = screen.getByLabelText('Tid för Måltider')
-      const waterTime = screen.getByLabelText('Tid för Vatten')
+      const mealTime = screen.getByLabelText('Time for Måltider')
+      const waterTime = screen.getByLabelText('Time for Vatten')
       expect(mealTime.getAttribute('type')).toBe('time')
       expect(waterTime).not.toBe(mealTime)
       const description = document.getElementById(mealTime.getAttribute('aria-describedby'))

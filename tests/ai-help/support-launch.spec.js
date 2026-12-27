@@ -38,7 +38,7 @@ test('free accounts get AI help and no human support submission form', async ({ 
   await page.route('**/api/support', (route) => route.fulfill({ json: { ok: true, eligible: false, tickets: [] } }))
   const help = await openHelp(page)
   const support = await openSupportThroughHandoff(help, {
-    handoff: 'Fortsätt med mänsklig support',
+    handoff: 'Continue with mänsklig support',
     placeholder: 'Fråga om InfoOnTheGo',
     question: 'Betalningen fungerar inte',
     region: 'Customer service',
@@ -74,7 +74,7 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
   const help = await openHelp(page)
   await expect(page.getByRole('region', { name: 'Säkerhetscentral' })).toContainText('0 senaste händelser.')
   const support = await openSupportThroughHandoff(help, {
-    handoff: 'Fortsätt med mänsklig support',
+    handoff: 'Continue with mänsklig support',
     placeholder: 'Fråga om InfoOnTheGo',
     question: 'Betalningen fungerar inte',
     region: 'Customer service',
@@ -137,7 +137,7 @@ test('explicit scanner navigation uses the real app intent; AI-Hjälp itself nev
     }
   })
   const help = await openHelp(page)
-  await help.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' }).fill('Ta mig till matscanningen')
+  await help.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' }).fill('Ta mig to matscanningen')
   await help.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.locator('#nutrition-scanner-v2')).toBeVisible()
   expect(await page.evaluate(() => window.__cameraCallsBeforeScanner)).toBe(0)

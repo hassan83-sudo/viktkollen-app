@@ -39,7 +39,7 @@ for (const [modeName, preferences] of Object.entries(modes)) {
     const alarm = page.getByRole('alertdialog', { name: 'The alarm is ringing' })
     await expect(alarm).toBeVisible()
     await expect(alarm).toHaveAttribute('aria-modal', 'true')
-    await expect(alarm.getByText('Larm kl. 07:00')).toBeVisible()
+    await expect(alarm.getByText('Alarm at 07:00')).toBeVisible()
     await expect(alarm.getByText('Time to wake up.')).toBeVisible()
     const stop = alarm.getByRole('button', { name: 'Turn off the alarm' })
     await expect(stop).toBeFocused()

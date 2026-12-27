@@ -30,7 +30,7 @@ function createRoutineViaUi(name, steps) {
   fireEvent.change(screen.getByLabelText('Routine name'), { target: { value: name } })
   steps.forEach((step, index) => {
     if (index > 0) fireEvent.click(screen.getByRole('button', { name: 'Add step' }))
-    fireEvent.change(screen.getByLabelText(`Steg ${index + 1}`), { target: { value: step } })
+    fireEvent.change(screen.getByLabelText(`Step ${index + 1}`), { target: { value: step } })
   })
   fireEvent.click(screen.getByRole('button', { name: 'Save routine' }))
 }
@@ -68,7 +68,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     createRoutineViaUi('Morning', ['Wash your face', 'Eat breakfast'])
 
     expect(screen.getByText('Morning')).toBeTruthy()
-    expect(screen.getByText('2 steg')).toBeTruthy()
+    expect(screen.getByText('2 steps')).toBeTruthy()
     expect(window.localStorage.getItem(routinesStorageKey)).toContain('Wash your face')
   })
 
@@ -76,7 +76,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     renderRoutines()
     openRoutines()
     fireEvent.click(screen.getByRole('button', { name: 'Create new routine' }))
-    fireEvent.change(screen.getByLabelText('Steg 1'), { target: { value: 'Ett steg' } })
+    fireEvent.change(screen.getByLabelText('Step 1'), { target: { value: 'Ett steps' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save routine' }))
 
     expect(screen.getByText('Write a name before saving.')).toBeTruthy()
@@ -119,7 +119,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     renderRoutines()
     openRoutines()
     for (let i = 0; i < 10; i += 1) {
-      createRoutineViaUi(`Rutin ${i}`, ['Ett steg'])
+      createRoutineViaUi(`Rutin ${i}`, ['Ett steps'])
     }
 
     expect(screen.getByRole('button', { name: 'Create new routine' }).hasAttribute('disabled')).toBe(true)
@@ -150,7 +150,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     openRoutines()
     fireEvent.click(screen.getByRole('button', { name: 'Create new routine' }))
 
-    expect(screen.getByLabelText('Steg 1').getAttribute('maxlength')).toBe('120')
+    expect(screen.getByLabelText('Step 1').getAttribute('maxlength')).toBe('120')
   })
 
   it('stays usable when stored routine data is malformed', () => {
@@ -164,7 +164,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     renderRoutines()
     openRoutines()
     const malicious = '<img src=x onerror="window.__routineXss = true">'
-    createRoutineViaUi(malicious, ['Ett steg'])
+    createRoutineViaUi(malicious, ['Ett steps'])
 
     expect(screen.getByText(malicious)).toBeTruthy()
     expect(document.querySelectorAll('img').length).toBe(0)
@@ -191,10 +191,10 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add step' }))
-    fireEvent.change(screen.getByLabelText('Steg 2'), { target: { value: 'Eat breakfast' } })
+    fireEvent.change(screen.getByLabelText('Step 2'), { target: { value: 'Eat breakfast' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save routine' }))
 
-    expect(screen.getByText('2 steg')).toBeTruthy()
+    expect(screen.getByText('2 steps')).toBeTruthy()
   })
 
   it('can remove a step from an existing routine while editing', () => {
@@ -203,10 +203,10 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     createRoutineViaUi('Morning', ['Wash your face', 'Eat breakfast'])
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort steg 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove step 2' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save routine' }))
 
-    expect(screen.getByText('1 steg')).toBeTruthy()
+    expect(screen.getByText('1 steps')).toBeTruthy()
   })
 
   it('can move a step up', () => {
@@ -215,7 +215,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     createRoutineViaUi('Morning', ['A', 'B'])
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Flytta upp steg 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move step 2 up' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save routine' }))
 
     expect(window.localStorage.getItem(routinesStorageKey)).toContain('"steps":["B","A"]')
@@ -227,7 +227,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     createRoutineViaUi('Morning', ['A', 'B'])
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Flytta ner steg 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move step 1 down' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save routine' }))
 
     expect(window.localStorage.getItem(routinesStorageKey)).toContain('"steps":["B","A"]')
@@ -271,13 +271,13 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     expect(screen.queryByText('Tre')).toBeNull()
   })
 
-  it('shows progress as "Steg X av Y"', () => {
+  it('shows progress as "Step X of Y"', () => {
     renderRoutines()
     openRoutines()
     createRoutineViaUi('Morning', ['Ett', 'Två'])
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
 
-    expect(screen.getByRole('status').textContent).toBe('Steg 1 av 2')
+    expect(screen.getByRole('status').textContent).toBe('Step 1 of 2')
   })
 
   it('Nästa advances to the next step and updates progress', () => {
@@ -289,7 +289,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
 
     expect(screen.getByText('Två')).toBeTruthy()
-    expect(screen.getByRole('status').textContent).toBe('Steg 2 av 2')
+    expect(screen.getByRole('status').textContent).toBe('Step 2 of 2')
   })
 
   it('Tillbaka returns to the previous step', () => {
@@ -328,7 +328,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Run again' }))
 
-    expect(screen.getByRole('status').textContent).toBe('Steg 1 av 2')
+    expect(screen.getByRole('status').textContent).toBe('Step 1 of 2')
     expect(screen.getByText('Ett')).toBeTruthy()
   })
 
@@ -375,21 +375,21 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
   it('requires deliberate confirmation before deleting a routine', () => {
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the routine Morgon' }))
 
     // A11Y-8A: a labelled group that takes focus, not an assertive alert.
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.getByRole('group', { name: 'Vill du ta bort rutinen "Morning"?' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Do you want to delete the routine "Morning"?' })).toBeTruthy()
     expect(screen.getByText('Morning')).toBeTruthy()
   })
 
   it('cancelling deletion preserves the routine', () => {
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' }))
+    createRoutineViaUi('Morning', ['Ett steps'])
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the routine Morgon' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -400,8 +400,8 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
   it('confirmed deletion removes the routine', () => {
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' }))
+    createRoutineViaUi('Morning', ['Ett steps'])
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the routine Morgon' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
 
@@ -412,11 +412,11 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
   it('gives the delete control an accessible name that includes the routine name', () => {
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
-    createRoutineViaUi('Evening', ['Ett annat steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
+    createRoutineViaUi('Evening', ['Ett annat steps'])
 
-    expect(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Ta bort rutinen Kväll' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Delete the routine Morgon' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Delete the routine Kväll' })).toBeTruthy()
   })
 
   it('is fully keyboard operable through create, run, and delete', () => {
@@ -426,7 +426,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     createButton.focus()
     expect(document.activeElement).toBe(createButton)
 
-    createRoutineViaUi('Morning', ['Ett steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
 
     const runButton = screen.getByRole('button', { name: 'Start' })
     runButton.focus()
@@ -444,7 +444,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     createRoutineViaUi('Morning', ['Ett', 'Två'])
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
 
-    expect(screen.getByRole('status').textContent).toBe('Steg 1 av 2')
+    expect(screen.getByRole('status').textContent).toBe('Step 1 of 2')
   })
 
   it('keeps the 44px+ touch-target foundation for run-mode controls', () => {
@@ -456,7 +456,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     saveAccessibilityPreferences({ textSize: 'extra-large' })
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
     expect(screen.getByText('Morning')).toBeTruthy()
   })
 
@@ -464,7 +464,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     saveAccessibilityPreferences({ highContrast: true })
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
     expect(screen.getByText('Morning')).toBeTruthy()
   })
 
@@ -472,7 +472,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     saveAccessibilityPreferences({ reduceMotion: true })
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     expect(screen.getByText('Morning')).toBeTruthy()
   })
@@ -488,11 +488,11 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     })
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the routine Morgon' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
 
     expect(fetchSpy).not.toHaveBeenCalled()
@@ -508,11 +508,11 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Ett hemligt rutinnamn', ['Ett hemligt steg'])
+    createRoutineViaUi('Ett hemligt rutinnamn', ['Ett hemligt steps'])
 
     logSpy.mock.calls.forEach((call) => {
       expect(String(call[0] || '')).not.toContain('Ett hemligt rutinnamn')
-      expect(String(call[0] || '')).not.toContain('Ett hemligt steg')
+      expect(String(call[0] || '')).not.toContain('Ett hemligt steps')
     })
     logSpy.mockRestore()
   })
@@ -524,7 +524,7 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     ]))
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
 
     expect(window.localStorage.getItem(communicationPhrasesKey)).toContain('Jag vill ha kaffe')
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toContain('"highContrast":true')
@@ -534,13 +534,13 @@ describe('AccessibilityRoutines - Steg för steg (A11Y-7F)', () => {
     saveAccessibilityPreferences({ highContrast: true })
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
 
     resetAccessibilityPreferences()
     expect(window.localStorage.getItem(routinesStorageKey)).toContain('Morning')
 
     saveAccessibilityPreferences({ highContrast: true })
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the routine Morgon' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
     expect(window.localStorage.getItem(accessibilityPreferencesKey)).toContain('"highContrast":true')
   })
@@ -561,9 +561,9 @@ describe('AccessibilityRoutines delete confirmation focus (A11Y-8A)', () => {
   it('moves focus to the safe Avbryt choice when the confirmation opens', () => {
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the routine Morgon' }))
 
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
   })
@@ -571,31 +571,31 @@ describe('AccessibilityRoutines delete confirmation focus (A11Y-8A)', () => {
   it('cancels with Avbryt or Escape and returns focus to the delete button', () => {
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the routine Morgon' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete the routine Morgon' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the routine Morgon' }))
     fireEvent.keyDown(screen.getByRole('button', { name: 'Cancel' }), { key: 'Escape' })
-    expect(screen.queryByRole('group', { name: 'Vill du ta bort rutinen "Morning"?' })).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' }))
+    expect(screen.queryByRole('group', { name: 'Do you want to delete the routine "Morning"?' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete the routine Morgon' }))
     expect(window.localStorage.getItem(routinesStorageKey)).toContain('Morning')
   })
 
   it('moves focus to a remaining routine, or to Skapa ny rutin, after a confirmed delete', () => {
     renderRoutines()
     openRoutines()
-    createRoutineViaUi('Morning', ['Ett steg'])
-    createRoutineViaUi('Evening', ['Ett annat steg'])
+    createRoutineViaUi('Morning', ['Ett steps'])
+    createRoutineViaUi('Evening', ['Ett annat steps'])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort rutinen Morgon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the routine Morgon' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start' }))
     expect(document.activeElement).not.toBe(document.body)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ta bort rutinen Kväll' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the routine Kväll' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Create new routine' }))
   })

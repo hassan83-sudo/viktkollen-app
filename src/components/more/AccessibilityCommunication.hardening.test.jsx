@@ -37,7 +37,7 @@ function savePhraseViaUi(text) {
   fireEvent.click(screen.getByRole('button', { name: 'Save phrase' }))
 }
 
-const longMessage = 'Jag behöver hjälp med att hitta rätt dörr till mottagningen. Kan du visa mig vägen dit och vänta med mig en stund? Jag har svårt att prata men hör allt ni säger till mig, tack så mycket.'
+const longMessage = 'Jag behöver hjälp med att hitta rätt dörr to mottagningen. Kan du visa mig vägen dit och vänta med mig en stund? Jag har svårt att prata men hör allt ni säger till mig, tack så mycket.'
 
 // A11Y-8A: hardening of the communication support (read-aloud, speech rate,
 // live status, focus and the saved-phrase limit).
@@ -281,34 +281,34 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
       renderCommunication()
       savePhraseViaUi('Jag vill ha kaffe')
 
-      fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
-      const confirmation = screen.getByRole('group', { name: 'Vill du ta bort frasen "Jag vill ha kaffe"?' })
+      fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
+      const confirmation = screen.getByRole('group', { name: 'Do you want to delete the phrase "Jag vill ha kaffe"?' })
       expect(document.activeElement).toBe(within(confirmation).getByRole('button', { name: 'Cancel' }))
 
       fireEvent.keyDown(document.activeElement, { key: 'Escape' })
 
-      expect(screen.queryByRole('group', { name: 'Vill du ta bort frasen "Jag vill ha kaffe"?' })).toBeNull()
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+      expect(screen.queryByRole('group', { name: 'Do you want to delete the phrase "Jag vill ha kaffe"?' })).toBeNull()
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
       expect(window.localStorage.getItem(communicationPhrasesKey)).toContain('Jag vill ha kaffe')
     })
 
     it('returns focus to the delete button after Avbryt', () => {
       renderCommunication()
       savePhraseViaUi('Jag vill ha kaffe')
-      fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
 
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
     })
 
     it('moves focus to Undo after a confirmed delete, and to the restored phrase after Undo', () => {
       renderCommunication()
       savePhraseViaUi('Jag vill ha kaffe')
-      fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
 
       fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
-      const undo = screen.getByRole('button', { name: 'Ångra borttagning av "Jag vill ha kaffe"' })
+      const undo = screen.getByRole('button', { name: 'Undo deleting "Jag vill ha kaffe"' })
       expect(document.activeElement).toBe(undo)
 
       fireEvent.click(undo)

@@ -17,7 +17,7 @@ const source = (path) => readFileSync(resolve(process.cwd(), path), 'utf8')
 function renderDialog(props = {}) {
   const onSave = vi.fn()
   const onCancel = vi.fn()
-  render(<DateTimeDialog initialDate="2026-09-20" initialTime="07:30" onCancel={onCancel} onSave={onSave} saveLabel="Copy" title="Kopiera Gröt" {...props} />)
+  render(<DateTimeDialog initialDate="2026-09-20" initialTime="07:30" onCancel={onCancel} onSave={onSave} saveLabel="Copy" title="Copy Gröt" {...props} />)
   return { onCancel, onSave }
 }
 
@@ -29,7 +29,7 @@ describe('DateTimeDialog', () => {
 
   it('is a named modal with labelled date and time fields and their initial values', () => {
     renderDialog()
-    const dialog = screen.getByRole('dialog', { name: 'Kopiera Gröt' })
+    const dialog = screen.getByRole('dialog', { name: 'Copy Gröt' })
     expect(dialog.getAttribute('aria-modal')).toBe('true')
     expect(dialog.getAttribute('aria-describedby')).toBeTruthy()
     const date = screen.getByLabelText('Date')

@@ -5,8 +5,8 @@ import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
 import { openHostedCheckout, readReturnedCheckoutId } from '../../services/billing/checkoutReturn.js'
 import { useTranslation } from 'react-i18next'
 import {
+  isNewCustomerMarketOpen,
   isPaymentCountryEnabled,
-  isPaymentMarketEnabled,
   regionRequired,
   suggestedBillingCountry,
 } from '../../services/billing/billingCountries.js'
@@ -161,7 +161,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       if (exceptionCountry) setTestCountry(exceptionCountry)
       // The customer's registered country is chosen in advance; they can still change it.
       const registered = readMarketAccessMetadata(user)
-      if (registered.residenceCountry && (isPaymentMarketEnabled(registered.residenceCountry, registered.residenceRegion)
+      if (registered.residenceCountry && (isNewCustomerMarketOpen(registered.residenceCountry, registered.residenceRegion)
         || registered.residenceCountry === exceptionCountry)) {
         setBillingCountry(registered.residenceCountry)
         setBillingRegion(registered.residenceRegion || '')
@@ -169,7 +169,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     }).catch(() => {})
     return () => { active = false }
   }, [isAuthenticated])
-  const countryReady = isPaymentMarketEnabled(billingCountry, billingRegion)
+  const countryReady = isNewCustomerMarketOpen(billingCountry, billingRegion)
     || Boolean(testCountry && billingCountry === testCountry && !billingRegion)
   const [returnedCheckoutId] = useState(() => readReturnedCheckoutId())
   const [reloadKey, setReloadKey] = useState(0)

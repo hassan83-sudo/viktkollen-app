@@ -7,7 +7,7 @@ import {
   requestPasswordReset,
   signUpWithEmail,
 } from '../services/authService.js'
-import { isPaymentMarketEnabled, regionRequired } from '../services/billing/billingCountries.js'
+import { isNewCustomerMarketOpen, regionRequired } from '../services/billing/billingCountries.js'
 import BillingCountryPicker from './billing/BillingCountryPicker.jsx'
 import { signupTestCountry } from '../services/marketTestSignup.js'
 import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
@@ -234,7 +234,7 @@ function AuthPanel({
         setFormError('You must be 18 or older to use InfoOnTheGo.')
         return
       }
-      if (!isPaymentMarketEnabled(residenceCountry, residenceRegion)
+      if (!isNewCustomerMarketOpen(residenceCountry, residenceRegion)
         && !(testCountry && residenceCountry === testCountry && !residenceRegion)) {
         setFormError(regionRequired(residenceCountry) ? 'Select an approved US state.' : 'Select an approved country.')
         return

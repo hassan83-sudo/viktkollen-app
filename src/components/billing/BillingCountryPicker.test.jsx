@@ -18,7 +18,7 @@ describe('BillingCountryPicker', () => {
     render(<BillingCountryPicker language="en" value="" onChange={onChange} />)
     const select = screen.getByLabelText('Which country do you live in?')
     const values = [...select.querySelectorAll('option')].map((option) => option.value).filter(Boolean)
-    expect(values.sort()).toEqual(['AR', 'AU', 'BG', 'CY', 'ES', 'FR', 'GR', 'HR', 'IT', 'NZ', 'PT', 'US'])
+    expect(values.sort()).toEqual(['AR', 'AU', 'BG', 'CY', 'ES', 'FR', 'GR', 'HR', 'IT', 'NZ', 'PT', 'SE', 'US'])
     expect(screen.queryByLabelText('Search countries')).toBeNull()
     expect(screen.getByText("We're working on making InfoOnTheGo available in more countries.")).toBeTruthy()
     fireEvent.change(select, { target: { value: 'ES' } })

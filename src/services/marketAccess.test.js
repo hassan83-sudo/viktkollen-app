@@ -4,7 +4,8 @@ import { evaluateMarketAccess, marketAccessUserData, readMarketAccessMetadata } 
 describe('marketAccess', () => {
   it('requires age 18 and an approved country or US state', () => {
     expect(evaluateMarketAccess({}).ok).toBe(false)
-    expect(evaluateMarketAccess({ age_confirmed_18: true, residence_country: 'SE' }).code).toBe('COUNTRY_NOT_SUPPORTED')
+    expect(evaluateMarketAccess({ age_confirmed_18: true, residence_country: 'NO' }).code).toBe('COUNTRY_NOT_SUPPORTED')
+    expect(evaluateMarketAccess({ age_confirmed_18: true, residence_country: 'SE' })).toMatchObject({ ok: true, residenceCountry: 'SE' })
     expect(evaluateMarketAccess({ age_confirmed_18: true, residence_country: 'US', residence_region: 'US-NY' }).code).toBe('COUNTRY_NOT_SUPPORTED')
     expect(evaluateMarketAccess({ age_confirmed_18: true, residence_country: 'ES' })).toMatchObject({
       ok: true,

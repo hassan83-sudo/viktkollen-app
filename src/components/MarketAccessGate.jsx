@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { getActiveLanguageCode } from '../i18n/index.js'
 import { saveMarketAccess } from '../services/authService.js'
-import { isPaymentMarketEnabled, regionRequired } from '../services/billing/billingCountries.js'
+import { isNewCustomerMarketOpen, regionRequired } from '../services/billing/billingCountries.js'
 import { readMarketAccessMetadata } from '../services/marketAccess.js'
 import BillingCountryPicker from './billing/BillingCountryPicker.jsx'
 
@@ -12,7 +12,7 @@ export default function MarketAccessGate({ onSaved, user = null }) {
   const [region, setRegion] = useState(existing.residenceRegion || '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const countryReady = isPaymentMarketEnabled(country, region)
+  const countryReady = isNewCustomerMarketOpen(country, region)
 
   async function submit(event) {
     event.preventDefault()

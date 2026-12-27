@@ -1,7 +1,7 @@
 import React from 'react'
 
 /**
- * Mandatory pre-purchase facts for the 12 payment countries:
+ * Mandatory pre-purchase facts for the 13 payment countries:
  * price, currency, period, renewal, cancellation.
  * Payment eligibility stays in billingCountries and the server.
  */
@@ -70,6 +70,11 @@ const noticesOneTime = {
     title: 'Información de compra',
     body: `Precio: ${PRICE} por ${PERIOD}. Cobro en coronas suecas (${CURRENCY}). InfoOnTheGo no agrega IVA argentino en el pago; las entidades financieras argentinas pueden percibir IVA del 21 % según RG 4240/2018 (ARCA). Compra única, sin renovación automática. Podés cancelar en la app en cualquier momento, sin permanencia ni preaviso; el acceso sigue hasta el final del periodo pagado y no hay más cobros.`,
   },
+  SE: {
+    lang: 'sv',
+    title: 'Köpinformation',
+    body: `Pris: ${PRICE} per 30 dagar. Betalas i svenska kronor (${CURRENCY}); priset inkluderar svensk moms. Engångsköp utan automatisk förnyelse. Du kan avsluta i appen när som helst, utan bindningstid eller uppsägningstid; tillgången gäller till slutet av den betalda perioden och inga fler dragningar görs.`,
+  },
 }
 
 const noticesWithAutoRenew = {
@@ -132,6 +137,11 @@ const noticesWithAutoRenew = {
     lang: 'es',
     title: 'Información de compra',
     body: `Precio: ${PRICE} por ${PERIOD}. Cobro en coronas suecas (${CURRENCY}). InfoOnTheGo no agrega IVA argentino en el pago; las entidades financieras argentinas pueden percibir IVA del 21 % según RG 4240/2018 (ARCA). Elegís compra única sin renovación automática o renovación automática con tu consentimiento expreso antes de pagar. Podés cancelar en la app en cualquier momento, sin permanencia ni preaviso; el acceso sigue hasta el final del periodo pagado y no hay más cobros.`,
+  },
+  SE: {
+    lang: 'sv',
+    title: 'Köpinformation',
+    body: `Pris: ${PRICE} per 30 dagar. Betalas i svenska kronor (${CURRENCY}); priset inkluderar svensk moms. Du väljer engångsköp utan automatisk förnyelse eller automatisk förnyelse med ditt uttryckliga samtycke före betalningen. Du kan avsluta i appen när som helst, utan bindningstid eller uppsägningstid; tillgången gäller till slutet av den betalda perioden och dragningarna upphör när du avslutar.`,
   },
 }
 

@@ -38,16 +38,27 @@ const EU_OTHER_SET = new Set(EU_OTHER_COUNTRY_CODES)
 /**
  * Länder där betalning är öppen: betalningsstöd och skattekrav är klarlagda.
  * Samma lista finns i billing.payment_countries, som servern och databasen
- * kontrollerar. Exakt tolv: ES PT IT FR GR CY HR BG US AU NZ AR.
+ * kontrollerar. Tretton: ES PT IT FR GR CY HR BG US AU NZ AR och SE
+ * (Sverige öppnat 27 dec 2026 tills vidare; svensk moms, försäljningsregion SE).
  * AU/NZ återanvänder GST-trösklar. AR: IVA via kortutgivare (RG 4240/2018).
  * Utanför EU gäller individuella omsättningsspärrar med
  * marginal (se migrationerna). Övriga länder öppnas först när reglerna där
  * är verifierade.
  */
 export const PAYMENT_COUNTRY_CODES = Object.freeze([
-  'ES', 'PT', 'IT', 'FR', 'GR', 'CY', 'HR', 'BG', 'US', 'AU', 'NZ', 'AR',
+  'ES', 'PT', 'IT', 'FR', 'GR', 'CY', 'HR', 'BG', 'US', 'AU', 'NZ', 'AR', 'SE',
 ])
 const PAYMENT_COUNTRY_SET = new Set(PAYMENT_COUNTRY_CODES)
+
+/**
+ * Länder som är stängda för NYA kunder: ny registrering, gratisperiod och köp.
+ * Landet ligger kvar i PAYMENT_COUNTRY_CODES, så kunder som redan finns där
+ * behåller appen och sin köpta period. Samma sak i databasen:
+ * billing.payment_countries.new_customers_enabled = false.
+ * Tom lista = inget land är stängt. Stäng ett land först när ägaren säger till.
+ */
+export const NEW_CUSTOMERS_CLOSED_COUNTRY_CODES = Object.freeze([])
+const NEW_CUSTOMERS_CLOSED_SET = new Set(NEW_CUSTOMERS_CLOSED_COUNTRY_CODES)
 
 /**
  * Länder där kunden även måste välja delstat/provins (ISO 3166-2). Bara de
@@ -119,6 +130,12 @@ export function isPaymentMarketEnabled(countryCode, regionCode = '') {
   return Boolean(region?.enabled)
 }
 
+/** Öppet för nya kunder: registrering, gratisperiod och köp. */
+export function isNewCustomerMarketOpen(countryCode, regionCode = '') {
+  return isPaymentMarketEnabled(countryCode, regionCode)
+    && !NEW_CUSTOMERS_CLOSED_SET.has(normalizeCountryCode(countryCode))
+}
+
 /** SE, EU (övriga EU) eller NON_EU. */
 export function salesRegion(code) {
   const normalized = normalizeCountryCode(code)
@@ -140,10 +157,11 @@ export function billingCountryName(code, locale = 'sv') {
   }
 }
 
-/** Godkända länder med namn på appens språk. */
+/** Godkända länder (öppna för nya kunder) med namn på appens språk. */
 export function billingCountryOptions(locale = 'sv') {
   const collator = new Intl.Collator(displayLocale(locale))
   return [...PAYMENT_COUNTRY_CODES]
+    .filter((code) => !NEW_CUSTOMERS_CLOSED_SET.has(code))
     .map((code) => ({ code, enabled: true, name: billingCountryName(code, locale) }))
     .sort((a, b) => collator.compare(a.name, b.name))
 }
@@ -168,6 +186,6 @@ export function suggestedBillingCountry({ navigatorLanguages = [] } = {}) {
   const regional = (Array.isArray(navigatorLanguages) ? navigatorLanguages : [])
     .map((tag) => String(tag || '').split('-')[1])
     .map(normalizeCountryCode)
-    .find((code) => isPaymentCountryEnabled(code))
+    .find((code) => isPaymentCountryEnabled(code) && !NEW_CUSTOMERS_CLOSED_SET.has(code))
   return regional || ''
 }

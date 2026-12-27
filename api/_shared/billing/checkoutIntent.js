@@ -8,6 +8,7 @@ import { getPlanById, isBillingAdminOnlyPlan, isPublicPaidPlan, listActivePlans 
 import {
   isPaymentCountryEnabled,
   isPaymentMarketEnabled,
+  NEW_CUSTOMERS_CLOSED_COUNTRY_CODES,
   normalizeCountryCode,
   normalizeRegionCode,
   regionRequired,
@@ -143,7 +144,7 @@ export async function beginCheckout({
   const countryCode = normalizeCountryCode(input.billing_country)
   // A time-limited test exception (see marketAccess.js) allows only the
   // account's own residence country; the database checks it again.
-  if (!isPaymentCountryEnabled(countryCode)
+  if ((!isPaymentCountryEnabled(countryCode) || NEW_CUSTOMERS_CLOSED_COUNTRY_CODES.includes(countryCode))
     && !(countryCode && normalizeCountryCode(marketTestException) === countryCode)) {
     return fail('COUNTRY_NOT_SUPPORTED', 403)
   }

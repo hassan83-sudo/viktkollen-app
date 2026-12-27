@@ -138,6 +138,7 @@ describe('database: purchase from a free trial', () => {
     expect(sql).toMatch(/new\.status is distinct from 'ACTIVE'/)
     expect(sql).toMatch(/set status = 'CANCELED'/)
     expect(sql).not.toMatch(/\bdelete\s+from\b|\btruncate\b|drop\s+table/i)
-    expect(sql).not.toMatch(/account_trials/i.source.replace('account_trials', 'delete from billing.account_trials'))
+    // The trial stays used: account_trials is not touched.
+    expect(sql).not.toMatch(/(update|insert into|delete from)\s+billing\.account_trials/i)
   })
 })

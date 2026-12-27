@@ -20298,3 +20298,9 @@ body.required-update-open .bottom-nav { display: none !important; }
 /* Safety box: each risk type (Eating, Touch, Allergy, Varieties, Identification) on its own line. */
 .nature-fact.is-danger .nature-risk-part { margin: 0 0 4px; }
 .nature-fact.is-danger .nature-risk-part strong { font-weight: 800; }
+
+/* Sub-page Back buttons: the top one sits about 10 px lower, below the status
+   bar (safe area respected); the bottom one ends long pages, inside the page
+   content above the bottom menu. Same look and the same onBack as before. */
+.more-hub-view > .more-hub-back:first-child { margin-top: calc(10px + env(safe-area-inset-top, 0px)); }
+.more-hub-view > .more-hub-back.more-hub-back-bottom { margin: 12px 0 8px; }

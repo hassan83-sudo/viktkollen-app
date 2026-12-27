@@ -10,7 +10,6 @@ import { inspectFocusedElement, settleFocus } from './support/hiddenFocus.js'
 // - C15: Ekonomi's text alternative is a real table with column and row
 //   headers, and stays visually hidden;
 // - C14: Ekonomi and goal forms say why a form was not saved;
-// - C-N3: the "Visa hela dagen" weather dialog;
 // - B10: Place texts follow the app language in the running app;
 // - C-8Y-N1: the 8X dialogs have a clear edge in the app's high contrast.
 
@@ -177,76 +176,6 @@ test('meal form: a failed save marks the field invalid and moves focus to it (8Y
   await invalid.fill('Gröt')
   await submit.click()
   await expect(form.locator('[aria-invalid="true"]')).toHaveCount(0)
-})
-
-const weatherCurrent = {
-  current: { apparent_temperature: 11, precipitation_probability: 10, temperature_2m: 12.3, time: '2026-09-25T10:00', weather_code: 1, wind_speed_10m: 3.2 },
-  daily: { precipitation_probability_max: [10], sunrise: ['2026-09-25T07:00'], sunset: ['2026-09-25T19:00'] },
-}
-const weatherHourly = { ...weatherCurrent, hourly: { precipitation_probability: [10, 20], temperature_2m: [12, 13], time: ['2026-09-25T10:00', '2026-09-25T11:00'], uv_index: [2, 3], weather_code: [1, 2], wind_speed_10m: [3, 4] } }
-
-test.describe('weather "Visa hela dagen" dialog (8Y C-N3)', () => {
-  test.use({ geolocation: { latitude: 59.33, longitude: 18.07 }, permissions: ['geolocation'] })
-
-  test('named modal dialog: focus in, trapped, Escape closes, focus returns; loading and error are announced', async ({ page }, testInfo) => {
-    // Mocked boundary (production code unchanged): Home loads the current
-    // weather; the dialog loads the hourly forecast, which the test controls.
-    const dialogLoad = { mode: 'ok', release: null }
-    await page.route('https://api.open-meteo.com/**', async (route) => {
-      if (!route.request().url().includes('hourly')) return route.fulfill({ body: JSON.stringify(weatherCurrent), contentType: 'application/json' })
-      if (dialogLoad.mode === 'hold') {
-        await new Promise((resolve) => { dialogLoad.release = resolve })
-        return route.abort()
-      }
-      return route.fulfill({ body: JSON.stringify(weatherHourly), contentType: 'application/json' })
-    })
-    await openApp(page, { reducedMotion: 'reduce' })
-    const opener = page.getByRole('button', { name: 'Visa hela dagen' })
-    await expect(opener).toBeVisible({ timeout: 15000 })
-
-    // Open with the keyboard: named modal, focus inside and visible.
-    await opener.focus()
-    await page.keyboard.press('Enter')
-    const dialog = page.getByRole('dialog', { name: 'Vädret idag' })
-    await expect(dialog).toBeVisible()
-    await expect(dialog).toHaveAttribute('aria-modal', 'true')
-    await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
-    await expectFocusVisible(page)
-    await expect(dialog.getByRole('list', { name: 'Timme för timme' })).toBeVisible()
-    // The background is inert while the dialog is open.
-    expect(await opener.evaluate((element) => Boolean(element.closest('[inert]')))).toBe(true)
-    // Tab and Shift+Tab stay in the dialog.
-    for (let index = 0; index < 12; index += 1) {
-      await page.keyboard.press(index % 3 === 0 ? 'Shift+Tab' : 'Tab')
-      expect(await dialog.evaluate((element) => element.contains(document.activeElement)), `Tab ${index}`).toBe(true)
-    }
-    await expectNoBlockingAxeViolations(page, testInfo, 'weather-day-dialog', { block: moderate })
-
-    // Escape closes and returns focus to "Visa hela dagen".
-    await page.keyboard.press('Escape')
-    await expect(dialog).toHaveCount(0)
-    await expect(opener).toBeFocused()
-    expect(await opener.evaluate((element) => Boolean(element.closest('[inert]'))), 'background still inert').toBe(false)
-
-    // Loading, then a failed load: each is shown in a polite live region in
-    // the dialog, and the dialog stays usable.
-    dialogLoad.mode = 'hold'
-    await page.keyboard.press('Enter')
-    await expect(dialog).toBeVisible()
-    const status = dialog.locator('.overview-weather-day-status')
-    await expect(status).toHaveText('Hämtar väder…')
-    await expect(status).toHaveAttribute('aria-live', 'polite')
-    await expect.poll(() => dialogLoad.release !== null).toBe(true)
-    dialogLoad.release()
-    await expect(status).toHaveText('Väder ej anslutet')
-    await expect(status).toHaveAttribute('aria-live', 'polite')
-    await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
-    await expectNoBlockingAxeViolations(page, testInfo, 'weather-day-dialog-error', { block: moderate })
-    // "Stäng" closes and returns focus too.
-    await dialog.getByRole('button', { name: 'Stäng' }).click()
-    await expect(dialog).toHaveCount(0)
-    await expect(opener).toBeFocused()
-  })
 })
 
 test('Place texts follow the app language in the running app (B10)', async ({ page }, testInfo) => {

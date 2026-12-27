@@ -10942,15 +10942,14 @@ body:has(#app-section-home.is-active) {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  /* 28px top: date, clock, weather and the scan card sit 10px lower (was 18px). */
-  padding: 28px var(--vk-page-padding) calc(var(--vk-nav-height) + 112px + env(safe-area-inset-bottom));
+  padding: max(20px, env(safe-area-inset-top)) 18px calc(var(--vk-nav-height) + 20px + env(safe-area-inset-bottom));
   border: 0;
   border-radius: 0;
   color: var(--home-text);
-  /* Decorative background only; no new element, fixed layer or viewport sizing. */
-  background-color: var(--home-bg);
-  background-image: linear-gradient(180deg, rgba(3, 7, 17, 0.30), rgba(3, 7, 17, 0.24)), url('/tropical-home-background.webp');
-  background-position: center center;
+  /* Decorative beach photo only; no overlay, so the sky stays bright. */
+  background-color: #4ea3d8;
+  background-image: url('/tropical-home-background.webp');
+  background-position: center top;
   background-size: cover;
   background-repeat: no-repeat;
   box-shadow: none;
@@ -10991,11 +10990,13 @@ body:has(#app-section-home.is-active) {
   width: 100%;
   height: auto;
   max-height: none;
+  min-height: calc(100dvh - var(--vk-nav-height) - 48px);
   gap: 10px;
   overflow: visible;
   padding: 0;
   padding-bottom: 0;
   contain: none;
+  justify-content: center;
 }
 
 #app-section-home.is-active .overview-app-header {
@@ -19370,8 +19371,9 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   --discover-bg: #12154b;
   --discover-accent: #b6baff;
   position: relative;
-  width: 100%;
-  margin: 0;
+  width: calc(100% - 8px);
+  max-width: 400px;
+  margin: 0 auto;
   overflow: hidden;
   border-radius: 28px;
   background: linear-gradient(155deg, #141950 0%, var(--discover-bg) 55%, #1c0750 100%);
@@ -19379,18 +19381,26 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
   isolation: isolate;
 }
+@media (min-width: 720px) {
+  .discover-card {
+    max-width: 420px;
+  }
+}
 .discover-hero {
   position: relative;
   aspect-ratio: 1.7 / 1;
   min-height: 176px;
+  overflow: hidden;
 }
-.discover-hero picture,
+.discover-hero picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
 .discover-hero-image {
   display: block;
   width: 100%;
   height: 100%;
-}
-.discover-hero-image {
   object-fit: cover;
   object-position: 90% 50%;
 }
@@ -19398,9 +19408,15 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 .discover-hero::after {
   content: '';
   position: absolute;
+  z-index: 1;
   inset: auto 0 0 0;
-  height: 30%;
-  background: linear-gradient(180deg, rgba(18, 21, 75, 0) 0%, var(--discover-bg) 100%);
+  height: 42%;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 21, 75, 0) 0%,
+    rgba(18, 21, 75, 0.28) 48%,
+    var(--discover-bg) 100%
+  );
   pointer-events: none;
 }
 .discover-title,
@@ -19448,11 +19464,16 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 .discover-categories li {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: 16px;
   font-size: clamp(1.02rem, 4.6vw, 1.32rem);
   font-weight: 600;
   line-height: 1.22;
+}
+.discover-categories li span {
+  min-width: 0;
+  overflow: visible;
+  white-space: normal;
 }
 .discover-category-icon {
   width: 32px;
@@ -19504,27 +19525,11 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   .discover-scan-button,
   #app-section-home.is-active .discover-scan-button { margin: 14px auto 18px; }
 }
-@media (max-height: 760px) and (orientation: portrait) {
-  .discover-hero {
-    /* Keep the full width: only the height gets shorter, the photo is cropped. */
-    width: 100%;
-    min-height: 96px;
-    max-height: max(96px, calc(100vh - 480px));
-    max-height: max(96px, calc(100svh - 480px));
-  }
-}
 @media (max-height: 600px) {
   .discover-categories { gap: 6px; }
   .discover-categories li { font-size: 0.98rem; }
   .discover-scan-button,
   #app-section-home.is-active .discover-scan-button { margin: 10px auto 16px; }
-}
-@media (max-height: 600px) and (orientation: portrait) {
-  .discover-hero {
-    min-height: 84px;
-    max-height: max(84px, calc(100vh - 470px));
-    max-height: max(84px, calc(100svh - 470px));
-  }
 }
 @media (max-width: 340px) {
   .discover-title,

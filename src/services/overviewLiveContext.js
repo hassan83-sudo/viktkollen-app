@@ -62,14 +62,3 @@ export function formatWeatherValue(value, suffix) {
 
   return Number.isFinite(Number(value)) ? `${Math.round(Number(value))}${suffix}` : `--${suffix}`
 }
-
-export function getWeatherPermissionState() {
-  if (typeof navigator === 'undefined' || !navigator.permissions?.query) {
-    return Promise.resolve('unsupported')
-  }
-
-  return navigator.permissions
-    .query({ name: 'geolocation' })
-    .then((result) => result.state)
-    .catch(() => 'unsupported')
-}

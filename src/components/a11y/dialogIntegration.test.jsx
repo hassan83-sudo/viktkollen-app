@@ -8,27 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../i18n/index.js'
 import AiCoachOverlay from '../AiCoachOverlay.jsx'
 import OverviewCoachStage from '../app/OverviewCoachStage.jsx'
-import WeatherDayDetail from '../app/WeatherDayDetail.jsx'
 import ReadySection from '../sections/ReadySection.jsx'
 import SocialStage from '../../features/social/components/SocialStage.jsx'
 import { getOpenDialogCount } from '../../services/accessibilityDialog.js'
 
 const source = (path) => readFileSync(resolve(process.cwd(), path), 'utf8')
-
-const weather = {
-  city: 'Stockholm',
-  condition: 'Sol',
-  hasLiveWeather: true,
-  hourly: [{ icon: '☀', precipitationRiskPercent: 0, temperatureC: 12, time: '2026-09-24T10:00', timeLabel: '10:00', uvIndex: null, windSpeedMs: 2 }],
-  icon: '☀',
-  precipitationRiskPercent: 0,
-  sourceLabel: 'Open-Meteo',
-  sunriseLabel: '06:50',
-  sunsetLabel: '19:05',
-  temperatureC: 12,
-  updatedAt: '2026-09-24T10:00:00.000Z',
-  windSpeedMs: 2,
-}
 
 const dialogs = {
   'AI Coach': {
@@ -56,10 +40,6 @@ const dialogs = {
         voiceStatus=""
       />
     ),
-  },
-  Weather: {
-    name: 'Vädret idag',
-    render: (onClose) => <WeatherDayDetail initialWeather={weather} onClose={onClose} />,
   },
   Social: {
     name: 'Vänner',

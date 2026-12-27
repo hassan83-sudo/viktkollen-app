@@ -308,6 +308,9 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
   cursor: pointer;
 }
 .plan-compare .plan-payment-hint svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-/* Room to scroll: Payment options and the last plans can sit fully above the bottom menu. */
+/* Payment options stop just below the top when the pointer scrolls there. The
+   page's own bottom space keeps the last items above the bottom menu, so no
+   extra empty space is added here. */
 .plan-compare #plan-payment-options { scroll-margin-top: 16px; scroll-margin-bottom: calc(var(--vk-nav-height, 76px) + 24px + env(safe-area-inset-bottom, 0px)); }
-.subscriptions-panel.is-choose-plan { padding-bottom: calc(var(--vk-nav-height, 76px) + 24px + env(safe-area-inset-bottom, 0px)); }
+/* The lower Back button follows Need more scans with the same spacing as in Settings. */
+.more-hub-view:has(#abonnemang) > .more-hub-back.more-hub-back-bottom { align-self: start; }

@@ -45,8 +45,8 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = f
       : syncStatus.statusLabel || (online ? t('more.online') : t('more.offline'))
   const folderTitle = folder ? folderCopy(t, folder).title : ''
   const viewRef = useRef(null)
-  // Long sub-pages (for example Subscriptions) get a second Back button at the
-  // end of the content, so nobody has to scroll up to leave the page.
+  // Long sub-pages get a second Back button at the end of the content, so nobody
+  // has to scroll up to leave the page. Subscriptions always has it.
   const [longPage, setLongPage] = useState(false)
   useEffect(() => {
     const view = viewRef.current
@@ -111,7 +111,7 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = f
         ) : folder.id === 'kronofogden' ? (
           <DebtCaseSection type="kronofogden" />
         ) : children}
-        {(isAdmin || folder.id !== 'mat') && longPage ? (
+        {(isAdmin || folder.id !== 'mat') && (longPage || folder.id === 'abonnemang') ? (
           <button className="more-hub-back more-hub-back-bottom" type="button" onClick={onBack}>
             ← {t('more.back')}
           </button>

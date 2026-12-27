@@ -32,9 +32,21 @@ describe('Back buttons on sub-pages', () => {
     expect(onBack).toHaveBeenCalledTimes(2)
   })
 
+  it('always ends Subscriptions with the same Back button, also before it is measured as long', async () => {
+    setHeights(500)
+    const onBack = vi.fn()
+    const { container } = render(<MoreHub activeFolder="abonnemang" isAuthenticated onBack={onBack} onOpen={() => {}}><div id="abonnemang">Plans</div></MoreHub>)
+    await act(async () => {})
+    const backs = [...container.querySelectorAll('.more-hub-view > .more-hub-back')]
+    expect(backs).toHaveLength(2)
+    expect(backs[1].previousElementSibling.id).toBe('abonnemang')
+    fireEvent.click(backs[1])
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps one Back on a short page', async () => {
     setHeights(500)
-    const { container } = render(<MoreHub activeFolder="abonnemang" isAuthenticated onBack={() => {}} onOpen={() => {}}><div>Short</div></MoreHub>)
+    const { container } = render(<MoreHub activeFolder="installningar" isAuthenticated onBack={() => {}} onOpen={() => {}}><div>Short</div></MoreHub>)
     await act(async () => {})
     expect(container.querySelectorAll('.more-hub-view > .more-hub-back')).toHaveLength(1)
   })

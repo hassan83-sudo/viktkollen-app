@@ -240,14 +240,16 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       recordTiming(timing, 'early_name_state_requested')
       setEarlyIdentity(identity)
       setNotice('')
-      setPreviewUrl('')
+      // The photo stays: it moves into the Your photo / Reference images card.
       // Start the reference photo lookup from the early name instead of
       // waiting for the full analysis.
       if (identity?.kind === 'species' && identity.latin) loadReference(identity, timing)
     } })
     recordTiming(timing, 'analysis_returned')
     setEarlyIdentity(null)
-    setPreviewUrl('')
+    // Keep the customer's photo for the comparison card when a species or
+    // group was identified; otherwise remove it as before.
+    if (!(outcome.ok && outcome.result?.state === 'identified' && outcome.result?.kind !== 'flag')) setPreviewUrl('')
     setFeedbackContext({ result: outcome.ok ? outcome.result : null, elapsedMs: Date.now() - started, timing })
     if (!outcome.ok) {
       stopReference()

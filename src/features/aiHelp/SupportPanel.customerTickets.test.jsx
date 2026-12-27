@@ -81,6 +81,9 @@ describe('customer support tickets', () => {
     expect(screen.getByText(/0 \/ 5/)).toBeTruthy()
     expect(screen.getByText("We're here to help")).toBeTruthy()
     expect(screen.getByText('Available every day')).toBeTruthy()
+    // One headset icon only: at Customer support, not in the help card.
+    expect(document.querySelectorAll('.support-hours-head svg')).toHaveLength(0)
+    expect(document.querySelectorAll('.support-heading svg')).toHaveLength(1)
     expect(screen.getByText('09:00 – 22:00')).toBeTruthy()
     expect(screen.getByText('#104')).toBeTruthy()
     expect(screen.queryByText('Appen startar inte')).toBeNull()
@@ -170,5 +173,63 @@ describe('customer support tickets', () => {
     expect(screen.queryByText('#102')).toBeNull()
     await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
     expect(screen.getByText('#102')).toBeTruthy()
+  })
+
+  it('counts the requests under both tabs, also 0, and keeps the count after a reply is read', async () => {
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    const waiting = await screen.findByRole('button', { name: /Waiting|Väntar/ })
+    const replied = screen.getByRole('button', { name: /Replied|Besvarade/ })
+    expect(waiting.querySelector('.support-badge').textContent).toBe('1')
+    expect(replied.querySelector('.support-badge').textContent).toBe('2')
+    expect(replied.querySelector('.support-badge-green')).toBeNull()
+    fireEvent.click(replied)
+    const answered = [...document.querySelectorAll('.support-ticket-card')].find((el) => el.textContent.includes('#102'))
+    fireEvent.click(answered.querySelector('summary'))
+    await screen.findByText('Starta om telefonen.')
+    expect(replied.querySelector('.support-badge').textContent).toBe('2')
+  })
+
+  it('shows 0 on both tabs when there are no requests', async () => {
+    requestSupport.mockResolvedValue({ ok: true, eligible: true, tickets: [], page: 1, pageCount: 1 })
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    const waiting = await screen.findByRole('button', { name: /Waiting|Väntar/ })
+    expect(waiting.querySelector('.support-badge').textContent).toBe('0')
+    expect(screen.getByRole('button', { name: /Replied|Besvarade/ }).querySelector('.support-badge').textContent).toBe('0')
+  })
+
+  it('shows "Message sent" for 5 seconds after a message was sent, and not after a failure', async () => {
+    requestSupport.mockImplementation(async ({ command } = {}) => {
+      if (command?.action === 'create') return { ok: true, ticket: { ...tickets[1], id: 'new' } }
+      return { ok: true, eligible: true, tickets, page: 1, pageCount: 1 }
+    })
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    await screen.findByRole('button', { name: /Waiting|Väntar/ })
+    const box = screen.getByPlaceholderText(/Write here|Skriv här/)
+    fireEvent.change(box, { target: { value: 'Hello' } })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    fireEvent.click(screen.getByRole('button', { name: /Send message|Skicka meddelande/ }))
+    const banner = await screen.findByText(/Message sent|Meddelandet skickat/)
+    const card = banner.closest('.support-sent')
+    expect(card.textContent).toMatch(/We'll get back to you as soon as possible\.|Vi återkommer så snart som möjligt\./)
+    expect(card.querySelector('svg')).toBeTruthy()
+    // Between the tabs and the requests.
+    expect(document.querySelector('.support-tabs').compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(card.compareDocumentPosition(document.querySelector('.support-tickets')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText('Your request is saved. The reply will appear here.')).toBeNull()
+    await act(async () => { vi.advanceTimersByTime(5100) })
+    expect(document.querySelector('.support-sent')).toBeNull()
+  })
+
+  it('shows no confirmation when sending fails', async () => {
+    requestSupport.mockImplementation(async ({ command } = {}) => {
+      if (command?.action === 'create') return { ok: false, code: 'ERROR' }
+      return { ok: true, eligible: true, tickets, page: 1, pageCount: 1 }
+    })
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    await screen.findByRole('button', { name: /Waiting|Väntar/ })
+    fireEvent.change(screen.getByPlaceholderText(/Write here|Skriv här/), { target: { value: 'Hello' } })
+    fireEvent.click(screen.getByRole('button', { name: /Send message|Skicka meddelande/ }))
+    await waitFor(() => expect(requestSupport).toHaveBeenCalledWith(expect.objectContaining({ command: expect.objectContaining({ action: 'create' }) })))
+    expect(document.querySelector('.support-sent')).toBeNull()
   })
 })

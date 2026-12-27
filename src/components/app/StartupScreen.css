@@ -1,0 +1,30 @@
+.startup-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  background: var(--vk-bg, #030711);
+  color: #f4f6ff;
+  /* Shown even while Home hides its own content during its start checks. */
+  visibility: visible !important;
+}
+.startup-screen-mark { width: 72px; height: 72px; border-radius: 18px; }
+.startup-screen-name { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: 0.01em; }
+.startup-screen-spinner {
+  width: 22px;
+  height: 22px;
+  margin-top: 6px;
+  border: 2.5px solid rgba(255, 255, 255, 0.18);
+  border-top-color: rgba(196, 181, 253, 0.95);
+  border-radius: 50%;
+  animation: startup-spin 0.9s linear infinite;
+}
+@keyframes startup-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .startup-screen-spinner { animation: none; border-top-color: rgba(196, 181, 253, 0.6); }
+}

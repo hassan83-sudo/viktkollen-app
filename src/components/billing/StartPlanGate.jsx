@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 import TrialOffer from './TrialOffer.jsx'
+import StartupScreen from '../app/StartupScreen.jsx'
 import './StartPlan.css'
 import { decideStartPlan, lastStartPlanDecision, peekPrefetchedSubscription, rememberStartPlanDecision, takePrefetchedSubscription } from './startPlanDecision.js'
 import { LOCATION_RESTRICTION_MESSAGE, notifyLocationRestriction } from './trialLocationRestriction.js'
@@ -57,9 +58,12 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan,
   if (isAdmin) return children
   if (state === 'checking') {
     return (
-      <p className="start-plan-pending sr-only" role="status">
-        {t('billing.loading')}
-      </p>
+      <>
+        <p className="start-plan-pending sr-only" role="status">
+          {t('billing.loading')}
+        </p>
+        <StartupScreen announce={false} />
+      </>
     )
   }
   if (state === 'blocked') return <p role="alert">Account access is restricted. Contact customer support.</p>

@@ -9,6 +9,7 @@ import { placeEn, placeSv, readyEn, readySv } from './readyPlaceResources.js'
 const sv = {
   common: {
     appName: 'InfoOnTheGo',
+    startupLoading: 'Startar InfoOnTheGo…',
     importModeDialog: {
       title: 'Importera säkerhetskopia',
       legend: 'Hur ska importen läggas in?',
@@ -2152,6 +2153,7 @@ const sv = {
 const en = {
   common: {
     appName: 'InfoOnTheGo',
+    startupLoading: 'Starting InfoOnTheGo…',
     importModeDialog: {
       title: 'Import backup',
       legend: 'How should the import be added?',

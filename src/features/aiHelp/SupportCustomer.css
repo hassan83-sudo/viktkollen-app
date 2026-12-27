@@ -431,3 +431,56 @@
     font-size: 12px;
   }
 }
+
+/* "We're here to help": one headset icon only (at Customer support), text left-aligned. */
+.support-hours-head { justify-content: flex-start; text-align: left; padding-bottom: 12px; }
+.support-hours-head > div { display: grid; gap: 2px; }
+
+/* Confirmation after a message was sent: shown for 5 seconds. */
+.support-sent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.12);
+  color: #9be0bc;
+}
+.support-sent-icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin-top: 1px;
+  fill: none;
+  stroke: #86efac;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.support-sent strong { display: block; color: #f4fff8; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.support-sent span { display: block; margin-top: 4px; color: #9be0bc; font-size: 14px; line-height: 1.4; }
+
+/* Waiting and Replied: the same quiet highlight for the active tab. The global
+   button hover gradient (which sticks after a tap on iPhone) never applies here. */
+button.support-tab,
+button.support-tab:hover,
+button.support-tab:hover:not(:disabled),
+button.support-tab:active,
+button.support-tab:focus {
+  border-color: transparent;
+  background: #1c2639;
+  color: #cdd5e5;
+  filter: none;
+  transform: none;
+  box-shadow: none;
+}
+button.support-tab[aria-pressed='true'],
+button.support-tab[aria-pressed='true']:hover,
+button.support-tab[aria-pressed='true']:hover:not(:disabled),
+button.support-tab[aria-pressed='true']:active,
+button.support-tab[aria-pressed='true']:focus {
+  border-color: #485573;
+  background: #313c58;
+  color: #fff;
+}

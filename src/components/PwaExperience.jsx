@@ -80,9 +80,9 @@ const SAFARI_DEVICES = new Set(['iphone', 'ipad'])
 const SAFARI_OPEN_STEP = 'Tap ••• or the share menu and choose **“Open in external browser”** or **“Open in Safari”**.'
 
 function SafariIcon({ name }) {
-  const common = { 'aria-hidden': true, focusable: 'false', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }
+  const common = { 'aria-hidden': true, focusable: 'false', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }
   if (name === 'menu') return <svg {...common}><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>
-  if (name === 'more') return <svg {...common} stroke="none" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+  if (name === 'more') return <svg {...common} stroke="none" fill="currentColor"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
   return <svg {...common}><path d="M9 9.5H6.5v11h11v-11H15M12 3v11M8.5 6.5 12 3l3.5 3.5" /></svg>
 }
 
@@ -90,7 +90,7 @@ function SafariSteps({ inApp }) {
   return (
     <ol className="pwa-social-install-steps">
       {inApp ? <li><StepText text={SAFARI_OPEN_STEP} /></li> : null}
-      <li>
+      <li className="pwa-safari-icons-step">
         <strong>Find one of these icons in Safari:</strong>
         <ul className="pwa-safari-icons" aria-label="Safari icons">
           <li><SafariIcon name="menu" /><span>Menu</span></li>

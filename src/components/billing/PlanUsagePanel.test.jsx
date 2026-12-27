@@ -223,11 +223,11 @@ describe('PlanUsagePanel', () => {
       }),
     })
     render(<PlanUsagePanel isAuthenticated />)
-    expect(await screen.findByText('30-day free trial')).toBeTruthy()
+    expect(await screen.findByText('Free trial')).toBeTruthy()
+    expect(screen.getByText('SEK 0 / 30 days')).toBeTruthy()
     expect(screen.getByText(/Access until January 25 at 07:04 PM/)).toBeTruthy()
     expect(screen.getByText('4 remaining')).toBeTruthy()
     expect(screen.getByText('1 of 5 used')).toBeTruthy()
-    expect(screen.getByText('No automatic renewal.')).toBeTruthy()
     expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('5')
     expect(screen.queryByText(/Quota resets/)).toBeNull()
     await changeAppLanguage('sv')

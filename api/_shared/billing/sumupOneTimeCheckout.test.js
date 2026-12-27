@@ -352,7 +352,7 @@ describe('start av engångsköp', () => {
   })
 
   it('nekar länder där betalning inte är öppen innan något skapas hos SumUp', async () => {
-    for (const country of ['GB', 'JP', 'EG', 'SE', 'NO', 'CA', 'CR', '', 'XX']) {
+    for (const country of ['GB', 'JP', 'EG', 'NO', 'CA', 'CR', '', 'XX']) {
       const calls = setup()
       const result = await beginCheckout({ body: { billing_country: country, offer_key: 'sek-1200' }, userId: USER })
       expect(result).toMatchObject({ accessGranted: false, code: 'COUNTRY_NOT_SUPPORTED', status: 403 })

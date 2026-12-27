@@ -186,6 +186,6 @@ export function suggestedBillingCountry({ navigatorLanguages = [] } = {}) {
   const regional = (Array.isArray(navigatorLanguages) ? navigatorLanguages : [])
     .map((tag) => String(tag || '').split('-')[1])
     .map(normalizeCountryCode)
-    .find((code) => isNewCustomerMarketOpen(code))
+    .find((code) => isPaymentCountryEnabled(code) && !NEW_CUSTOMERS_CLOSED_SET.has(code))
   return regional || ''
 }

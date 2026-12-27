@@ -63,7 +63,7 @@ describe('final confirm dialogs (8M B13)', () => {
     const onChange = vi.fn()
     render(<GoalsHarness onChange={onChange} />)
     fireEvent.click(screen.getByRole('button', { name: /Visa arkiv/ }))
-    const remove = () => screen.getByRole('button', { name: 'Delete permanently' })
+    const remove = () => screen.getByRole('button', { name: 'Ta bort permanent' })
 
     let dialog = openDialog(remove(), 'Delete archived item')
     expect(description(dialog)).toBe('Do you want to permanently delete the archived item?')
@@ -75,12 +75,12 @@ describe('final confirm dialogs (8M B13)', () => {
     expect(onChange).not.toHaveBeenCalled()
 
     dialog = openDialog(remove(), 'Delete archived item')
-    const confirm = within(dialog).getByRole('button', { name: 'Delete permanently' })
+    const confirm = within(dialog).getByRole('button', { name: 'Ta bort permanent' })
     fireEvent.click(confirm)
     fireEvent.click(confirm)
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange.mock.calls[0][0].goals.find((goal) => goal.id === 'g-old')).toBeUndefined()
-    expect(screen.queryByRole('button', { name: 'Delete permanently' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ta bort permanent' })).toBeNull()
     expect(document.activeElement.textContent).toBe('Arkiv och historik')
   })
 
@@ -147,7 +147,7 @@ describe('final confirm dialogs (8M B13)', () => {
     expect(document.activeElement).toBe(clean)
 
     dialog = openDialog(clean, 'Rensa TESTDATA')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Clear' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rensa' }))
     expect(fixtures.cleanup.mock.calls.filter(([options]) => options?.confirm)).toHaveLength(1)
     expect(screen.getByText('TESTDATA rensades: 3 objekt.')).toBeTruthy()
   })

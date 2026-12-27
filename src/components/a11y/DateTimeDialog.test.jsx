@@ -59,7 +59,7 @@ describe('DateTimeDialog', () => {
     fireEvent.change(time, { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
     expect(onSave).not.toHaveBeenCalled()
-    expect(status.textContent).toBe('Ange ett giltigt datum (ÅÅÅÅ-MM-DD). Ange en giltig tid (TT:MM).')
+    expect(status.textContent).toBe('Enter a valid date (YYYY-MM-DD). Enter a valid time (HH:MM).')
     expect(date.getAttribute('aria-invalid')).toBe('true')
     expect(time.getAttribute('aria-invalid')).toBe('true')
     expect(date.getAttribute('aria-describedby')).toBe(status.id)

@@ -23,10 +23,16 @@ describe('app-wide accessibility preference wiring (A11Y-7B)', () => {
     expect(appSource).toContain("from './services/accessibilityDocumentScope.js'")
     expect(appSource).toContain('useAccessibilityDocumentScope(effectiveAccessibility)')
 
-    expect(appSource.match(/<main\s/g)?.length).toBe(1)
-    const mainTagStart = appSource.indexOf('<main')
-    const mainTagEnd = appSource.indexOf('>', mainTagStart)
-    const mainOpenTag = appSource.slice(mainTagStart, mainTagEnd)
+    // The access check renders only the startup screen in its own <main>, with
+    // nothing else inside; it is the one allowed exception. The app shell keeps
+    // a single <main> and no accessibility attributes on it.
+    const startupMain = '<main className="app-shell"><StartupScreen /></main>'
+    expect(appSource.split(startupMain)).toHaveLength(2)
+    const shellSource = appSource.replace(startupMain, '')
+    expect(shellSource.match(/<main\s/g)?.length).toBe(1)
+    const mainTagStart = shellSource.indexOf('<main')
+    const mainTagEnd = shellSource.indexOf('>', mainTagStart)
+    const mainOpenTag = shellSource.slice(mainTagStart, mainTagEnd)
     expect(mainOpenTag).toContain('className="app-shell"')
     expect(mainOpenTag).not.toContain('data-a11y-')
     expect(appSource).not.toContain('data-a11y-text-size={')

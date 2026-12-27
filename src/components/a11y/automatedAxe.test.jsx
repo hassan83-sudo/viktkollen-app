@@ -82,7 +82,7 @@ function renderAccessibilityFolder() {
 
 async function openWalkie() {
   render(<main><PlaceVoiceCallPanel familyId="family" familyMembers={[]} open targetUserId="anna" onClose={vi.fn()} /></main>)
-  await screen.findByText(/Samtal pågår med Anna/)
+  await screen.findByText(/Call in progress with Anna/)
   fireEvent.click(screen.getByRole('checkbox', { name: 'Walkie-talkie' }))
   await screen.findByRole('button', { name: 'Start talking' })
 }
@@ -252,7 +252,12 @@ describe('automated accessibility regression suite (A11Y-8F)', () => {
       const links = within(nav).getAllByRole('link')
       expect(links.length).toBeGreaterThanOrEqual(5)
       // A11Y-8G: each link is named by its visible label (WCAG 2.5.3).
-      links.forEach((link) => expect(within(nav).getByRole('link', { name: link.querySelector('strong').textContent })).toBe(link))
+      links.forEach((link) => {
+        // Visible label as read on screen (<br> reads as a space).
+        const label = [...link.querySelector('strong').childNodes]
+          .map((node) => (node.nodeName === 'BR' ? ' ' : node.textContent)).join('').replace(/\s+/g, ' ').trim()
+        expect(within(nav).getByRole('link', { name: label })).toBe(link)
+      })
       expect(links.filter((link) => link.getAttribute('aria-current') === 'page')).toHaveLength(1)
     })
   })
@@ -290,7 +295,7 @@ describe('automated accessibility regression suite (A11Y-8F)', () => {
         return (
           <ModalDialog aria-label="Dynamisk dialog" initialFocusRef={closeRef} onClose={vi.fn()}>
             <button ref={closeRef} type="button">Stäng</button>
-            <button type="button" onClick={() => setExpanded(true)}>Visa mer</button>
+            <button type="button" onClick={() => setExpanded(true)}>Show more</button>
             {expanded && <><input aria-label="Nytt fält" /><button type="button">Ny sista knapp</button></>}
           </ModalDialog>
         )

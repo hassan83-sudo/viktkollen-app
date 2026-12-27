@@ -87,7 +87,7 @@ describe('AI Örat Tal → text (AI-EAR-2C)', () => {
     openSpeech()
     const start = screen.getByRole('button', { name: 'Start listening' })
     expect(start.getAttribute('aria-describedby')).toBe('ai-ear-dictation-privacy')
-    expect(screen.getByText(/InfoOnTheGo tar inte emot ljudet/)).toBeTruthy()
+    expect(screen.getByText(/InfoOnTheGo does not receive the audio/)).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Transcript' })).toBeTruthy()
     expect(screen.getByText('No text yet.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()

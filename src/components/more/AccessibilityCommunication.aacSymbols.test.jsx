@@ -158,8 +158,8 @@ describe('AccessibilityCommunication AAC symbol tiles (A11Y-7D)', () => {
     expect(editor.value).toBe('I do not understand')
     fireEvent.click(screen.getByRole('button', { name: 'Write instead' }))
     expect(editor.value).toBe('Write instead')
-    fireEvent.click(screen.getByRole('button', { name: 'Can you repeat?' }))
-    expect(editor.value).toBe('Can you repeat?')
+    fireEvent.click(screen.getByRole('button', { name: 'Can you repeat that?' }))
+    expect(editor.value).toBe('Can you repeat that?')
   })
 
   it('does not auto-speak merely because a phrase tile was selected', () => {

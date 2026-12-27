@@ -34,7 +34,7 @@ describe('AI-örat contract fixtures -> hop reduction -> view model', () => {
     const result = view('speech__withhold')
     expect(result.kind).toBe('speech')
     expect(result.species).toEqual([])
-    expect(result.body).toMatch(/skriver inte ut vad som sägs/)
+    expect(result.body).toMatch(/does not transcribe what is said/)
   })
 
   it('music, whistle and mixed scene show context and no species when withheld', () => {

@@ -129,8 +129,8 @@ describe('forms, chat and voice accessibility (A11Y-8D)', () => {
 
     it('still ends the conversation through the explicit, named control', () => {
       const handlers = renderChatInput({ isVoiceConversationActive: true })
-      const end = screen.getByRole('button', { name: 'End call' })
-      expect(end.textContent).toBe('End call')
+      const end = screen.getByRole('button', { name: 'End conversation' })
+      expect(end.textContent).toBe('End conversation')
 
       fireEvent.click(end)
       expect(handlers.onStartVoiceInput).toHaveBeenCalledTimes(1)
@@ -144,7 +144,7 @@ describe('forms, chat and voice accessibility (A11Y-8D)', () => {
 
     it('has no hardcoded Swedish UI copy left in the component', () => {
       const chatSource = source('src/components/ChatInput.jsx')
-      ;['Skriv en fråga', 'Send', 'End call', 'Start voice conversation', 'AI voice'].forEach((copy) => {
+      ;['Skriv en fråga', 'Skicka', 'Avsluta samtal', 'Starta röstsamtal', 'AI-röst'].forEach((copy) => {
         expect(chatSource).not.toContain(copy)
       })
       expect(chatSource).not.toContain('onFocus')
@@ -158,7 +158,7 @@ describe('forms, chat and voice accessibility (A11Y-8D)', () => {
 
       rerender(<AiCoachControls {...handlers} canClearChat={false} isAiSpeaking={false} isListening isVoiceConversationActive isVoiceMuted={false} phaseLabel="Listening..." />)
       expect(screen.queryByRole('button', { name: 'Lyssnar' })).toBeNull()
-      expect(screen.getByRole('button', { name: 'End call' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'End conversation' })).toBeTruthy()
 
       rerender(<AiCoachControls {...handlers} canClearChat={false} isAiSpeaking isListening={false} isVoiceConversationActive isVoiceMuted={false} phaseLabel="AI is speaking..." />)
       expect(screen.getAllByRole('button', { name: 'Stop response' })[0].className).toContain('ai-coach-overlay-mic')
@@ -171,7 +171,7 @@ describe('forms, chat and voice accessibility (A11Y-8D)', () => {
       cleanup()
 
       const active = renderControls({ isVoiceConversationActive: true, isListening: true })
-      fireEvent.click(screen.getByRole('button', { name: 'End call' }))
+      fireEvent.click(screen.getByRole('button', { name: 'End conversation' }))
       expect(active.handlers.onStartVoiceInput).toHaveBeenCalledTimes(1)
       cleanup()
 
@@ -199,7 +199,7 @@ describe('forms, chat and voice accessibility (A11Y-8D)', () => {
       await i18n.changeLanguage('en')
       renderOverlay({ isVoiceConversationActive: true })
       expect(screen.getByText('Ready').getAttribute('aria-live')).toBe('polite')
-      expect(screen.getByRole('button', { name: 'End call' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'End conversation' })).toBeTruthy()
     })
 
     it('shows a runtime voice status message from the voice controller as text', () => {
@@ -223,7 +223,7 @@ describe('forms, chat and voice accessibility (A11Y-8D)', () => {
           scannedProducts={[]}
         />,
       )
-      const field = screen.getByRole('textbox', { name: 'Barcode' })
+      const field = screen.getByRole('textbox', { name: 'Streckkod' })
       expect(field.getAttribute('placeholder')).toBe('Skriv streckkod manuellt')
     })
 
@@ -240,7 +240,7 @@ describe('forms, chat and voice accessibility (A11Y-8D)', () => {
           reminderStatus=""
         />,
       )
-      const mealTime = screen.getByLabelText('Time for Måltider')
+      const mealTime = screen.getByLabelText('Time for Meals')
       const waterTime = screen.getByLabelText('Time for Vatten')
       expect(mealTime.getAttribute('type')).toBe('time')
       expect(waterTime).not.toBe(mealTime)

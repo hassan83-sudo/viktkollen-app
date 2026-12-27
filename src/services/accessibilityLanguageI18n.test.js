@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
 import { afterAll, describe, expect, it } from 'vitest'
+import i18next from 'i18next'
 import i18n from '../i18n/index.js'
+import { translationResources } from '../i18n/resources.js'
 
 // A11Y-8Z2: Place texts (8T/8Y B10) and the Mer folder error titles (8T B-N4)
 // follow the app language. The source checks are scoped to the exact strings
@@ -10,8 +12,18 @@ import i18n from '../i18n/index.js'
 
 const source = (path) => readFileSync(resolve(process.cwd(), path), 'utf8')
 
+// The app currently runs in English only (supportedLngs ['en']), so the app's
+// own i18n instance can no longer switch to Swedish. The Swedish texts are
+// still kept in the resources; they are checked through a separate instance
+// that reads the same resources, so neither language can lose a text.
+const translatorFor = async (language) => {
+  const instance = i18next.createInstance()
+  await instance.init({ lng: language, fallbackLng: false, resources: translationResources, interpolation: { escapeValue: false } })
+  return instance
+}
+
 afterAll(async () => {
-  await i18n.changeLanguage('sv')
+  await i18n.changeLanguage('en')
 })
 
 describe('Place texts follow the language (B10)', () => {
@@ -31,17 +43,19 @@ describe('Place texts follow the language (B10)', () => {
 
   it('Swedish and English resolve for every moved text', async () => {
     for (const [language, index] of [['sv', 0], ['en', 1]]) {
-      await i18n.changeLanguage(language)
+      const t = await translatorFor(language)
       for (const [key, values] of Object.entries(keys)) {
-        expect(i18n.t(`place:${key}`, { label: i18n.t('place:checkin.choices.ok') ? `✓ ${i18n.t('place:checkin.choices.ok')}` : '', name: 'Ada' }), `${language} ${key}`).toBe(values[index])
+        expect(t.t(`place:${key}`, { label: t.t('place:checkin.choices.ok') ? `✓ ${t.t('place:checkin.choices.ok')}` : '', name: 'Ada' }), `${language} ${key}`).toBe(values[index])
       }
       for (const reason of ['threatened', 'lost', 'injured', 'unsafe', 'pickup', 'other']) {
-        expect(i18n.exists(`place:safetyAlert.reasons.${reason}`), `${language} ${reason}`).toBe(true)
+        expect(t.exists(`place:safetyAlert.reasons.${reason}`), `${language} ${reason}`).toBe(true)
       }
       for (const status of ['active', 'inactive', 'denied', 'unsupported', 'unknown']) {
-        expect(i18n.exists(`place:push.${status}`), `${language} push ${status}`).toBe(true)
+        expect(t.exists(`place:push.${status}`), `${language} push ${status}`).toBe(true)
       }
     }
+    // The running app shows the English text.
+    expect(i18n.t('place:checkin.choices.ok')).toBe('I am okay')
   })
 
   it('the B10 strings are no longer hardcoded in PlaceSection and PlaceVoiceCallPanel', () => {
@@ -82,8 +96,8 @@ describe('B10 is closed in the Claude-owned code (8Z3)', () => {
       'voiceCall.inProgress': ['Samtal pågår med Ada', 'Call in progress with Ada'],
     }
     for (const [language, index] of [['sv', 0], ['en', 1]]) {
-      await i18n.changeLanguage(language)
-      for (const [key, values] of Object.entries(keys)) expect(i18n.t(`place:${key}`, { name: 'Ada' }), `${language} ${key}`).toBe(values[index])
+      const t = await translatorFor(language)
+      for (const [key, values] of Object.entries(keys)) expect(t.t(`place:${key}`, { name: 'Ada' }), `${language} ${key}`).toBe(values[index])
     }
     // Every retention choice the service offers has a text.
     const { placeHistoryRetentionChoices } = await import('../features/place/placeHistoryService.js')
@@ -98,8 +112,12 @@ describe('B10 is closed in the Claude-owned code (8Z3)', () => {
       await createVoiceConversationController({ getScope: () => ({}), setStatus: (text) => status.push(text) }).start()
       return status.at(-1)
     }
-    expect(await statusFor('sv')).toBe('Röstinmatning stöds inte i den här webbläsaren. Skriv frågan i stället.')
+    // The app shows the English status; the Swedish text stays in the resources.
     expect(await statusFor('en')).toBe('Voice input is not supported in this browser. Type your question instead.')
+    const unsupportedKey = Object.entries(translationResources.en.coach.voiceStatus)
+      .find(([, text]) => text === 'Voice input is not supported in this browser. Type your question instead.')?.[0]
+    expect(unsupportedKey).toBeTruthy()
+    expect((await translatorFor('sv')).t(`coach:voiceStatus.${unsupportedKey}`)).toBe('Röstinmatning stöds inte i den här webbläsaren. Skriv frågan i stället.')
   })
 
   it('the 8X4–8X6 confirm dialogs take their texts from the confirm namespace', async () => {
@@ -122,9 +140,9 @@ describe('B10 is closed in the Claude-owned code (8Z3)', () => {
     expect(i18n.t('confirm:recipeDelete.title')).toBe('Delete recipe')
     expect(i18n.t('confirm:templateDelete.description', { name: 'Frukost' })).toBe('Do you want to delete the template "Frukost"?')
     expect(i18n.t('confirm:planner.removeRegistered.confirm')).toBe('Remove from plan')
-    await i18n.changeLanguage('sv')
-    expect(i18n.t('confirm:recipeDelete.title')).toBe('Ta bort recept')
-    expect(i18n.t('confirm:planner.clearWeek.description')).toBe('Vill du rensa vald veckoplan?')
+    const sv = await translatorFor('sv')
+    expect(sv.t('confirm:recipeDelete.title')).toBe('Ta bort recept')
+    expect(sv.t('confirm:planner.clearWeek.description')).toBe('Vill du rensa vald veckoplan?')
   })
 })
 
@@ -138,13 +156,12 @@ describe('Mer folder error titles (B-N4)', () => {
     // No Swedish fallback: the title comes from the language resources.
     expect(more).not.toMatch(/t\('\w+Error', \{ defaultValue/)
     for (const language of ['sv', 'en']) {
-      await i18n.changeLanguage(language)
-      for (const key of folders) expect(i18n.exists(`settings:${key}`), `${language} ${key}`).toBe(true)
+      const t = await translatorFor(language)
+      for (const key of folders) expect(t.exists(`settings:${key}`), `${language} ${key}`).toBe(true)
     }
     await i18n.changeLanguage('en')
     expect(i18n.t('settings:nutritionError')).toBe('Food could not be shown')
     expect(i18n.t('settings:pregnancyFirstYearError')).toBe('Pregnancy and the first year could not be shown')
-    await i18n.changeLanguage('sv')
-    expect(i18n.t('settings:nutritionError')).toBe('Mat kunde inte visas')
+    expect((await translatorFor('sv')).t('settings:nutritionError')).toBe('Mat kunde inte visas')
   })
 })

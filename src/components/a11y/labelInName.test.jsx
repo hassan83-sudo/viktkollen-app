@@ -65,8 +65,12 @@ describe('label in name and landmarks (A11Y-8G)', () => {
       // #236: customers see Hem, Kundtjänst and Inställningar.
       expect(links.length).toBeGreaterThanOrEqual(3)
       links.forEach((link) => {
-        const label = link.querySelector('strong').textContent
-        expect(link.getAttribute('aria-label')).toBeNull()
+        // The visible label as read on screen: a line break (<br>) reads as a space.
+        const label = [...link.querySelector('strong').childNodes]
+          .map((node) => (node.nodeName === 'BR' ? ' ' : node.textContent)).join('').replace(/\s+/g, ' ').trim()
+        // An aria-label is only allowed when it is exactly the visible label (label in name).
+        const ariaLabel = link.getAttribute('aria-label')
+        if (ariaLabel !== null) expect(ariaLabel).toBe(label)
         expect(within(screen.getByRole('navigation')).getByRole('link', { name: label })).toBe(link)
       })
       expect(labelInNameViolations(document.body)).toEqual([])
@@ -82,7 +86,7 @@ describe('label in name and landmarks (A11Y-8G)', () => {
   describe('Mer folder buttons', () => {
     it('name each folder by its visible title followed by its description', () => {
       render(<MoreHub isAuthenticated syncStatus={{ online: true, statusCode: 'synced', statusLabel: 'Synkad' }} onOpen={vi.fn()} />)
-      const folders = screen.getByRole('navigation', { name: /kategorier/i })
+      const folders = screen.getByRole('navigation', { name: /categories/i })
       moreHubFolders.forEach((folder) => {
         const button = within(folders).getByRole('button', { name: `${folder.title} ${folder.description}` })
         expect(button.getAttribute('aria-label')).toBeNull()
@@ -95,7 +99,7 @@ describe('label in name and landmarks (A11Y-8G)', () => {
     it('names the Dagens läge cards and primary actions by their visible text', () => {
       renderHome()
       ;[
-        /^Må bra .*Öppna Må bra$/,
+        /^Wellbeing .*Open wellbeing$/,
         /^AI Coach Fråga din coach .*Öppna Coach$/,
         /^Nästa påminnelse /,
         /^Notis /,

@@ -73,7 +73,7 @@ describe('AI-örat: funktionsspärr i appen', () => {
     const getUserMedia = vi.fn(async () => { order.push('microphone'); return env.stream })
     render(<AiEarMode deps={{ getUserMedia, loadFeatureAccess, MediaRecorderImpl: env.MediaRecorderImpl }} />)
     fireEvent.click(await screen.findByText('Record'))
-    await screen.findByText(/Mikrofon aktiv/)
+    await screen.findByText(/Microphone on/)
     expect(order).toEqual(['access', 'access', 'microphone'])
     expect(getUserMedia).toHaveBeenCalledTimes(1)
   })
@@ -94,14 +94,14 @@ describe('AI-örat: funktionsspärr i appen', () => {
     const getUserMedia = vi.fn(async () => env.stream)
     render(<AiEarMode deps={{ getUserMedia, loadFeatureAccess: async () => answer, MediaRecorderImpl: env.MediaRecorderImpl }} />)
     fireEvent.click(await screen.findByText('Record'))
-    await screen.findByText(/Mikrofon aktiv/)
+    await screen.findByText(/Microphone on/)
     expect(env.track.stop).not.toHaveBeenCalled()
 
     answer = 'locked'
     await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
     expect(await screen.findByText('In development')).toBeTruthy()
     expect(env.track.stop).toHaveBeenCalled()
-    expect(screen.queryByText(/Mikrofon aktiv/)).toBeNull()
+    expect(screen.queryByText(/Microphone on/)).toBeNull()
   })
 
   it('låser vyn när servern nekar analysen med FEATURE_LOCKED', async () => {

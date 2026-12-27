@@ -78,7 +78,7 @@ describe('AiEarMode', () => {
     await readyWithFile(deps)
 
     expect(deps.interpret).not.toHaveBeenCalled()
-    expect(screen.getByText(/skickas just det här ljudet/)).toBeTruthy()
+    expect(screen.getByText(/only this sound is sent/)).toBeTruthy()
     expect(screen.getByText(/Ljudet sparas inte/)).toBeTruthy()
   })
 
@@ -90,7 +90,7 @@ describe('AiEarMode', () => {
     const button = screen.getByText('Analyse the sound')
     fireEvent.click(button)
     fireEvent.click(button)
-    await screen.findByText(/AI-örat lyssnar/)
+    await screen.findByText(/The AI Ear is listening/)
     expect(document.querySelector('[aria-busy="true"]')).toBeTruthy()
     expect(deps.interpret).toHaveBeenCalledTimes(1)
     expect(deps.interpret.mock.calls[0][0]).toMatchObject({ consentApproved: true, wav: wavBlob })
@@ -104,9 +104,9 @@ describe('AiEarMode', () => {
     ['speech__withhold', /tal/i],
     ['music__withhold', /musik/i],
     ['human_whistle__withhold', /vissling/i],
-    ['unresolved__withhold', /kunde inte avgöra/],
+    ['unresolved__withhold', /could not identify/],
     ['insufficient_signal__withhold', /The audio signal was not enough/],
-    ['unavailable__unavailable', /tillfälligt otillgängligt/],
+    ['unavailable__unavailable', /temporarily unavailable/],
   ])('renders %s', async (key, pattern) => {
     const deps = makeDeps({ interpret: vi.fn(async () => ({ ok: true, result: reduced(key) })) })
     await readyWithFile(deps)
@@ -202,7 +202,7 @@ describe('AiEarMode', () => {
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
     chooseFile()
     fireEvent.click(await screen.findByText('Analyse the sound'))
-    await screen.findByText(/AI-örat lyssnar/)
+    await screen.findByText(/The AI Ear is listening/)
 
     cleanup()
     expect(signal.aborted).toBe(true)
@@ -217,7 +217,7 @@ describe('AiEarMode', () => {
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
 
     fireEvent.click(screen.getByText('Record'))
-    expect(await screen.findByText(/Mikrofon aktiv/)).toBeTruthy()
+    expect(await screen.findByText(/Microphone on/)).toBeTruthy()
     expect(deps.getUserMedia).toHaveBeenCalledWith({ audio: true })
     expect(deps.interpret).not.toHaveBeenCalled()
 
@@ -233,7 +233,7 @@ describe('AiEarMode', () => {
     const deps = makeDeps({ getUserMedia: vi.fn(async () => env.stream), MediaRecorderImpl: env.MediaRecorderImpl })
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
     fireEvent.click(screen.getByText('Record'))
-    await screen.findByText(/Mikrofon aktiv/)
+    await screen.findByText(/Microphone on/)
 
     cleanup()
     expect(env.track.stop).toHaveBeenCalled()
@@ -288,7 +288,7 @@ describe('AiEarMode accessibility (A11Y-8D)', () => {
 
     const status = await screen.findByRole('status')
     expect(status.textContent).toBe('The microphone is on. Recording in progress.')
-    const counter = screen.getByText(/Mikrofon aktiv –/)
+    const counter = screen.getByText(/Microphone on –/)
     expect(counter.closest('[role="status"], [aria-live]')).toBeNull()
     expect(counter.querySelector('[aria-hidden="true"]').textContent.trim()).toBe('●')
     expect(screen.getByRole('button', { name: 'Stop recording' })).toBeTruthy()
@@ -299,7 +299,7 @@ describe('AiEarMode accessibility (A11Y-8D)', () => {
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
     chooseFile()
     const analyse = await screen.findByRole('button', { name: 'Analyse the sound' })
-    expect(document.getElementById(analyse.getAttribute('aria-describedby')).textContent).toMatch(/skickas just det här ljudet/)
+    expect(document.getElementById(analyse.getAttribute('aria-describedby')).textContent).toMatch(/only this sound is sent/)
 
     fireEvent.click(analyse)
     const footer = await screen.findByText('The AI Ear is a prototype. The result is an indication, not a guarantee.')

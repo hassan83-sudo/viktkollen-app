@@ -105,7 +105,7 @@ describe('AccessibilityHub', () => {
     const onBack = vi.fn()
     renderAccessibilityHub({ onBack })
 
-    fireEvent.click(screen.getByRole('button', { name: '← Tillbaka' }))
+    fireEvent.click(screen.getByRole('button', { name: '← Back' }))
 
     expect(onBack).toHaveBeenCalledTimes(1)
   })
@@ -143,7 +143,7 @@ describe('AccessibilityHub', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Hearing/ }))
     expect(() => fireEvent.click(screen.getByRole('button', { name: 'Open AI Ear' }))).not.toThrow()
 
-    fireEvent.click(screen.getByRole('button', { name: '← Till Tillgänglighet & hjälpmedel' }))
+    fireEvent.click(screen.getByRole('button', { name: '← Back to Accessibility & aids' }))
     fireEvent.click(screen.getByRole('button', { name: /^Vision/ }))
     expect(() => fireEvent.click(screen.getByRole('button', { name: 'Open AI Eye' }))).not.toThrow()
   })
@@ -213,7 +213,7 @@ describe('AccessibilityHub', () => {
     // list; large targets, larger text, larger buttons and clearer contrast
     // already work through the preferences and are no longer listed.
     const plannedSections = {
-      Motorik: {
+      'Motor skills': {
         planned: ['Fewer precise gestures', 'Keyboard', 'Switch/assistive button', 'Voice control', 'Extra time for interaction'],
         working: ['Large tap targets'],
       },
@@ -389,7 +389,7 @@ describe('AccessibilityHub', () => {
 
     expect(screen.getAllByRole('status').filter((status) => status.textContent === 'Reading')).toHaveLength(1)
     act(() => window.speechSynthesis.speak.mock.calls[0][0].onend())
-    expect(screen.getByText('Done').closest('[role="status"]')).toBeTruthy()
+    expect(screen.getByText('Complete').closest('[role="status"]')).toBeTruthy()
 
     delete window.speechSynthesis
     fireEvent.focus(screen.getByRole('button', { name: /^Hearing/ }))

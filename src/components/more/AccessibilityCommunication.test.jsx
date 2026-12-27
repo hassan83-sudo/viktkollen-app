@@ -50,7 +50,7 @@ describe('AccessibilityCommunication', () => {
     ;['Basic', 'Needs', 'Help', 'Wellbeing', 'Communication'].forEach((group) => {
       expect(screen.getByRole('heading', { name: group })).toBeTruthy()
     })
-    ;['Yes', 'No', 'Thank you', 'Wait', 'Help me', 'I need help', 'I do not understand', 'Write instead', 'Can you repeat?', 'I need a break', 'I am in pain', 'I am hungry', 'I am thirsty', 'I need to use the toilet', 'Call my contact', 'I cannot speak right now'].forEach((phrase) => {
+    ;['Yes', 'No', 'Thank you', 'Wait', 'Help me', 'I need help', 'I do not understand', 'Write instead', 'Can you repeat that?', 'I need a break', 'I am in pain', 'I am hungry', 'I am thirsty', 'I need to use the toilet', 'Call my contact', 'I cannot speak right now'].forEach((phrase) => {
       expect(screen.getByRole('button', { name: phrase })).toBeTruthy()
     })
 

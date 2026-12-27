@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
@@ -58,7 +58,7 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
 
     async function openWalkie() {
       render(<PlaceVoiceCallPanel familyId="family" familyMembers={[]} open targetUserId="anna" onClose={vi.fn()} />)
-      await screen.findByText(/Samtal pågår med Anna/)
+      await screen.findByText(/Call in progress with Anna/)
       fireEvent.click(screen.getByRole('checkbox', { name: 'Walkie-talkie' }))
       await screen.findByRole('button', { name: 'Start talking' })
       voiceAudio.setPlaceVoiceMicrophone.mockClear()
@@ -121,7 +121,7 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
     it('shows connection problems as text status', async () => {
       voiceAudio.startPlaceVoiceAudio.mockRejectedValue(Object.assign(new Error('denied'), { name: 'NotAllowedError' }))
       render(<PlaceVoiceCallPanel familyId="family" familyMembers={[]} open targetUserId="anna" onClose={vi.fn()} />)
-      const notice = await screen.findByText(/Mikrofonen är blockerad/)
+      const notice = await screen.findByText(/The microphone is blocked/)
       expect(notice.getAttribute('role')).toBe('status')
     })
 
@@ -192,7 +192,8 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
 
     it('can be snoozed from the visual alarm', () => {
       armAndFireAlarm()
-      fireEvent.click(screen.getByRole('button', { name: 'Snooze 5 min' }))
+      // The open alarm dialog has its own Snooze; the page behind it has another one.
+      fireEvent.click(within(screen.getByRole('alertdialog', { name: 'The alarm is ringing' })).getByRole('button', { name: 'Snooze 5 min' }))
       expect(screen.queryByRole('alertdialog')).toBeNull()
       act(() => { vi.advanceTimersByTime(5 * 60000 + 1000) })
       expect(screen.getByRole('alertdialog', { name: 'The alarm is ringing' })).toBeTruthy()
@@ -222,20 +223,20 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
 
   describe('navigation', () => {
     it('formats document titles per section and sub view', () => {
-      expect(formatDocumentTitle('Home')).toBe('Hem – InfoOnTheGo')
+      expect(formatDocumentTitle('Home')).toBe('Home – InfoOnTheGo')
       expect(formatDocumentTitle('')).toBe('InfoOnTheGo')
       setDocumentSection('home', 'Home')
-      expect(document.title).toBe('Hem – InfoOnTheGo')
+      expect(document.title).toBe('Home – InfoOnTheGo')
       setDocumentSectionDetail('more', 'Accessibility & aids')
-      expect(document.title).toBe('Hem – InfoOnTheGo')
+      expect(document.title).toBe('Home – InfoOnTheGo')
       setDocumentSection('more', 'Mer')
-      expect(document.title).toBe('Tillgänglighet & hjälpmedel – InfoOnTheGo')
+      expect(document.title).toBe('Accessibility & aids – InfoOnTheGo')
       setDocumentSectionDetail('more', null)
       expect(document.title).toBe('Mer – InfoOnTheGo')
     })
 
     it('focuses the visible primary heading of a view without adding it to the Tab order', () => {
-      document.body.innerHTML = '<section id="view"><div hidden><h1>Dold</h1></div><h1>Min resa</h1><button>Knapp</button></section>'
+      document.body.innerHTML = '<section id="view"><div hidden><h1>Dold</h1></div><h1>My journey</h1><button>Knapp</button></section>'
       const view = document.getElementById('view')
       expect(focusViewHeading(view)).toBe(true)
       expect(document.activeElement.textContent).toBe('My journey')
@@ -252,7 +253,7 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
 
       rerender(<MoreHub activeFolder="accessibility" {...props} />)
       expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Accessibility & aids' }))
-      expect(document.title).toBe('Tillgänglighet & hjälpmedel – InfoOnTheGo')
+      expect(document.title).toBe('Accessibility & aids – InfoOnTheGo')
 
       rerender(<MoreHub activeFolder={null} {...props} />)
       expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Accessibility & aids/ }))
@@ -269,7 +270,12 @@ describe('motor, hearing and navigation accessibility (A11Y-8E)', () => {
     })
 
     it('renders a skip link before <main> that focuses the active view, and updates focus/title on section changes', () => {
-      const app = source('src/App.jsx')
+      // The access check renders only a startup screen in its own <main> (no skip
+      // link needed there); every other check applies to the app shell itself.
+      const startupMain = '<main className="app-shell"><StartupScreen /></main>'
+      const fullApp = source('src/App.jsx')
+      expect(fullApp.split(startupMain)).toHaveLength(2)
+      const app = fullApp.replace(startupMain, '')
       const skip = app.indexOf('className="skip-link"')
       expect(skip).toBeGreaterThan(-1)
       expect(skip).toBeLessThan(app.indexOf('<main className="app-shell">'))

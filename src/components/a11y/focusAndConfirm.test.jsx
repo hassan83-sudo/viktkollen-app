@@ -43,7 +43,7 @@ describe('navigation focus and confirmations (A11Y-8I)', () => {
       render(<ForgotHarness />)
       const field = screen.getByRole('textbox', { name: 'Describe what you forgot' })
       fireEvent.change(field, { target: { value: 'Jag glömde nycklarna' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       return field
     }
 

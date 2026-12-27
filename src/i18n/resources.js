@@ -449,6 +449,7 @@ const sv = {
         NOT_AN_UPGRADE: 'Den valda planen är inte en uppgradering.',
         UPGRADE_NOT_AVAILABLE: 'Uppgradering är inte möjlig just nu, till exempel nära periodens slut. Försök igen efter förnyelsen.',
         NOT_A_DOWNGRADE: 'Den valda planen är inte en nedgradering.',
+        AGE_REQUIRED: 'Du måste vara 18 år eller äldre för att använda InfoOnTheGo.',
       },
       features: { ai_coach: 'AI-coach', ai_ear: 'AI-Örat', ai_eye: 'AI-Ögat', ai_nature: 'AI Natur', body_scan: 'Kroppsscanning', food_scan: 'Matscanning', friend_chat: 'Vänchatt', gps: 'GPS/platsdelning', gps_live: 'GPS Live', sos: 'SOS/trygghetsfunktioner', speech: 'Uppläsning', voice_input: 'Röstinmatning' },
       choosePlanTitle: 'Välj plan',
@@ -1965,6 +1966,7 @@ const sv = {
       localEstimateHint: 'Alternativ analys ger en grov uppskattning utan att tolka bilden med AI.',
       analyzingShort: 'Analyserar...',
       earlyIngredientsLabel: 'Identifierade ingredienser',
+      durationHint: 'Skanningen tar cirka 10 sekunder.',
       waitingForIngredients: 'Identifierar ingredienser…',
       localEstimate: 'Lokal grov uppskattning',
       liveCameraNote:
@@ -4109,6 +4111,7 @@ const en = {
       localEstimateHint: 'Alternative analysis gives a rough estimate without interpreting the image with AI.',
       analyzingShort: 'Analyzing...',
       earlyIngredientsLabel: 'Identified ingredients',
+      durationHint: 'The scan takes about 10 seconds.',
       waitingForIngredients: 'Identifying ingredients…',
       localEstimate: 'Local rough estimate',
       liveCameraNote:

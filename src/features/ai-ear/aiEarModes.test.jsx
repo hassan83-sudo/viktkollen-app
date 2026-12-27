@@ -61,7 +61,7 @@ describe('AI Örat modes (AI-EAR-1)', () => {
     const radios = within(group).getAllByRole('radio')
     expect(radios).toHaveLength(4)
     const expected = [
-      [/^Ljudigenkänning Känn igen ljud omkring dig$/, true],
+      [/^Sound recognition Recognise sounds around you$/, true],
       [/^Fågelljud Försök identifiera fågellätet$/, false],
       [/^Tal → text Gör tal till skriven text$/, false],
       [/^Humma \/ sjung Analysera hummad eller sjungen melodi$/, false],
@@ -168,7 +168,7 @@ describe('AI Örat modes (AI-EAR-1)', () => {
     fireEvent.click(record)
     await screen.findByRole('button', { name: 'Stop recording' })
     expect(getUserMedia).toHaveBeenCalledWith({ audio: { autoGainControl: false, echoCancellation: false, noiseSuppression: false } })
-    expect(screen.getByText(/stoppar av sig själv/)).toBeTruthy()
+    expect(screen.getByText(/stops by itself/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }))
     expect(await screen.findByText('Bailando')).toBeTruthy()
     expect(deps.blobToWav).toHaveBeenCalledWith(expect.any(Blob), { maxSeconds: 20 })

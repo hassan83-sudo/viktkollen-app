@@ -32,6 +32,16 @@ describe('layout stability on phones', () => {
     expect(block).toMatch(/font-size:\s*max\(16px, 1em\) !important;/)
   })
 
+  it('keeps the password eye centred without a transform that hover could change', () => {
+    const accountCss = readFileSync(join(root, 'src/components/AccountCreated.css'), 'utf8')
+    const rule = accountCss.match(/\.password-input > \.password-eye,\n\.welcome-card \.password-input > \.password-eye \{([^}]*)\}/)?.[1] || ''
+    expect(rule).toMatch(/top: 0;/)
+    expect(rule).toMatch(/bottom: 0;/)
+    expect(rule).toMatch(/margin: auto 0;/)
+    expect(rule).toMatch(/transform: none !important;/)
+    expect(rule).not.toMatch(/translateY/)
+  })
+
   it('stops sideways sliding where overflow: clip is not supported', () => {
     expect(css).toMatch(/@supports not \(overflow-x: clip\) \{\s*html,\s*body \{\s*overflow-x: hidden;/)
   })

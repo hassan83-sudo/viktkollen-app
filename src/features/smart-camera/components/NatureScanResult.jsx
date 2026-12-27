@@ -195,19 +195,44 @@ function MoreReferenceImages({ images, name }) {
   )
 }
 
+// The customer's own photo, enlarged on tap. Local only: nothing is uploaded or saved.
+function PhotoLightbox({ url, onClose }) {
+  const closeRef = useRef(null)
+  useEffect(() => {
+    closeRef.current?.focus()
+    function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [onClose])
+  return (
+    <div className="nature-lightbox" role="dialog" aria-modal="true" aria-label="Your photo" onClick={onClose}>
+      <img alt="Your photo" src={url} />
+      <button ref={closeRef} className="nature-secondary-button" type="button" onClick={onClose}>Close</button>
+    </div>
+  )
+}
+
 // The customer's own photo next to the verified reference photos. The photo is
 // the local preview already on the device; it is not uploaded or stored again.
-function ImageComparison({ photoUrl, name, reference, moreImages }) {
+function ImageComparison({ photoUrl, name, reference, moreImages, referenceLabel = 'Reference images' }) {
+  const [photoOpen, setPhotoOpen] = useState(false)
   const image = reference?.status === 'ready' ? reference.image : null
   return (
     <section className="nature-compare" aria-label="Image comparison">
       <div className="nature-compare-grid">
         <figure className="nature-compare-cell">
           <figcaption>Your photo</figcaption>
-          <img className="nature-compare-photo" alt="Your photo" src={photoUrl} width="160" height="160" />
+          <button className="nature-compare-photo-button" type="button" aria-label="Enlarge your photo" onClick={() => setPhotoOpen(true)}>
+            <img className="nature-compare-photo" alt="Your photo" src={photoUrl} width="160" height="160" />
+          </button>
         </figure>
         <figure className="nature-compare-cell">
-          <figcaption>Reference images</figcaption>
+          <figcaption>{referenceLabel}</figcaption>
           <ReferenceThumb key={reference?.image?.url || reference?.status || 'none'} large name={name} reference={reference} emptyText={natureResultCopy.noReferenceAvailable} />
           {image ? (
             <p className="nature-compare-credit">
@@ -219,6 +244,7 @@ function ImageComparison({ photoUrl, name, reference, moreImages }) {
         </figure>
       </div>
       {moreImages}
+      {photoOpen ? <PhotoLightbox url={photoUrl} onClose={() => setPhotoOpen(false)} /> : null}
     </section>
   )
 }
@@ -232,7 +258,7 @@ function NatureAiNotice() {
   return <p className="nature-source nature-ai-notice" role="note">AI-generated results may be incorrect. For informational and educational purposes only.</p>
 }
 
-function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
+function FlagResult({ decision, loadingFacts, elapsedMs, resultActions, photoUrl = '' }) {
   const cities = (decision.cities || []).map((city) => `${city.name} ${formatCount(city.population)} (${city.year})`).join('\n')
   const rows = [
     ['Country', decision.name],
@@ -252,8 +278,25 @@ function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
           <h3 className="nature-result-name">{decision.name}</h3>
         </div>
       </div>
-      <NatureAiNotice />
-      {resultActions}
+      {photoUrl ? (
+        <>
+          <ImageComparison
+            photoUrl={photoUrl}
+            name={`Flag of ${decision.name}`}
+            referenceLabel="Reference image"
+            reference={decision.flagImage
+              ? { status: 'ready', image: { url: decision.flagImage.url, creator: 'Wikimedia Commons', licenseLabel: decision.flagImage.license, licenseUrl: decision.flagImage.licenseUrl, sourceUrl: decision.flagImage.sourceUrl, sourceName: 'Wikimedia Commons' } }
+              : { status: 'none' }}
+          />
+          {resultActions}
+          <NatureAiNotice />
+        </>
+      ) : (
+        <>
+          <NatureAiNotice />
+          {resultActions}
+        </>
+      )}
       {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>
       {rows.map(([label, value]) => (
         <div className="nature-fact" key={label}>
@@ -270,7 +313,7 @@ function FlagResult({ decision, loadingFacts, elapsedMs, resultActions }) {
 
 export function NatureResult({ decision, reference, loadingFacts = false, elapsedMs, splitDetails = false, resultActions = null, photoUrl = '' }) {
   if (!decision) return null
-  if (decision.kind === 'flag') return <FlagResult decision={decision} loadingFacts={loadingFacts} elapsedMs={elapsedMs} resultActions={resultActions} />
+  if (decision.kind === 'flag') return <FlagResult decision={decision} loadingFacts={loadingFacts} elapsedMs={elapsedMs} resultActions={resultActions} photoUrl={photoUrl} />
 
   if (decision.state !== 'identified') {
     const uncertain = decision.state === 'uncertain'
@@ -307,6 +350,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
         <div className={`nature-fact is-danger is-risk-${riskLevel}`} key={key}>
           <h4>{FACT_LABELS[key]}</h4>
           <p className="nature-risk-level"><span className="nature-risk-dot" aria-hidden="true" />{RISK_LABELS[riskLevel]}</p>
+          {riskLevel === 'low' ? <p className="nature-risk-note">Low risk does not mean that it is safe to eat, touch or handle.</p> : null}
           <p>{facts[key] || SAFETY_FALLBACK[category]}</p>
         </div>
       )
@@ -360,10 +404,12 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           <div className="nature-result-names"><h3 className="nature-result-name">{decision.name}</h3>{decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}</div>
         </div>
         {comparison || moreReferenceImages}
+        {/* With the comparison card, feedback and Scan again follow it directly. */}
+        {comparison ? resultActions : null}
         <NatureAiNotice />
         {resultBody}
       </section>
-      {resultActions}
+      {comparison ? null : resultActions}
       <section className="nature-result nature-result-details" aria-live="polite">{detailBody}</section>
     </>
   ) : (

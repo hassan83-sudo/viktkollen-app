@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decisionFromModel, NATURE_SCAN_PROMPT, publicNatureScanResult, riskLevelOf } from './natureScanDecision.js'
+import { decisionFromModel, flagDecision, flagImageOf, NATURE_SCAN_PROMPT, publicNatureScanResult, riskLevelOf, withoutSafetyClaims } from './natureScanDecision.js'
 import { LUNA_RESPONSE_FORMAT } from './natureScanHttpHandler.js'
 
 describe('nature scan risk level', () => {
@@ -26,5 +26,31 @@ describe('nature scan risk level', () => {
   it('carries a low level for mild risks, such as blackberries, through to the public result', () => {
     const raw = JSON.stringify({ status: 'identified', reason: '', iso: '', category: 'produce', rank: 'species', name: 'Blackberry', latin: 'Rubus fruticosus', about: 'A bramble fruit.', facts: { safety: 'Unripe berries may cause mild stomach upset.' }, riskLevel: 'low', flagFacts: '' })
     expect(publicNatureScanResult(decisionFromModel(raw)).result.riskLevel).toBe('low')
+  })
+
+  it('asks for risks only, never preparation or handling advice', () => {
+    expect(NATURE_SCAN_PROMPT).toContain('Describe only the risks')
+    expect(NATURE_SCAN_PROMPT).toContain('never suggest that washing, cooking or any other preparation makes it safe')
+    expect(NATURE_SCAN_PROMPT).toContain('Low never means that it is safe to eat or handle')
+  })
+
+  it('drops eating, washing and handling advice but keeps the warning next to it', () => {
+    expect(withoutSafetyClaims('Unripe berries can cause mild stomach upset. Wild berries should be washed thoroughly before consumption to remove parasites.')).toBe('Unripe berries can cause mild stomach upset.')
+    expect(withoutSafetyClaims('Raw beans contain lectins that can cause severe vomiting; they are safe once cooked.')).toBe('Raw beans contain lectins that can cause severe vomiting.')
+    expect(withoutSafetyClaims('The sap can irritate skin, so wear gloves when handling it.')).toBe('The sap can irritate skin.')
+    expect(withoutSafetyClaims('All parts are highly poisonous to people and pets; eating it can be fatal.')).toBe('All parts are highly poisonous to people and pets; eating it can be fatal.')
+  })
+})
+
+describe('flag reference picture', () => {
+  it('comes from Wikimedia Commons with a public-domain licence and needs no lookup', () => {
+    expect(flagImageOf('es')).toEqual({
+      url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Spain.svg?width=320',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Flag_of_Spain.svg',
+      license: 'Public domain',
+      licenseUrl: 'https://commons.wikimedia.org/wiki/File:Flag_of_Spain.svg',
+    })
+    expect(publicNatureScanResult(flagDecision('SE')).result.flagImage.sourceUrl).toBe('https://commons.wikimedia.org/wiki/File:Flag_of_Sweden.svg')
+    expect(flagImageOf('XX')).toBeNull()
   })
 })

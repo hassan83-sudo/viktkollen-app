@@ -247,9 +247,9 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     } })
     recordTiming(timing, 'analysis_returned')
     setEarlyIdentity(null)
-    // Keep the customer's photo for the comparison card when a species or
-    // group was identified; otherwise remove it as before.
-    if (!(outcome.ok && outcome.result?.state === 'identified' && outcome.result?.kind !== 'flag')) setPreviewUrl('')
+    // Keep the customer's photo for the comparison card when a species, group
+    // or flag was identified; otherwise remove it as before.
+    if (!(outcome.ok && outcome.result?.state === 'identified')) setPreviewUrl('')
     setFeedbackContext({ result: outcome.ok ? outcome.result : null, elapsedMs: Date.now() - started, timing })
     if (!outcome.ok) {
       stopReference()
@@ -351,9 +351,9 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     </>
   ) : null
 
-  // An identified species or group shows the photo in the comparison card instead.
+  // An identified species, group or national flag shows the photo in the comparison card instead.
   const shownResult = decision || earlyIdentity
-  const comparisonShown = Boolean(previewUrl) && shownResult?.state === 'identified' && shownResult?.kind !== 'flag'
+  const comparisonShown = Boolean(previewUrl) && shownResult?.state === 'identified'
 
   return (
     <div className="smart-camera-nature">

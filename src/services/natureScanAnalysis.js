@@ -81,6 +81,7 @@ function normalizeResult(payload) {
       continent: shortText(result.continent, 40),
       currency: shortText(result.currency, 80),
       facts: shortText(result.facts, 320),
+      flagImage: normalizeFlagImage(result.flagImage),
       source: typeof result.source === 'string' ? result.source : '',
     }
   }
@@ -106,6 +107,15 @@ function normalizeResult(payload) {
     facts: normalizeFacts(result.facts),
     riskLevel: normalizeRiskLevel(result.riskLevel, result.facts),
   }
+}
+
+// Flag reference picture: only a Wikimedia Commons file with a public-domain or CC0 licence.
+function normalizeFlagImage(value) {
+  if (!value || typeof value !== 'object') return null
+  const commons = (url) => typeof url === 'string' && /^https:\/\/(?:commons\.wikimedia\.org|creativecommons\.org)\//.test(url)
+  if (!commons(value.url) || !commons(value.sourceUrl) || !commons(value.licenseUrl)) return null
+  if (!['Public domain', 'CC0'].includes(value.license)) return null
+  return { url: value.url, sourceUrl: value.sourceUrl, license: value.license, licenseUrl: value.licenseUrl }
 }
 
 // An unclear or missing risk level is never shown as low risk.

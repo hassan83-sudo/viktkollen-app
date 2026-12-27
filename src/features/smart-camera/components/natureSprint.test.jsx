@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { NatureResult } from './NatureScanResult.jsx'
 
@@ -86,4 +86,47 @@ describe('risk levels in the safety box', () => {
     expect(container.querySelector('.nature-warning')).toBeTruthy()
   })
 
+})
+
+describe('last mobile corrections', () => {
+  const flag = {
+    state: 'identified', kind: 'flag', name: 'Spain', latin: '', detail: '', flag: '🇪🇸', capital: 'Madrid', population: 49359198, populationYear: 2025,
+    cities: [], continent: 'Europe', currency: 'Euro (EUR)', facts: '',
+    flagImage: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Spain.svg?width=320', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Flag_of_Spain.svg', license: 'Public domain', licenseUrl: 'https://commons.wikimedia.org/wiki/File:Flag_of_Spain.svg' },
+  }
+
+  it('shows Your photo and the Commons flag picture for a national flag and keeps the emoji and facts', () => {
+    const actions = <button type="button">Scan again</button>
+    const { container } = render(<NatureResult decision={flag} photoUrl="blob:flag-photo" resultActions={actions} />)
+    const card = container.querySelector('.nature-compare')
+    expect(card.textContent).toContain('Your photo')
+    expect(card.textContent).toContain('Reference image')
+    expect(card.querySelector('.nature-ref-thumb.is-large img').getAttribute('src')).toBe(flag.flagImage.url)
+    expect(card.querySelector('.nature-compare-credit a').getAttribute('href')).toBe(flag.flagImage.sourceUrl)
+    expect(container.querySelector('.nature-flag-mark').textContent).toBe('🇪🇸')
+    expect(container.textContent).toContain('Madrid')
+    // Scan again comes straight after the comparison card.
+    expect(card.nextElementSibling.textContent).toBe('Scan again')
+  })
+
+  it('puts feedback and Scan again right under the comparison for species too', () => {
+    const actions = <div className="nature-actions"><button type="button">Scan again</button></div>
+    const { container } = render(<NatureResult decision={plant('low')} reference={{ status: 'none' }} photoUrl="blob:x" splitDetails resultActions={actions} />)
+    expect(container.querySelector('.nature-compare').nextElementSibling.textContent).toBe('Scan again')
+  })
+
+  it('enlarges your photo on tap', () => {
+    const { container, getByRole } = render(<NatureResult decision={plant('low')} reference={{ status: 'none' }} photoUrl="blob:x" />)
+    fireEvent.click(getByRole('button', { name: 'Enlarge your photo' }))
+    const dialog = container.querySelector('[role="dialog"]')
+    expect(dialog.querySelector('img').getAttribute('src')).toBe('blob:x')
+  })
+
+  it('says that low risk is not confirmed safe', () => {
+    const { container } = render(<NatureResult decision={plant('low')} reference={{ status: 'none' }} />)
+    expect(container.querySelector('.nature-risk-note').textContent).toBe('Low risk does not mean that it is safe to eat, touch or handle.')
+    cleanup()
+    const high = render(<NatureResult decision={plant('high')} reference={{ status: 'none' }} />)
+    expect(high.container.querySelector('.nature-risk-note')).toBeNull()
+  })
 })

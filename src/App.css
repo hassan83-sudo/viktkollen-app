@@ -20230,3 +20230,27 @@ body.required-update-open .bottom-nav { display: none !important; }
 .nature-fact.is-danger.is-risk-moderate p { color: #fb923c; }
 /* The general AI warning at the bottom is always red. */
 .nature-result .nature-warning { color: #ff6b6b; }
+
+/* Your photo opens larger on tap, like the reference photo. */
+.nature-compare-photo-button {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+  cursor: zoom-in;
+}
+.nature-compare-photo-button:hover:not(:disabled) { transform: none; background: none; filter: none; }
+.nature-compare-photo-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.nature-risk-note { margin: 0 0 4px; font-size: 0.82rem; font-weight: 600; opacity: 0.9; }
+
+/* Mobile: both pictures about 28% smaller, still the same size and side by side.
+   The headings keep the full column so they stay on one line. */
+@media (max-width: 600px) {
+  .nature-compare-photo-button,
+  .nature-compare-cell > .nature-ref-thumb.is-large,
+  .nature-compare-credit { width: 72%; justify-self: start; }
+}

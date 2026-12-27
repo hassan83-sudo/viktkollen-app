@@ -145,7 +145,12 @@
 .password-input > .password-eye,
 .welcome-card .password-input > .password-eye {
   position: absolute;
-  top: 50%;
+  /* Centred with top/bottom + auto margins instead of a transform: the global
+     button:hover rule sets transform: translateY(-1px), and on iPhone the hover
+     state sticks after a tap, which pushed the eye down when the field was used. */
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
   right: 6px;
   display: grid;
   place-items: center;
@@ -158,7 +163,8 @@
   color: #c3cfe2;
   background: transparent !important;
   box-shadow: none !important;
-  transform: translateY(-50%);
+  transform: none !important;
+  transition: none !important;
   cursor: pointer;
 }
 

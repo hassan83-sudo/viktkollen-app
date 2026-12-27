@@ -4,7 +4,9 @@ import { useSyncExternalStore } from 'react'
 export const runningRelease = typeof __VK_APP_RELEASE__ !== 'undefined' ? __VK_APP_RELEASE__ : null
 export const APP_UPDATE_REQUEST = 'infoonthego:request-app-update'
 
-// laterDismissed lives in memory only, so Later hides the card until the next app start.
+// laterDismissed is in-memory only. Later hides the card for this visible
+// session; the next app start (including iOS swipe-away while the page stays
+// frozen) shows it again if the update is still available.
 // required: the new release must be installed before the app can be used again.
 const initialState = { status: 'idle', available: false, required: false, laterDismissed: false, message: '' }
 let state = initialState
@@ -17,6 +19,10 @@ function subscribe(listener) {
 }
 
 function getState() {
+  return state
+}
+
+export function getAppReleaseState() {
   return state
 }
 
@@ -79,6 +85,25 @@ export function postponeAppReleaseUpdate() {
   if (state.required) return false
   publish({ laterDismissed: true })
   return true
+}
+
+export function resumePostponedAppRelease() {
+  if (!state.laterDismissed) return false
+  publish({ laterDismissed: false })
+  return true
+}
+
+function onAppForeground() {
+  resumePostponedAppRelease()
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') onAppForeground()
+  })
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('pageshow', onAppForeground)
 }
 
 export function requestAppReleaseUpdate() {

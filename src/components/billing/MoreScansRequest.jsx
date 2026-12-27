@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { requestSupport } from '../../features/aiHelp/supportClient.js'
+import './MoreScansRequest.css'
 
 const CONFIRMATION = 'Your request has been sent. We will get back to you as soon as possible.'
 
@@ -55,7 +56,7 @@ export default function MoreScansRequest({
   }
 
   return (
-    <div className="app-information" aria-label={title || 'Need more scans?'}>
+    <div className="app-information more-scans-request" aria-label={title || 'Need more scans?'}>
       {title ? <h3>{title}</h3> : null}
       {description ? <p>{description}</p> : null}
       {!open ? (

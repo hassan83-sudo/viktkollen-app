@@ -1,0 +1,7 @@
+/* iPhone zooms the page when a focused field is under 16px. Keep this form
+   at 16px so the screen stays at the normal size when the keyboard opens
+   or closes. Customer service uses its own 16px fields and is unchanged. */
+.more-scans-request input,
+.more-scans-request textarea {
+  font-size: 16px;
+}

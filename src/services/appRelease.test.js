@@ -29,10 +29,19 @@ describe('Later', () => {
     vi.resetModules()
     const mod = await import('./appRelease.js')
     expect(mod.postponeAppReleaseUpdate()).toBe(true)
+    expect(mod.getAppReleaseState().laterDismissed).toBe(true)
     vi.resetModules()
     // A fresh module is a fresh app start: the card is no longer postponed.
     const fresh = await import('./appRelease.js')
-    expect(fresh.useAppRelease).toBeTypeOf('function')
+    expect(fresh.getAppReleaseState().laterDismissed).toBe(false)
+  })
+
+  it('shows the card again when the postponed session is resumed', async () => {
+    vi.resetModules()
+    const mod = await import('./appRelease.js')
+    expect(mod.postponeAppReleaseUpdate()).toBe(true)
+    expect(mod.resumePostponedAppRelease()).toBe(true)
+    expect(mod.getAppReleaseState().laterDismissed).toBe(false)
   })
 })
 

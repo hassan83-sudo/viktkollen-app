@@ -1,4 +1,7 @@
 /* @vitest-environment jsdom */
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import MoreScansRequest from './MoreScansRequest.jsx'
@@ -44,5 +47,13 @@ describe('MoreScansRequest', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Open Customer service' }))
     expect(onOpenSupport).toHaveBeenCalledTimes(1)
     expect(requestSupport).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps Request more scans fields at 16px so iPhone does not auto-zoom', () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'MoreScansRequest.css'), 'utf8')
+    expect(css).toMatch(/\.more-scans-request input,\s*\.more-scans-request textarea \{\s*font-size:\s*16px;/)
+    render(<MoreScansRequest isAuthenticated />)
+    fireEvent.click(screen.getByRole('button', { name: 'Request more scans' }))
+    expect(screen.getByLabelText('Message').closest('.more-scans-request')).toBeTruthy()
   })
 })

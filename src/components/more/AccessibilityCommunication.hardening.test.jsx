@@ -37,7 +37,7 @@ function savePhraseViaUi(text) {
   fireEvent.click(screen.getByRole('button', { name: 'Save phrase' }))
 }
 
-const longMessage = 'Jag behöver hjälp med att hitta rätt dörr to mottagningen. Kan du visa mig vägen dit och vänta med mig en stund? Jag har svårt att prata men hör allt ni säger till mig, tack så mycket.'
+const longMessage = 'Jag behöver hjälp med att hitta rätt dörr till mottagningen. Kan du visa mig vägen dit och vänta med mig en stund? Jag har svårt att prata men hör allt ni säger till mig, tack så mycket.'
 
 // A11Y-8A: hardening of the communication support (read-aloud, speech rate,
 // live status, focus and the saved-phrase limit).

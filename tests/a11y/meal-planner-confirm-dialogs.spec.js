@@ -19,10 +19,10 @@ async function openPlanner(page) {
 }
 
 async function planMeal(page, title, ingredients = '') {
-  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Lägg to planerad måltid' }) })
+  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Lägg till planerad måltid' }) })
   await form.getByRole('textbox', { name: 'Titel' }).fill(title)
   if (ingredients) await form.getByRole('textbox', { name: 'Ingredients' }).fill(ingredients)
-  await form.getByRole('button', { name: 'Lägg to planerad måltid' }).click()
+  await form.getByRole('button', { name: 'Lägg till planerad måltid' }).click()
   await expect(page.locator('.meal-planner-day').getByRole('heading', { name: title })).toBeVisible()
 }
 
@@ -127,7 +127,7 @@ test.describe('confirm dialogs in the meal planner (8M B13)', () => {
     const targetDate = (await days.nth(1).locator('.meal-planner-day-heading span').innerText()).trim()
 
     // Copy day, "Ersätt befintliga": asks first.
-    await page.getByRole('combobox', { name: 'Från day' }).selectOption(sourceDate)
+    await page.getByRole('combobox', { name: 'Från dag' }).selectOption(sourceDate)
     await page.getByRole('combobox', { name: 'Måldag' }).selectOption(targetDate)
     await page.getByRole('combobox', { name: 'Läge' }).selectOption('replace')
     const copy = page.getByRole('button', { name: 'Copy dagens plan' })

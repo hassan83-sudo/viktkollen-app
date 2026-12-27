@@ -3,7 +3,7 @@ import { goToSection, openApp } from './support/app.js'
 import { expectNoBlockingAxeViolations } from './support/axe.js'
 import { inspectFocusedElement, settleFocus } from './support/hiddenFocus.js'
 
-// A11Y-8X1 (8M B13): the date and time for "Copy" and "Lägg to idag"
+// A11Y-8X1 (8M B13): the date and time for "Copy" and "Lägg till idag"
 // in Mat (MealLogger) and "Copy" in the weight history (ProgressCenter)
 // come from a named modal with date and time fields, not window.prompt
 // (docs/accessibility/A11Y_8X1_DATE_TIME_DIALOGS.md).
@@ -139,13 +139,13 @@ test.describe('date and time dialogs (8M B13)', () => {
     expect(prompts).toEqual([])
   })
 
-  test('Mat, favourite "Lägg to idag": same dialog, saves and restores focus', async ({ page }, testInfo) => {
+  test('Mat, favourite "Lägg till idag": same dialog, saves and restores focus', async ({ page }, testInfo) => {
     const prompts = await failOnPrompt(page)
     await logMeal(page, 'Kvarg')
     await page.getByRole('button', { name: 'Spara Kvarg som favorit' }).click()
     await page.locator('#app-section-more summary', { hasText: 'Tools' }).click()
     await page.getByRole('button', { name: 'Favorites', exact: true }).click()
-    const add = page.getByRole('button', { name: 'Lägg to idag' }).first()
+    const add = page.getByRole('button', { name: 'Lägg till idag' }).first()
     await expect(add).toBeVisible()
     const storedKvarg = () => page.evaluate(() => {
       try {
@@ -158,7 +158,7 @@ test.describe('date and time dialogs (8M B13)', () => {
     expect(copies).toBeGreaterThan(0)
 
     const dialog = await openWithKeyboard(page, add)
-    await expect(dialog).toHaveAccessibleName('Lägg to Kvarg')
+    await expect(dialog).toHaveAccessibleName('Lägg till Kvarg')
     await expect(dialog.getByLabel('Date')).toBeFocused()
     await expectNoBlockingAxeViolations(page, testInfo, 'favorite-dialog', { block: moderate, include: '.date-time-dialog' })
     await dialog.getByRole('button', { name: 'Add' }).click()

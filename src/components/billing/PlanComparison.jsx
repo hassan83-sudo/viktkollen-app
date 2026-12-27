@@ -483,7 +483,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
           />
         ) : null}
         {isAuthenticated && billingCountry ? (
-          <CountryPurchaseNotice country={billingCountry} offerAutoRenewal={autoRenewCheckoutAvailable && paymentMode === 'recurring'} price={noticePrice} />
+          <CountryPurchaseNotice country={billingCountry} offerAutoRenewal={autoRenewCheckoutAvailable && ((!paid || isUpgrade) ? paymentMode === 'recurring' : true)} price={noticePrice} />
         ) : null}
         {billingCountry === 'US' && billingRegion === 'US-FL' ? (
           <p role="note"><strong>Florida consumer cancellation rights:</strong> You may cancel your purchase without penalty or obligation within 3 business days of the purchase date and receive a full refund. You may also cancel if, on a doctor's order, you cannot physically receive the services or if the services cease to be offered as stated. For these additional reasons, a proportionate charge for services already used may apply. To request cancellation, email support@appsonthego.se with the subject Florida cancellation and include your purchase reference and purchase date. We handle eligible refunds manually. Any refund required under Florida law will be issued within 20 days after receiving your cancellation notice.</p>

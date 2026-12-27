@@ -103,7 +103,7 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
   await queue.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(queue.getByText('New support requests: 0')).toBeVisible()
   await queue.getByRole('textbox', { name: 'Message' }).fill('We will help you with the payment question here.')
-  await queue.getByRole('button', { name: 'Answer', exact: true }).click()
+  await queue.getByRole('button', { name: 'Reply', exact: true }).click()
   await expect(queue.getByText('We will help you with the payment question here.', { exact: false })).toBeVisible()
   await support.getByText('My messages', { exact: true }).click()
   await support.getByRole('button', { name: /Replied/ }).click()

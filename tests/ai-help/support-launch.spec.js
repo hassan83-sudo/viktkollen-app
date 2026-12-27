@@ -90,7 +90,12 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
   await support.getByRole('textbox', { name: 'Write your message' }).fill('I need help with a payment question.')
   await support.getByRole('button', { name: /Send message/ }).click()
   await expect(support.getByText('Message sent')).toBeVisible()
-  const queue = page.getByRole('region', { name: 'Support tickets', exact: true })
+  // The admin queue now lives in the Adminpanel (still Swedish, admin only):
+  // Adminområden → Kundtjänst, then the shared support panel in admin mode.
+  const adminPanel = page.getByRole('region', { name: 'Adminpanel' })
+  await adminPanel.getByRole('navigation', { name: 'Adminområden' }).getByRole('button', { name: /^Kundtjänst/ }).click()
+  const queue = adminPanel.getByRole('region', { name: 'Support tickets', exact: true })
+  await queue.getByRole('button', { name: 'Check support access' }).click()
   await queue.getByRole('button', { name: 'Refresh tickets' }).click()
   await expect(queue.getByText('New support requests: 1')).toBeVisible()
   await queue.getByRole('combobox', { name: 'Priority' }).selectOption('normal')

@@ -15,8 +15,8 @@ describe('CountryPurchaseNotice', () => {
       expect(body).toMatch(/SEK 12/)
       expect(body).toMatch(/SEK/)
       expect(body).toMatch(/30/)
-      expect(body.toLowerCase()).toMatch(/renew|renov|rinnovo|renouvel|ανανέω|obnav|поднов/)
-      expect(body.toLowerCase()).toMatch(/cancel|cancelar|disdir|résili|ακυρ|otkaz|откаж/)
+      expect(body.toLowerCase()).toMatch(/renew|renov|rinnovo|renouvel|ανανέω|obnav|поднов|förny/)
+      expect(body.toLowerCase()).toMatch(/cancel|cancelar|disdir|résili|ακυρ|otkaz|откаж|avsluta/)
       unmount()
     }
   })

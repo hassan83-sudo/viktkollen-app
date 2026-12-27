@@ -7,10 +7,10 @@ const user = (meta, app) => ({ user_metadata: { age_confirmed_18: true, ...meta 
 const exception = (expires = '2026-12-27T22:59:59Z', country = 'SE') => ({ market_test_exception: { country, expires_at: expires } })
 
 describe('time-limited market test exception', () => {
-  it('keeps Sweden closed for every account without the server-owned flag', () => {
-    expect(evaluateMarketAccess(user({ residence_country: 'SE' }, {}))).toMatchObject({ ok: false, code: 'COUNTRY_NOT_SUPPORTED' })
+  it('keeps a closed country closed for every account without the server-owned flag', () => {
+    expect(evaluateMarketAccess(user({ residence_country: 'NO' }, {}))).toMatchObject({ ok: false, code: 'COUNTRY_NOT_SUPPORTED' })
     // A flag in user-editable metadata is ignored.
-    expect(evaluateMarketAccess(user({ residence_country: 'SE', ...exception() }, {})).ok).toBe(false)
+    expect(evaluateMarketAccess(user({ residence_country: 'NO', ...exception(undefined, 'NO') }, {})).ok).toBe(false)
   })
 
   it('opens only the account\'s own country while the flag has not expired', () => {
@@ -26,9 +26,9 @@ describe('time-limited market test exception', () => {
   })
 
   it('lets the server pass its own checked result to the app access check', () => {
-    const base = { id: 'u1', ageConfirmed18: true, residenceCountry: 'SE', residenceRegion: '' }
+    const base = { id: 'u1', ageConfirmed18: true, residenceCountry: 'NO', residenceRegion: '' }
     expect(evaluateAppAccess({ ...base, marketTestException: '' }).ok).toBe(false)
-    expect(evaluateAppAccess({ ...base, marketTestException: 'SE' }).ok).toBe(true)
-    expect(evaluateAppAccess({ ...base, residenceCountry: 'DK', marketTestException: 'SE' }).ok).toBe(false)
+    expect(evaluateAppAccess({ ...base, marketTestException: 'NO' }).ok).toBe(true)
+    expect(evaluateAppAccess({ ...base, residenceCountry: 'DK', marketTestException: 'NO' }).ok).toBe(false)
   })
 })

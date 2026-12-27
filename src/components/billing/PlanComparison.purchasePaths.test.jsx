@@ -117,6 +117,39 @@ describe('purchases from every starting point (27 Dec 2026)', () => {
     }
   })
 
+  it('schedules all ten downgrades on a verified renewal for the next period, never as a checkout', async () => {
+    await changeAppLanguage('en')
+    let combinations = 0
+    for (const from of PRICES) {
+      for (const to of PRICES.filter((price) => price < from)) {
+        const subscription = { plan_id: `plan.prelim.sek.month.${from}`, status: 'ACTIVE', current_period_end: '2027-01-02T00:00:00Z', access_until: '2027-01-02T05:15:00Z', cancel_at_period_end: false }
+        getSession.mockResolvedValue({ data: { session: { access_token: 'session-token', user: { id: 'customer', user_metadata: { age_confirmed_18: true, residence_country: 'SE' } } } } })
+        const comparison = forSale(`plan.prelim.sek.month.${from}`)
+        const request = vi.fn(async (url, options) => {
+          if (url === '/api/ai-help') {
+            expect(JSON.parse(options.body)).toEqual({ confirmAction: 'plan_change', confirmed: true, planId: `plan.prelim.sek.month.${to}` })
+            subscription.pending_plan_id = `plan.prelim.sek.month.${to}`
+            return { ok: true, json: async () => ({ ok: true, outcome: 'verified', resolved: true }) }
+          }
+          if (url === '/api/billing/subscription') return { ok: true, json: async () => ({ ok: true, accessGranted: true, subscription }) }
+          if (String(url).startsWith('/api/billing/quota')) return { ok: true, json: async () => ({ ok: true, quota: { remaining: 10 } }) }
+          return { ok: true, json: async () => ({ ok: true, comparison }) }
+        })
+        vi.stubGlobal('fetch', request)
+        render(<PlanComparison isAuthenticated />)
+        fireEvent.click(await screen.findByRole('radio', { name: new RegExp(`^${SCANS[to]} scans`) }))
+        fireEvent.click(screen.getByRole('button', { name: `Continue with SEK ${to}` }))
+        expect(screen.getByText(new RegExp(`${SCANS[to]} scans per 30 days, SEK ${to}`))).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'Confirm plan change' }))
+        expect((await screen.findAllByText('Your plan change is confirmed for the next billing period. Your current plan continues until then.')).length).toBeGreaterThan(0)
+        expect(request.mock.calls.some(([url]) => url === '/api/billing/checkout' || url === '/api/billing/upgrade')).toBe(false)
+        combinations += 1
+        cleanup()
+      }
+    }
+    expect(combinations).toBe(10)
+  })
+
   it('never offers a new purchase when the subscription cannot be read', async () => {
     await changeAppLanguage('en')
     serve({ comparison: forSale('plan.prelim.sek.month.29'), subscription: paid(29), subscriptionStatus: 503 })

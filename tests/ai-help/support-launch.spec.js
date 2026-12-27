@@ -95,7 +95,7 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
   const adminPanel = page.getByRole('region', { name: 'Adminpanel' })
   await adminPanel.getByRole('navigation', { name: 'Adminområden' }).getByRole('button', { name: /^Kundtjänst/ }).click()
   const queue = adminPanel.getByRole('region', { name: 'Support tickets', exact: true })
-  await queue.getByRole('button', { name: 'Check support access' }).click()
+  // The admin queue opens directly (no access check step in admin mode).
   await queue.getByRole('button', { name: 'Refresh tickets' }).click()
   await expect(queue.getByText('New support requests: 1')).toBeVisible()
   await queue.getByRole('combobox', { name: 'Priority' }).selectOption('normal')

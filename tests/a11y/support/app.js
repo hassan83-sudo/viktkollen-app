@@ -102,7 +102,8 @@ export async function openApp(page, { preferences = null, clockAt = null, speech
   await page.goto('/')
   await expect(page.locator('main.app-shell')).toBeVisible({ timeout: 30000 })
   await expect(page.locator('#app-section-home h1').first()).toBeVisible()
-  await expect(bottomNavLink(page, 'My journey')).toBeVisible({ timeout: 15000 })
+  // Home, Tips & Updates, Customer service and Settings are there for everyone.
+  await expect(bottomNavLink(page, 'Settings')).toBeVisible({ timeout: 15000 })
   await expect(page.getByRole('region', { name: 'Today’s mood' })).toBeVisible()
   return { errors }
 }

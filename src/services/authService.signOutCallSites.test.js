@@ -15,6 +15,10 @@ describe('sign-out call sites', () => {
     expect(appSource).toContain('const { error } = await signOut()')
     expect(appSource).toContain('await signOutAllSessions()')
     expect(appSource).toContain('onSignOut={handleSignOut}')
+    expect(appSource.slice(
+      appSource.indexOf('async function handleSignOut'),
+      appSource.indexOf('async function handleAccountDeleted'),
+    )).toContain('releaseAllCameraStreams()')
     expect(appSource).toContain('onAccountDeleted={handleAccountDeleted}')
     expect(moreSource).toContain('onClick={onSignOut}')
     expect(moreSource).toContain('await onAccountDeleted?.()')

@@ -131,6 +131,7 @@ import {
   releaseReminderSchedulerLeadership,
 } from './services/reminders/reminderRepository.js'
 import { completeReminder, skipReminder, snoozeReminder } from './services/reminders/reminderActions.js'
+import { createLegacyReminderPoll, fireLegacyReminders } from './services/reminders/legacyNotificationPoll.js'
 import { buildReminderStatus, createReminderScheduler, getDueReminders } from './services/reminders/reminderScheduler.js'
 import { syncLegacyReminderSettingsToV2 } from './services/reminders/reminderLegacyAdapter.js'
 import { applyDueNotificationPlan } from './services/notifications/notificationSchedulerBridge.js'
@@ -2156,34 +2157,28 @@ function App() {
       },
     ]
 
-    const intervalId = window.setInterval(() => {
-      if (window.Notification.permission !== 'granted') {
-        return
-      }
+    const poll = createLegacyReminderPoll({
+      onTick() {
+        if (window.Notification.permission !== 'granted') return
+        const sentLog = userDataRepository.getReminderLog(
+          {},
+          (value) => Boolean(value && typeof value === 'object'),
+        )
+        const result = fireLegacyReminders({
+          reminders: reminderTypes,
+          now: new Date(),
+          sentLog,
+          notify(reminder) {
+            new window.Notification(reminder.title, {
+              body: reminder.message,
+            })
+          },
+        })
+        if (result.changed) userDataRepository.saveReminderLog(result.sentLog)
+      },
+    })
 
-      const now = new Date()
-      const currentTime = now.toTimeString().slice(0, 5)
-      const today = now.toLocaleDateString('sv-SE')
-      const sentLog = userDataRepository.getReminderLog(
-        {},
-        (value) => Boolean(value && typeof value === 'object'),
-      )
-
-      reminderTypes.forEach((reminder) => {
-        const logKey = `${today}-${reminder.key}`
-
-        if (reminder.enabled && reminder.time === currentTime && !sentLog[logKey]) {
-          new window.Notification(reminder.title, {
-            body: reminder.message,
-          })
-          sentLog[logKey] = true
-        }
-      })
-
-      userDataRepository.saveReminderLog(sentLog)
-    }, 30000)
-
-    return () => window.clearInterval(intervalId)
+    return () => poll.stop()
   }, [reminderSettings])
 
   useEffect(() => {
@@ -2388,6 +2383,7 @@ function App() {
     setAuthNotice('')
     setAuthLoading(true)
     clearSharedAnalyticsCache()
+    releaseAllCameraStreams()
 
     const { error } = await signOut()
 

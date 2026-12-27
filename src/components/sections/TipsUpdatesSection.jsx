@@ -123,7 +123,7 @@ function LaunchGuideMedia({ slug, guide }) {
     <div className="tips-launch-media">
       <p>{guide.description}</p>
       <figure className="tips-guide-video">
-        <GuideVideo label={`${guide.title}: video guide`} poster={`${base}-poster.webp`} src={guideFile(guide, 'video.mp4')} />
+        <GuideVideo label={`${guide.title}: video guide`} poster={`${base}-poster.webp`} src={`${base}-video.mp4`} />
         <figcaption>Video guide · about {guide.seconds} seconds</figcaption>
       </figure>
       <div className="tips-launch-series">

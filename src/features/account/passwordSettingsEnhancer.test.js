@@ -42,4 +42,22 @@ describe('account password settings', () => {
     await waitFor(() => expect(status.textContent).toBe('Your password has been changed.'))
     expect([...root.querySelectorAll('input')].every((input) => input.value === '')).toBe(true)
   })
+
+  it('uses the sign-in eye icons instead of Show buttons: crossed-out while hidden, open while visible', () => {
+    const root = createPasswordSettings()
+    document.body.append(root)
+    expect([...root.querySelectorAll('button')].some((button) => /^(Show|Hide)$/.test(button.textContent))).toBe(false)
+    const eyes = [...root.querySelectorAll('.password-input > .password-eye')]
+    expect(eyes).toHaveLength(3)
+    const input = root.querySelector('[data-password="current"]')
+    const crossed = () => Boolean(eyes[0].querySelector('path[d="M4 4l16 16"]'))
+    expect(input.type).toBe('password')
+    expect(crossed()).toBe(true)
+    expect(eyes[0].getAttribute('aria-label')).toBe('Show current password')
+    fireEvent.click(eyes[0])
+    expect(input.type).toBe('text')
+    expect(crossed()).toBe(false)
+    expect(eyes[0].getAttribute('aria-pressed')).toBe('true')
+    expect(eyes[0].getAttribute('aria-label')).toBe('Hide current password')
+  })
 })

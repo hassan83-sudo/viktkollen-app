@@ -30,8 +30,9 @@ describe('köpvillkor: konsumenträttigheter', () => {
   })
 
   it('visas under köpvillkoren, efter användningen och före kontakt', () => {
-    const source = readFileSync(join(root, 'src/components/sections/MoreSection.jsx'), 'utf8')
-    const terms = source.slice(source.indexOf("t('legal.usageText')"), source.indexOf("t('legal.privacy')"))
+    // The purchase terms are shared by Settings and the sign-up form.
+    const source = readFileSync(join(root, 'src/components/legal/LegalDocuments.jsx'), 'utf8')
+    const terms = source.slice(source.indexOf("t('legal.usageText')"), source.indexOf('export function PrivacyPolicyText'))
     const order = ["t('legal.usageText')", "t('legal.consumerRights')", "t('legal.consumerRightsText')", "t('legal.contact')"].map((key) => terms.indexOf(key))
     expect(order.every((index) => index >= 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)

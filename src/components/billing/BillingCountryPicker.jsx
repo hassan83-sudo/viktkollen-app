@@ -6,6 +6,7 @@ export default function BillingCountryPicker({
   extraCountries = [],
   language = 'en',
   moreCountriesNote = '',
+  currencyNote = '',
   onChange,
   onRegionChange,
   region = '',
@@ -52,7 +53,7 @@ export default function BillingCountryPicker({
       ) : null}
       <p>{moreCountriesNote || t('billing.moreCountries')}</p>
       {/* Customers in Sweden pay in their own currency: no exchange note. */}
-      <p>{t(value === 'SE' ? 'billing.currencyNoticeSweden' : 'billing.currencyNotice')}</p>
+      <p>{currencyNote || t(value === 'SE' ? 'billing.currencyNoticeSweden' : 'billing.currencyNotice')}</p>
     </div>
   )
 }

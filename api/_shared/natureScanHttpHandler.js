@@ -42,7 +42,7 @@ export function resolveNatureScanModel(id = NATURE_SCAN_ACTIVE_MODEL) {
 
 const NATURE_MODEL_CONFIG = resolveNatureScanModel()
 const NATURE_MODEL = NATURE_MODEL_CONFIG.model
-const LUNA_RESPONSE_FORMAT = {
+export const LUNA_RESPONSE_FORMAT = {
   "type": "json_schema",
   "name": "nature_scan_result",
   "strict": true,
@@ -154,6 +154,15 @@ const LUNA_RESPONSE_FORMAT = {
           "interestingFacts"
         ]
       },
+      "riskLevel": {
+        "type": "string",
+        "enum": [
+          "low",
+          "moderate",
+          "high",
+          "unknown"
+        ]
+      },
       "flagFacts": {
         "type": "string"
       }
@@ -168,6 +177,7 @@ const LUNA_RESPONSE_FORMAT = {
       "latin",
       "about",
       "facts",
+      "riskLevel",
       "flagFacts"
     ]
   }

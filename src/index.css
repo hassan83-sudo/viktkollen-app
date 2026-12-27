@@ -189,3 +189,15 @@ h2 {
   outline-offset: 2px;
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.12);
 }
+
+/* iOS Safari zooms into a focused field whose text is smaller than 16px, and
+   a generic `font: inherit` and some component rules made many fields smaller.
+   On touch screens every text field therefore gets at least 16px. The page can
+   still be pinch-zoomed: the viewport is not locked. Desktop is unchanged. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']):not([type='submit']):not([type='reset']):not([type='color']):not([type='file']):not([type='image']):not([type='hidden']),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}

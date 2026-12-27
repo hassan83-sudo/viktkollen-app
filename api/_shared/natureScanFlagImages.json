@@ -1,0 +1,845 @@
+{
+"source":"Wikimedia Commons; file chosen from the country's flag (Wikidata P41) and checked for a public-domain or CC0 licence on 27 December 2026. Afghanistan and New Caledonia are left out because their flag is disputed.",
+"flags":{
+"AD":{
+"file":"Flag_of_Andorra.svg",
+"license":"Public domain"
+},
+"AE":{
+"file":"Flag_of_the_United_Arab_Emirates.svg",
+"license":"Public domain"
+},
+"AG":{
+"file":"Flag_of_Antigua_and_Barbuda.svg",
+"license":"Public domain"
+},
+"AL":{
+"file":"Flag_of_Albania.svg",
+"license":"Public domain"
+},
+"AM":{
+"file":"Flag_of_Armenia.svg",
+"license":"Public domain"
+},
+"AO":{
+"file":"Flag_of_Angola.svg",
+"license":"Public domain"
+},
+"AR":{
+"file":"Flag_of_Argentina.svg",
+"license":"Public domain"
+},
+"AS":{
+"file":"Flag_of_American_Samoa.svg",
+"license":"Public domain"
+},
+"AT":{
+"file":"Flag_of_Austria.svg",
+"license":"Public domain"
+},
+"AU":{
+"file":"Flag_of_Australia.svg",
+"license":"Public domain"
+},
+"AW":{
+"file":"Flag_of_Aruba.svg",
+"license":"Public domain"
+},
+"AZ":{
+"file":"Flag_of_Azerbaijan.svg",
+"license":"Public domain"
+},
+"BA":{
+"file":"Flag_of_Bosnia_and_Herzegovina.svg",
+"license":"Public domain"
+},
+"BB":{
+"file":"Flag_of_Barbados.svg",
+"license":"Public domain"
+},
+"BD":{
+"file":"Flag_of_Bangladesh.svg",
+"license":"Public domain"
+},
+"BE":{
+"file":"Flag_of_Belgium.svg",
+"license":"Public domain"
+},
+"BF":{
+"file":"Flag_of_Burkina_Faso.svg",
+"license":"Public domain"
+},
+"BG":{
+"file":"Flag_of_Bulgaria.svg",
+"license":"Public domain"
+},
+"BH":{
+"file":"Flag_of_Bahrain.svg",
+"license":"Public domain"
+},
+"BI":{
+"file":"Flag_of_Burundi.svg",
+"license":"Public domain"
+},
+"BJ":{
+"file":"Flag_of_Benin.svg",
+"license":"Public domain"
+},
+"BM":{
+"file":"Flag_of_Bermuda.svg",
+"license":"Public domain"
+},
+"BN":{
+"file":"Flag_of_Brunei.svg",
+"license":"Public domain"
+},
+"BO":{
+"file":"Flag_of_Bolivia.svg",
+"license":"Public domain"
+},
+"BR":{
+"file":"Flag_of_Brazil.svg",
+"license":"Public domain"
+},
+"BS":{
+"file":"Flag_of_the_Bahamas.svg",
+"license":"Public domain"
+},
+"BT":{
+"file":"Flag_of_Bhutan.svg",
+"license":"Public domain"
+},
+"BW":{
+"file":"Flag_of_Botswana.svg",
+"license":"Public domain"
+},
+"BY":{
+"file":"Flag_of_Belarus.svg",
+"license":"Public domain"
+},
+"BZ":{
+"file":"Flag_of_Belize.svg",
+"license":"Public domain"
+},
+"CA":{
+"file":"Flag_of_Canada.svg",
+"license":"Public domain"
+},
+"CD":{
+"file":"Flag_of_the_Democratic_Republic_of_the_Congo.svg",
+"license":"Public domain"
+},
+"CF":{
+"file":"Flag_of_the_Central_African_Republic.svg",
+"license":"Public domain"
+},
+"CG":{
+"file":"Flag_of_the_Republic_of_the_Congo.svg",
+"license":"Public domain"
+},
+"CH":{
+"file":"Flag_of_Switzerland.svg",
+"license":"Public domain"
+},
+"CI":{
+"file":"Flag_of_Côte_d'Ivoire.svg",
+"license":"Public domain"
+},
+"CL":{
+"file":"Flag_of_Chile.svg",
+"license":"Public domain"
+},
+"CM":{
+"file":"Flag_of_Cameroon.svg",
+"license":"Public domain"
+},
+"CN":{
+"file":"Flag_of_the_People's_Republic_of_China.svg",
+"license":"Public domain"
+},
+"CO":{
+"file":"Flag_of_Colombia.svg",
+"license":"Public domain"
+},
+"CR":{
+"file":"Flag_of_Costa_Rica.svg",
+"license":"Public domain"
+},
+"CU":{
+"file":"Flag_of_Cuba.svg",
+"license":"Public domain"
+},
+"CV":{
+"file":"Flag_of_Cape_Verde.svg",
+"license":"Public domain"
+},
+"CW":{
+"file":"Flag_of_Curaçao.svg",
+"license":"Public domain"
+},
+"CY":{
+"file":"Flag_of_Cyprus.svg",
+"license":"Public domain"
+},
+"CZ":{
+"file":"Flag_of_the_Czech_Republic.svg",
+"license":"Public domain"
+},
+"DE":{
+"file":"Flag_of_Germany.svg",
+"license":"Public domain"
+},
+"DJ":{
+"file":"Flag_of_Djibouti.svg",
+"license":"Public domain"
+},
+"DK":{
+"file":"Flag_of_Denmark.svg",
+"license":"Public domain"
+},
+"DM":{
+"file":"Flag_of_Dominica.svg",
+"license":"Public domain"
+},
+"DO":{
+"file":"Flag_of_the_Dominican_Republic.svg",
+"license":"Public domain"
+},
+"DZ":{
+"file":"Flag_of_Algeria.svg",
+"license":"Public domain"
+},
+"EC":{
+"file":"Flag_of_Ecuador.svg",
+"license":"Public domain"
+},
+"EE":{
+"file":"Flag_of_Estonia.svg",
+"license":"Public domain"
+},
+"EG":{
+"file":"Flag_of_Egypt.svg",
+"license":"Public domain"
+},
+"ER":{
+"file":"Flag_of_Eritrea.svg",
+"license":"Public domain"
+},
+"ES":{
+"file":"Flag_of_Spain.svg",
+"license":"Public domain"
+},
+"ET":{
+"file":"Flag_of_Ethiopia.svg",
+"license":"Public domain"
+},
+"FI":{
+"file":"Flag_of_Finland.svg",
+"license":"Public domain"
+},
+"FJ":{
+"file":"Flag_of_Fiji.svg",
+"license":"Public domain"
+},
+"FM":{
+"file":"Flag_of_the_Federated_States_of_Micronesia.svg",
+"license":"Public domain"
+},
+"FO":{
+"file":"Flag_of_the_Faroe_Islands.svg",
+"license":"Public domain"
+},
+"FR":{
+"file":"Flag_of_France.svg",
+"license":"Public domain"
+},
+"GA":{
+"file":"Flag_of_Gabon.svg",
+"license":"Public domain"
+},
+"GB":{
+"file":"Flag_of_the_United_Kingdom.svg",
+"license":"Public domain"
+},
+"GD":{
+"file":"Flag_of_Grenada.svg",
+"license":"Public domain"
+},
+"GE":{
+"file":"Flag_of_Georgia.svg",
+"license":"Public domain"
+},
+"GH":{
+"file":"Flag_of_Ghana.svg",
+"license":"Public domain"
+},
+"GL":{
+"file":"Flag_of_Greenland.svg",
+"license":"Public domain"
+},
+"GM":{
+"file":"Flag_of_The_Gambia.svg",
+"license":"Public domain"
+},
+"GN":{
+"file":"Flag_of_Guinea.svg",
+"license":"Public domain"
+},
+"GQ":{
+"file":"Flag_of_Equatorial_Guinea.svg",
+"license":"Public domain"
+},
+"GR":{
+"file":"Flag_of_Greece.svg",
+"license":"Public domain"
+},
+"GT":{
+"file":"Flag_of_Guatemala.svg",
+"license":"Public domain"
+},
+"GU":{
+"file":"Flag_of_Guam.svg",
+"license":"Public domain"
+},
+"GW":{
+"file":"Flag_of_Guinea-Bissau.svg",
+"license":"Public domain"
+},
+"GY":{
+"file":"Flag_of_Guyana.svg",
+"license":"Public domain"
+},
+"HN":{
+"file":"Flag_of_Honduras_(1949–2022,_2026–present).svg",
+"license":"Public domain"
+},
+"HR":{
+"file":"Flag_of_Croatia.svg",
+"license":"Public domain"
+},
+"HT":{
+"file":"Flag_of_Haiti.svg",
+"license":"Public domain"
+},
+"HU":{
+"file":"Flag_of_Hungary.svg",
+"license":"Public domain"
+},
+"ID":{
+"file":"Flag_of_Indonesia.svg",
+"license":"Public domain"
+},
+"IE":{
+"file":"Flag_of_Ireland.svg",
+"license":"Public domain"
+},
+"IL":{
+"file":"Flag_of_Israel.svg",
+"license":"Public domain"
+},
+"IM":{
+"file":"Flag_of_the_Isle_of_Man.svg",
+"license":"CC0"
+},
+"IN":{
+"file":"Flag_of_India.svg",
+"license":"Public domain"
+},
+"IQ":{
+"file":"Flag_of_Iraq.svg",
+"license":"Public domain"
+},
+"IR":{
+"file":"Flag_of_Iran.svg",
+"license":"Public domain"
+},
+"IS":{
+"file":"Flag_of_Iceland.svg",
+"license":"Public domain"
+},
+"IT":{
+"file":"Flag_of_Italy.svg",
+"license":"Public domain"
+},
+"JM":{
+"file":"Flag_of_Jamaica.svg",
+"license":"Public domain"
+},
+"JO":{
+"file":"Flag_of_Jordan.svg",
+"license":"Public domain"
+},
+"JP":{
+"file":"Flag_of_Japan.svg",
+"license":"Public domain"
+},
+"KE":{
+"file":"Flag_of_Kenya.svg",
+"license":"Public domain"
+},
+"KG":{
+"file":"Flag_of_Kyrgyzstan.svg",
+"license":"Public domain"
+},
+"KH":{
+"file":"Flag_of_Cambodia.svg",
+"license":"Public domain"
+},
+"KI":{
+"file":"Flag_of_Kiribati.svg",
+"license":"Public domain"
+},
+"KM":{
+"file":"Flag_of_the_Comoros.svg",
+"license":"Public domain"
+},
+"KN":{
+"file":"Flag_of_Saint_Kitts_and_Nevis.svg",
+"license":"Public domain"
+},
+"KP":{
+"file":"Flag_of_North_Korea.svg",
+"license":"Public domain"
+},
+"KR":{
+"file":"Flag_of_South_Korea.svg",
+"license":"Public domain"
+},
+"KW":{
+"file":"Flag_of_Kuwait.svg",
+"license":"Public domain"
+},
+"KY":{
+"file":"Flag_of_the_Cayman_Islands.svg",
+"license":"Public domain"
+},
+"KZ":{
+"file":"Flag_of_Kazakhstan.svg",
+"license":"Public domain"
+},
+"LA":{
+"file":"Flag_of_Laos.svg",
+"license":"Public domain"
+},
+"LB":{
+"file":"Flag_of_Lebanon.svg",
+"license":"Public domain"
+},
+"LC":{
+"file":"Flag_of_Saint_Lucia.svg",
+"license":"Public domain"
+},
+"LI":{
+"file":"Flag_of_Liechtenstein.svg",
+"license":"Public domain"
+},
+"LK":{
+"file":"Flag_of_Sri_Lanka.svg",
+"license":"Public domain"
+},
+"LR":{
+"file":"Flag_of_Liberia.svg",
+"license":"Public domain"
+},
+"LS":{
+"file":"Flag_of_Lesotho.svg",
+"license":"Public domain"
+},
+"LT":{
+"file":"Flag_of_Lithuania.svg",
+"license":"Public domain"
+},
+"LU":{
+"file":"Flag_of_Luxembourg.svg",
+"license":"Public domain"
+},
+"LV":{
+"file":"Flag_of_Latvia.svg",
+"license":"Public domain"
+},
+"LY":{
+"file":"Flag_of_Libya.svg",
+"license":"Public domain"
+},
+"MA":{
+"file":"Flag_of_Morocco.svg",
+"license":"Public domain"
+},
+"MC":{
+"file":"Flag_of_Monaco.svg",
+"license":"Public domain"
+},
+"MD":{
+"file":"Flag_of_Moldova.svg",
+"license":"Public domain"
+},
+"ME":{
+"file":"Flag_of_Montenegro.svg",
+"license":"Public domain"
+},
+"MF":{
+"file":"Flag_of_France.svg",
+"license":"Public domain"
+},
+"MG":{
+"file":"Flag_of_Madagascar.svg",
+"license":"Public domain"
+},
+"MH":{
+"file":"Flag_of_the_Marshall_Islands.svg",
+"license":"Public domain"
+},
+"MK":{
+"file":"Flag_of_North_Macedonia.svg",
+"license":"Public domain"
+},
+"ML":{
+"file":"Flag_of_Mali.svg",
+"license":"Public domain"
+},
+"MM":{
+"file":"Flag_of_Myanmar.svg",
+"license":"Public domain"
+},
+"MN":{
+"file":"Flag_of_Mongolia.svg",
+"license":"Public domain"
+},
+"MP":{
+"file":"Flag_of_the_Northern_Mariana_Islands.svg",
+"license":"Public domain"
+},
+"MR":{
+"file":"Flag_of_Mauritania.svg",
+"license":"Public domain"
+},
+"MT":{
+"file":"Flag_of_Malta.svg",
+"license":"Public domain"
+},
+"MU":{
+"file":"Flag_of_Mauritius.svg",
+"license":"Public domain"
+},
+"MV":{
+"file":"Flag_of_Maldives.svg",
+"license":"Public domain"
+},
+"MW":{
+"file":"Flag_of_Malawi.svg",
+"license":"Public domain"
+},
+"MX":{
+"file":"Flag_of_Mexico.svg",
+"license":"Public domain"
+},
+"MY":{
+"file":"Flag_of_Malaysia.svg",
+"license":"Public domain"
+},
+"MZ":{
+"file":"Flag_of_Mozambique.svg",
+"license":"Public domain"
+},
+"NA":{
+"file":"Flag_of_Namibia.svg",
+"license":"Public domain"
+},
+"NE":{
+"file":"Flag_of_Niger.svg",
+"license":"Public domain"
+},
+"NG":{
+"file":"Flag_of_Nigeria.svg",
+"license":"Public domain"
+},
+"NI":{
+"file":"Flag_of_Nicaragua.svg",
+"license":"Public domain"
+},
+"NL":{
+"file":"Flag_of_the_Netherlands.svg",
+"license":"Public domain"
+},
+"NO":{
+"file":"Flag_of_Norway.svg",
+"license":"Public domain"
+},
+"NP":{
+"file":"Flag_of_Nepal.svg",
+"license":"Public domain"
+},
+"NR":{
+"file":"Flag_of_Nauru.svg",
+"license":"Public domain"
+},
+"NZ":{
+"file":"Flag_of_New_Zealand.svg",
+"license":"Public domain"
+},
+"PA":{
+"file":"Flag_of_Panama.svg",
+"license":"Public domain"
+},
+"PE":{
+"file":"Flag_of_Peru.svg",
+"license":"Public domain"
+},
+"PF":{
+"file":"Flag_of_French_Polynesia.svg",
+"license":"CC0"
+},
+"PG":{
+"file":"Flag_of_Papua_New_Guinea.svg",
+"license":"Public domain"
+},
+"PH":{
+"file":"Flag_of_the_Philippines.svg",
+"license":"Public domain"
+},
+"PK":{
+"file":"Flag_of_Pakistan.svg",
+"license":"Public domain"
+},
+"PL":{
+"file":"Flag_of_Poland.svg",
+"license":"Public domain"
+},
+"PR":{
+"file":"Flag_of_Puerto_Rico.svg",
+"license":"Public domain"
+},
+"PS":{
+"file":"Flag_of_Palestine.svg",
+"license":"Public domain"
+},
+"PT":{
+"file":"Flag_of_Portugal.svg",
+"license":"Public domain"
+},
+"PW":{
+"file":"Flag_of_Palau.svg",
+"license":"Public domain"
+},
+"PY":{
+"file":"Flag_of_Paraguay.svg",
+"license":"Public domain"
+},
+"QA":{
+"file":"Flag_of_Qatar.svg",
+"license":"Public domain"
+},
+"RO":{
+"file":"Flag_of_Romania.svg",
+"license":"Public domain"
+},
+"RS":{
+"file":"Flag_of_Serbia.svg",
+"license":"Public domain"
+},
+"RU":{
+"file":"Flag_of_Russia.svg",
+"license":"Public domain"
+},
+"RW":{
+"file":"Flag_of_Rwanda.svg",
+"license":"Public domain"
+},
+"SA":{
+"file":"Flag_of_Saudi_Arabia.svg",
+"license":"Public domain"
+},
+"SB":{
+"file":"Flag_of_the_Solomon_Islands.svg",
+"license":"Public domain"
+},
+"SC":{
+"file":"Flag_of_Seychelles.svg",
+"license":"Public domain"
+},
+"SD":{
+"file":"Flag_of_Sudan.svg",
+"license":"Public domain"
+},
+"SE":{
+"file":"Flag_of_Sweden.svg",
+"license":"Public domain"
+},
+"SG":{
+"file":"Flag_of_Singapore.svg",
+"license":"Public domain"
+},
+"SI":{
+"file":"Flag_of_Slovenia.svg",
+"license":"Public domain"
+},
+"SK":{
+"file":"Flag_of_Slovakia.svg",
+"license":"Public domain"
+},
+"SL":{
+"file":"Flag_of_Sierra_Leone.svg",
+"license":"Public domain"
+},
+"SM":{
+"file":"Flag_of_San_Marino.svg",
+"license":"Public domain"
+},
+"SN":{
+"file":"Flag_of_Senegal.svg",
+"license":"Public domain"
+},
+"SO":{
+"file":"Flag_of_Somalia.svg",
+"license":"Public domain"
+},
+"SR":{
+"file":"Flag_of_Suriname.svg",
+"license":"Public domain"
+},
+"SS":{
+"file":"Flag_of_South_Sudan.svg",
+"license":"Public domain"
+},
+"ST":{
+"file":"Flag_of_São_Tomé_and_Príncipe.svg",
+"license":"Public domain"
+},
+"SV":{
+"file":"Flag_of_El_Salvador.svg",
+"license":"Public domain"
+},
+"SX":{
+"file":"Flag_of_Sint_Maarten.svg",
+"license":"Public domain"
+},
+"SY":{
+"file":"Flag_of_Syria_(2025-).svg",
+"license":"Public domain"
+},
+"SZ":{
+"file":"Flag_of_Eswatini.svg",
+"license":"Public domain"
+},
+"TC":{
+"file":"Flag_of_the_Turks_and_Caicos_Islands.svg",
+"license":"Public domain"
+},
+"TD":{
+"file":"Flag_of_Chad.svg",
+"license":"Public domain"
+},
+"TG":{
+"file":"Flag_of_Togo.svg",
+"license":"Public domain"
+},
+"TH":{
+"file":"Flag_of_Thailand.svg",
+"license":"Public domain"
+},
+"TJ":{
+"file":"Flag_of_Tajikistan.svg",
+"license":"Public domain"
+},
+"TL":{
+"file":"Flag_of_East_Timor.svg",
+"license":"Public domain"
+},
+"TM":{
+"file":"Flag_of_Turkmenistan.svg",
+"license":"Public domain"
+},
+"TN":{
+"file":"Flag_of_Tunisia.svg",
+"license":"Public domain"
+},
+"TO":{
+"file":"Flag_of_Tonga.svg",
+"license":"Public domain"
+},
+"TR":{
+"file":"Flag_of_Turkey.svg",
+"license":"Public domain"
+},
+"TT":{
+"file":"Flag_of_Trinidad_and_Tobago.svg",
+"license":"Public domain"
+},
+"TV":{
+"file":"Flag_of_Tuvalu.svg",
+"license":"Public domain"
+},
+"TZ":{
+"file":"Flag_of_Tanzania.svg",
+"license":"Public domain"
+},
+"UA":{
+"file":"Flag_of_Ukraine.svg",
+"license":"Public domain"
+},
+"UG":{
+"file":"Flag_of_Uganda.svg",
+"license":"Public domain"
+},
+"US":{
+"file":"Flag_of_the_United_States.svg",
+"license":"Public domain"
+},
+"UY":{
+"file":"Flag_of_Uruguay.svg",
+"license":"Public domain"
+},
+"UZ":{
+"file":"Flag_of_Uzbekistan.svg",
+"license":"Public domain"
+},
+"VC":{
+"file":"Flag_of_Saint_Vincent_and_the_Grenadines.svg",
+"license":"Public domain"
+},
+"VE":{
+"file":"Flag_of_Venezuela.svg",
+"license":"Public domain"
+},
+"VG":{
+"file":"Flag_of_the_British_Virgin_Islands.svg",
+"license":"Public domain"
+},
+"VI":{
+"file":"Flag_of_the_United_States_Virgin_Islands.svg",
+"license":"Public domain"
+},
+"VN":{
+"file":"Flag_of_Vietnam.svg",
+"license":"Public domain"
+},
+"VU":{
+"file":"Flag_of_Vanuatu.svg",
+"license":"Public domain"
+},
+"WS":{
+"file":"Flag_of_Samoa.svg",
+"license":"Public domain"
+},
+"XK":{
+"file":"Flag_of_Kosovo.svg",
+"license":"Public domain"
+},
+"YE":{
+"file":"Flag_of_Yemen.svg",
+"license":"Public domain"
+},
+"ZA":{
+"file":"Flag_of_South_Africa.svg",
+"license":"Public domain"
+},
+"ZM":{
+"file":"Flag_of_Zambia.svg",
+"license":"Public domain"
+},
+"ZW":{
+"file":"Flag_of_Zimbabwe.svg",
+"license":"Public domain"
+}
+}
+}

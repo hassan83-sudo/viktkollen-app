@@ -10962,6 +10962,10 @@ body:has(#app-section-home.is-active) {
 #app-section-home.is-active:has(.start-plan-pending),
 #app-section-home.is-active:has(> .home-start-pending) {
   background-image: none;
+  /* While Home waits for its pictures and start checks, show the app's normal
+     dark background instead of Home's light-blue fill colour (#4ea3d8), which
+     appeared as an empty blue screen on start. */
+  background-color: transparent;
 }
 
 #app-section-home.is-active:has(.start-plan-pending) > *,
@@ -20098,6 +20102,26 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   color: #b3bbd6;
 }
 
+/* Phones: the install guide about 30 % more compact so the sign-in form is
+   easier to reach. Same texts, steps, icons and Close button. */
+@media (max-width: 600px) {
+  .pwa-social-install.is-safari { padding: 12px 14px 14px; border-radius: 18px; }
+  .pwa-social-install.is-safari .pwa-social-install-text { font-size: 14px; line-height: 1.35; }
+  .pwa-social-install.is-safari .pwa-social-install-title { font-size: clamp(17px, 4.8vw, 19px); }
+  .pwa-social-install.is-safari .pwa-social-install-close { top: 10px; right: 12px; min-height: 28px; padding: 2px 12px; font-size: 13px; }
+  .pwa-social-install.is-safari .pwa-social-install-text p.pwa-social-install-optional { margin-top: 8px; }
+  .pwa-social-install.is-safari .pwa-social-install-optional strong { font-size: 15px; margin-bottom: 0; }
+  .pwa-social-install.is-safari .pwa-social-install-steps { gap: 6px; margin-top: 10px; }
+  .pwa-social-install.is-safari .pwa-social-install-steps > li { font-size: 15px; line-height: 1.3; }
+  .pwa-social-install.is-safari .pwa-social-install-steps > li::before { font-size: 16px; }
+  .pwa-social-install.is-safari .pwa-social-install-steps > li.pwa-safari-icons-step { margin-bottom: 2px; }
+  .pwa-social-install .pwa-safari-icons { gap: 8px; margin-top: 8px; }
+  .pwa-social-install .pwa-safari-icons li { min-height: 62px; gap: 5px; padding: 7px 4px 6px; border-radius: 12px; font-size: 13px; }
+  .pwa-social-install .pwa-safari-icons svg { width: 24px; height: 24px; }
+  .pwa-social-install.is-safari .pwa-social-install-text > p:not(.pwa-social-install-optional):not(.pwa-social-install-zoom) { margin-top: 8px; }
+  .pwa-social-install.is-safari .pwa-social-install-text p.pwa-social-install-zoom { margin-top: 10px; padding-top: 8px; font-size: 13px; line-height: 1.4; }
+}
+
 /* The sign-in form starts right below the guide instead of after its usual top space. */
 .pwa-experience:has(.pwa-social-install) + .welcome-shell {
   padding-top: 16px;
@@ -20186,3 +20210,87 @@ body.required-update-open .bottom-nav { display: none !important; }
 }
 .required-update-card button:disabled { opacity: 0.6; }
 .required-update-card button:focus-visible { outline: 3px solid #20172e; outline-offset: 2px; }
+
+/* Nature scan: the customer's photo next to the reference photos. */
+.nature-compare {
+  margin: 0.4rem 0 0.2rem;
+  padding: 12px;
+  border: 1px solid rgba(196, 181, 253, 0.55);
+  border-radius: 18px;
+  background: rgba(10, 16, 40, 0.6);
+}
+.nature-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.nature-compare-cell { display: grid; align-content: start; gap: 8px; min-width: 0; margin: 0; }
+.nature-compare-cell > figcaption { font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
+.nature-compare-photo,
+.nature-ref-thumb.is-large {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid rgba(196, 181, 253, 0.4);
+  border-radius: 14px;
+  box-sizing: border-box;
+  object-fit: cover;
+}
+.nature-ref-thumb.is-large.nature-ref-empty { font-size: 0.9rem; font-weight: 600; padding: 0.8rem; border-style: solid; }
+.nature-compare-credit { margin: 0; font-size: 0.72rem; text-align: center; color: rgba(255, 255, 255, 0.72); }
+.nature-compare-credit a { color: inherit; }
+.nature-compare .nature-more-refs { margin-top: 0.7rem; }
+
+/* Nature scan safety box: colour and label follow the risk level.
+   Unknown keeps the red style; it is never shown as low risk. */
+.nature-fact.is-danger .nature-risk-level { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; font-weight: 700; }
+.nature-risk-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
+.nature-fact.is-danger.is-risk-low { border-left-color: #facc15; background: rgba(250, 204, 21, 0.1); }
+.nature-fact.is-danger.is-risk-low h4,
+.nature-fact.is-danger.is-risk-low p { color: #facc15; }
+.nature-fact.is-danger.is-risk-moderate { border-left-color: #fb923c; background: rgba(251, 146, 60, 0.11); }
+.nature-fact.is-danger.is-risk-moderate h4,
+.nature-fact.is-danger.is-risk-moderate p { color: #fb923c; }
+/* The general AI warning at the bottom is always red. */
+.nature-result .nature-warning { color: #ff6b6b; }
+
+/* Your photo opens larger on tap, like the reference photo. */
+.nature-compare-photo-button {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+  cursor: zoom-in;
+}
+.nature-compare-photo-button:hover:not(:disabled) { transform: none; background: none; filter: none; }
+.nature-compare-photo-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.nature-risk-note { margin: 0 0 4px; font-size: 0.82rem; font-weight: 600; opacity: 0.9; }
+
+/* Mobile: both pictures about 28% smaller, still the same size and side by side.
+   The headings keep the full column so they stay on one line. */
+@media (max-width: 600px) {
+  .nature-compare-photo-button,
+  .nature-compare-cell > .nature-ref-thumb.is-large,
+  .nature-compare-credit { width: 72%; justify-self: start; }
+}
+
+/* Scan again: the same blue as the Scan button on Home, for every scan result
+   (species, groups, flags, uncertain). The colour is fixed in every state so a
+   hover or press that sticks on iPhone cannot leave it in another colour. */
+.nature-secondary-button.nature-scan-again,
+.nature-secondary-button.nature-scan-again:hover,
+.nature-secondary-button.nature-scan-again:hover:not(:disabled),
+.nature-secondary-button.nature-scan-again:active,
+.nature-secondary-button.nature-scan-again:focus,
+.nature-secondary-button.nature-scan-again:focus-visible {
+  border-color: transparent !important;
+  background: #0654f5 !important;
+  color: #fff !important;
+  filter: none !important;
+  box-shadow: 0 6px 18px rgba(6, 84, 245, 0.25) !important;
+}

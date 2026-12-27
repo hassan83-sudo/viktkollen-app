@@ -24,6 +24,30 @@ describe('layout stability on phones', () => {
     expect(rule).not.toMatch(/touch-action:\s*(none|pan-x|pan-y)\b/)
   })
 
+  it('gives every text field at least 16px on touch screens so iOS does not zoom on focus', () => {
+    const block = css.match(/@media \(hover: none\) and \(pointer: coarse\) \{([\s\S]*?)\n\}/)?.[1] || ''
+    expect(block).toMatch(/input:not\(\[type='checkbox'\]\)/)
+    expect(block).toMatch(/\bselect,/)
+    expect(block).toMatch(/\btextarea \{/)
+    expect(block).toMatch(/font-size:\s*max\(16px, 1em\) !important;/)
+  })
+
+  it('keeps the password eye centred without a transform that hover could change', () => {
+    const accountCss = readFileSync(join(root, 'src/components/AccountCreated.css'), 'utf8')
+    const rule = accountCss.match(/\.password-input > \.password-eye,\n\.welcome-card \.password-input > \.password-eye \{([^}]*)\}/)?.[1] || ''
+    expect(rule).toMatch(/top: 0;/)
+    expect(rule).toMatch(/bottom: 0;/)
+    expect(rule).toMatch(/margin: auto 0;/)
+    expect(rule).toMatch(/transform: none !important;/)
+    expect(rule.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/transform: translateY/)
+  })
+
+  it('shows the dark app background, not the light-blue Home fill, while Home is starting', () => {
+    const rule = appCss.match(/#app-section-home\.is-active:has\(\.start-plan-pending\),\n#app-section-home\.is-active:has\(> \.home-start-pending\) \{([^}]*)\}/)?.[1] || ''
+    expect(rule).toMatch(/background-image: none;/)
+    expect(rule).toMatch(/background-color: transparent;/)
+  })
+
   it('stops sideways sliding where overflow: clip is not supported', () => {
     expect(css).toMatch(/@supports not \(overflow-x: clip\) \{\s*html,\s*body \{\s*overflow-x: hidden;/)
   })

@@ -90,12 +90,11 @@
 .customer-account .customer-detail a { color: #65e2fc; }
 .customer-account .account-password-settings,
 .customer-account .account-password-settings label { display: grid; gap: 8px; min-width: 0; }
-.customer-account .account-password-input-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
-}
-.customer-account .account-password-input-row input { min-width: 0; width: 100%; }
+.account-password-settings .account-password-input { position: relative; display: block; min-width: 0; }
+/* At least 16px: iOS Safari zooms into a focused field with smaller text.
+   The generic input rule uses font: inherit, which undid the 16px from index.css here.
+   Manual pinch zoom is untouched. */
+.account-password-settings .account-password-input input { min-width: 0; width: 100%; padding-right: 52px; font-size: max(16px, 1em); }
 
 #installningar.customer-account .account-settings-actions { display: block; margin: 24px 0 8px; }
 #installningar.customer-account .account-signout-button {

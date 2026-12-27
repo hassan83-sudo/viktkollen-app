@@ -1,6 +1,22 @@
 import { readFileSync } from 'node:fs'
 
 const flags = JSON.parse(readFileSync(new URL('./natureScanFlags.json', import.meta.url), 'utf8'))
+const flagImages = JSON.parse(readFileSync(new URL('./natureScanFlagImages.json', import.meta.url), 'utf8')).flags
+
+// Reference picture of a national flag from Wikimedia Commons (public domain or CC0).
+// A fixed list, so no extra lookup or AI call is made; loaded like other reference photos.
+export function flagImageOf(iso) {
+  const entry = flagImages?.[String(iso || '').trim().toUpperCase()]
+  if (!entry?.file || !/^Flag_of_[^/?#]+\.svg$/.test(entry.file)) return null
+  const file = encodeURIComponent(entry.file)
+  const license = entry.license === 'CC0' ? 'CC0' : 'Public domain'
+  return {
+    url: `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=320`,
+    sourceUrl: `https://commons.wikimedia.org/wiki/File:${file}`,
+    license,
+    licenseUrl: license === 'CC0' ? 'https://creativecommons.org/publicdomain/zero/1.0/' : `https://commons.wikimedia.org/wiki/File:${file}`,
+  }
+}
 
 const BLOCKED = {
   human: { state: 'blocked', detail: 'People are not identified.' },
@@ -22,13 +38,14 @@ export const NATURE_SCAN_PROMPT = [
   'category is animal (animals, birds, fish, insects), plant (plants, trees, flowers), produce (raw fruit, berries, vegetables, nuts, seeds), or flag (national flags).',
   'Facts must be well-established and in plain English sentences. Leave a fact empty when you are not sure; never invent a fact.',
   'For rank group fill only about and the safety field; leave the other facts empty.',
-  'Safety (animal and produce) and toxicity (plant) state known venom, toxicity, danger, look-alike risks and relevant allergens (for example peanut allergy). Never state that something is safe to eat, edible without risk, harmless or non-toxic.',
+  'Safety (animal and produce) and toxicity (plant) state known venom, toxicity, danger, look-alike risks and relevant allergens (for example peanut allergy). Never state that something is safe to eat, edible without risk, harmless or non-toxic. Describe only the risks: never give instructions or advice on how to eat, taste, prepare, cook, wash, peel or handle it, and never suggest that washing, cooking or any other preparation makes it safe.',
+  'riskLevel rates the health risk to people described in the safety or toxicity field: low for minor health risks, mild irritation or a low risk of infection; moderate for significant health risks; high for serious health risks, for example dangerously poisonous plants, fungi or animals. Use unknown whenever you are not sure; never choose low when unsure. Low never means that it is safe to eat or handle.',
   'Use only the fact fields for the category: animal: habitat, distribution, size, lifespan, diet, safety, interestingFacts. plant: habitat, distribution, size, floweringSeason, lifespan, toxicity, interestingFacts. produce: origin, distribution, growingSeason, appearance, safety, interestingFacts.',
   'about is up to three sentences with description and key features. Each fact is up to two sentences.',
   'For status flag: fill category with flag, iso with the country code, and flagFacts with one or two well-established, not time-sensitive facts about the country; leave other text fields empty.',
   'For blocked: fill reason only. For uncertain: leave text fields empty except category flag for an unidentified flag.',
   'Reply with JSON on one line only, no markdown:',
-  '{"status":"identified|blocked|uncertain|flag","reason":"human|fungus|food|","iso":"","category":"animal|plant|produce|flag|","rank":"species|group|","name":"","latin":"","about":"","facts":{"habitat":"","distribution":"","size":"","lifespan":"","diet":"","floweringSeason":"","toxicity":"","origin":"","growingSeason":"","appearance":"","safety":"","interestingFacts":""},"flagFacts":""}',
+  '{"status":"identified|blocked|uncertain|flag","reason":"human|fungus|food|","iso":"","category":"animal|plant|produce|flag|","rank":"species|group|","name":"","latin":"","about":"","facts":{"habitat":"","distribution":"","size":"","lifespan":"","diet":"","floweringSeason":"","toxicity":"","origin":"","growingSeason":"","appearance":"","safety":"","interestingFacts":""},"riskLevel":"low|moderate|high|unknown","flagFacts":""}',
 ].join(' ')
 
 export const NATURE_FACT_KEYS = Object.freeze({
@@ -38,6 +55,14 @@ export const NATURE_FACT_KEYS = Object.freeze({
 })
 
 const SAFETY_KEYS = new Set(['safety', 'toxicity'])
+const RISK_LEVELS = new Set(['low', 'moderate', 'high'])
+
+/** low, moderate or high only with a safety text to back it; anything else is unknown, never low. */
+export function riskLevelOf(value, facts = {}) {
+  const level = String(value || '').trim().toLowerCase()
+  const hasSafetyText = Boolean(facts.safety || facts.toxicity)
+  return hasSafetyText && RISK_LEVELS.has(level) ? level : 'unknown'
+}
 // A claim that something is safe is never shown; the app shows its own caution instead.
 // Matched per sentence and clause, so a concrete warning next to such a claim is kept.
 const SAFETY_CLAIM = new RegExp([
@@ -60,10 +85,29 @@ function sentenceCase(text) {
   return /[.!?]$/.test(capital) ? capital : `${capital}.`
 }
 
+// Advice on eating, preparing or handling the subject is never shown either: the
+// safety text describes risks only, and washing or cooking never makes it safe.
+const SAFETY_INSTRUCTION = new RegExp([
+  String.raw`\b(?:should|must|need to|needs to|have to|has to|is best|are best|it is advisable to|always)\b[^.!?]*\b(?:wash|rinse|clean|cook|boil|heat|peel|soak|prepare|eat|consume|taste|handle|pick|wear)\w*`,
+  String.raw`\b(?:wash|rinse|clean|cook|boil|heat|peel|soak)(?:ed|ing)?\b[^.!?]*\b(?:before|prior to|until|to remove|to reduce|to make)\b`,
+  String.raw`\bbefore (?:eating|consumption|consuming|use|using|cooking)\b`,
+  String.raw`\b(?:wear|use) (?:gloves|protective)\b`,
+  String.raw`\bmakes? (?:it|them) (?:safe|edible)\b`,
+  String.raw`\b(?:safe|edible) (?:once|after|when) (?:cooked|washed|peeled|boiled|ripe|prepared)\b`,
+  String.raw`\bonly (?:eat|consume)\b`,
+].join('|'), 'i')
+
 /** Removes safety claims and keeps the rest of the text, such as a concrete warning. */
 export function withoutSafetyClaims(text) {
   const kept = []
   for (const sentence of String(text || '').split(/(?<=[.!?])\s+/)) {
+    if (SAFETY_INSTRUCTION.test(sentence)) {
+      // Keep a warning that shares the sentence with the advice.
+      for (const clause of sentence.split(/\s*;\s*|,\s*(?:but|however|although|though|yet|so|and)\s+|\s+\b(?:but|however)\b\s+/i)) {
+        if (clause.trim().length > 3 && !SAFETY_INSTRUCTION.test(clause) && !SAFETY_CLAIM.test(clause)) kept.push(sentenceCase(clause))
+      }
+      continue
+    }
     if (!SAFETY_CLAIM.test(sentence)) {
       if (sentence.trim()) kept.push(sentence.trim())
       continue
@@ -122,6 +166,7 @@ export function flagDecision(iso, flagFacts = '') {
     continent: textOf(country.continent, 40),
     currency: textOf(country.currency, 80),
     facts: textOf(flagFacts, 320),
+    flagImage: flagImageOf(iso),
     source: 'Country population: World Bank, SP.POP.TOTL. City population: UN Statistics Division. The reference year is shown with each figure. Continent and currency: Unicode CLDR.',
   }
 }
@@ -165,6 +210,7 @@ export function decisionFromModel(text) {
     latin: species ? latin : textOf(latin, 60),
     detail: cleanFact('about', parsed.about || parsed.description || parsed.beskrivning),
     facts,
+    riskLevel: riskLevelOf(parsed.riskLevel, facts),
   }
 }
 
@@ -186,6 +232,7 @@ export function publicNatureScanResult(decision) {
         continent: decision.continent || '',
         currency: decision.currency || '',
         facts: decision.facts || '',
+        flagImage: decision.flagImage || null,
         source: decision.source,
       },
     }
@@ -201,6 +248,7 @@ export function publicNatureScanResult(decision) {
         latin: decision.latin || '',
         detail: decision.detail || '',
         facts: decision.facts || {},
+        riskLevel: riskLevelOf(decision.riskLevel, decision.facts || {}),
       },
     }
   }

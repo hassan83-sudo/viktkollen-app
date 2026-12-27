@@ -161,9 +161,10 @@ describe('Tips & Updates', () => {
     expect(section.querySelector('h4').textContent).toBe('Lightweight by design')
     expect([...section.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
       'InfoOnTheGo is a lightweight web app that takes up very little storage space.',
-      'In our iPhone test, the installed app used only 57 KB of storage. Actual storage usage may vary depending on your device, browser and usage.',
       'No App Store or Google Play download is required.',
     ])
+    expect(card.textContent).not.toMatch(/\bKB\b|\bkB\b/)
+    expect(card.textContent).toContain('No installation required')
   })
 
   it('shows a clear play button over each guide video and starts the video only when pressed', () => {

@@ -240,14 +240,16 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       recordTiming(timing, 'early_name_state_requested')
       setEarlyIdentity(identity)
       setNotice('')
-      setPreviewUrl('')
+      // The photo stays: it moves into the Your photo / Reference images card.
       // Start the reference photo lookup from the early name instead of
       // waiting for the full analysis.
       if (identity?.kind === 'species' && identity.latin) loadReference(identity, timing)
     } })
     recordTiming(timing, 'analysis_returned')
     setEarlyIdentity(null)
-    setPreviewUrl('')
+    // Keep the customer's photo for the comparison card when a species, group
+    // or flag was identified; otherwise remove it as before.
+    if (!(outcome.ok && outcome.result?.state === 'identified')) setPreviewUrl('')
     setFeedbackContext({ result: outcome.ok ? outcome.result : null, elapsedMs: Date.now() - started, timing })
     if (!outcome.ok) {
       stopReference()
@@ -344,10 +346,14 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     <>
       {feedbackContext ? <NatureScanFeedback context={feedbackContext} /> : null}
       <div className="nature-actions">
-        <button className="nature-secondary-button" type="button" onClick={startPhotograph}>{copy.again}</button>
+        <button className="nature-secondary-button nature-scan-again" type="button" onClick={startPhotograph}>{copy.again}</button>
       </div>
     </>
   ) : null
+
+  // An identified species, group or national flag shows the photo in the comparison card instead.
+  const shownResult = decision || earlyIdentity
+  const comparisonShown = Boolean(previewUrl) && shownResult?.state === 'identified'
 
   return (
     <div className="smart-camera-nature">
@@ -359,13 +365,13 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         type="file"
         onChange={handlePhotoSelected}
       />
-      {previewUrl ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} /> : null}
+      {previewUrl && !comparisonShown ? <img alt={copy.preview} className="smart-camera-nature-preview" src={previewUrl} /> : null}
       {decision?.state === 'uncertain' ? (
         <div style={{ minHeight: '42dvh', flexShrink: 0 }}>
           <NatureResult decision={decision} reference={reference} elapsedMs={totalElapsedMs} splitDetails />
         </div>
       ) : (
-        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} elapsedMs={totalElapsedMs} splitDetails resultActions={middleActions} />
+        <NatureResult decision={decision || earlyIdentity} reference={reference} loadingFacts={Boolean(earlyIdentity && !decision)} elapsedMs={totalElapsedMs} splitDetails resultActions={middleActions} photoUrl={comparisonShown ? previewUrl : ''} />
       )}
       {busy ? (
         <div className="nature-identifying" role="status" aria-live="polite">
@@ -382,7 +388,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       ) : !busy && !earlyIdentity && !middleActions ? (
         <div className="nature-actions">
           {decision ? (
-            <button className="nature-secondary-button" type="button" onClick={startPhotograph}>{copy.again}</button>
+            <button className="nature-secondary-button nature-scan-again" type="button" onClick={startPhotograph}>{copy.again}</button>
           ) : (
             <button className="nature-primary-button" type="button" onClick={startPhotograph}>
               {copy.capture}

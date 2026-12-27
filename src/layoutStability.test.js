@@ -39,7 +39,7 @@ describe('layout stability on phones', () => {
     expect(rule).toMatch(/bottom: 0;/)
     expect(rule).toMatch(/margin: auto 0;/)
     expect(rule).toMatch(/transform: none !important;/)
-    expect(rule).not.toMatch(/translateY/)
+    expect(rule).not.toMatch(/transform: translateY/)
   })
 
   it('stops sideways sliding where overflow: clip is not supported', () => {

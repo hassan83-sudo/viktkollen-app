@@ -138,3 +138,24 @@ describe('last mobile corrections', () => {
     expect(high.container.querySelector('.nature-risk-note')).toBeNull()
   })
 })
+
+describe('labelled risk parts', () => {
+  it('shows each risk type on its own line, in the colour of the level', () => {
+    const decision = { ...plant('high', ''), category: 'produce', name: 'Almond', latin: 'Prunus dulcis', facts: { safety: 'Eating: Bitter almonds release cyanide. Allergy: Nut allergy can cause severe reactions. Identification: The photo cannot show whether these are bitter almonds.' }, riskLevel: 'high' }
+    const { container } = render(<NatureResult decision={decision} reference={{ status: 'none' }} />)
+    const box = container.querySelector('.nature-fact.is-danger')
+    expect(box.classList.contains('is-risk-high')).toBe(true)
+    expect([...box.querySelectorAll('.nature-risk-part')].map((p) => p.textContent)).toEqual([
+      'Eating: Bitter almonds release cyanide.',
+      'Allergy: Nut allergy can cause severe reactions.',
+      'Identification: The photo cannot show whether these are bitter almonds.',
+    ])
+    expect(container.querySelector('.nature-warning')).toBeTruthy()
+  })
+
+  it('keeps a plain safety text as one paragraph', () => {
+    const { container } = render(<NatureResult decision={plant('low', 'Mild skin irritation is possible.')} reference={{ status: 'none' }} />)
+    expect(container.querySelectorAll('.nature-risk-part')).toHaveLength(0)
+    expect(container.querySelector('.nature-fact.is-danger').textContent).toContain('Mild skin irritation is possible.')
+  })
+})

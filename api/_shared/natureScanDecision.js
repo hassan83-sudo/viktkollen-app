@@ -38,10 +38,10 @@ export const NATURE_SCAN_PROMPT = [
   'category is animal (animals, birds, fish, insects), plant (plants, trees, flowers), produce (raw fruit, berries, vegetables, nuts, seeds), or flag (national flags).',
   'Facts must be well-established and in plain English sentences. Leave a fact empty when you are not sure; never invent a fact.',
   'For rank group fill only about and the safety field; leave the other facts empty.',
-  'Safety (animal and produce) and toxicity (plant) state known venom, toxicity, danger, look-alike risks and relevant allergens (for example peanut allergy). Never state that something is safe to eat, edible without risk, harmless or non-toxic. Describe only the risks: never give instructions or advice on how to eat, taste, prepare, cook, wash, peel or handle it, and never suggest that washing, cooking or any other preparation makes it safe.',
-  'riskLevel rates the health risk to people described in the safety or toxicity field: low for minor health risks, mild irritation or a low risk of infection; moderate for significant health risks; high for serious health risks, for example dangerously poisonous plants, fungi or animals. Use unknown whenever you are not sure; never choose low when unsure. Low never means that it is safe to eat or handle.',
+  'Safety (animal and produce) and toxicity (plant) describe the risks to people, kept apart by type. Use only the parts that apply, each starting with its label, in this order: "Eating:" risks from eating or tasting it; "Touch:" risks from touching, handling, bites, stings, spines or sap; "Allergy:" risks only for people with an allergy (for example nut or pollen allergy), stated as an allergy risk and never as a general toxicity; "Varieties:" risks that apply only to specific varieties, cultivars or closely related or look-alike species (for example bitter almonds contain amygdalin, which releases cyanide, while sweet almonds do not; nut allergy is a separate Allergy point); "Identification:" when the photo cannot rule out a more dangerous variety or look-alike, say so plainly. Never state that something is safe to eat, edible without risk, harmless or non-toxic. Describe only the risks: never give instructions or advice on how to eat, taste, prepare, cook, wash, peel or handle it, and never suggest that washing, cooking or any other preparation makes it safe.',
+  'riskLevel rates the health risk to people in general described in the safety or toxicity field: low for minor health risks, mild irritation or a low risk of infection; moderate for significant health risks; high for serious health risks, for example dangerously poisonous plants, fungi or animals. An allergy risk on its own does not raise the level, because it is stated separately. When the photo cannot rule out a more dangerous variety or look-alike (for example sweet or bitter almonds), use the level of the more dangerous one and explain the uncertainty under Identification. Use unknown whenever the risk itself is not known; never choose low when unsure. Low never means that it is safe to eat or handle.',
   'Use only the fact fields for the category: animal: habitat, distribution, size, lifespan, diet, safety, interestingFacts. plant: habitat, distribution, size, floweringSeason, lifespan, toxicity, interestingFacts. produce: origin, distribution, growingSeason, appearance, safety, interestingFacts.',
-  'about is up to three sentences with description and key features. Each fact is up to two sentences.',
+  'about is up to three sentences with description and key features. Each fact is up to two sentences; safety and toxicity may use one short sentence per labelled part.',
   'For status flag: fill category with flag, iso with the country code, and flagFacts with one or two well-established, not time-sensitive facts about the country; leave other text fields empty.',
   'For blocked: fill reason only. For uncertain: leave text fields empty except category flag for an unidentified flag.',
   'Reply with JSON on one line only, no markdown:',
@@ -122,7 +122,8 @@ export function withoutSafetyClaims(text) {
 const BINOMIAL = /^[A-Z][a-z]+ [a-z][a-z-]+$/
 
 function cleanFact(key, value) {
-  const text = textOf(value, key === 'about' ? 600 : 320)
+  // Safety and toxicity keep room for their labelled parts (Eating, Touch, Allergy, Varieties, Identification).
+  const text = textOf(value, key === 'about' ? 600 : SAFETY_KEYS.has(key) ? 600 : 320)
   if (!text) return ''
   if (SAFETY_KEYS.has(key)) return withoutSafetyClaims(text)
   return text

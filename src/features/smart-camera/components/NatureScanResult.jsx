@@ -28,6 +28,29 @@ const FACT_ORDER = {
 
 const SAFETY_KEY = { animal: 'safety', plant: 'toxicity', produce: 'safety' }
 
+// The safety text keeps its risk types apart: each labelled part on its own line.
+function splitSafetyParts(text) {
+  const matches = [...String(text).matchAll(/(?:^|\s)(Eating|Touch|Allergy|Varieties|Identification):\s*/g)]
+  if (!matches.length) return { lead: String(text), parts: [] }
+  const parts = matches.map((match, index) => {
+    const start = match.index + match[0].length
+    const end = index + 1 < matches.length ? matches[index + 1].index : text.length
+    return { label: match[1], text: text.slice(start, end).trim() }
+  })
+  return { lead: text.slice(0, matches[0].index).trim(), parts: parts.filter((part) => part.text) }
+}
+
+function SafetyParts({ text }) {
+  const { lead, parts } = splitSafetyParts(text)
+  if (!parts.length) return <p>{lead}</p>
+  return (
+    <>
+      {lead ? <p>{lead}</p> : null}
+      {parts.map((part, index) => <p className="nature-risk-part" key={`${part.label}-${index}`}><strong>{part.label}:</strong> {part.text}</p>)}
+    </>
+  )
+}
+
 // Safety box colour and label follow the risk level from the same AI answer.
 const RISK_LABELS = {
   low: 'Low risk',
@@ -351,7 +374,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
           <h4>{FACT_LABELS[key]}</h4>
           <p className="nature-risk-level"><span className="nature-risk-dot" aria-hidden="true" />{RISK_LABELS[riskLevel]}</p>
           {riskLevel === 'low' ? <p className="nature-risk-note">Low risk does not mean that it is safe to eat, touch or handle.</p> : null}
-          <p>{facts[key] || SAFETY_FALLBACK[category]}</p>
+          {facts[key] ? <SafetyParts text={facts[key]} /> : <p>{SAFETY_FALLBACK[category]}</p>}
         </div>
       )
     }

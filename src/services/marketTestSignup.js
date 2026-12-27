@@ -8,13 +8,8 @@
 // blocked like every other account from a closed country.
 const SALT = 'infoonthego-signup-test:'
 
-export const SIGNUP_TEST_EXCEPTIONS = Object.freeze([
-  Object.freeze({
-    hash: '1263c6397de0108c68c98dce122565fc18b2598d6d3540ef82241c2c1559d3f1',
-    country: 'SE',
-    expiresAt: '2026-12-27T23:59:59+01:00',
-  }),
-])
+// Empty: the testkund2 exception was removed on 27 Dec 2026 (Sweden is open).
+export const SIGNUP_TEST_EXCEPTIONS = Object.freeze([])
 
 async function sha256Hex(text) {
   const subtle = globalThis.crypto?.subtle

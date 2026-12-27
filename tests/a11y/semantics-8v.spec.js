@@ -19,11 +19,16 @@ const mainSections = [['Home', 'home'], ['Ready!', 'redo'], ['Place', 'place'], 
 async function openFolder(page, folder) {
   await openApp(page, { reducedMotion: 'reduce' })
   await goToSection(page, 'Mer', 'more')
-  const title = folder.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const button = page.locator('#app-section-more').getByRole('button', { name: new RegExp(`^${title}`) }).first()
+  // The folder list holds Swedish default titles; the app shows them in its
+  // own language. The admin hub lists every folder in moreHubFolders order,
+  // so the folder is found by position and its title read from the screen.
+  const index = moreHubFolders.findIndex((entry) => entry.id === folder.id)
+  const button = page.locator('#app-section-more .more-hub-folder').nth(index)
+  const title = (await button.locator('strong').innerText()).trim()
+  await expect(button).toHaveAccessibleName(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'))
   await button.focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: folder.title }).first()).toBeVisible()
+  await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: title, exact: true }).first()).toBeVisible()
   await expect(page.locator('#app-section-more .lazy-section-fallback')).toHaveCount(0, { timeout: 15000 })
   if (folder.id === 'ai-coach') await expect(page.locator('#achievements .achievement-card').first()).toBeVisible({ timeout: 15000 })
 }

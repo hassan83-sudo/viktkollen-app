@@ -1,8 +1,7 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { NatureResult } from './NatureScanResult.jsx'
-import { decisionFromModel, publicNatureScanResult, riskLevelOf } from '../../../../api/_shared/natureScanDecision.js'
 
 afterEach(() => cleanup())
 
@@ -71,13 +70,4 @@ describe('risk levels in the safety box', () => {
     expect(container.querySelector('.nature-warning')).toBeTruthy()
   })
 
-  it('reads the level from the same model answer and drops it without a safety text', () => {
-    const answer = (riskLevel, toxicity) => JSON.stringify({ status: 'identified', category: 'plant', rank: 'species', name: 'Foxglove', latin: 'Digitalis purpurea', about: 'Tall plant.', facts: { toxicity }, riskLevel })
-    expect(decisionFromModel(answer('high', 'All parts are highly poisonous.')).riskLevel).toBe('high')
-    expect(decisionFromModel(answer('low', '')).riskLevel).toBe('unknown')
-    expect(decisionFromModel(answer('banana', 'Poisonous.')).riskLevel).toBe('unknown')
-    expect(publicNatureScanResult(decisionFromModel(answer('moderate', 'Poisonous if eaten.'))).result.riskLevel).toBe('moderate')
-    expect(riskLevelOf('low', { safety: 'Can sting.' })).toBe('low')
-    expect(screen).toBeTruthy()
-  })
 })

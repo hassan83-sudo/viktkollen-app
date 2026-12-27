@@ -20122,6 +20122,29 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   .pwa-social-install.is-safari .pwa-social-install-text p.pwa-social-install-zoom { margin-top: 10px; padding-top: 8px; font-size: 13px; line-height: 1.4; }
 }
 
+/* Phones, second round (27 Dec 2026): the guide about another 30 % lower –
+   icon tiles in one slim row (icon beside its label), smaller margins and gaps.
+   Every instruction stays, text no smaller than 12.5 px. */
+@media (max-width: 600px) {
+  .pwa-social-install.is-safari { padding: 9px 12px 10px; border-radius: 16px; }
+  .pwa-social-install.is-safari .pwa-social-install-text { font-size: 13px; line-height: 1.3; }
+  .pwa-social-install.is-safari .pwa-social-install-title { font-size: 17px; line-height: 1.25; padding-right: 70px; }
+  .pwa-social-install.is-safari .pwa-social-install-close { top: 7px; right: 10px; min-height: 26px; padding: 1px 11px; font-size: 12.5px; }
+  .pwa-social-install.is-safari .pwa-social-install-text p.pwa-social-install-optional { margin-top: 4px; }
+  .pwa-social-install.is-safari .pwa-social-install-optional strong { display: inline; font-size: 13.5px; }
+  .pwa-social-install.is-safari .pwa-social-install-steps { gap: 3px; margin-top: 6px; }
+  .pwa-social-install.is-safari .pwa-social-install-steps > li { font-size: 13.5px; line-height: 1.25; }
+  .pwa-social-install.is-safari .pwa-social-install-steps > li::before { font-size: 14px; }
+  .pwa-social-install.is-safari .pwa-social-install-steps > li.pwa-safari-icons-step { margin-bottom: 1px; }
+  .pwa-social-install .pwa-safari-icons { gap: 6px; margin-top: 4px; }
+  .pwa-social-install .pwa-safari-icons li { display: flex; align-items: center; justify-content: center; min-height: 32px; gap: 5px; padding: 3px 4px; border-radius: 10px; font-size: 12.5px; }
+  .pwa-social-install .pwa-safari-icons svg { width: 18px; height: 18px; flex: none; }
+  .pwa-social-install.is-safari .pwa-social-install-text > p:not(.pwa-social-install-optional):not(.pwa-social-install-zoom) { margin-top: 5px; }
+  .pwa-social-install.is-safari .pwa-social-install-text p.pwa-social-install-zoom { margin-top: 6px; padding-top: 5px; font-size: 12.5px; line-height: 1.3; }
+  .pwa-experience:has(.pwa-social-install):has(+ .welcome-shell) { padding-top: calc(env(safe-area-inset-top, 0px) + 6px); }
+  .pwa-experience:has(.pwa-social-install) + .welcome-shell.welcome-shell { padding-top: 10px; }
+}
+
 /* The sign-in form starts right below the guide instead of after its usual top space. */
 .pwa-experience:has(.pwa-social-install) + .welcome-shell {
   padding-top: 16px;
@@ -20304,3 +20327,7 @@ body.required-update-open .bottom-nav { display: none !important; }
    content above the bottom menu. Same look and the same onBack as before. */
 .more-hub-view > .more-hub-back:first-child { margin-top: calc(10px + env(safe-area-inset-top, 0px)); }
 .more-hub-view > .more-hub-back.more-hub-back-bottom { margin: 12px 0 8px; }
+/* Settings: the page keeps no bottom space of its own when the lower Back button
+   follows, so Back sits about 20 px under "Delete account and data". */
+.more-hub-view:has(> .more-hub-back-bottom) > #installningar.customer-account { padding-bottom: 0; }
+.more-hub-view:has(> #installningar.customer-account) > .more-hub-back.more-hub-back-bottom { margin-top: -6px; }

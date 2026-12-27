@@ -2,7 +2,7 @@ import { moreHubFolders } from '../../services/more/moreFolders.js'
 import SeniorEverydaySection from '../../features/senior/SeniorEverydaySection.jsx'
 import DebtCaseSection from '../../features/economy/DebtCaseSection.jsx'
 import ActivitySection from '../../features/activity/ActivitySection.jsx'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getOpenDialogCount } from '../../services/accessibilityDialog.js'
 import { focusViewHeading, setDocumentSectionDetail } from '../../services/accessibilityNavigation.js'
@@ -45,6 +45,25 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = f
       : syncStatus.statusLabel || (online ? t('more.online') : t('more.offline'))
   const folderTitle = folder ? folderCopy(t, folder).title : ''
   const viewRef = useRef(null)
+  // Long sub-pages get a second Back button at the end of the content, so nobody
+  // has to scroll up to leave the page. Subscriptions always has it.
+  const [longPage, setLongPage] = useState(false)
+  useEffect(() => {
+    const view = viewRef.current
+    if (!activeFolder || !view || typeof window === 'undefined') {
+      setLongPage(false)
+      return undefined
+    }
+    const measure = () => setLongPage(view.scrollHeight > window.innerHeight * 1.15)
+    measure()
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
+    observer?.observe(view)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [activeFolder])
   const folderButtonRefs = useRef({})
   const previousFolderRef = useRef(activeFolder)
 
@@ -92,6 +111,11 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = f
         ) : folder.id === 'kronofogden' ? (
           <DebtCaseSection type="kronofogden" />
         ) : children}
+        {(isAdmin || folder.id !== 'mat') && (longPage || folder.id === 'abonnemang') ? (
+          <button className="more-hub-back more-hub-back-bottom" type="button" onClick={onBack}>
+            ← {t('more.back')}
+          </button>
+        ) : null}
       </div>
     )
   }

@@ -21,6 +21,7 @@ import AppSection from './components/app/AppSection.jsx'
 import './App.css'
 import AuthPanel from './components/AuthPanel.jsx'
 import MarketAccessGate from './components/MarketAccessGate.jsx'
+import StartupScreen from './components/app/StartupScreen.jsx'
 import AppLoadingScreen from './components/app/AppLoadingScreen.jsx'
 import TrialLocationBlockScreen from './components/billing/TrialLocationBlockScreen.jsx'
 import { useTrialLocationGate } from './components/billing/useTrialLocationGate.js'
@@ -3121,7 +3122,7 @@ function App() {
       setActiveAppSection('more')
     } else if (sectionId === 'abonnemang') {
       // Choose a paid plan (first customer view): Settings → Subscriptions.
-      setMoreIntent({ id: Date.now(), targetId: 'abonnemang' })
+      setMoreIntent({ id: Date.now(), targetId: 'abonnemang', plansOnly: targetId === 'choose-plan' })
       setActiveAppSection('more')
     } else if (isCustomerVisibleAppSection(sectionId, isBillingAdmin)) {
       setActiveAppSection(sectionId)
@@ -3223,7 +3224,7 @@ function App() {
   // A location denial replaces the complete app shell, before any navigation
   // or settings, onboarding, dashboard and support components can mount.
   if (trialLocation.status === 'checking') {
-    return <main className="app-shell"><p role="status">Checking access…</p></main>
+    return <main className="app-shell"><StartupScreen /></main>
   }
   if (trialLocation.status === 'blocked') return <TrialLocationBlockScreen onBackToSignIn={handleSignOut} />
 

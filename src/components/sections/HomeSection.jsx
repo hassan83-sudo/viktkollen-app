@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import StartupScreen from '../app/StartupScreen.jsx'
 import { useTranslation } from 'react-i18next'
 import { isArgentinaVisitor } from '../AuthPanel.jsx'
 import AppErrorBoundary from '../AppErrorBoundary.jsx'
@@ -107,7 +108,7 @@ function HomeSection({
     >
       {/* Holds the start view until the background and scan-card picture
           can appear with the Scan button and the navigation menu. */}
-      {homeImagesReady ? null : <span className="home-start-pending" hidden />}
+      {homeImagesReady ? null : <><span className="home-start-pending" hidden /><StartupScreen announce={false} /></>}
       {isArgentinaVisitor() ? (
         <a href="#contract-withdrawal" onClick={(event) => {
           event.preventDefault()
@@ -121,7 +122,7 @@ function HomeSection({
         resetKey={healthSnapshot.date}
         title={t('overviewError')}
       >
-        <StartPlanGate initialTrial={initialTrial} isAdmin={isAdmin} userId={userId === 'local-user' ? '' : userId} onChoosePlan={() => onNavigateSection?.('abonnemang')}>
+        <StartPlanGate initialTrial={initialTrial} isAdmin={isAdmin} userId={userId === 'local-user' ? '' : userId} onChoosePlan={() => onNavigateSection?.('abonnemang', 'choose-plan')}>
         <OverviewDashboard
           adaptiveCoachFeedback={adaptiveCoachFeedback}
           calorieGoal={calorieGoal}

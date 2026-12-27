@@ -127,7 +127,6 @@ export function InstallGuide({ device = null, inApp = false, canInstall = false,
           </ol>
         ) : null}
         {inAppGuide ? <p>If these options are unavailable, copy the link and open it directly in {inAppGuide.browser}.</p> : null}
-        {compact ? null : <p className="pwa-social-install-zoom">You can use two fingers to zoom in or out, where supported by your browser.</p>}
       </div>
       <button className="pwa-social-install-close" type="button" aria-label="Dismiss installation guide" onClick={onDismiss}>
         Close

@@ -9,6 +9,7 @@ import { placeEn, placeSv, readyEn, readySv } from './readyPlaceResources.js'
 const sv = {
   common: {
     appName: 'InfoOnTheGo',
+    startupLoading: 'Startar InfoOnTheGo…',
     importModeDialog: {
       title: 'Importera säkerhetskopia',
       legend: 'Hur ska importen läggas in?',
@@ -452,6 +453,7 @@ const sv = {
       features: { ai_coach: 'AI-coach', ai_ear: 'AI-Örat', ai_eye: 'AI-Ögat', ai_nature: 'AI Natur', body_scan: 'Kroppsscanning', food_scan: 'Matscanning', friend_chat: 'Vänchatt', gps: 'GPS/platsdelning', gps_live: 'GPS Live', sos: 'SOS/trygghetsfunktioner', speech: 'Uppläsning', voice_input: 'Röstinmatning' },
       choosePlanTitle: 'Välj plan',
       scansPer30Days: 'Priser och skanningar per 30 dagar',
+      paymentOptionsBelow: 'Betalningsalternativ längre ned',
       scansLabel: 'Skanningar', noActivePlan: 'Ingen aktiv plan', freeTrialAvailable: 'Gratisperiod tillgänglig', trialCardTitle: 'Gratisperiod', noAutoRenewal: 'Ingen automatisk förnyelse.', perThirtyDays: '{{price}} / 30 dagar', trialTerms: '30 dagar · Ingen automatisk förnyelse',
       startPlanLead: 'Prova InfoOnTheGo gratis eller välj ett betalt abonnemang.',
       scansCount: '{{count}} skanningar',
@@ -2152,6 +2154,7 @@ const sv = {
 const en = {
   common: {
     appName: 'InfoOnTheGo',
+    startupLoading: 'Starting InfoOnTheGo…',
     importModeDialog: {
       title: 'Import backup',
       legend: 'How should the import be added?',
@@ -2596,6 +2599,7 @@ const en = {
       features: { ai_coach: 'AI Coach', ai_ear: 'AI Ear', ai_eye: 'AI Vision', ai_nature: 'Discover Nature', body_scan: 'Body scan', food_scan: 'Food scan', friend_chat: 'Friend chat', gps: 'GPS/location sharing', gps_live: 'GPS Live', sos: 'SOS/safety features', speech: 'Read aloud', voice_input: 'Voice input' },
       choosePlanTitle: 'Choose a plan',
       scansPer30Days: 'Prices and scans per 30 days',
+      paymentOptionsBelow: 'Payment options below',
       scansLabel: 'Scans', noActivePlan: 'No active plan', freeTrialAvailable: 'Free trial available', trialCardTitle: 'Free trial', noAutoRenewal: 'No automatic renewal.', perThirtyDays: '{{price}} / 30 days', trialTerms: '30 days · No automatic renewal',
       startPlanLead: 'Try InfoOnTheGo free or choose a paid plan.',
       scansCount: '{{count}} scans',

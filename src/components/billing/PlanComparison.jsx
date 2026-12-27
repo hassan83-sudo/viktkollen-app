@@ -581,6 +581,19 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               {countryPicker}
               <h3 className="plan-compare-heading">{t('billing.choosePlanTitle')}</h3>
               <p className="plan-compare-subheading">{t('billing.scansPer30Days')}</p>
+              {/* A pointer that only scrolls down to Payment options, shown whenever
+                  Payment options are (same condition as the fieldset below). It
+                  selects nothing and starts no payment. */}
+              {(!paid || isUpgrade) ? (
+                <button
+                  type="button"
+                  className="plan-payment-hint"
+                  onClick={() => document.getElementById('plan-payment-options')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                >
+                  {t('billing.paymentOptionsBelow')}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+                </button>
+              ) : null}
               <ul className="plan-compare-option-list" role="radiogroup" aria-label={t('billing.choosePlanTitle')}>
                 {paidSelectablePlans.map((plan) => {
                   const scans = scanLimitFromPlan(plan)
@@ -642,7 +655,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               {/* One-time payment is always shown; auto-renewal only when the server
                   reports that automatic renewal is enabled (unchanged setting and logic). */}
               {(!paid || isUpgrade) ? (
-                <fieldset className="plan-payment-mode">
+                <fieldset className="plan-payment-mode" id="plan-payment-options">
                   <legend>{t('billing.paymentMethodTitle')}</legend>
                   <label className={`plan-payment-mode-option${paymentMode === 'one_time' ? ' plan-compare-option--selected' : ''}`}>
                     <input

@@ -12,6 +12,12 @@ import { resetCustomerSupportPollerForTests } from './supportTicketPoller.js'
 
 vi.mock('./supportClient.js', () => ({ requestSupport: vi.fn() }))
 
+async function openMessages() {
+  const head = await screen.findByText(/^(My messages|Mina meddelanden)$/)
+  fireEvent.click(head.closest('summary'))
+  return screen.findByRole('button', { name: /Waiting|Väntar/ })
+}
+
 const tickets = [
   {
     id: '10000000-0000-4000-8000-000000000001',
@@ -70,7 +76,7 @@ describe('customer support tickets', () => {
 
   it('shows Waiting and Replied tabs, ticket numbers and hides conversations until opened', async () => {
     render(<SupportPanel userId="acct-1" initiallyOpened />)
-    await screen.findByRole('button', { name: /Waiting|Väntar/ })
+    await openMessages()
     expect(screen.getByRole('heading', { name: /Kundtjänst|Customer support/ })).toBeTruthy()
     expect(screen.queryByText('Mina ärenden')).toBeNull()
     expect(screen.queryByText('Nytt supportärende')).toBeNull()
@@ -81,6 +87,9 @@ describe('customer support tickets', () => {
     expect(screen.getByText(/0 \/ 5/)).toBeTruthy()
     expect(screen.getByText("We're here to help")).toBeTruthy()
     expect(screen.getByText('Available every day')).toBeTruthy()
+    // One headset icon only: at Customer support, not in the help card.
+    expect(document.querySelectorAll('.support-hours-head svg')).toHaveLength(0)
+    expect(document.querySelectorAll('.support-heading svg')).toHaveLength(1)
     expect(screen.getByText('09:00 – 22:00')).toBeTruthy()
     expect(screen.getByText('#104')).toBeTruthy()
     expect(screen.queryByText('Appen startar inte')).toBeNull()
@@ -93,9 +102,9 @@ describe('customer support tickets', () => {
 
   it('puts support hours at the top, requests in the middle and the new message at the bottom', async () => {
     render(<SupportPanel userId="acct-1" initiallyOpened />)
-    await screen.findByRole('button', { name: /Waiting|Väntar/ })
+    await openMessages()
     const shell = document.querySelector('.support-shell')
-    const order = ['.support-heading', '.support-hours', '.support-tabs', '.support-tickets', 'textarea']
+    const order = ['.support-heading', '.support-hours', '.support-history', '.support-tabs', '.support-tickets', 'textarea']
       .map((selector) => shell.querySelector(selector))
     expect(order.every(Boolean)).toBe(true)
     for (let i = 1; i < order.length; i += 1) {
@@ -109,6 +118,7 @@ describe('customer support tickets', () => {
       { ...tickets[0], id: 'scan-request', ticket_number: 114, category: 'request_more_scans', status: 'open' },
     ] })
     render(<SupportPanel userId="acct-1" initiallyOpened />)
+    await openMessages()
     expect(await screen.findByText('Request more scans')).toBeTruthy()
     expect(screen.getByText('#114')).toBeTruthy()
   })
@@ -119,7 +129,7 @@ describe('customer support tickets', () => {
       return { ok: true, eligible: true, tickets, page: 1, pageCount: 1 }
     })
     render(<SupportPanel userId="acct-1" initiallyOpened />)
-    await screen.findByRole('button', { name: /Waiting|Väntar/ })
+    await openMessages()
     expect(unreadSupportReplies('acct-1', tickets[0])).toBe(1)
     fireEvent.click(screen.getByRole('button', { name: /Replied|Besvarade/ }))
     const answered = [...document.querySelectorAll('.support-ticket-card')].find((el) => el.textContent.includes('#102'))
@@ -165,10 +175,89 @@ describe('customer support tickets', () => {
       .mockResolvedValue({ ok: true, eligible: true, tickets, page: 1, pageCount: 1 })
     render(<SupportPanel userId="acct-1" initiallyOpened />)
     await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    fireEvent.click(screen.getByText(/^(My messages|Mina meddelanden)$/).closest('summary'))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
     expect(screen.getByText('#104')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Replied|Besvarade/ }))
     expect(screen.queryByText('#102')).toBeNull()
     await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
     expect(screen.getByText('#102')).toBeTruthy()
+  })
+
+  it('counts the requests under both tabs, also 0, and keeps the count after a reply is read', async () => {
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    const waiting = await openMessages()
+    const replied = screen.getByRole('button', { name: /Replied|Besvarade/ })
+    expect(waiting.querySelector('.support-badge').textContent).toBe('1')
+    expect(replied.querySelector('.support-badge').textContent).toBe('2')
+    expect(replied.querySelector('.support-badge-green')).toBeNull()
+    fireEvent.click(replied)
+    const answered = [...document.querySelectorAll('.support-ticket-card')].find((el) => el.textContent.includes('#102'))
+    fireEvent.click(answered.querySelector('summary'))
+    await screen.findByText('Starta om telefonen.')
+    expect(replied.querySelector('.support-badge').textContent).toBe('2')
+  })
+
+  it('shows 0 on both tabs when there are no requests', async () => {
+    requestSupport.mockResolvedValue({ ok: true, eligible: true, tickets: [], page: 1, pageCount: 1 })
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    const waiting = await openMessages()
+    expect(waiting.querySelector('.support-badge').textContent).toBe('0')
+    expect(screen.getByRole('button', { name: /Replied|Besvarade/ }).querySelector('.support-badge').textContent).toBe('0')
+  })
+
+  it('shows "Message sent" for 5 seconds after a message was sent, and not after a failure', async () => {
+    requestSupport.mockImplementation(async ({ command } = {}) => {
+      if (command?.action === 'create') return { ok: true, ticket: { ...tickets[1], id: 'new' } }
+      return { ok: true, eligible: true, tickets, page: 1, pageCount: 1 }
+    })
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    await openMessages()
+    const box = screen.getByPlaceholderText(/Write here|Skriv här/)
+    fireEvent.change(box, { target: { value: 'Hello' } })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    fireEvent.click(screen.getByRole('button', { name: /Send message|Skicka meddelande/ }))
+    const banner = await screen.findByText(/Message sent|Meddelandet skickat/)
+    const card = banner.closest('.support-sent')
+    expect(card.textContent).toMatch(/We'll get back to you as soon as possible\.|Vi återkommer så snart som möjligt\./)
+    expect(card.querySelector('svg')).toBeTruthy()
+    // Under My messages, above the message field.
+    expect(document.querySelector('.support-history').compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(card.compareDocumentPosition(document.querySelector('textarea')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText('Your request is saved. The reply will appear here.')).toBeNull()
+    // Let React start the 5-second timer, then move the clock past it.
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(5100) })
+    await waitFor(() => expect(document.querySelector('.support-sent')).toBeNull())
+  })
+
+  it('shows no confirmation when sending fails', async () => {
+    requestSupport.mockImplementation(async ({ command } = {}) => {
+      if (command?.action === 'create') return { ok: false, code: 'ERROR' }
+      return { ok: true, eligible: true, tickets, page: 1, pageCount: 1 }
+    })
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    await openMessages()
+    fireEvent.change(screen.getByPlaceholderText(/Write here|Skriv här/), { target: { value: 'Hello' } })
+    fireEvent.click(screen.getByRole('button', { name: /Send message|Skicka meddelande/ }))
+    await waitFor(() => expect(requestSupport).toHaveBeenCalledWith(expect.objectContaining({ command: expect.objectContaining({ action: 'create' }) })))
+    expect(document.querySelector('.support-sent')).toBeNull()
+  })
+
+  it('keeps My messages closed by default with both counts, and the message field in place', async () => {
+    render(<SupportPanel userId="acct-1" initiallyOpened />)
+    const head = await screen.findByText(/^(My messages|Mina meddelanden)$/)
+    const history = head.closest('details.support-history')
+    expect(history.open).toBe(false)
+    await waitFor(() => expect(history.querySelector('.support-history-copy span').textContent).toMatch(/^1 (waiting|väntar) · 2 (replied|besvarade)$/))
+    // Closed: no tabs and no requests between the card and the message field.
+    expect(document.querySelector('.support-tabs')).toBeNull()
+    expect(document.querySelector('.support-ticket-card')).toBeNull()
+    expect(history.nextElementSibling.querySelector('textarea') || history.parentElement.querySelector('textarea')).toBeTruthy()
+    // Unread reply notice stays visible on the closed card.
+    expect(Number(history.querySelector('summary .support-badge-green')?.textContent)).toBeGreaterThan(0)
+    fireEvent.click(head.closest('summary'))
+    await screen.findByRole('button', { name: /Waiting|Väntar/ })
+    expect(document.querySelectorAll('.support-history .support-ticket-card').length).toBe(1)
   })
 })

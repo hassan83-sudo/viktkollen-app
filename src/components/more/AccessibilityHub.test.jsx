@@ -217,7 +217,7 @@ describe('AccessibilityHub', () => {
         planned: ['Fewer precise gestures', 'Keyboard', 'Switch/assistive button', 'Voice control', 'Extra time for interaction'],
         working: ['Large tap targets'],
       },
-      Äldre: {
+      'Older adults': {
         planned: ['Simplified navigation', 'Read aloud', 'Reminder support'],
         working: ['Larger buttons', 'Clearer contrast'],
       },

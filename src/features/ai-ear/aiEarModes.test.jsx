@@ -62,7 +62,7 @@ describe('AI Örat modes (AI-EAR-1)', () => {
     expect(radios).toHaveLength(4)
     const expected = [
       [/^Sound recognition Recognise sounds around you$/, true],
-      [/^Fågelljud Försök identifiera fågellätet$/, false],
+      [/^Bird sounds Try to identify the bird call$/, false],
       [/^Tal → text Gör tal till skriven text$/, false],
       [/^Humma \/ sjung Analysera hummad eller sjungen melodi$/, false],
     ]

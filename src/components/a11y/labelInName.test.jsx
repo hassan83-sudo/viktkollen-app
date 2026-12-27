@@ -100,7 +100,7 @@ describe('label in name and landmarks (A11Y-8G)', () => {
       renderHome()
       ;[
         /^Wellbeing .*Open wellbeing$/,
-        /^AI Coach Fråga din coach .*Öppna Coach$/,
+        /^AI Coach Ask your coach .*Open Coach$/,
         /^Nästa påminnelse /,
         /^Notis /,
         /Smart kamera och AI-ögon\s*Se vad som saknas\s*Tryck på ikonen nedan$/,

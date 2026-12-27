@@ -294,7 +294,7 @@ describe('automated accessibility regression suite (A11Y-8F)', () => {
         const closeRef = useRef(null)
         return (
           <ModalDialog aria-label="Dynamisk dialog" initialFocusRef={closeRef} onClose={vi.fn()}>
-            <button ref={closeRef} type="button">Stäng</button>
+            <button ref={closeRef} type="button">Close</button>
             <button type="button" onClick={() => setExpanded(true)}>Show more</button>
             {expanded && <><input aria-label="Nytt fält" /><button type="button">Ny sista knapp</button></>}
           </ModalDialog>

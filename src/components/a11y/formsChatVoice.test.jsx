@@ -158,7 +158,7 @@ describe('forms, chat and voice accessibility (A11Y-8D)', () => {
 
       rerender(<AiCoachControls {...handlers} canClearChat={false} isAiSpeaking={false} isListening isVoiceConversationActive isVoiceMuted={false} phaseLabel="Listening..." />)
       expect(screen.queryByRole('button', { name: 'Lyssnar' })).toBeNull()
-      expect(screen.getByRole('button', { name: 'End conversation' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'End call' })).toBeTruthy()
 
       rerender(<AiCoachControls {...handlers} canClearChat={false} isAiSpeaking isListening={false} isVoiceConversationActive isVoiceMuted={false} phaseLabel="AI is speaking..." />)
       expect(screen.getAllByRole('button', { name: 'Stop response' })[0].className).toContain('ai-coach-overlay-mic')
@@ -171,7 +171,7 @@ describe('forms, chat and voice accessibility (A11Y-8D)', () => {
       cleanup()
 
       const active = renderControls({ isVoiceConversationActive: true, isListening: true })
-      fireEvent.click(screen.getByRole('button', { name: 'End conversation' }))
+      fireEvent.click(screen.getByRole('button', { name: 'End call' }))
       expect(active.handlers.onStartVoiceInput).toHaveBeenCalledTimes(1)
       cleanup()
 
@@ -199,7 +199,7 @@ describe('forms, chat and voice accessibility (A11Y-8D)', () => {
       await i18n.changeLanguage('en')
       renderOverlay({ isVoiceConversationActive: true })
       expect(screen.getByText('Ready').getAttribute('aria-live')).toBe('polite')
-      expect(screen.getByRole('button', { name: 'End conversation' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'End call' })).toBeTruthy()
     })
 
     it('shows a runtime voice status message from the voice controller as text', () => {

@@ -75,7 +75,7 @@ describe('final confirm dialogs (8M B13)', () => {
     expect(onChange).not.toHaveBeenCalled()
 
     dialog = openDialog(remove(), 'Delete archived item')
-    const confirm = within(dialog).getByRole('button', { name: 'Ta bort permanent' })
+    const confirm = within(dialog).getByRole('button', { name: 'Delete permanently' })
     fireEvent.click(confirm)
     fireEvent.click(confirm)
     expect(onChange).toHaveBeenCalledTimes(1)

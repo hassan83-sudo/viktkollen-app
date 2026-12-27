@@ -79,7 +79,7 @@ describe('AiEarMode', () => {
 
     expect(deps.interpret).not.toHaveBeenCalled()
     expect(screen.getByText(/only this sound is sent/)).toBeTruthy()
-    expect(screen.getByText(/Ljudet sparas inte/)).toBeTruthy()
+    expect(screen.getByText(/The audio is not stored/)).toBeTruthy()
   })
 
   it('shows a loading state, prevents double submit, and then a bird result', async () => {

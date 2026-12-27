@@ -140,12 +140,13 @@ describe('Tips & Updates', () => {
       expect(card.querySelectorAll('.tips-guide-media')).toHaveLength(1)
       const img = card.querySelector('.tips-guide-image img')
       const video = card.querySelector('.tips-guide-video video')
-      expect(img.getAttribute('src')).toBe(`/guides/${slug}-all-steps.webp`)
+      const v = slug === 'iphone-ipad-safari' ? '?v=20261227' : ''
+      expect(img.getAttribute('src')).toBe(`/guides/${slug}-all-steps.webp${v}`)
       expect(img.getAttribute('loading')).toBe('lazy')
       // Two columns on phones; the image opens in the dark viewer, not a new tab.
-      expect(card.querySelector('.tips-guide-image source[media="(max-width: 599px)"]').getAttribute('srcset')).toBe(`/guides/${slug}-all-steps-2col.webp`)
+      expect(card.querySelector('.tips-guide-image source[media="(max-width: 599px)"]').getAttribute('srcset')).toBe(`/guides/${slug}-all-steps-2col.webp${v}`)
       expect(card.querySelector('.tips-guide-image a')).toBeNull()
-      expect(video.getAttribute('src')).toBe(`/guides/${slug}-video.mp4`)
+      expect(video.getAttribute('src')).toBe(`/guides/${slug}-video.mp4${v}`)
       expect(video.getAttribute('poster')).toBe(`/guides/${slug}-poster.webp`)
       expect(video.getAttribute('preload')).toBe('none')
       expect(video.hasAttribute('autoplay')).toBe(false)

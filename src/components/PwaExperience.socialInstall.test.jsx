@@ -30,17 +30,16 @@ describe('install guide in in-app browsers', () => {
     expect(view.querySelector('.pwa-social-install-title').textContent).toBe('Install InfoOnTheGo')
     expect(view.querySelector('.pwa-social-install-optional').textContent)
       .toBe('Installation is optional. No installation required – you can also use InfoOnTheGo directly in your browser.')
-    expect(steps(view)).toEqual([
-      'Tap ••• or the share menu and choose “Open in external browser” or “Open in Safari”.',
-      'In Safari, tap ••• and then Share, or tap Share in the toolbar.',
-      'Tap Add to Home Screen, then Add.',
-    ])
+    expect(steps(view)[0]).toBe('Tap ••• or the share menu and choose “Open in external browser” or “Open in Safari”.')
+    expect(view.querySelector('.pwa-social-install').classList.contains('is-safari')).toBe(true)
+    expect(view.textContent).toContain('Find one of these icons in Safari:')
     expect(view.textContent).toContain('copy the link and open it directly in Safari.')
     expect(view.textContent).toContain('You can use two fingers to zoom in or out, where supported by your browser.')
   })
 
-  it('names Share at the top right on iPad', () => {
-    expect(steps(render({ device: 'ipad' }))[1]).toBe('In Safari, tap Share at the top right.')
+  it('uses the same Safari icons on iPad', () => {
+    const view = render({ device: 'ipad' })
+    expect([...view.querySelectorAll('.pwa-safari-icons li')].map((li) => li.textContent)).toEqual(['Menu', 'More', 'Share'])
   })
 
   it('uses Chrome on Android and Samsung Internet on Samsung phones', () => {
@@ -75,8 +74,6 @@ describe('install guide in in-app browsers', () => {
 
 describe('install guide in ordinary browsers', () => {
   it.each([
-    ['iphone', ['Tap ••• at the bottom, then Share – or tap Share in the toolbar.', 'Tap Add to Home Screen.', 'Tap Add.']],
-    ['ipad', ['Tap Share at the top right.', 'Tap Add to Home Screen.', 'Tap Add.']],
     ['android', ['Tap ⋮ at the top right.', 'Tap Install app or Add to Home screen.', 'Tap Install.']],
     ['samsung', ['Tap Menu ≡ at the bottom right.', 'Tap Add page to → Home screen.', 'Tap Add.']],
     ['windows-chrome', ['Click ⋮ at the top right.', 'Choose Cast, save and share → Install page as app.', 'Click Install.']],
@@ -88,6 +85,28 @@ describe('install guide in ordinary browsers', () => {
     expect(steps(view)).toEqual(expected)
     expect(view.textContent).toContain('No installation required – you can also use InfoOnTheGo directly in your browser.')
     expect(view.textContent).not.toContain('Open in external browser')
+  })
+
+  it.each(['iphone', 'ipad'])('shows Menu, More and Share for Safari on %s, as in the design', (device) => {
+    const view = render({ device }, InstallGuide)
+    const items = [...view.querySelectorAll('ol.pwa-social-install-steps > li')]
+    expect(items).toHaveLength(4)
+    expect(items[0].querySelector('strong').textContent).toBe('Find one of these icons in Safari:')
+    expect([...items[0].querySelectorAll('.pwa-safari-icons li')].map((li) => li.textContent)).toEqual(['Menu', 'More', 'Share'])
+    expect(items[0].querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(3)
+    expect(items.slice(1).map((li) => li.textContent)).toEqual(['Tap Share if the menu opens.', 'Tap Add to Home Screen.', 'Tap Add.'])
+    expect(items[2].querySelector('strong')).not.toBeNull()
+    expect(items[3].querySelector('strong')).not.toBeNull()
+    expect(view.querySelector('.pwa-social-install-optional strong').textContent).toBe('Installation is optional.')
+    expect(view.querySelector('.pwa-social-install-zoom').textContent).toBe('You can use two fingers to zoom in or out, where supported by your browser.')
+    expect(view.querySelector('button.pwa-social-install-close').textContent.trim()).toBe('Close')
+    expect(view.textContent).not.toContain('Open in external browser')
+  })
+
+  it('shows only the message and Close for Safari outside the sign-in page', () => {
+    const view = render({ device: 'iphone', compact: true }, InstallGuide)
+    expect(view.querySelector('ol')).toBeNull()
+    expect(view.querySelector('.is-safari')).toBeNull()
   })
 
   it('keeps the Install app button where the browser supports installation', () => {

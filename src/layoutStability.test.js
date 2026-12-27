@@ -42,6 +42,12 @@ describe('layout stability on phones', () => {
     expect(rule).not.toMatch(/transform: translateY/)
   })
 
+  it('shows the dark app background, not the light-blue Home fill, while Home is starting', () => {
+    const rule = appCss.match(/#app-section-home\.is-active:has\(\.start-plan-pending\),\n#app-section-home\.is-active:has\(> \.home-start-pending\) \{([^}]*)\}/)?.[1] || ''
+    expect(rule).toMatch(/background-image: none;/)
+    expect(rule).toMatch(/background-color: transparent;/)
+  })
+
   it('stops sideways sliding where overflow: clip is not supported', () => {
     expect(css).toMatch(/@supports not \(overflow-x: clip\) \{\s*html,\s*body \{\s*overflow-x: hidden;/)
   })

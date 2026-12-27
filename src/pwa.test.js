@@ -41,7 +41,7 @@ describe('PWA V2 contract', () => {
     expect(manifest.scope).toBe('/')
     expect(manifest.orientation).toBe('portrait')
     expect(manifest.theme_color).toBe('#168b9c')
-    expect(manifest.background_color).toBe('#eaf0f6')
+    expect(manifest.background_color).toBe('#030711')
   })
 
   it('provides required app icons without external URLs', () => {

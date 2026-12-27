@@ -147,7 +147,7 @@ function ReferenceThumb({ name, reference, large = false, emptyText = natureResu
           src={src}
           width={large ? 160 : 100}
           onLoad={() => reference.onImageSettled?.()}
-          style={image.shareAlike ? { objectFit: 'contain' } : undefined}
+          style={image.shareAlike || image.fit === 'contain' ? { objectFit: 'contain' } : undefined}
           onError={() => {
             if (image.fallbackUrl && src !== image.fallbackUrl) setSrc(image.fallbackUrl)
             else if (reference.onImageFailed && (reference.images || []).length > 1) reference.onImageFailed(image.url)
@@ -285,7 +285,7 @@ function FlagResult({ decision, loadingFacts, elapsedMs, resultActions, photoUrl
             name={`Flag of ${decision.name}`}
             referenceLabel="Reference image"
             reference={decision.flagImage
-              ? { status: 'ready', image: { url: decision.flagImage.url, creator: 'Wikimedia Commons', licenseLabel: decision.flagImage.license, licenseUrl: decision.flagImage.licenseUrl, sourceUrl: decision.flagImage.sourceUrl, sourceName: 'Wikimedia Commons' } }
+              ? { status: 'ready', image: { fit: 'contain', url: decision.flagImage.url, creator: 'Wikimedia Commons', licenseLabel: decision.flagImage.license, licenseUrl: decision.flagImage.licenseUrl, sourceUrl: decision.flagImage.sourceUrl, sourceName: 'Wikimedia Commons' } }
               : { status: 'none' }}
           />
           {resultActions}

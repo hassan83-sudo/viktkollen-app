@@ -102,6 +102,8 @@ describe('last mobile corrections', () => {
     expect(card.textContent).toContain('Your photo')
     expect(card.textContent).toContain('Reference image')
     expect(card.querySelector('.nature-ref-thumb.is-large img').getAttribute('src')).toBe(flag.flagImage.url)
+    // The whole flag is shown in its own proportions, never cropped to a square.
+    expect(card.querySelector('.nature-ref-thumb.is-large img').style.objectFit).toBe('contain')
     expect(card.querySelector('.nature-compare-credit a').getAttribute('href')).toBe(flag.flagImage.sourceUrl)
     expect(container.querySelector('.nature-flag-mark').textContent).toBe('🇪🇸')
     expect(container.textContent).toContain('Madrid')
@@ -113,6 +115,12 @@ describe('last mobile corrections', () => {
     const actions = <div className="nature-actions"><button type="button">Scan again</button></div>
     const { container } = render(<NatureResult decision={plant('low')} reference={{ status: 'none' }} photoUrl="blob:x" splitDetails resultActions={actions} />)
     expect(container.querySelector('.nature-compare').nextElementSibling.textContent).toBe('Scan again')
+  })
+
+  it('keeps cover for plant and animal reference photos', () => {
+    const img = { url: 'https://img.example/p.jpg', creator: 'A', licenseLabel: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', sourceUrl: 'https://src.example/p' }
+    const { container } = render(<NatureResult decision={plant('low')} reference={{ status: 'ready', image: img, images: [img] }} photoUrl="blob:x" />)
+    expect(container.querySelector('.nature-ref-thumb.is-large img').style.objectFit).toBe('')
   })
 
   it('enlarges your photo on tap', () => {

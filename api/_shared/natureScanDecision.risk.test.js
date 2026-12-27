@@ -54,3 +54,20 @@ describe('flag reference picture', () => {
     expect(flagImageOf('XX')).toBeNull()
   })
 })
+
+describe('clearer risk classification', () => {
+  it('keeps general, allergy, eating/touch, variety and identification risks apart', () => {
+    for (const label of ['"Eating:"', '"Touch:"', '"Allergy:"', '"Varieties:"', '"Identification:"']) expect(NATURE_SCAN_PROMPT).toContain(label)
+    expect(NATURE_SCAN_PROMPT).toContain('bitter almonds contain amygdalin')
+    expect(NATURE_SCAN_PROMPT).toContain('An allergy risk on its own does not raise the level')
+    expect(NATURE_SCAN_PROMPT).toContain('use the level of the more dangerous one and explain the uncertainty under Identification')
+  })
+
+  it('keeps all labelled parts and the higher level for almonds that may be bitter', () => {
+    const safety = 'Eating: Bitter almonds contain amygdalin, which releases cyanide and can be fatal. Allergy: Almonds can cause severe reactions in people with a nut allergy. Varieties: Sweet almonds do not contain significant amygdalin. Identification: The photo cannot show whether these are sweet or bitter almonds.'
+    const raw = JSON.stringify({ status: 'identified', category: 'produce', rank: 'species', name: 'Almond', latin: 'Prunus dulcis', about: 'A nut.', facts: { safety }, riskLevel: 'high' })
+    const result = publicNatureScanResult(decisionFromModel(raw)).result
+    expect(result.riskLevel).toBe('high')
+    expect(result.facts.safety).toBe(safety)
+  })
+})

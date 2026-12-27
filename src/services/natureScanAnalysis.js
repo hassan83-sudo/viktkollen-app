@@ -53,7 +53,8 @@ function normalizeFacts(value) {
   const facts = {}
   if (!value || typeof value !== 'object') return facts
   for (const key of FACT_KEYS) {
-    const text = shortText(value[key], 320)
+    // Safety and toxicity keep their labelled risk parts (Eating, Touch, Allergy, Varieties, Identification).
+    const text = shortText(value[key], key === 'safety' || key === 'toxicity' ? 600 : 320)
     if (text) facts[key] = text
   }
   return facts

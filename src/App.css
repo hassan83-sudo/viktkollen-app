@@ -20294,3 +20294,7 @@ body.required-update-open .bottom-nav { display: none !important; }
   filter: none !important;
   box-shadow: 0 6px 18px rgba(6, 84, 245, 0.25) !important;
 }
+
+/* Safety box: each risk type (Eating, Touch, Allergy, Varieties, Identification) on its own line. */
+.nature-fact.is-danger .nature-risk-part { margin: 0 0 4px; }
+.nature-fact.is-danger .nature-risk-part strong { font-weight: 800; }

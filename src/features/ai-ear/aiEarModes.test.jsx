@@ -63,8 +63,8 @@ describe('AI Örat modes (AI-EAR-1)', () => {
     const expected = [
       [/^Sound recognition Recognise sounds around you$/, true],
       [/^Bird sounds Try to identify the bird call$/, false],
-      [/^Tal → text Gör tal till skriven text$/, false],
-      [/^Humma \/ sjung Analysera hummad eller sjungen melodi$/, false],
+      [/^Speech → text Turn speech into written text$/, false],
+      [/^Hum \/ sing Analyse a hummed or sung melody$/, false],
     ]
     expected.forEach(([name, checked], index) => {
       expect(within(group).getByRole('radio', { name })).toBe(radios[index])

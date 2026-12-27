@@ -108,10 +108,10 @@ describe('label in name and landmarks (A11Y-8G)', () => {
       ;[
         /^Wellbeing .*Open wellbeing$/,
         /^AI Coach Ask your coach .*Open Coach$/,
-        /^Nästa påminnelse /,
-        /^Notis /,
-        /Smart kamera och AI-ögon\s*Se vad som saknas\s*Tryck på ikonen nedan$/,
-        /AI-matscanning av måltid\s*Uppskatta\s*näring\s*Tryck på ikonen nedan$/,
+        /^Next reminder /,
+        /^Notices /,
+        /Smart camera and AI eyes\s*Memory, clothes and final check\s*Tap the icon below$/,
+        /AI food scan of a meal\s*Estimate\s*nutrition\s*Tap the icon below$/,
       ].forEach((name) => expect(screen.getByRole('button', { name })).toBeTruthy())
     })
 

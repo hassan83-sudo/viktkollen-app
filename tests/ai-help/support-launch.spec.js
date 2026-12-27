@@ -5,8 +5,8 @@ async function openHelp(page) {
   await openApp(page)
   await goToSection(page, 'Mer', 'more')
   await page.locator('#app-section-more').getByRole('button', { name: /Account and app/ }).click()
-  const panel = page.getByRole('region', { name: 'AI-Hjälp', exact: true })
-  await panel.getByRole('button', { name: 'Öppna AI-Hjälp' }).click()
+  const panel = page.getByRole('region', { name: 'AI Help', exact: true })
+  await panel.getByRole('button', { name: 'Open AI Help' }).click()
   return panel
 }
 
@@ -34,21 +34,23 @@ async function openSupportThroughHandoff(help, { handoff, placeholder, question,
 }
 
 test('free accounts get AI help and no human support submission form', async ({ page }) => {
-  await page.route('**/api/ai-help', handoffReply('Om felet syns kvar kan du fortsätta med mänsklig support.'))
+  await page.route('**/api/ai-help', handoffReply('If the fault is still visible, you can continue with human support.'))
   await page.route('**/api/support', (route) => route.fulfill({ json: { ok: true, eligible: false, tickets: [] } }))
   const help = await openHelp(page)
   const support = await openSupportThroughHandoff(help, {
-    handoff: 'Fortsätt med mänsklig support',
-    placeholder: 'Fråga om InfoOnTheGo',
-    question: 'Betalningen fungerar inte',
-    region: 'Customer service',
+    handoff: 'Continue with human support',
+    placeholder: 'Ask about InfoOnTheGo',
+    question: 'The payment is not working',
+    region: 'Customer support',
     send: 'Send',
   })
-  await support.getByRole('button', { name: 'Kontrollera supportåtkomst' }).click()
-  await expect(support.getByText('Inga ärenden här.')).toBeVisible()
+  await support.getByRole('button', { name: 'Check support access' }).click()
+  // Requests sit in My messages, closed by default.
+  await support.getByText('My messages', { exact: true }).click()
+  await expect(support.getByText('No requests here.')).toBeVisible()
   await expect(support.getByRole('combobox')).toHaveCount(0)
-  await expect(support.getByRole('button', { name: /Skicka meddelande/ })).toBeVisible()
-  await expect(help.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' })).toBeVisible()
+  await expect(support.getByRole('button', { name: /Send message/ })).toBeVisible()
+  await expect(help.getByRole('textbox', { name: 'Ask about InfoOnTheGo' })).toBeVisible()
 })
 
 test('a paid request enters the admin queue, can be prioritized and receives a human reply', async ({ page }) => {
@@ -57,7 +59,7 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
   // polling endpoint inside this offline fixture instead of Vite's HTML fallback.
   await page.route('**/api/security-center', (route) => route.fulfill({ json: { ok: true, events: [] } }))
   await page.route('**/api/billing/capability', (route) => route.fulfill({ json: { ok: true, billing_admin: true } }))
-  await page.route('**/api/ai-help', handoffReply('Om felet syns kvar kan du fortsätta med mänsklig support.'))
+  await page.route('**/api/ai-help', handoffReply('If the fault is still visible, you can continue with human support.'))
   await page.route('**/api/support**', async (route) => {
     const admin = route.request().url().includes('resource=admin')
     const command = route.request().method() === 'POST' ? route.request().postDataJSON() : null
@@ -74,39 +76,38 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
   const help = await openHelp(page)
   await expect(page.getByRole('region', { name: 'Säkerhetscentral' })).toContainText('0 senaste händelser.')
   const support = await openSupportThroughHandoff(help, {
-    handoff: 'Fortsätt med mänsklig support',
-    placeholder: 'Fråga om InfoOnTheGo',
-    question: 'Betalningen fungerar inte',
-    region: 'Customer service',
+    handoff: 'Continue with human support',
+    placeholder: 'Ask about InfoOnTheGo',
+    question: 'The payment is not working',
+    region: 'Customer support',
     send: 'Send',
   })
-  await support.getByRole('button', { name: 'Kontrollera supportåtkomst' }).click()
+  await support.getByRole('button', { name: 'Check support access' }).click()
   await expect(support.getByRole('combobox')).toHaveCount(0)
-  await support.getByRole('textbox', { name: 'Skriv ditt meddelande' }).fill('Jag behöver hjälp med en betalningsfråga.')
-  await support.getByRole('button', { name: /Skicka meddelande/ }).click()
-  await expect(support.getByText('Ärendet är sparat. Svaret visas här.')).toBeVisible()
-  const queue = page.getByRole('region', { name: 'Supportärenden', exact: true })
-  await queue.getByRole('button', { name: 'Uppdatera ärenden' }).click()
-  await expect(queue.getByText('Nya supportförfrågningar: 1')).toBeVisible()
-  await queue.getByRole('combobox', { name: 'Prioritet' }).selectOption('normal')
+  await support.getByRole('textbox', { name: 'Write your message' }).fill('I need help with a payment question.')
+  await support.getByRole('button', { name: /Send message/ }).click()
+  await expect(support.getByText('Message sent')).toBeVisible()
+  const queue = page.getByRole('region', { name: 'Support tickets', exact: true })
+  await queue.getByRole('button', { name: 'Refresh tickets' }).click()
+  await expect(queue.getByText('New support requests: 1')).toBeVisible()
+  await queue.getByRole('combobox', { name: 'Priority' }).selectOption('normal')
   await queue.getByRole('combobox', { name: 'Status' }).selectOption('in_progress')
   await queue.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(queue.getByText('Nya supportförfrågningar: 0')).toBeVisible()
-  await queue.getByRole('textbox', { name: 'Message' }).fill('Vi hjälper dig med betalningsfrågan här.')
+  await expect(queue.getByText('New support requests: 0')).toBeVisible()
+  await queue.getByRole('textbox', { name: 'Message' }).fill('We will help you with the payment question here.')
   await queue.getByRole('button', { name: 'Answer', exact: true }).click()
-  await expect(queue.getByText('Vi hjälper dig med betalningsfrågan här.', { exact: false })).toBeVisible()
-  await support.getByRole('button', { name: /Besvarade|Replied/ }).click()
+  await expect(queue.getByText('We will help you with the payment question here.', { exact: false })).toBeVisible()
+  await support.getByText('My messages', { exact: true }).click()
+  await support.getByRole('button', { name: /Replied/ }).click()
   await support.locator('.support-ticket-card summary').click()
-  await expect(support.getByText('Vi hjälper dig med betalningsfrågan här.', { exact: false })).toBeVisible({ timeout: 15000 })
+  await expect(support.getByText('We will help you with the payment question here.', { exact: false })).toBeVisible({ timeout: 15000 })
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1)
 })
 
 test('english help opens human support through the same handoff', async ({ page }) => {
   await page.route('**/api/ai-help', handoffReply('If the fault is still visible, you can continue with human support.'))
   await page.route('**/api/support', (route) => route.fulfill({ json: { ok: true, eligible: false, tickets: [] } }))
-  await openHelp(page)
-  await page.locator('.profile-settings-panel select').selectOption('en')
-  const help = page.getByRole('region', { name: 'AI Help', exact: true })
+  const help = await openHelp(page)
   await expect(help).toHaveAttribute('lang', 'en')
   const support = await openSupportThroughHandoff(help, {
     handoff: 'Continue with human support',
@@ -116,17 +117,18 @@ test('english help opens human support through the same handoff', async ({ page 
     send: 'Send',
   })
   await support.getByRole('button', { name: 'Check support access' }).click()
+  await support.getByText('My messages', { exact: true }).click()
   await expect(support.getByText('No requests here.')).toBeVisible()
   await expect(support.getByRole('combobox')).toHaveCount(0)
   await expect(support.getByRole('button', { name: /Send message/ })).toBeVisible()
   await expect(help.getByRole('textbox', { name: 'Ask about InfoOnTheGo' })).toBeVisible()
 })
 
-test('explicit scanner navigation uses the real app intent; AI-Hjälp itself never requests the camera', async ({ page }) => {
+test('explicit scanner navigation uses the real app intent; AI Help itself never requests the camera', async ({ page }) => {
   // API response is mocked; the browser still exercises the actual App/More/Nutrition navigation.
   // The food scanner starts its live camera by itself once it is on screen (existing product
-  // behaviour, also on manual navigation). AI-Hjälp must not ask for the camera before that.
-  await page.route('**/api/ai-help', (route) => route.fulfill({ json: { ok: true, status: 'answered', source: 'local', answer: 'Öppnar matscanningen.', featureIds: ['more.nutrition'], tool: { name: 'open-section', sectionId: 'nutrition', targetId: 'nutrition-scanner-v2' } } }))
+  // behaviour, also on manual navigation). AI Help must not ask for the camera before that.
+  await page.route('**/api/ai-help', (route) => route.fulfill({ json: { ok: true, status: 'answered', source: 'local', answer: 'Opening the food scanner.', featureIds: ['more.nutrition'], tool: { name: 'open-section', sectionId: 'nutrition', targetId: 'nutrition-scanner-v2' } } }))
   await page.addInitScript(() => {
     window.__cameraCallsBeforeScanner = 0
     if (navigator.mediaDevices) {
@@ -137,37 +139,30 @@ test('explicit scanner navigation uses the real app intent; AI-Hjälp itself nev
     }
   })
   const help = await openHelp(page)
-  await help.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' }).fill('Ta mig till matscanningen')
+  await help.getByRole('textbox', { name: 'Ask about InfoOnTheGo' }).fill('Take me to the food scanner')
   await help.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.locator('#nutrition-scanner-v2')).toBeVisible()
   expect(await page.evaluate(() => window.__cameraCallsBeforeScanner)).toBe(0)
 })
 
-test('the same help panel switches Swedish, English, Arabic and Spanish', async ({ page }) => {
+// The app runs in English only (#246): the language picker is hidden, so the
+// help panel is checked in English. The other languages' texts stay covered
+// by the unit tests on the translation resources.
+test('the help panel follows the app language (English only for now)', async ({ page }) => {
   const sentLanguages = []
   await page.route('**/api/ai-help', async (route) => {
     const body = route.request().postDataJSON()
     sentLanguages.push(body.language)
-    const answers = { sv: 'Verifierat testsvar.', en: 'Verified test reply.', ar: 'رد اختباري موثق.', es: 'Respuesta de prueba verificada.' }
-    await route.fulfill({ json: { ok: true, status: 'answered', answer: answers[body.language], featureIds: ['settings.language'] } })
+    await route.fulfill({ json: { ok: true, status: 'answered', answer: 'Verified test reply.', featureIds: ['settings.language'] } })
   })
-  await openHelp(page)
-  const languages = [
-    ['sv','AI-Hjälp','Fråga om InfoOnTheGo','Send','ltr'],
-    ['en','AI Help','Ask about InfoOnTheGo','Send','ltr'],
-    ['ar','مساعدة الذكاء الاصطناعي','اسأل عن InfoOnTheGo','إرسال','rtl'],
-    ['es','Ayuda IA','Pregunta sobre InfoOnTheGo','Enviar','ltr'],
-  ]
-  for (const [code, title, placeholder, send, direction] of languages) {
-    await page.locator('.profile-settings-panel select').selectOption(code)
-    const help = page.getByRole('region', { name: title, exact: true })
-    await expect(help).toHaveAttribute('lang', code)
-    await expect(help).toHaveAttribute('dir', direction)
-    await help.getByRole('textbox', { name: placeholder }).fill('InfoOnTheGo?')
-    await help.getByRole('button', { name: send, exact: true }).click()
-    await expect(help.getByRole('button', { name: send, exact: true })).toBeDisabled()
-    await expect(help.getByRole('log')).toContainText(({ sv: 'Verifierat testsvar.', en: 'Verified test reply.', ar: 'رد اختباري موثق.', es: 'Respuesta de prueba verificada.' })[code])
-    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1)
-  }
-  expect(sentLanguages).toEqual(['sv','en','ar','es'])
+  const help = await openHelp(page)
+  await expect(page.locator('.profile-settings-panel select')).toHaveCount(0)
+  await expect(help).toHaveAttribute('lang', 'en')
+  await expect(help).toHaveAttribute('dir', 'ltr')
+  await help.getByRole('textbox', { name: 'Ask about InfoOnTheGo' }).fill('InfoOnTheGo?')
+  await help.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(help.getByRole('button', { name: 'Send', exact: true })).toBeDisabled()
+  await expect(help.getByRole('log')).toContainText('Verified test reply.')
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1)
+  expect(sentLanguages).toEqual(['en'])
 })

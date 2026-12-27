@@ -20254,3 +20254,19 @@ body.required-update-open .bottom-nav { display: none !important; }
   .nature-compare-cell > .nature-ref-thumb.is-large,
   .nature-compare-credit { width: 72%; justify-self: start; }
 }
+
+/* Scan again: the same blue as the Scan button on Home, for every scan result
+   (species, groups, flags, uncertain). The colour is fixed in every state so a
+   hover or press that sticks on iPhone cannot leave it in another colour. */
+.nature-secondary-button.nature-scan-again,
+.nature-secondary-button.nature-scan-again:hover,
+.nature-secondary-button.nature-scan-again:hover:not(:disabled),
+.nature-secondary-button.nature-scan-again:active,
+.nature-secondary-button.nature-scan-again:focus,
+.nature-secondary-button.nature-scan-again:focus-visible {
+  border-color: transparent !important;
+  background: #0654f5 !important;
+  color: #fff !important;
+  filter: none !important;
+  box-shadow: 0 6px 18px rgba(6, 84, 245, 0.25) !important;
+}

@@ -346,7 +346,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     <>
       {feedbackContext ? <NatureScanFeedback context={feedbackContext} /> : null}
       <div className="nature-actions">
-        <button className="nature-secondary-button" type="button" onClick={startPhotograph}>{copy.again}</button>
+        <button className="nature-secondary-button nature-scan-again" type="button" onClick={startPhotograph}>{copy.again}</button>
       </div>
     </>
   ) : null
@@ -388,7 +388,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       ) : !busy && !earlyIdentity && !middleActions ? (
         <div className="nature-actions">
           {decision ? (
-            <button className="nature-secondary-button" type="button" onClick={startPhotograph}>{copy.again}</button>
+            <button className="nature-secondary-button nature-scan-again" type="button" onClick={startPhotograph}>{copy.again}</button>
           ) : (
             <button className="nature-primary-button" type="button" onClick={startPhotograph}>
               {copy.capture}

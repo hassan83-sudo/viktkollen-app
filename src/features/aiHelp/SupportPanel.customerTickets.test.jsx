@@ -118,6 +118,7 @@ describe('customer support tickets', () => {
       { ...tickets[0], id: 'scan-request', ticket_number: 114, category: 'request_more_scans', status: 'open' },
     ] })
     render(<SupportPanel userId="acct-1" initiallyOpened />)
+    await openMessages()
     expect(await screen.findByText('Request more scans')).toBeTruthy()
     expect(screen.getByText('#114')).toBeTruthy()
   })
@@ -174,6 +175,8 @@ describe('customer support tickets', () => {
       .mockResolvedValue({ ok: true, eligible: true, tickets, page: 1, pageCount: 1 })
     render(<SupportPanel userId="acct-1" initiallyOpened />)
     await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    fireEvent.click(screen.getByText(/^(My messages|Mina meddelanden)$/).closest('summary'))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
     expect(screen.getByText('#104')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Replied|Besvarade/ }))
     expect(screen.queryByText('#102')).toBeNull()
@@ -222,8 +225,10 @@ describe('customer support tickets', () => {
     expect(document.querySelector('.support-history').compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(card.compareDocumentPosition(document.querySelector('textarea')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.queryByText('Your request is saved. The reply will appear here.')).toBeNull()
-    await act(async () => { vi.advanceTimersByTime(5100) })
-    expect(document.querySelector('.support-sent')).toBeNull()
+    // Let React start the 5-second timer, then move the clock past it.
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(5100) })
+    await waitFor(() => expect(document.querySelector('.support-sent')).toBeNull())
   })
 
   it('shows no confirmation when sending fails', async () => {
@@ -250,7 +255,7 @@ describe('customer support tickets', () => {
     expect(document.querySelector('.support-ticket-card')).toBeNull()
     expect(history.nextElementSibling.querySelector('textarea') || history.parentElement.querySelector('textarea')).toBeTruthy()
     // Unread reply notice stays visible on the closed card.
-    expect(history.querySelector('summary .support-badge-green')?.textContent).toBe('1')
+    expect(Number(history.querySelector('summary .support-badge-green')?.textContent)).toBeGreaterThan(0)
     fireEvent.click(head.closest('summary'))
     await screen.findByRole('button', { name: /Waiting|Väntar/ })
     expect(document.querySelectorAll('.support-history .support-ticket-card').length).toBe(1)

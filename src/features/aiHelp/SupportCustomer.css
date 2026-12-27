@@ -484,3 +484,87 @@ button.support-tab[aria-pressed='true']:focus {
   background: #313c58;
   color: #fff;
 }
+
+/* My messages (27 Dec 2026): Waiting and Replied in one card that opens and
+   closes, as in the approved design. Closed by default, so the message field
+   and Send message stay in place however many requests there are. */
+.support-history {
+  margin: 0 0 16px;
+  border: 1px solid #2d384e;
+  border-radius: 16px;
+  background: #141c2c;
+  overflow: hidden;
+}
+.support-history-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+.support-history-head::-webkit-details-marker { display: none; }
+.support-history-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  fill: none;
+  stroke: #a78bfa;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.support-history-copy { display: grid; gap: 2px; flex: 1; min-width: 0; text-align: left; }
+.support-history-copy strong { color: #fff; font-size: 17px; font-weight: 750; line-height: 1.25; }
+.support-history-copy span { color: #b6c1d6; font-size: 14px; line-height: 1.3; }
+.support-history[open] > .support-history-head .support-chevron { transform: rotate(180deg); }
+.support-history-body { display: grid; gap: 8px; padding: 0 12px 12px; }
+
+/* Tabs inside the card: one slim segmented control. */
+.support-history .support-tabs {
+  gap: 0;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid #2d384e;
+  border-radius: 10px;
+  background: #0f1626;
+}
+.support-history button.support-tab,
+.support-history button.support-tab:hover,
+.support-history button.support-tab:hover:not(:disabled),
+.support-history button.support-tab:active,
+.support-history button.support-tab:focus {
+  min-height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #dbe3f2;
+  font-size: 15px;
+}
+.support-history button.support-tab[aria-pressed='true'],
+.support-history button.support-tab[aria-pressed='true']:hover,
+.support-history button.support-tab[aria-pressed='true']:hover:not(:disabled),
+.support-history button.support-tab[aria-pressed='true']:active,
+.support-history button.support-tab[aria-pressed='true']:focus {
+  background: #7c3aed;
+  color: #fff;
+}
+.support-history .support-tab .support-badge { min-width: 22px; height: 22px; background: rgba(255, 255, 255, 0.16); }
+
+/* Requests inside the card: compact rows – number, type, date, chevron. */
+.support-history .support-tickets { gap: 6px; }
+.support-history .support-ticket-card { border-radius: 10px; background: #111827; }
+.support-history .support-ticket-card > summary { min-height: 52px; padding: 8px 14px; gap: 12px; }
+.support-history .support-ticket-number {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 750;
+}
+.support-history .support-ticket-copy strong { font-size: 15px; }
+.support-history .support-ticket-copy time { font-size: 13px; }
+.support-history .support-empty { margin: 4px 2px; }

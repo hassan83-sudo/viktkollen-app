@@ -1,0 +1,29 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
+const read = (file) => readFileSync(join(root, file), 'utf8')
+
+describe('Choose a paid plan from Home', () => {
+  it('opens Subscriptions with the plans first', () => {
+    expect(read('components/sections/HomeSection.jsx')).toContain("onChoosePlan={() => onNavigateSection?.('abonnemang', 'choose-plan')}")
+    expect(read('App.jsx')).toContain("setMoreIntent({ id: Date.now(), targetId: 'abonnemang', plansOnly: targetId === 'choose-plan' })")
+  })
+
+  it('hides the free trial card only in that flow and keeps the plans, country and purchase parts', () => {
+    const more = read('components/sections/MoreSection.jsx')
+    expect(more).toContain("setPlansOnlyRequest(folder === 'abonnemang' && navigationIntent?.plansOnly === true)")
+    expect(more).toContain("if (plansOnlyRequest && activeFolder !== 'abonnemang') setPlansOnlyRequest(false)")
+    expect(more).toContain('{plansOnly ? null : <PlanUsagePanel')
+    expect(more).toMatch(/<PlanComparison key=\{userId\}/)
+    expect(more).toMatch(/<CancelSubscriptionSelfService /)
+    expect(more).toMatch(/<ContractWithdrawal /)
+  })
+
+  it('uses a compact country box in that flow only', () => {
+    const css = read('components/billing/PlanComparison.css')
+    expect(css).toMatch(/\.subscriptions-panel\.is-choose-plan \.plan-compare-country \{[^}]*grid-template-columns: auto minmax\(0, 1fr\)/)
+  })
+})

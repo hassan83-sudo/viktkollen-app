@@ -8,6 +8,8 @@ const words = {
 const keys = ['title','adminTitle','check','policy','placeholder','create','refresh','billing','technical','account','other','empty','saved','error','pending','enableNotifications','reply','save','open','in_progress','answered','resolved','high','normal','low','customer','support','conflict','notice','limited','forbidden','priority','status','message','notificationsEnabled','notificationsDenied','myTickets','waitingReply','closed','unread','newTicket','you','agent','replyPlaceholder','request_more_scans']
 const customerView = {
   en: {
+    myMessages: 'My messages',
+    myMessagesSummary: '{waiting} waiting · {replied} replied',
     sentTitle: 'Message sent',
     sentText: "We'll get back to you as soon as possible.",
     customerTitle: 'Customer support',
@@ -24,6 +26,8 @@ const customerView = {
     messageLabel: 'Write your message',
   },
   sv: {
+    myMessages: 'Mina meddelanden',
+    myMessagesSummary: '{waiting} väntar · {replied} besvarade',
     sentTitle: 'Meddelandet skickat',
     sentText: 'Vi återkommer så snart som möjligt.',
     customerTitle: 'Kundtjänst',
@@ -38,6 +42,8 @@ const customerView = {
     messageLabel: 'Skriv ditt meddelande',
   },
   es: {
+    myMessages: 'Mis mensajes',
+    myMessagesSummary: '{waiting} en espera · {replied} respondidas',
     sentTitle: 'Mensaje enviado',
     sentText: 'Te responderemos lo antes posible.',
     customerTitle: 'Atención al cliente',
@@ -52,6 +58,8 @@ const customerView = {
     messageLabel: 'Escribe tu mensaje',
   },
   ar: {
+    myMessages: 'رسائلي',
+    myMessagesSummary: '{waiting} قيد الانتظار · {replied} تم الرد',
     sentTitle: 'تم إرسال الرسالة',
     sentText: 'سنعود إليك في أقرب وقت ممكن.',
     customerTitle: 'خدمة العملاء',
@@ -66,6 +74,8 @@ const customerView = {
     messageLabel: 'اكتب رسالتك',
   },
   'zh-CN': {
+    myMessages: '我的消息',
+    myMessagesSummary: '{waiting} 条等待中 · {replied} 条已回复',
     sentTitle: '消息已发送',
     sentText: '我们会尽快回复你。',
     customerTitle: '客户支持',

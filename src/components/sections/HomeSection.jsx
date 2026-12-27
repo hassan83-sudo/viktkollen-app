@@ -122,7 +122,7 @@ function HomeSection({
         resetKey={healthSnapshot.date}
         title={t('overviewError')}
       >
-        <StartPlanGate initialTrial={initialTrial} isAdmin={isAdmin} userId={userId === 'local-user' ? '' : userId} onChoosePlan={() => onNavigateSection?.('abonnemang')}>
+        <StartPlanGate initialTrial={initialTrial} isAdmin={isAdmin} userId={userId === 'local-user' ? '' : userId} onChoosePlan={() => onNavigateSection?.('abonnemang', 'choose-plan')}>
         <OverviewDashboard
           adaptiveCoachFeedback={adaptiveCoachFeedback}
           calorieGoal={calorieGoal}

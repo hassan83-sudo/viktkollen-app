@@ -267,3 +267,18 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
    large gaps appear while the subscription loads. */
 .more-hub-view:has(#abonnemang) { align-content: start; }
 .more-hub-view:has(#abonnemang) > .more-hub-back { align-self: start; }
+
+/* Choose a paid plan from Home (27 Dec 2026): the plans come first. No free
+   trial card here (Home and Settings keep it); the country box is one compact
+   row with its two short notes, so all five plans sit high on the screen. */
+.subscriptions-panel.is-choose-plan .plan-compare-country {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 6px;
+  padding: 8px 10px;
+}
+.subscriptions-panel.is-choose-plan .plan-compare-country label { font-size: 0.9rem; }
+.subscriptions-panel.is-choose-plan .plan-compare-country select { min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
+.subscriptions-panel.is-choose-plan .plan-compare-country p { grid-column: 1 / -1; font-size: 0.78rem; line-height: 1.35; }
+.subscriptions-panel.is-choose-plan .plan-compare-heading { margin-top: 0.25rem; }

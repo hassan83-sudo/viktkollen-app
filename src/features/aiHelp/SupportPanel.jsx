@@ -187,6 +187,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const [loadFailed, setLoadFailed] = useState(false)
   const [message, setMessage] = useState('')
   const [customerTab, setCustomerTab] = useState('waiting')
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [loadedPage, setLoadedPage] = useState(1)
   const [delayHours, setDelayHours] = useState(10)
   const [selectedTickets, setSelectedTickets] = useState([])
@@ -363,6 +364,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const waitingCount = waitingTickets.length
   // Each tab shows how many requests it holds, also 0; reading a reply does not change it.
   const repliedCount = repliedTickets.length
+  const unreadTotal = customerTickets.reduce((sum, ticket) => sum + unreadSupportReplies(userId, ticket), 0)
   const visibleCustomerTickets = customerTab === 'waiting' ? waitingTickets : repliedTickets
   const canCreate = Boolean(data) && (data.eligible === true)
   const canCreateBilling = Boolean(data)
@@ -435,14 +437,51 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
       </header>
       {/* Order: support hours at the top, requests in the middle, new message at the bottom. */}
       <SupportHoursCard />
-      <div className="support-tabs" aria-label={chrome.customerTitle}>
-        <button type="button" className="support-tab" aria-pressed={customerTab === 'waiting'} onClick={() => setCustomerTab('waiting')}>
-          {chrome.waitingTab} <span className="support-badge">{waitingCount}</span>
-        </button>
-        <button type="button" className="support-tab" aria-pressed={customerTab === 'replied'} onClick={() => setCustomerTab('replied')}>
-          {chrome.repliedTab} <span className="support-badge">{repliedCount}</span>
-        </button>
-      </div>
+      {/* My messages: Waiting and Replied in one card, closed by default, so the
+          message field stays in the same place however many requests there are. */}
+      <details className="support-history" open={historyOpen} onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
+        <summary className="support-history-head">
+          <svg className="support-history-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h11a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-3.5 3v-3H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Z" /><path d="M17 9.5h3a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3.5-3H12a2 2 0 0 1-2-2v-.5" /></svg>
+          <span className="support-history-copy">
+            <strong>{chrome.myMessages}</strong>
+            <span>{chrome.myMessagesSummary.replace('{waiting}', String(waitingCount)).replace('{replied}', String(repliedCount))}</span>
+          </span>
+          {unreadTotal > 0 ? <span className="support-badge support-badge-green" aria-label={`${unreadTotal} ${chrome.unread}`}>{unreadTotal}</span> : null}
+          <svg className="support-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
+        {historyOpen ? <div className="support-history-body">
+          <div className="support-tabs" aria-label={chrome.customerTitle}>
+            <button type="button" className="support-tab" aria-pressed={customerTab === 'waiting'} onClick={() => setCustomerTab('waiting')}>
+              {chrome.waitingTab} <span className="support-badge">{waitingCount}</span>
+            </button>
+            <button type="button" className="support-tab" aria-pressed={customerTab === 'replied'} onClick={() => setCustomerTab('replied')}>
+              {chrome.repliedTab} <span className="support-badge">{repliedCount}</span>
+            </button>
+          </div>
+          <div className="support-tickets">
+            {visibleCustomerTickets.length === 0 && <p className="support-empty">{chrome.emptyFilter}</p>}
+            {visibleCustomerTickets.map((ticket) => (
+              <CustomerTicket
+                key={ticket.id}
+                ticket={ticket}
+                userId={userId}
+                chrome={chrome}
+                language={language}
+                busy={busy}
+                eligible={data?.eligible === true || ticket.category === 'billing' || ticket.category === 'request_more_scans'}
+                onCommand={async (body) => {
+                  const sent = await command(body)
+                  if (sent && body.action === 'reply') setCustomerTab('waiting')
+                  return sent
+                }}
+              />
+            ))}
+          </div>
+          {data?.pageCount > loadedPage ? (
+            <button type="button" className="support-older" disabled={busy || loading} onClick={() => { void loadOlderCustomerTickets() }}>{chrome.olderRequests}</button>
+          ) : null}
+        </div> : null}
+      </details>
       {(loadFailed || notice) && <p className={loadFailed ? 'support-notice support-notice-error' : 'support-notice'} role="status">{loadFailed ? chrome.error : notice}</p>}
       {sentAt && !loadFailed ? (
         <div className="support-sent" role="status" key={sentAt}>
@@ -452,28 +491,6 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
             <span>{chrome.sentText}</span>
           </div>
         </div>
-      ) : null}
-      <div className="support-tickets">
-        {visibleCustomerTickets.length === 0 && <p className="support-empty">{chrome.emptyFilter}</p>}
-        {visibleCustomerTickets.map((ticket) => (
-          <CustomerTicket
-            key={ticket.id}
-            ticket={ticket}
-            userId={userId}
-            chrome={chrome}
-            language={language}
-            busy={busy}
-            eligible={data?.eligible === true || ticket.category === 'billing' || ticket.category === 'request_more_scans'}
-            onCommand={async (body) => {
-              const sent = await command(body)
-              if (sent && body.action === 'reply') setCustomerTab('waiting')
-              return sent
-            }}
-          />
-        ))}
-      </div>
-      {data?.pageCount > loadedPage ? (
-        <button type="button" className="support-older" disabled={busy || loading} onClick={() => { void loadOlderCustomerTickets() }}>{chrome.olderRequests}</button>
       ) : null}
       {showComposer ? (
         <SupportMessageComposer

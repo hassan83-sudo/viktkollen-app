@@ -3122,7 +3122,7 @@ function App() {
       setActiveAppSection('more')
     } else if (sectionId === 'abonnemang') {
       // Choose a paid plan (first customer view): Settings → Subscriptions.
-      setMoreIntent({ id: Date.now(), targetId: 'abonnemang' })
+      setMoreIntent({ id: Date.now(), targetId: 'abonnemang', plansOnly: targetId === 'choose-plan' })
       setActiveAppSection('more')
     } else if (isCustomerVisibleAppSection(sectionId, isBillingAdmin)) {
       setActiveAppSection(sectionId)

@@ -7,8 +7,9 @@ import { expectNoBlockingAxeViolations, runAxe } from './support/axe.js'
 // control, switch access), mouse, Enter and Space; the separate Batterisnålt
 // checkbox; target size; heading semantics; and axe.
 
-// 'School' is the status card, renamed by SchoolCardEnhancer (Plats UI).
-const openableTitles = ['Family map', 'Child\'s location', 'School', 'Safe places', 'Safety alert', 'All OK', 'Location history', 'Battery saver mode', 'Location sharing settings']
+// 'Skola' is the status card, renamed by SchoolCardEnhancer (admin-only Plats UI,
+// still hardcoded Swedish; see docs/i18n/TRANSLATION_DEBT.md).
+const openableTitles = ['Family map', 'Child\'s location', 'Skola', 'Safe places', 'Safety alert', 'All OK', 'Location history', 'Battery saver mode', 'Location sharing settings']
 const batteryToggleName = 'Enable battery saver (prepared)'
 
 async function openPlaceWithConsent(page) {
@@ -94,7 +95,7 @@ test.describe('Plats cards (consent given)', () => {
     const grid = await openPlaceWithConsent(page)
     const button = grid.getByRole('button', { name: 'Family map', exact: true })
     await expect(button).toHaveAccessibleName('Family map')
-    await expect(button).toHaveAccessibleDescription(/Se var familjemedlemmar befinner sig/)
+    await expect(button).toHaveAccessibleDescription(/See where family members are/)
   })
 
   test('headings keep their semantics in Chrome\'s accessibility tree', async ({ page }) => {

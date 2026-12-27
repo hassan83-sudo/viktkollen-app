@@ -246,7 +246,7 @@ test.describe('keyboard: Redo! "I forgot something" confirmation', () => {
 
     await expect(question).toHaveCount(0)
     await expect(field).toBeFocused()
-    await expect(status).toHaveText(/har lagts till på checklistan\.$/)
+    await expect(status).toHaveText(/has been added to the checklist\.$/)
     // One announcement: the result is in the single status region only; the
     // question itself is not a live region.
     expect(await page.locator('.ready-forgot-card [role=status], .ready-forgot-card [aria-live]').count()).toBe(1)

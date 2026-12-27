@@ -94,7 +94,7 @@ test.describe('structure gate: named generics, one h1, unique regions (8T B-8T-N
     await goToSection(page, 'Ready!', 'redo')
     const ring = page.locator('.ready-progress-ring')
     await expect(ring).not.toHaveAttribute('aria-label', /.*/)
-    await expect(ring).toHaveText(/\d+ av \d+ klara/)
+    await expect(ring).toHaveText(/\d+ of \d+ done/)
 
     await goToSection(page, 'The Spot', 'social')
     for (const name of ['Choose soundscape', 'Choose sleep timer']) {

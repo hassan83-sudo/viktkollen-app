@@ -16,13 +16,13 @@ describe('Vercel security headers', () => {
     expect(JSON.stringify(config)).not.toMatch(/Content-Security-Policy/i)
   })
 
-  it('sets Permissions-Policy so InfoOnTheGo can use camera, microphone and geolocation', () => {
+  it('sets Permissions-Policy so the document cannot use the camera (Preview diagnostic)', () => {
     const policy = headers['Permissions-Policy']
 
-    expect(policy).toContain('camera=(self)')
+    expect(policy).toContain('camera=()')
+    expect(policy).not.toContain('camera=(self)')
     expect(policy).toContain('microphone=(self)')
     expect(policy).toContain('geolocation=(self)')
-    expect(policy).not.toMatch(/camera=\(\)/)
     expect(policy).not.toMatch(/microphone=\(\)/)
     expect(policy).not.toMatch(/geolocation=\(\)/)
     expect(policy).not.toMatch(/\*/)

@@ -3,12 +3,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   currentCameraEpoch,
+  installCameraForegroundRelease,
+  isCameraSurfaceVisible,
+  isNativeCaptureArmed,
   liveCameraStreamCount,
   prepareNativeCapture,
   releaseAllCameraStreams,
   releaseCameraStream,
+  releaseNativeCapture,
+  resetCameraLifecycleForTests,
   resetCaptureInput,
   retainCameraStream,
+  subscribeNativeCaptureRetire,
 } from './cameraLifecycle.js'
 
 function createStream() {
@@ -18,7 +24,7 @@ function createStream() {
 
 describe('cameraLifecycle', () => {
   afterEach(() => {
-    releaseAllCameraStreams()
+    resetCameraLifecycleForTests()
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
   })
 
@@ -84,5 +90,56 @@ describe('cameraLifecycle', () => {
     const input = { value: 'pending' }
     resetCaptureInput(input)
     expect(input.value).toBe('')
+  })
+
+  it('drops capture=environment after the system picker so WebKit cannot keep the camera', () => {
+    const input = {
+      value: 'C:\\fakepath\\pineapple.jpg',
+      removeAttribute: vi.fn(function removeAttribute(name) {
+        if (name === 'capture') this.capture = undefined
+      }),
+    }
+    releaseNativeCapture(input)
+    expect(input.value).toBe('')
+    expect(input.removeAttribute).toHaveBeenCalledWith('capture')
+  })
+
+  it('does not treat a hidden app section as a live camera surface', () => {
+    const hidden = document.createElement('section')
+    hidden.hidden = true
+    const node = document.createElement('div')
+    hidden.append(node)
+    document.body.append(hidden)
+    expect(isCameraSurfaceVisible(node)).toBe(false)
+    hidden.hidden = false
+    expect(isCameraSurfaceVisible(node)).toBe(true)
+    hidden.remove()
+  })
+
+  it('drops delayed live tracks on pageshow and retires idle capture without restarting', () => {
+    installCameraForegroundRelease()
+    const stream = createStream()
+    retainCameraStream(stream, currentCameraEpoch())
+    const retired = vi.fn()
+    subscribeNativeCaptureRetire(retired)
+
+    window.dispatchEvent(new Event('pageshow'))
+
+    expect(stream.track.stop).toHaveBeenCalled()
+    expect(liveCameraStreamCount()).toBe(0)
+    expect(retired).toHaveBeenCalledTimes(1)
+    expect(isNativeCaptureArmed()).toBe(false)
+  })
+
+  it('keeps an armed system picker across pageshow so Use photo is not lost', () => {
+    installCameraForegroundRelease()
+    const input = { value: '' }
+    prepareNativeCapture(input)
+    expect(isNativeCaptureArmed()).toBe(true)
+    const retired = vi.fn()
+    subscribeNativeCaptureRetire(retired)
+    window.dispatchEvent(new Event('pageshow'))
+    expect(retired).not.toHaveBeenCalled()
+    expect(isNativeCaptureArmed()).toBe(true)
   })
 })

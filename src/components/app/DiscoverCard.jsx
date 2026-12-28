@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { prepareNativeCapture, resetCaptureInput } from '../../features/shared/camera/cameraLifecycle.js'
+import { useEffect, useRef, useState } from 'react'
+import { prepareNativeCapture, releaseNativeCapture, subscribeNativeCaptureRetire } from '../../features/shared/camera/cameraLifecycle.js'
 
 const CATEGORIES = [
   { icon: 'ladybug', label: 'Animals, birds, fish & insects' },
@@ -69,25 +69,36 @@ function CameraIcon() {
 // is sent for analysis.
 export default function DiscoverCard({ onPhoto }) {
   const inputRef = useRef(null)
+  const [captureKey, setCaptureKey] = useState(0)
+
+  function retireCapture(input = inputRef.current) {
+    releaseNativeCapture(input)
+    setCaptureKey((key) => key + 1)
+  }
 
   useEffect(() => {
     const input = inputRef.current
     if (!input) return undefined
-    const onCancel = () => resetCaptureInput(input)
+    const onCancel = () => retireCapture(input)
     input.addEventListener('cancel', onCancel)
-    return () => input.removeEventListener('cancel', onCancel)
-  }, [])
+    const unsubscribe = subscribeNativeCaptureRetire(() => retireCapture(inputRef.current))
+    return () => {
+      input.removeEventListener('cancel', onCancel)
+      unsubscribe()
+    }
+  }, [captureKey])
 
   function openCamera() {
     const input = inputRef.current
     if (!input) return
+    if (!input.hasAttribute('capture')) input.setAttribute('capture', 'environment')
     prepareNativeCapture(input)
     input.click()
   }
 
   function handleChange(event) {
     const file = event.target.files?.[0]
-    resetCaptureInput(event.target)
+    retireCapture(event.target)
     if (file) onPhoto?.(file)
   }
 
@@ -124,10 +135,10 @@ export default function DiscoverCard({ onPhoto }) {
         ))}
       </ul>
       <input
+        key={captureKey}
         ref={inputRef}
         accept="image/*"
         aria-hidden="true"
-        capture="environment"
         className="discover-camera-input"
         tabIndex={-1}
         type="file"

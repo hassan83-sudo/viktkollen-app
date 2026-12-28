@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { releaseAllCameraStreams } from '../../shared/camera/cameraLifecycle.js'
 import { createPortal } from 'react-dom'
 
 import { getFeatureFlags, isFeatureEnabled } from '../../featureRegistry.js'
@@ -44,6 +45,10 @@ export default function SmartCameraStage({
   const wardrobeMode = modeId === 'outfit'
   const compactChecklist = !isAdmin && modeId === 'checklists-bank'
   const subscriptionMode = ['outfit', 'grooming', 'items', 'pack', 'get-ready', 'carry-lists', 'last-check', 'routines'].includes(modeId)
+
+  useEffect(() => () => {
+    releaseAllCameraStreams()
+  }, [])
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow

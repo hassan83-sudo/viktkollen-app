@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import './i18n/index.js'
 import { installPullHoldRefresh } from './services/pullHoldRefresh.js'
+import { installCameraForegroundRelease } from './features/shared/camera/cameraLifecycle.js'
 import { installCameraStartGuard } from './features/shared/camera/cameraStartGuard.js'
 // TEMPORARY: admin-only click-sound diagnostics (remove when the cause is found).
 import { installSoundDiagnosticsIfEnabled } from './features/diagnostics/soundDiagnostics.js'
@@ -29,6 +30,7 @@ import './styles/accessibility.css'
 import { installFocusVisibility } from './services/accessibilityFocusVisibility.js'
 // Ingen kamera får starta innan användaren har tryckt någonstans (t.ex. vid uppstart på Hem).
 installCameraStartGuard()
+installCameraForegroundRelease()
 // Runs only on a device where the admin switched diagnostics on.
 installSoundDiagnosticsIfEnabled()
 installPullHoldRefresh()

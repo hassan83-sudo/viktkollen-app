@@ -1,7 +1,7 @@
 import './NutritionScannerAnalysisStatus.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppUpdateBlock } from '../services/appUpdateGate.js'
-import { currentCameraEpoch, prepareNativeCapture, releaseCameraStream, releaseVideoElement, retainCameraStream } from '../features/shared/camera/cameraLifecycle.js'
+import { currentCameraEpoch, isCameraSurfaceVisible, prepareNativeCapture, releaseCameraStream, releaseVideoElement, retainCameraStream } from '../features/shared/camera/cameraLifecycle.js'
 import { createPortal } from 'react-dom'
 import { getFoodEmoji } from '../services/nutrition/foodEmoji.js'
 import { useTranslation } from 'react-i18next'
@@ -785,7 +785,7 @@ function NutritionScannerV2({
     }
 
     async function startLiveCamera() {
-      if (cancelled || selectedPhotoRef.current || currentImageRef.current || cameraStarting || liveCameraStreamRef.current || nativeCameraOpenRef.current || homeCaptureInProgressRef.current || document.visibilityState === 'hidden') return
+      if (cancelled || selectedPhotoRef.current || currentImageRef.current || cameraStarting || liveCameraStreamRef.current || nativeCameraOpenRef.current || homeCaptureInProgressRef.current || !isCameraSurfaceVisible(scannerSectionRef.current)) return
       const sessionId = session
       const epoch = currentCameraEpoch()
       cameraStarting = true
@@ -821,7 +821,7 @@ function NutritionScannerV2({
     const section = scannerSectionRef.current
     const observer = typeof IntersectionObserver === 'function' && section
       ? new IntersectionObserver(([entry]) => {
-        if (entry?.isIntersecting) startLiveCamera()
+        if (entry?.isIntersecting && isCameraSurfaceVisible(section)) startLiveCamera()
         else stopLiveCamera()
       }, { threshold: 0.05 })
       : null

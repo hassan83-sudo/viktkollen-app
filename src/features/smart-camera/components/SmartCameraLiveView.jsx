@@ -37,11 +37,13 @@ const SmartCameraLiveView = forwardRef(function SmartCameraLiveView({
     }
 
     window.addEventListener('pagehide', releaseCamera)
+    window.addEventListener('pageshow', releaseCamera)
     window.addEventListener('freeze', releaseCamera)
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
       window.removeEventListener('pagehide', releaseCamera)
+      window.removeEventListener('pageshow', releaseCamera)
       window.removeEventListener('freeze', releaseCamera)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }

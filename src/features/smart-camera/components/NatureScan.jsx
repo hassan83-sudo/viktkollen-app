@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { prepareNativeCapture, resetCaptureInput } from '../../shared/camera/cameraLifecycle.js'
+import { prepareNativeCapture, releaseNativeCapture, subscribeNativeCaptureRetire } from '../../shared/camera/cameraLifecycle.js'
 
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
 import { analyzeNatureScanPhoto, logNatureScanTiming, reportNatureScanTiming } from '../../../services/natureScanAnalysis.js'
@@ -48,6 +48,7 @@ function loadPhotoToCanvas(file) {
 
 export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } = {}) {
   const fileInputRef = useRef(null)
+  const [captureKey, setCaptureKey] = useState(0)
   // A photo taken from Discover on Home waits here until consent is given.
   const pendingCanvasRef = useRef(null)
   const initialPhotoRef = useRef(null)
@@ -172,17 +173,27 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     })
   }
 
+  function retireCapture(input = fileInputRef.current) {
+    releaseNativeCapture(input)
+    setCaptureKey((key) => key + 1)
+  }
+
   useEffect(() => {
     const input = fileInputRef.current
     if (!input) return undefined
-    const onCancel = () => resetCaptureInput(input)
+    const onCancel = () => retireCapture(input)
     input.addEventListener('cancel', onCancel)
-    return () => input.removeEventListener('cancel', onCancel)
-  }, [])
+    const unsubscribe = subscribeNativeCaptureRetire(() => retireCapture(fileInputRef.current))
+    return () => {
+      input.removeEventListener('cancel', onCancel)
+      unsubscribe()
+    }
+  }, [captureKey])
 
   function openSystemCamera() {
     const input = fileInputRef.current
     if (!input) return
+    if (!input.hasAttribute('capture')) input.setAttribute('capture', 'environment')
     prepareNativeCapture(input)
     input.click()
   }
@@ -310,7 +321,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   async function handlePhotoSelected(event) {
     const input = event.target
     const file = input.files?.[0]
-    resetCaptureInput(input)
+    retireCapture(input)
     if (!file) return
     const timing = { preparationStarted: Date.now(), preparationMs: 0, analysisStarted: 0, finished: false }
     scanTimingRef.current = timing
@@ -358,9 +369,9 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   return (
     <div className="smart-camera-nature">
       <input
+        key={captureKey}
         ref={fileInputRef}
         accept="image/*"
-        capture="environment"
         hidden
         type="file"
         onChange={handlePhotoSelected}

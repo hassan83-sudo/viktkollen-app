@@ -3,7 +3,7 @@ import SubscriptionGate from '../billing/SubscriptionGate.jsx'
 import { useTranslation } from 'react-i18next'
 import AchievementPreviewCard from './AchievementPreviewCard.jsx'
 import DiscoverCard from './DiscoverCard.jsx'
-import { prepareNativeCapture, releaseAllCameraStreams, resetCaptureInput } from '../../features/shared/camera/cameraLifecycle.js'
+import { prepareNativeCapture, releaseAllCameraStreams, releaseNativeCapture, resetCaptureInput, subscribeNativeCaptureRetire } from '../../features/shared/camera/cameraLifecycle.js'
 import GlobalSearch from './GlobalSearch.jsx'
 import DailyCoachCard from './DailyCoachCard.jsx'
 import DailyMealPlannerCard from './DailyMealPlannerCard.jsx'
@@ -583,6 +583,12 @@ function OverviewPrimaryActions({
   const prefersReducedMotion = usePrefersReducedMotion()
   const [foodCameraInput, setFoodCameraInput] = useState(null)
   const [foodLibraryInput, setFoodLibraryInput] = useState(null)
+  const [foodCaptureKey, setFoodCaptureKey] = useState(0)
+
+  useEffect(() => subscribeNativeCaptureRetire(() => {
+    releaseNativeCapture(foodCameraInput)
+    setFoodCaptureKey((key) => key + 1)
+  }), [foodCameraInput])
   const [showTapPulse, setShowTapPulse] = useState(() => {
     if (typeof window === 'undefined') return false
     try {
@@ -671,6 +677,7 @@ function OverviewPrimaryActions({
       // Matscannerns appdelar hämtas medan kameran är öppen, så att de inte
       // laddas först efter "Använd bild".
       preloadFoodScanner()
+      if (!foodCameraInput.hasAttribute('capture')) foodCameraInput.setAttribute('capture', 'environment')
       prepareNativeCapture(foodCameraInput)
       foodCameraInput.click()
       return
@@ -680,7 +687,12 @@ function OverviewPrimaryActions({
 
   const handleFoodCameraFile = (event) => {
     const file = event.target.files?.[0] || null
-    resetCaptureInput(event.target)
+    if (event.target.classList.contains('home-food-camera-input')) {
+      releaseNativeCapture(event.target)
+      setFoodCaptureKey((key) => key + 1)
+    } else {
+      resetCaptureInput(event.target)
+    }
     // Avbruten kamera: stanna kvar på Hem.
     if (!file) {
       clearHomeFoodCameraIntent()
@@ -775,10 +787,10 @@ function OverviewPrimaryActions({
         ))}
       </div>
       <input
+        key={foodCaptureKey}
         ref={setFoodCameraInput}
         accept="image/*"
         aria-hidden="true"
-        capture="environment"
         className="home-system-camera-input home-food-camera-input"
         tabIndex={-1}
         type="file"

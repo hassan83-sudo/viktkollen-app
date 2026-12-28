@@ -14,6 +14,7 @@ vi.mock('react-dom', async () => {
 
 import SmartCameraStage from './components/SmartCameraStage.jsx'
 import { createCameraSession, detachStreamFromVideo } from '../shared/camera/cameraSession.js'
+import { liveCameraStreamCount, retainCameraStream } from '../shared/camera/cameraLifecycle.js'
 import { getFeatureFlags } from '../featureRegistry.js'
 import {
   applyFaceProtectionToCanvas,
@@ -152,6 +153,15 @@ describe('Smart Camera security', () => {
     const second = await getUserMedia.mock.results[1].value
     stage.unmount()
     expect(second.track.stop).toHaveBeenCalled()
+  })
+
+  it('stops a leftover live stream when the overlay unmounts without Close', () => {
+    const stream = createFakeStream()
+    retainCameraStream(stream)
+    const stage = mountStage({ isAdmin: true })
+    stage.unmount()
+    expect(stream.track.stop).toHaveBeenCalled()
+    expect(liveCameraStreamCount()).toBe(0)
   })
 
   it('cleans up countdown timers so no timer survives close', async () => {

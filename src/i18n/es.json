@@ -1848,7 +1848,8 @@
         "CHECKOUT_IN_PROGRESS": "Tienes un pago iniciado para otro plan. Complétalo o espera 30 minutos hasta que caduque.",
         "COUNTRY_NOT_SUPPORTED": "Los pagos desde el país seleccionado todavía no están disponibles.",
         "COUNTRY_TAX_REVIEW": "Los pagos desde el país seleccionado están pausados temporalmente mientras se revisan los datos fiscales.",
-        "PROVIDER_NOT_CONFIGURED": "Los pagos no están disponibles en este momento."
+        "PROVIDER_NOT_CONFIGURED": "Los pagos no están disponibles en este momento.",
+        "AGE_REQUIRED": "Debes tener 18 años o más para usar InfoOnTheGo."
       },
       "features": {
         "ai_coach": "Coach IA",
@@ -3271,6 +3272,7 @@
       "localEstimateHint": "El análisis alternativo da una estimación aproximada sin interpretar la imagen con IA.",
       "analyzingShort": "Analizando...",
       "earlyIngredientsLabel": "Ingredientes identificados",
+      "durationHint": "El escaneo tarda unos 10 segundos.",
       "waitingForIngredients": "Identificando ingredientes…",
       "localEstimate": "Estimación aproximada local",
       "liveCameraNote": "La cámara en vivo normalmente requiere HTTPS o localhost en Safari. En HTTP LAN, el selector de archivos con cámara/biblioteca de fotos se utiliza como copia de seguridad.",

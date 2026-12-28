@@ -51,7 +51,6 @@ function SupportHoursCard() {
   return (
     <aside className="support-hours">
       <div className="support-hours-head">
-        <HeadsetIcon className="support-hours-icon" />
         <div>
           <strong>We're here to help</strong>
           <span className="support-hours-small">Available every day</span>
@@ -178,9 +177,17 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState('')
+  // Customer view: a short green confirmation after a message was really sent.
+  const [sentAt, setSentAt] = useState(0)
+  useEffect(() => {
+    if (!sentAt) return undefined
+    const hide = setTimeout(() => setSentAt(0), 5000)
+    return () => clearTimeout(hide)
+  }, [sentAt])
   const [loadFailed, setLoadFailed] = useState(false)
   const [message, setMessage] = useState('')
   const [customerTab, setCustomerTab] = useState('waiting')
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [loadedPage, setLoadedPage] = useState(1)
   const [delayHours, setDelayHours] = useState(10)
   const [selectedTickets, setSelectedTickets] = useState([])
@@ -290,7 +297,8 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
         await load()
         return false
       }
-      setNotice(chrome.saved)
+      if (admin) setNotice(chrome.saved)
+      else if (body.action === 'create' || body.action === 'reply') setSentAt(Date.now())
       await load()
       return true
     } finally { if (active.current) setBusy(false) }
@@ -354,7 +362,9 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const waitingTickets = customerTickets.filter((ticket) => customerTicketStatus(ticket) === 'waitingReply')
   const repliedTickets = customerTickets.filter((ticket) => customerTicketStatus(ticket) !== 'waitingReply')
   const waitingCount = waitingTickets.length
-  const repliedUnread = repliedTickets.reduce((sum, ticket) => sum + unreadSupportReplies(userId, ticket), 0)
+  // Each tab shows how many requests it holds, also 0; reading a reply does not change it.
+  const repliedCount = repliedTickets.length
+  const unreadTotal = customerTickets.reduce((sum, ticket) => sum + unreadSupportReplies(userId, ticket), 0)
   const visibleCustomerTickets = customerTab === 'waiting' ? waitingTickets : repliedTickets
   const canCreate = Boolean(data) && (data.eligible === true)
   const canCreateBilling = Boolean(data)
@@ -427,37 +437,60 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
       </header>
       {/* Order: support hours at the top, requests in the middle, new message at the bottom. */}
       <SupportHoursCard />
-      <div className="support-tabs" aria-label={chrome.customerTitle}>
-        <button type="button" className="support-tab" aria-pressed={customerTab === 'waiting'} onClick={() => setCustomerTab('waiting')}>
-          {chrome.waitingTab} <span className="support-badge">{waitingCount}</span>
-        </button>
-        <button type="button" className="support-tab" aria-pressed={customerTab === 'replied'} onClick={() => setCustomerTab('replied')}>
-          {chrome.repliedTab}
-          {repliedUnread > 0 ? <span className="support-badge support-badge-green">{repliedUnread}</span> : null}
-        </button>
-      </div>
+      {/* My messages: Waiting and Replied in one card, closed by default, so the
+          message field stays in the same place however many requests there are. */}
+      <details className="support-history" open={historyOpen} onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
+        <summary className="support-history-head">
+          <svg className="support-history-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h11a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-3.5 3v-3H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Z" /><path d="M17 9.5h3a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3.5-3H12a2 2 0 0 1-2-2v-.5" /></svg>
+          <span className="support-history-copy">
+            <strong>{chrome.myMessages}</strong>
+            <span>{chrome.myMessagesSummary.replace('{waiting}', String(waitingCount)).replace('{replied}', String(repliedCount))}</span>
+          </span>
+          {unreadTotal > 0 ? <span className="support-badge support-badge-green" aria-label={`${unreadTotal} ${chrome.unread}`}>{unreadTotal}</span> : null}
+          <svg className="support-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
+        {historyOpen ? <div className="support-history-body">
+          <div className="support-tabs" aria-label={chrome.customerTitle}>
+            <button type="button" className="support-tab" aria-pressed={customerTab === 'waiting'} onClick={() => setCustomerTab('waiting')}>
+              {chrome.waitingTab} <span className="support-badge">{waitingCount}</span>
+            </button>
+            <button type="button" className="support-tab" aria-pressed={customerTab === 'replied'} onClick={() => setCustomerTab('replied')}>
+              {chrome.repliedTab} <span className="support-badge">{repliedCount}</span>
+            </button>
+          </div>
+          <div className="support-tickets">
+            {visibleCustomerTickets.length === 0 && <p className="support-empty">{chrome.emptyFilter}</p>}
+            {visibleCustomerTickets.map((ticket) => (
+              <CustomerTicket
+                key={ticket.id}
+                ticket={ticket}
+                userId={userId}
+                chrome={chrome}
+                language={language}
+                busy={busy}
+                eligible={data?.eligible === true || ticket.category === 'billing' || ticket.category === 'request_more_scans'}
+                onCommand={async (body) => {
+                  const sent = await command(body)
+                  if (sent && body.action === 'reply') setCustomerTab('waiting')
+                  return sent
+                }}
+              />
+            ))}
+          </div>
+          {data?.pageCount > loadedPage ? (
+            <button type="button" className="support-older" disabled={busy || loading} onClick={() => { void loadOlderCustomerTickets() }}>{chrome.olderRequests}</button>
+          ) : null}
+        </div> : null}
+      </details>
       {(loadFailed || notice) && <p className={loadFailed ? 'support-notice support-notice-error' : 'support-notice'} role="status">{loadFailed ? chrome.error : notice}</p>}
-      <div className="support-tickets">
-        {visibleCustomerTickets.length === 0 && <p className="support-empty">{chrome.emptyFilter}</p>}
-        {visibleCustomerTickets.map((ticket) => (
-          <CustomerTicket
-            key={ticket.id}
-            ticket={ticket}
-            userId={userId}
-            chrome={chrome}
-            language={language}
-            busy={busy}
-            eligible={data?.eligible === true || ticket.category === 'billing' || ticket.category === 'request_more_scans'}
-            onCommand={async (body) => {
-              const sent = await command(body)
-              if (sent && body.action === 'reply') setCustomerTab('waiting')
-              return sent
-            }}
-          />
-        ))}
-      </div>
-      {data?.pageCount > loadedPage ? (
-        <button type="button" className="support-older" disabled={busy || loading} onClick={() => { void loadOlderCustomerTickets() }}>{chrome.olderRequests}</button>
+      {sentAt && !loadFailed ? (
+        <div className="support-sent" role="status" key={sentAt}>
+          <svg className="support-sent-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.7 2.7L16 9.8" /></svg>
+          <div>
+            <strong>{chrome.sentTitle}</strong>
+            <span>{chrome.sentText}</span>
+          </div>
+        </div>
       ) : null}
       {showComposer ? (
         <SupportMessageComposer

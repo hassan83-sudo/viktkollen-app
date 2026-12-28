@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization, hasSameAiAuthUser } from '../../services/ai/aiAuthTransport.js'
 import { withdrawalCopy } from '../../i18n/withdrawalCopy.js'
+import './ContractWithdrawal.css'
 
 const endpoint = '/api/billing/withdrawal'
 
@@ -19,6 +20,35 @@ export default function ContractWithdrawal({ isAuthenticated, language: language
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  // Copy of the chosen contract number: 'copied', 'failed' or ''.
+  const [copyState, setCopyState] = useState('')
+  useEffect(() => {
+    if (copyState !== 'copied') return undefined
+    const hide = setTimeout(() => setCopyState(''), 2500)
+    return () => clearTimeout(hide)
+  }, [copyState])
+
+  async function copyContractNumber(value) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value)
+      } else {
+        const area = document.createElement('textarea')
+        area.value = value
+        area.setAttribute('readonly', '')
+        area.style.position = 'fixed'
+        area.style.opacity = '0'
+        document.body.appendChild(area)
+        area.select()
+        const ok = document.execCommand('copy')
+        area.remove()
+        if (!ok) throw new Error('copy')
+      }
+      setCopyState('copied')
+    } catch {
+      setCopyState('failed')
+    }
+  }
 
   async function invoke(options, previousScope) {
     const auth = await getCurrentAiAuthorization()
@@ -118,7 +148,7 @@ export default function ContractWithdrawal({ isAuthenticated, language: language
         }}>
           <label>
             {t.contract}
-            <select value={checkoutId} onChange={(event) => setCheckoutId(event.target.value)} disabled={confirming || busy} required>
+            <select value={checkoutId} onChange={(event) => { setCheckoutId(event.target.value); setCopyState('') }} disabled={confirming || busy} required>
               {form.contracts.map((contract) => (
                 <option key={contract.checkout_id} value={contract.checkout_id}>
                   {new Date(contract.purchased_at).toLocaleDateString(language)} · {contract.checkout_id}
@@ -126,6 +156,17 @@ export default function ContractWithdrawal({ isAuthenticated, language: language
               ))}
             </select>
           </label>
+          {checkoutId ? (
+            <div className="withdrawal-contract-number">
+              {/* The full number, exactly as chosen, wrapped so it never scrolls sideways. */}
+              <code>{checkoutId}</code>
+              <button type="button" className="withdrawal-copy-button" aria-label={t.copyContractLabel} onClick={() => { void copyContractNumber(checkoutId) }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
+                {t.copyContract}
+              </button>
+              {copyState ? <span className={copyState === 'copied' ? 'withdrawal-copy-status' : 'withdrawal-copy-status is-error'} role="status">{copyState === 'copied' ? t.copied : t.copyFailed}</span> : null}
+            </div>
+          ) : null}
           <label>{t.name}<input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required disabled={confirming || busy} autoComplete="name" /></label>
           <p>{t.email} <b>{form.email}</b></p>
           {!confirming ? (

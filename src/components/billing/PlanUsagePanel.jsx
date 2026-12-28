@@ -122,7 +122,7 @@ function CustomerPlanCard({ accessLabel, displayName, language, planName, priceL
           {!isTrial && displayName ? <p className="plan-usage-muted">{planName}</p> : null}
           <p className="plan-usage-name">{isTrial ? t('billing.trialCardTitle') : priceLabel}</p>
           {/* Active free trial: SEK 0 for 30 days, from the same price format as paid plans. */}
-          {isTrial ? <p className="plan-usage-muted">{t('billing.perThirtyDays', { price: language === 'sv' ? '0 kr' : 'SEK 0' })}</p> : null}
+          {isTrial ? <p className="plan-usage-muted">{t('billing.trialTerms')}</p> : null}
           {accessLabel ? <p className="plan-usage-muted">{t('billing.accessUntil', { date: accessLabel })}</p> : null}
           {!isTrial && resetLabel && resetLabel !== accessLabel ? (
             <p className="plan-usage-muted">{t('billing.quotaResets', { date: resetLabel })}</p>

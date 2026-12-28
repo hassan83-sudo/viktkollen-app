@@ -29,7 +29,7 @@ for (const [modeName, preferences] of Object.entries(modes)) {
       await openAiCoach(page, preferences)
 
       const named = {
-        'active chip "Alla"': '#achievements .achievement-filter button.is-active',
+        'active chip "All"': '#achievements .achievement-filter button.is-active',
         'inactive chip': '#achievements .achievement-filter button:not(.is-active)',
         'section heading "Badges"': '#achievements .achievement-section-heading > h3',
         'badge heading': '#achievements .achievement-card h3',
@@ -121,7 +121,7 @@ test.describe('AI Coach semantics (8M A-N3)', () => {
     const filter = await axNode(cdp, root, '#achievements .achievement-filter')
     expect(filter).toMatchObject({ name: 'Filtrera achievements', role: 'group' })
     const active = await axNode(cdp, root, '#achievements .achievement-filter button.is-active')
-    expect(active).toMatchObject({ name: 'Alla', role: 'button' })
+    expect(active).toMatchObject({ name: 'All', role: 'button' })
     expect(active.properties.pressed).toBe('true')
 
     // No element in the AI Coach folder has an aria-label that is dropped

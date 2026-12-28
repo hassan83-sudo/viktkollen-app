@@ -47,9 +47,10 @@ function visibleLabels(page, selector, labelSelector) {
 test.describe('label in name (WCAG 2.5.3)', () => {
   test('bottom navigation: each link is named by its visible label', async ({ page }) => {
     await openApp(page)
-    const labels = await visibleLabels(page, '.bottom-nav a', 'strong')
+    // The visible label as rendered: a line break (<br>) reads as a space.
+    const labels = await page.locator('.bottom-nav a').evaluateAll((elements) => elements.map((element) => element.querySelector('strong').innerText.replace(/\s+/g, ' ').trim()))
     expect(await chromeNames(page, '.bottom-nav a')).toEqual(labels)
-    for (const label of ['Hem', 'Inställningar']) await expect(bottomNavLink(page, label)).toBeVisible()
+    for (const label of ['Home', 'Settings']) await expect(bottomNavLink(page, label)).toBeVisible()
   })
 
   test('Mer folders: name starts with the visible title and contains the description', async ({ page }) => {
@@ -68,19 +69,19 @@ test.describe('label in name (WCAG 2.5.3)', () => {
     // Chrome's name follows the rendering: CSS text-transform (MÅ BRA) and
     // CSS-generated arrows (›) are included, so matching is case-insensitive.
     const names = await chromeNames(page, '.overview-mood-card:is(button)')
-    expect(names[0]).toMatch(/^Må bra Hur känns dagen\? .*Öppna Må bra( ›)?$/i)
-    expect(names[1]).toMatch(/^AI Coach Fråga din coach Skriv eller prata Öppna Coach( ›)?$/i)
-    expect(names[2]).toMatch(/^Nästa påminnelse /i)
-    expect(names[3]).toMatch(/^Notis /i)
+    expect(names[0]).toMatch(/^Wellbeing How does today feel\? .*Open wellbeing( ›)?$/i)
+    expect(names[1]).toMatch(/^AI Coach Ask your coach Type or talk Open Coach( ›)?$/i)
+    expect(names[2]).toMatch(/^Next reminder /i)
+    expect(names[3]).toMatch(/^Notices /i)
     const primary = await chromeNames(page, '.overview-primary-action:not(.is-body) .overview-primary-action-hit')
-    expect(primary[0]).toMatch(/Smart kamera och AI-ögon\s*Se vad som saknas\s*Tryck på ikonen nedan$/i)
-    expect(primary[1]).toMatch(/AI-matscanning av måltid\s*Uppskatta\s*näring\s*Tryck på ikonen nedan$/i)
+    expect(primary[0]).toMatch(/Smart camera and AI eyes\s*Memory, clothes and final check\s*Tap the icon below$/i)
+    expect(primary[1]).toMatch(/AI food scan of a meal\s*Estimate\s*nutrition\s*Tap the icon below$/i)
   })
 
   const views = [
-    ['Hem', null],
-    ['Redo!', 'redo'],
-    ['Plats', 'place'],
+    ['Home', null],
+    ['Ready!', 'redo'],
+    ['Place', 'place'],
     ['Mer', 'more'],
   ]
   for (const [label, sectionId] of views) {
@@ -93,7 +94,7 @@ test.describe('label in name (WCAG 2.5.3)', () => {
 
   test('axe label-content-name-mismatch + landmark-unique: Min resa, Stället, Tillgänglighet', async ({ page }) => {
     await openApp(page)
-    for (const [label, sectionId] of [['Min resa', 'journey'], ['Stället', 'social']]) {
+    for (const [label, sectionId] of [['My journey', 'journey'], ['The Spot', 'social']]) {
       await goToSection(page, label, sectionId)
       expect(await nameAndLandmarkFindings(page), label).toEqual([])
     }
@@ -106,8 +107,8 @@ test.describe('landmarks on Hem', () => {
   test('Dagens läge and InfoOnTheGo Live are each one named region', async ({ page }) => {
     await openApp(page)
     const home = page.locator('#app-section-home')
-    await expect(home.getByRole('region', { name: 'Dagens läge', exact: true })).toHaveCount(1)
+    await expect(home.getByRole('region', { name: 'Today’s mood', exact: true })).toHaveCount(1)
     await expect(home.getByRole('region', { name: 'InfoOnTheGo Live', exact: true })).toHaveCount(1)
-    await expect(home.getByRole('region', { name: 'Dagens läge', exact: true })).toHaveAttribute('aria-labelledby', 'overview-today-title')
+    await expect(home.getByRole('region', { name: 'Today’s mood', exact: true })).toHaveAttribute('aria-labelledby', 'overview-today-title')
   })
 })

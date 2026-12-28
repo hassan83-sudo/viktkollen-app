@@ -17,7 +17,7 @@ const source = (path) => readFileSync(resolve(process.cwd(), path), 'utf8')
 function renderDialog(props = {}) {
   const onSave = vi.fn()
   const onCancel = vi.fn()
-  render(<DateTimeDialog initialDate="2026-09-20" initialTime="07:30" onCancel={onCancel} onSave={onSave} saveLabel="Kopiera" title="Kopiera Gröt" {...props} />)
+  render(<DateTimeDialog initialDate="2026-09-20" initialTime="07:30" onCancel={onCancel} onSave={onSave} saveLabel="Copy" title="Copy Gröt" {...props} />)
   return { onCancel, onSave }
 }
 
@@ -29,11 +29,11 @@ describe('DateTimeDialog', () => {
 
   it('is a named modal with labelled date and time fields and their initial values', () => {
     renderDialog()
-    const dialog = screen.getByRole('dialog', { name: 'Kopiera Gröt' })
+    const dialog = screen.getByRole('dialog', { name: 'Copy Gröt' })
     expect(dialog.getAttribute('aria-modal')).toBe('true')
     expect(dialog.getAttribute('aria-describedby')).toBeTruthy()
-    const date = screen.getByLabelText('Datum')
-    const time = screen.getByLabelText('Tid')
+    const date = screen.getByLabelText('Date')
+    const time = screen.getByLabelText('Time')
     expect(date.getAttribute('type')).toBe('date')
     expect(time.getAttribute('type')).toBe('time')
     expect(date.value).toBe('2026-09-20')
@@ -43,23 +43,23 @@ describe('DateTimeDialog', () => {
 
   it('saves valid values', () => {
     const { onSave } = renderDialog()
-    fireEvent.change(screen.getByLabelText('Datum'), { target: { value: '2026-09-21' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Kopiera' }))
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-09-21' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
     expect(onSave).toHaveBeenCalledWith('2026-09-21', '07:30')
   })
 
   it('does not save empty values: one status message, invalid fields described, cleared on change', () => {
     const { onSave } = renderDialog()
-    const date = screen.getByLabelText('Datum')
-    const time = screen.getByLabelText('Tid')
+    const date = screen.getByLabelText('Date')
+    const time = screen.getByLabelText('Time')
     const status = screen.getByRole('status')
     expect(status.textContent).toBe('')
 
     fireEvent.change(date, { target: { value: '' } })
     fireEvent.change(time, { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Kopiera' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
     expect(onSave).not.toHaveBeenCalled()
-    expect(status.textContent).toBe('Ange ett giltigt datum (ÅÅÅÅ-MM-DD). Ange en giltig tid (TT:MM).')
+    expect(status.textContent).toBe('Enter a valid date (YYYY-MM-DD). Enter a valid time (HH:MM).')
     expect(date.getAttribute('aria-invalid')).toBe('true')
     expect(time.getAttribute('aria-invalid')).toBe('true')
     expect(date.getAttribute('aria-describedby')).toBe(status.id)
@@ -73,7 +73,7 @@ describe('DateTimeDialog', () => {
 
   it('Cancel calls onCancel without saving', () => {
     const { onCancel, onSave } = renderDialog()
-    fireEvent.click(screen.getByRole('button', { name: 'Avbryt' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(onSave).not.toHaveBeenCalled()
   })

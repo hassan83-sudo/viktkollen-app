@@ -249,7 +249,6 @@ function InstallOrOpenCard() {
         <section className="tips-lightweight" aria-labelledby="tips-lightweight-title">
           <h4 id="tips-lightweight-title">Lightweight by design</h4>
           <p>InfoOnTheGo is a lightweight web app that takes up very little storage space.</p>
-          <p>In our iPhone test, the installed app used only 57 KB of storage. Actual storage usage may vary depending on your device, browser and usage.</p>
           <p>No App Store or Google Play download is required.</p>
         </section>
         {open ? <InstallGuideMedia guide={guide} key={guide.slug} /> : null}

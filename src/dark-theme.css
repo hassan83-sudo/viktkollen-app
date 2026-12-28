@@ -684,11 +684,20 @@ button:hover:not(:disabled) {
     background 160ms ease;
 }
 
-.bottom-nav a:hover,
 .bottom-nav a:focus-visible {
   border-color: rgba(34, 211, 238, 0.28);
   color: #f8fafc;
   background: rgba(34, 211, 238, 0.08);
+}
+
+/* Hover only where there is a real pointer; on touch screens a hover state
+   sticks to the tab that was last touched. */
+@media (hover: hover) and (pointer: fine) {
+  .bottom-nav a:hover {
+    border-color: rgba(34, 211, 238, 0.28);
+    color: #f8fafc;
+    background: rgba(34, 211, 238, 0.08);
+  }
 }
 
 .bottom-nav a span {

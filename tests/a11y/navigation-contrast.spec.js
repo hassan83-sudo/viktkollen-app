@@ -55,7 +55,7 @@ async function labelContrasts(page) {
   })
 }
 
-const sections = [['Hem', null], ['Redo!', 'redo'], ['Plats', 'place'], ['Min resa', 'journey'], ['Stället', 'social'], ['Mer', 'more']]
+const sections = [['Home', null], ['Ready!', 'redo'], ['Place', 'place'], ['My journey', 'journey'], ['The Spot', 'social'], ['Mer', 'more']]
 
 for (const [modeName, preferences] of Object.entries({ default: null, 'high-contrast': { highContrast: true } })) {
   test(`bottom navigation labels reach 4.5:1 in every section (${modeName})`, async ({ page }, testInfo) => {

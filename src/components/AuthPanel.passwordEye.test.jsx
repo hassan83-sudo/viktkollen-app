@@ -43,4 +43,18 @@ describe('password fields', () => {
     expect(inputs().map((i) => i.type)).toEqual(['password', 'text'])
     expect(eyes()[1].getAttribute('aria-label')).toBe('Hide confirm password')
   })
+
+  it('show a crossed-out eye while hidden and an open eye while visible', () => {
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    act(() => root.render(<AuthPanel authStatus={{ authEnabled: true, configured: true }} onSignIn={() => {}} />))
+    const eye = () => container.querySelector('.password-input > .password-eye')
+    const crossed = () => Boolean(eye().querySelector('path[d="M4 4l16 16"]'))
+    expect(container.querySelector('.password-input > input').type).toBe('password')
+    expect(crossed()).toBe(true)
+    click(eye())
+    expect(container.querySelector('.password-input > input').type).toBe('text')
+    expect(crossed()).toBe(false)
+  })
 })

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { getActiveLanguageCode } from '../i18n/index.js'
 import { supabase } from '../services/supabaseClient.js'
 import {
@@ -14,22 +15,60 @@ import ContractWithdrawal from './billing/ContractWithdrawal.jsx'
 import BrandLockup from './app/BrandLockup.jsx'
 import './AccountCreated.css'
 import { getConfirmationRedirectUrl } from '../services/auth/authLinkError.js'
+import { PrivacyPolicyText, PurchaseTermsText } from './legal/LegalDocuments.jsx'
 
 // Eye button inside a password field; each field has its own.
+// Open eye = the password is shown; crossed-out eye = it is hidden (default).
 function PasswordVisibilityToggle({ visible, onToggle, label, disabled }) {
   return (
     <button type="button" className="password-eye" onClick={onToggle} disabled={disabled} aria-pressed={visible} aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
         <circle cx="12" cy="12" r="3" />
-        {visible ? <path d="M4 4l16 16" /> : null}
+        {visible ? null : <path d="M4 4l16 16" />}
       </svg>
     </button>
   )
 }
 
 const PASSWORD_RESET_COOLDOWN_SECONDS = 60
-const SIGN_UP_PRIVACY_NOTE = 'Your account details are stored by our hosting providers in the EU and the US. You can read the full Purchase Terms & Privacy under Settings after signing in. InfoOnTheGo is for customers aged 18 or older in approved countries.'
+// Purchase terms or privacy policy opened from the sign-up form, before an account exists.
+function SignUpLegalDialog({ kind, onClose }) {
+  const { t } = useTranslation('settings')
+  const closeRef = useRef(null)
+  useEffect(() => {
+    closeRef.current?.focus()
+    function onKeyDown(event) {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+  const title = kind === 'terms' ? t('legal.terms') : t('legal.privacy')
+  return (
+    <div className="signup-legal-backdrop" onClick={onClose}>
+      <div className="signup-legal-dialog" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
+        <h3>{title}</h3>
+        {kind === 'terms' ? <PurchaseTermsText t={t} /> : <PrivacyPolicyText t={t} />}
+        <button ref={closeRef} className="secondary-button" type="button" onClick={onClose}>{t('billing.signupLegalClose')}</button>
+      </div>
+    </div>
+  )
+}
+
+function SignUpInformation() {
+  const { t } = useTranslation('settings')
+  const [open, setOpen] = useState('')
+  const link = (kind) => <button className="signup-legal-link" type="button" onClick={() => setOpen(kind)} />
+  return (
+    <div className="signup-information">
+      <p>{t('billing.signupStorage')}</p>
+      <p><Trans t={t} i18nKey="billing.signupLegal" components={{ terms: link('terms'), privacy: link('privacy') }} /></p>
+      <p>{t('billing.signupAge')}</p>
+      {open ? <SignUpLegalDialog kind={open} onClose={() => setOpen('')} /> : null}
+    </div>
+  )
+}
 const PASSWORD_RECOVERY_EVENT = 'viktkollen:password-recovery'
 const PASSWORD_RECOVERY_STORAGE_KEY = 'viktkollen.passwordRecovery'
 
@@ -71,6 +110,7 @@ function AuthPanel({
   authStatus,
   onSignIn,
 }) {
+  const { t } = useTranslation('settings')
   const [mode, setMode] = useState(() =>
     isRecoveryLink() ? 'choose-new-password' : 'sign-in',
   )
@@ -392,8 +432,10 @@ function AuthPanel({
                 region={residenceRegion}
                 onChange={(code) => { setResidenceCountry(code); setResidenceRegion('') }}
                 onRegionChange={setResidenceRegion}
+                moreCountriesNote={t('billing.signupMoreCountries')}
+                currencyNote={t(residenceCountry === 'SE' ? 'billing.signupCurrencyNoticeSweden' : 'billing.signupCurrencyNotice')}
               />
-              <p className="welcome-note">{SIGN_UP_PRIVACY_NOTE}</p>
+              <SignUpInformation />
             </>
           )}
 

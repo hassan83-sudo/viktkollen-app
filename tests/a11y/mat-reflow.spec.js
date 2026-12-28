@@ -19,20 +19,20 @@ const modes = {
 
 // Panels of Mat that are opened from the overview ([fold, button]).
 const panels = [
-  ['Verktyg', 'Näringsmål'],
-  ['Verktyg', 'Import, recension och mer'],
-  [null, 'Planera dagen'],
-  [null, 'Lägg till måltid'],
-  ['Mönster & historik', 'Öppna historik och veckomönster'],
+  ['Tools', 'Nutrition goals'],
+  ['Tools', 'Import, review and more'],
+  [null, 'Plan the day'],
+  [null, 'Add meal'],
+  ['Patterns & history', 'Open history and weekly patterns'],
 ]
 
 async function openMat(page, preferences) {
   await openApp(page, { preferences, reducedMotion: 'reduce' })
   await goToSection(page, 'Mer', 'more')
-  const folder = page.locator('#app-section-more').getByRole('button', { name: /^Mat/ }).first()
+  const folder = page.locator('#app-section-more').getByRole('button', { name: /^Food/ }).first()
   await folder.focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: 'Mat' }).first()).toBeVisible()
+  await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: 'Food' }).first()).toBeVisible()
   await expect(page.locator('#app-section-more .nutrition-recommendation-card').first()).toBeVisible({ timeout: 15000 })
 }
 

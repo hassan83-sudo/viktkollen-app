@@ -45,13 +45,13 @@ async function tabTo(page, locator, maxStops = 80) {
   await expect(locator).toBeFocused()
 }
 
-test.describe('Redo "Lägg till sak" feedback (8M B6)', () => {
-  const emptyError = 'Skriv vad du vill lägga till innan du sparar.'
+test.describe('Redo "Add item" feedback (8M B6)', () => {
+  const emptyError = 'Type what you want to add before saving.'
 
   test('empty and blank input: visible message, announced once, field invalid and described; correction clears it', async ({ page }, testInfo) => {
     await openApp(page, { reducedMotion: 'reduce' })
-    await goToSection(page, 'Redo!', 'redo')
-    const input = page.getByRole('textbox', { name: 'Lägg till sak' })
+    await goToSection(page, 'Ready!', 'redo')
+    const input = page.getByRole('textbox', { name: 'Add item' })
     const message = page.locator('#ready-add-error')
 
     // The status region exists (empty) before any error, so its first text
@@ -84,10 +84,10 @@ test.describe('Redo "Lägg till sak" feedback (8M B6)', () => {
     // path keeps focus on the button.
     await input.fill('   ')
     await expect(message).toHaveText('')
-    await page.getByRole('button', { name: 'Spara' }).focus()
+    await page.getByRole('button', { name: 'Save' }).focus()
     await page.keyboard.press('Enter')
     await expect(message).toHaveText(emptyError)
-    await expect(page.getByRole('button', { name: 'Spara' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Save' })).toBeFocused()
     await expect(input).toHaveAttribute('aria-invalid', 'true')
     await expect(items).toHaveCount(itemCount)
 
@@ -108,7 +108,7 @@ test.describe('Redo "Lägg till sak" feedback (8M B6)', () => {
 })
 
 // Mat recommendations, blocking at moderate. One finding predates 8Q and is
-// outside it: the visible "Rekommendationer" h3 follows the folder's h1 "Mat"
+// outside it: the visible "Recommendations" h3 follows the folder's h1 "Food"
 // with no h2 in between (axe heading-order, moderate, also on a full-page
 // scan). It is listed exactly and must stay the only one.
 const knownMatFindings = [{ id: 'heading-order', reason: 'pre-existing heading level, outside 8Q', target: '#nutrition-action-plan-title' }]
@@ -126,7 +126,7 @@ async function expectMatAxeClean(page, testInfo, label) {
 async function openRecommendations(page) {
   await openApp(page, { reducedMotion: 'reduce' })
   await goToSection(page, 'Mer', 'more')
-  const folder = page.locator('#app-section-more').getByRole('button', { name: /^Mat/ }).first()
+  const folder = page.locator('#app-section-more').getByRole('button', { name: /^Food/ }).first()
   await folder.focus()
   await page.keyboard.press('Enter')
   const plan = page.locator('#app-section-more .nutrition-action-plan')
@@ -188,7 +188,7 @@ test.describe('Mat "Dölj" focus recovery (8P finding)', () => {
 
     // Hide the rest: focus ends on the section heading, never on <body>.
     while (await cards.count()) await dismissWithKeyboard(page, plan, 0)
-    const heading = plan.getByRole('heading', { name: 'Rekommendationer' })
+    const heading = plan.getByRole('heading', { name: 'Recommendations' })
     await expectVisibleFocusOn(page, heading)
     await expect(heading).toHaveAttribute('tabindex', '-1')
   })

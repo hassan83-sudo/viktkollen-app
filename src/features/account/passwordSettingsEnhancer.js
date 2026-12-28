@@ -2,6 +2,15 @@ import { supabase } from '../../services/supabaseClient.js'
 
 const ROOT_ID = 'account-password-settings'
 
+// Same eye as on the sign-in page: open eye = the password is shown,
+// crossed-out eye = it is hidden (the default).
+function eyeIcon(visible) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />'
+    + (visible ? '' : '<path d="M4 4l16 16" />')
+    + '</svg>'
+}
+
 export function createPasswordSettings() {
   const root = document.createElement('div')
   root.id = ROOT_ID
@@ -10,21 +19,21 @@ export function createPasswordSettings() {
     <h3>Security</h3>
     <p>Change the password for your InfoOnTheGo account.</p>
     <label>Current password
-      <span class="account-password-input-row">
+      <span class="password-input account-password-input">
         <input data-password="current" type="password" autocomplete="current-password" placeholder="Enter current password" required />
-        <button data-toggle="current" class="secondary-button" type="button">Show</button>
+        <button data-toggle="current" data-label="current password" class="password-eye" type="button" aria-pressed="false" aria-label="Show current password">${eyeIcon(false)}</button>
       </span>
     </label>
     <label>New password
-      <span class="account-password-input-row">
+      <span class="password-input account-password-input">
         <input data-password="new" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" />
-        <button data-toggle="new" class="secondary-button" type="button">Show</button>
+        <button data-toggle="new" data-label="new password" class="password-eye" type="button" aria-pressed="false" aria-label="Show new password">${eyeIcon(false)}</button>
       </span>
     </label>
     <label>Confirm new password
-      <span class="account-password-input-row">
+      <span class="password-input account-password-input">
         <input data-password="confirm" type="password" autocomplete="new-password" minlength="6" placeholder="Enter the password again" />
-        <button data-toggle="confirm" class="secondary-button" type="button">Show</button>
+        <button data-toggle="confirm" data-label="confirm new password" class="password-eye" type="button" aria-pressed="false" aria-label="Show confirm new password">${eyeIcon(false)}</button>
       </span>
     </label>
     <button data-save class="primary-button" type="button">Save new password</button>
@@ -42,7 +51,9 @@ export function createPasswordSettings() {
       const input = root.querySelector(`[data-password="${button.dataset.toggle}"]`)
       const show = input.type === 'password'
       input.type = show ? 'text' : 'password'
-      button.textContent = show ? 'Hide' : 'Show'
+      button.innerHTML = eyeIcon(show)
+      button.setAttribute('aria-pressed', String(show))
+      button.setAttribute('aria-label', `${show ? 'Hide' : 'Show'} ${button.dataset.label}`)
     })
   })
 

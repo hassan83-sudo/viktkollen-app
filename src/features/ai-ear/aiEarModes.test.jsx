@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { aiEarRouteInternals } from '../../../api/ai-ear/interpret/index.js'
@@ -43,7 +43,7 @@ async function analyseIn(modeName, result) {
   render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
   fireEvent.click(screen.getByRole('radio', { name: modeName }))
   chooseFile()
-  fireEvent.click(await screen.findByRole('button', { name: 'Analysera ljudet' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Analyse the sound' }))
   const footer = await screen.findByText(/prototyp/)
   return { deps, result: footer.closest('[role="status"]') }
 }
@@ -57,14 +57,14 @@ describe('AI Örat modes (AI-EAR-1)', () => {
 
   it('shows four modes as one named radio group without access badges', () => {
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={makeDeps()} />)
-    const group = screen.getByRole('group', { name: 'Vad vill du använda?' })
+    const group = screen.getByRole('group', { name: 'What do you want to use?' })
     const radios = within(group).getAllByRole('radio')
     expect(radios).toHaveLength(4)
     const expected = [
-      [/^Ljudigenkänning Känn igen ljud omkring dig$/, true],
-      [/^Fågelljud Försök identifiera fågellätet$/, false],
-      [/^Tal → text Gör tal till skriven text$/, false],
-      [/^Humma \/ sjung Analysera hummad eller sjungen melodi$/, false],
+      [/^Sound recognition Recognise sounds around you$/, true],
+      [/^Bird sounds Try to identify the bird call$/, false],
+      [/^Speech → text Turn speech into written text$/, false],
+      [/^Hum \/ sing Analyse a hummed or sung melody$/, false],
     ]
     expected.forEach(([name, checked], index) => {
       expect(within(group).getByRole('radio', { name })).toBe(radios[index])
@@ -78,10 +78,10 @@ describe('AI Örat modes (AI-EAR-1)', () => {
   it('changes the heading and the instructions with the selected mode', () => {
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={makeDeps()} />)
     const cases = [
-      ['Fågelljud', 'Spela in fågeln så tydligt som möjligt.'],
-      ['Tal → text', 'Tryck på Starta lyssning och prata. Texten visas medan du pratar.'],
-      ['Humma / sjung', 'Humma eller sjung melodin.'],
-      ['Ljudigenkänning', 'Spela in ett ljud omkring dig.'],
+      ['Bird sounds', 'Record the bird as clearly as possible.'],
+      ['Speech → text', 'Press Start listening and speak. The text appears while you speak.'],
+      ['Hum / sing', 'Hum or sing the melody.'],
+      ['Sound recognition', 'Record a sound around you.'],
     ]
     for (const [title, instruction] of cases) {
       fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${title.replace(/[/→]/g, '.')}`) }))
@@ -95,13 +95,13 @@ describe('AI Örat modes (AI-EAR-1)', () => {
   it('Tal → text cannot record a file; Humma / sjung is locked for an ordinary user', async () => {
     const deps = { ...makeDeps(), identifyHumming: vi.fn(), loadHummingAccess: vi.fn(async () => false) }
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
-    fireEvent.click(screen.getByRole('radio', { name: /^Tal → text/ }))
-    expect(screen.queryByRole('button', { name: 'Spela in' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: /^Speech → text/ }))
+    expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()
     expect(document.querySelector('input[type="file"]')).toBeNull()
 
-    fireEvent.click(screen.getByRole('radio', { name: /^Humma \/ sjung/ }))
-    expect(screen.getByText('Humma / sjung kräver Premium och är inte tillgängligt ännu. Inget ljud skickas.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Spela in' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: /^Hum \/ sing/ }))
+    expect(screen.getByText('Hum / sing requires Premium and is not available yet. No audio is sent.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()
     expect(document.querySelector('input[type="file"]')).toBeNull()
     expect(deps.loadHummingAccess).toHaveBeenCalledTimes(1)
     expect(deps.identifyHumming).not.toHaveBeenCalled()
@@ -111,9 +111,9 @@ describe('AI Örat modes (AI-EAR-1)', () => {
   it('Humma / sjung is locked when the owner check fails', async () => {
     const deps = { ...makeDeps(), identifyHumming: vi.fn(), loadHummingAccess: vi.fn(async () => { throw new Error('offline') }) }
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
-    fireEvent.click(screen.getByRole('radio', { name: /^Humma \/ sjung/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /^Hum \/ sing/ }))
     await Promise.resolve()
-    expect(screen.queryByRole('button', { name: 'Spela in' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()
     expect(deps.identifyHumming).not.toHaveBeenCalled()
   })
 
@@ -121,15 +121,15 @@ describe('AI Örat modes (AI-EAR-1)', () => {
     const identifyHumming = vi.fn(async () => ({ matched: true, ok: true, result: { alternatives: [{ artist: 'B', title: 'Andra låten' }], artist: 'Artist A', certain: true, title: 'Låten' } }))
     const deps = { ...makeDeps(), identifyHumming, loadHummingAccess: vi.fn(async () => true) }
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
-    fireEvent.click(screen.getByRole('radio', { name: /^Humma \/ sjung/ }))
-    expect(await screen.findByRole('button', { name: 'Spela in' })).toBeTruthy()
-    expect(screen.queryByText('Humma / sjung kräver Premium och är inte tillgängligt ännu. Inget ljud skickas.')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: /^Hum \/ sing/ }))
+    expect(await screen.findByRole('button', { name: 'Record' })).toBeTruthy()
+    expect(screen.queryByText('Hum / sing requires Premium and is not available yet. No audio is sent.')).toBeNull()
     chooseFile()
-    expect(await screen.findByText('Melodin skickas även till ACRCloud för att föreslå låt och artist. Ljudet sparas inte.')).toBeTruthy()
-    fireEvent.click(await screen.findByRole('button', { name: 'Analysera ljudet' }))
+    expect(await screen.findByText('The melody is also sent to ACRCloud to suggest a song and artist. The audio is not stored.')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Analyse the sound' }))
     expect(await screen.findByText('Låten')).toBeTruthy()
     expect(screen.getByText('Artist A')).toBeTruthy()
-    expect(screen.getByText('ACRCloud – resultatet är ett förslag.')).toBeTruthy()
+    expect(screen.getByText('ACRCloud – the result is a suggestion.')).toBeTruthy()
     expect(identifyHumming).toHaveBeenCalledTimes(1)
     expect(identifyHumming.mock.calls[0][0]).toMatchObject({ consentApproved: true, wav: wavBlob })
     expect(deps.interpret).not.toHaveBeenCalled()
@@ -139,13 +139,13 @@ describe('AI Örat modes (AI-EAR-1)', () => {
     const identifyHumming = vi.fn(async () => ({ matched: true, ok: true, result: { alternatives: [{ artist: 'B', title: 'Andra låten' }], artist: 'El Hasnaoui', certain: false, title: "Merhaba l'ehbab" } }))
     const deps = { ...makeDeps(), identifyHumming, loadHummingAccess: vi.fn(async () => true) }
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
-    fireEvent.click(screen.getByRole('radio', { name: /^Humma \/ sjung/ }))
-    await screen.findByRole('button', { name: 'Spela in' })
+    fireEvent.click(screen.getByRole('radio', { name: /^Hum \/ sing/ }))
+    await screen.findByRole('button', { name: 'Record' })
     chooseFile()
-    fireEvent.click(await screen.findByRole('button', { name: 'Analysera ljudet' }))
-    const result = (await screen.findByText('Osäker träff')).closest('[role="status"]')
-    expect(result.querySelector('h5').textContent).toBe('Osäker träff')
-    expect(within(result).getByText('Kanske någon av dessa')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Analyse the sound' }))
+    const result = (await screen.findByText('Uncertain match')).closest('[role="status"]')
+    expect(result.querySelector('h5').textContent).toBe('Uncertain match')
+    expect(within(result).getByText('Maybe one of these')).toBeTruthy()
     expect([...result.querySelectorAll('.ai-ear-alternatives li')].map((li) => li.textContent)).toEqual(["Merhaba l'ehbab – El Hasnaoui", 'Andra låten – B'])
     expect(result.textContent).not.toMatch(/\d\s?%/)
   })
@@ -161,20 +161,22 @@ describe('AI Örat modes (AI-EAR-1)', () => {
     const identifyHumming = vi.fn(async () => ({ matched: true, ok: true, result: { alternatives: [], artist: 'Enrique Iglesias', certain: true, title: 'Bailando' } }))
     const deps = { ...makeDeps(), createLevelMeter: () => null, getUserMedia, identifyHumming, loadHummingAccess: vi.fn(async () => true), MediaRecorderImpl: FakeRecorder }
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
-    fireEvent.click(screen.getByRole('radio', { name: /^Humma \/ sjung/ }))
-    const record = await screen.findByRole('button', { name: 'Spela in' })
-    expect(record.getAttribute('aria-describedby')).toBe('ai-ear-humming-start-notice')
+    fireEvent.click(screen.getByRole('radio', { name: /^Hum \/ sing/ }))
+    // The humming mode checks its access first; until then the previous mode's
+    // Record button is still shown. Wait for the humming Record button itself.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Record' }).getAttribute('aria-describedby')).toBe('ai-ear-humming-start-notice'))
+    const record = screen.getByRole('button', { name: 'Record' })
     expect(document.getElementById('ai-ear-humming-start-notice').textContent).toContain('ACRCloud')
     fireEvent.click(record)
-    await screen.findByRole('button', { name: 'Stoppa inspelningen' })
+    await screen.findByRole('button', { name: 'Stop recording' })
     expect(getUserMedia).toHaveBeenCalledWith({ audio: { autoGainControl: false, echoCancellation: false, noiseSuppression: false } })
-    expect(screen.getByText(/stoppar av sig själv/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Stoppa inspelningen' }))
+    expect(screen.getByText(/stops by itself/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }))
     expect(await screen.findByText('Bailando')).toBeTruthy()
     expect(deps.blobToWav).toHaveBeenCalledWith(expect.any(Blob), { maxSeconds: 20 })
     expect(identifyHumming).toHaveBeenCalledTimes(1)
     expect(identifyHumming.mock.calls[0][0]).toMatchObject({ consentApproved: true, wav: wavBlob })
-    expect(screen.queryByRole('button', { name: 'Analysera ljudet' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Analyse the sound' })).toBeNull()
   })
 
   it('other AI Örat modes keep the default microphone, 12 s and the Analysera step', async () => {
@@ -187,12 +189,12 @@ describe('AI Örat modes (AI-EAR-1)', () => {
     const createLevelMeter = vi.fn(() => null)
     const deps = { ...makeDeps(), createLevelMeter, getUserMedia, loadHummingAccess: vi.fn(async () => true), MediaRecorderImpl: FakeRecorder }
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Spela in' }))
-    await screen.findByRole('button', { name: 'Stoppa inspelningen' })
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }))
+    await screen.findByRole('button', { name: 'Stop recording' })
     expect(getUserMedia).toHaveBeenCalledWith({ audio: true })
     expect(createLevelMeter).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Stoppa inspelningen' }))
-    expect(await screen.findByRole('button', { name: 'Analysera ljudet' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }))
+    expect(await screen.findByRole('button', { name: 'Analyse the sound' })).toBeTruthy()
     expect(deps.blobToWav).toHaveBeenCalledWith(expect.any(Blob), { maxSeconds: 12 })
     expect(deps.interpret).not.toHaveBeenCalled()
   })
@@ -211,28 +213,28 @@ describe('AI Örat modes (AI-EAR-1)', () => {
     await i18n.changeLanguage('sv')
   })
 
-  it('bird mode: the leading species as "Mest sannolikt", the rest as alternatives, no confidence', async () => {
-    const { result } = await analyseIn(/^Fågelljud/, 'species_candidate__lead')
-    expect(within(result).getByText('Mest sannolikt')).toBeTruthy()
+  it('bird mode: the leading species as "Most likely", the rest as alternatives, no confidence', async () => {
+    const { result } = await analyseIn(/^Bird sounds/, 'species_candidate__lead')
+    expect(within(result).getByText('Most likely')).toBeTruthy()
     expect(result.querySelector('h5').textContent).toBe('rödhake (Erithacus rubecula)')
-    expect(within(result).getByText('Alternativ')).toBeTruthy()
+    expect(within(result).getByText('Alternatives')).toBeTruthy()
     expect([...result.querySelectorAll('.ai-ear-alternatives li')].map((li) => li.textContent)).toEqual(['blåmes (Cyanistes caeruleus)', 'Phylloscopus collybita', 'Sylvia atricapilla', 'Turdus philomelos'])
     // The hop strips scores: nothing looks like a probability.
     expect(result.textContent).not.toMatch(/\d\s?%|säkerhet/i)
   })
 
   it('bird mode: an uncertain species keeps its caveat; speech says no bird was clearly heard', async () => {
-    let { result } = await analyseIn(/^Fågelljud/, 'species_candidate__caveat')
+    let { result } = await analyseIn(/^Bird sounds/, 'species_candidate__caveat')
     expect(result.textContent).toContain('Möjlig kandidat, osäker: nötskrika')
-    expect(within(result).queryByText('Mest sannolikt')).toBeNull()
+    expect(within(result).queryByText('Most likely')).toBeNull()
     cleanup()
-    ;({ result } = await analyseIn(/^Fågelljud/, 'speech__withhold'))
-    expect(within(result).getByText('Ingen fågel hördes tydligt')).toBeTruthy()
+    ;({ result } = await analyseIn(/^Bird sounds/, 'speech__withhold'))
+    expect(within(result).getByText('No bird was clearly heard')).toBeTruthy()
   })
 
-  it('sound mode: "AI hör" with the sound classes the model returned', async () => {
-    const { deps, result } = await analyseIn(/^Ljudigenkänning/, 'mixed_scene__withhold')
-    expect(within(result).getByText('AI hör')).toBeTruthy()
+  it('sound mode: "AI hears" with the sound classes the model returned', async () => {
+    const { deps, result } = await analyseIn(/^Sound recognition/, 'mixed_scene__withhold')
+    expect(within(result).getByText('AI hears')).toBeTruthy()
     expect([...result.querySelectorAll('.ai-ear-context li')].map((li) => li.textContent)).toEqual(['Hund', 'Tal'])
     expect(deps.interpret).toHaveBeenCalledTimes(1)
     expect(deps.interpret.mock.calls[0][0]).toMatchObject({ consentApproved: true })
@@ -242,8 +244,8 @@ describe('AI Örat modes (AI-EAR-1)', () => {
     const deps = { ...makeDeps(), interpret: vi.fn(() => new Promise(() => {})) }
     render(<AiEarWorkspace ensureAccess={allowAccess} deps={deps} />)
     chooseFile()
-    fireEvent.click(await screen.findByRole('button', { name: 'Analysera ljudet' }))
-    expect(screen.getByRole('group', { name: 'Vad vill du använda?' }).disabled).toBe(true)
+    fireEvent.click(await screen.findByRole('button', { name: 'Analyse the sound' }))
+    expect(screen.getByRole('group', { name: 'What do you want to use?' }).disabled).toBe(true)
   })
 
   it('is localized (English)', async () => {

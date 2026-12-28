@@ -39,8 +39,8 @@ for (const [sourceName, { preferences, reducedMotion }] of Object.entries(source
       expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(reducedMotion === 'reduce')
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto')
       await page.waitForTimeout(600)
-      expect(await runningInfiniteAnimations(page), 'Hem').toEqual([])
-      expect(await invisibleContent(page, '#app-section-home'), 'Hem').toEqual([])
+      expect(await runningInfiniteAnimations(page), 'Home').toEqual([])
+      expect(await invisibleContent(page, '#app-section-home'), 'Home').toEqual([])
 
       await goToSection(page, 'Mer', 'more')
       await page.waitForTimeout(600)

@@ -16,25 +16,25 @@ function renderCommunication() {
       <AccessibilityHub />
     </MoreHub>,
   )
-  fireEvent.click(screen.getByRole('button', { name: /^Tal & kommunikation/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Speech & communication/ }))
 }
 
 function communicationRegion() {
-  return screen.getByRole('region', { name: 'Tal och kommunikation' })
+  return screen.getByRole('region', { name: 'Speech and communication' })
 }
 
 function typeMessage(text) {
-  fireEvent.change(screen.getByRole('textbox', { name: 'Säg detta åt mig' }), { target: { value: text } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Say this for me' }), { target: { value: text } })
 }
 
 function openGuidance() {
-  const guidance = screen.getByText('Så använder du stödet').closest('details')
-  if (!guidance.open) fireEvent.click(screen.getByText('Så använder du stödet'))
+  const guidance = screen.getByText('How to use this support').closest('details')
+  if (!guidance.open) fireEvent.click(screen.getByText('How to use this support'))
 }
 
 function savePhraseViaUi(text) {
-  fireEvent.change(screen.getByLabelText('Skriv en egen fras'), { target: { value: text } })
-  fireEvent.click(screen.getByRole('button', { name: 'Spara fras' }))
+  fireEvent.change(screen.getByLabelText('Write your own phrase'), { target: { value: text } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save phrase' }))
 }
 
 const longMessage = 'Jag behöver hjälp med att hitta rätt dörr till mottagningen. Kan du visa mig vägen dit och vänta med mig en stund? Jag har svårt att prata men hör allt ni säger till mig, tack så mycket.'
@@ -68,33 +68,33 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
     it('reads a message over 160 characters completely and only then reports it as complete', () => {
       renderCommunication()
       typeMessage(longMessage)
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
 
-      expect(screen.getByText('Läser upp').closest('[role="status"]')).toBeTruthy()
+      expect(screen.getByText('Reading').closest('[role="status"]')).toBeTruthy()
       act(() => lastUtterance().onend())
-      expect(screen.queryByText('Uppläsningen är klar. Texten finns kvar.')).toBeNull()
-      expect(screen.getByRole('button', { name: 'Stoppa' })).toBeTruthy()
+      expect(screen.queryByText('Read-aloud is complete. The text remains.')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy()
 
       for (let guard = 0; guard < 10 && spokenText().join(' ').length < longMessage.length; guard += 1) {
         act(() => lastUtterance().onend())
       }
-      expect(screen.queryByText('Uppläsningen är klar. Texten finns kvar.')).toBeNull()
+      expect(screen.queryByText('Read-aloud is complete. The text remains.')).toBeNull()
       act(() => lastUtterance().onend())
 
       expect(spokenText().join(' ')).toBe(longMessage)
-      expect(screen.getByText('Uppläsningen är klar. Texten finns kvar.').closest('[role="status"]')).toBeTruthy()
+      expect(screen.getByText('Read-aloud is complete. The text remains.').closest('[role="status"]')).toBeTruthy()
     })
 
     it('reads a message at the 280-character field limit completely', () => {
       renderCommunication()
-      const textarea = screen.getByRole('textbox', { name: 'Säg detta åt mig' })
+      const textarea = screen.getByRole('textbox', { name: 'Say this for me' })
       expect(textarea.getAttribute('maxlength')).toBe('280')
       const maxMessage = `${'Ring min kontakt nu '.repeat(14)}`.slice(0, 280)
       expect(maxMessage.length).toBe(280)
       typeMessage(maxMessage)
 
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
-      for (let guard = 0; guard < 10 && !screen.queryByText('Uppläsningen är klar. Texten finns kvar.'); guard += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
+      for (let guard = 0; guard < 10 && !screen.queryByText('Read-aloud is complete. The text remains.'); guard += 1) {
         act(() => lastUtterance().onend())
       }
 
@@ -105,33 +105,33 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
     it('stops a long read-aloud completely with Stoppa', () => {
       renderCommunication()
       typeMessage(longMessage)
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
       const firstSegment = lastUtterance()
 
-      fireEvent.click(screen.getByRole('button', { name: 'Stoppa' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
       act(() => firstSegment.onend())
 
       expect(speechSynthesis.speak).toHaveBeenCalledTimes(1)
-      expect(screen.getByText('Uppläsningen stoppades. Texten finns kvar.').closest('[role="status"]')).toBeTruthy()
-      expect(screen.queryByText('Uppläsningen är klar. Texten finns kvar.')).toBeNull()
+      expect(screen.getByText('Read-aloud stopped. The text remains.').closest('[role="status"]')).toBeTruthy()
+      expect(screen.queryByText('Read-aloud is complete. The text remains.')).toBeNull()
     })
 
     it('lets a new read-aloud replace a long one and ignores the old callbacks', () => {
       renderCommunication()
       typeMessage(longMessage)
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
       const oldSegment = lastUtterance()
 
-      fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
       act(() => oldSegment.onend())
 
-      expect(spokenText().at(-1)).toBe('Ja')
+      expect(spokenText().at(-1)).toBe('Yes')
       expect(speechSynthesis.speak).toHaveBeenCalledTimes(2)
-      expect(screen.getByText('Läser upp').closest('[role="status"]')).toBeTruthy()
+      expect(screen.getByText('Reading').closest('[role="status"]')).toBeTruthy()
 
       act(() => lastUtterance().onend())
-      expect(screen.getByText('Uppläsningen är klar. Texten finns kvar.').closest('[role="status"]')).toBeTruthy()
+      expect(screen.getByText('Read-aloud is complete. The text remains.').closest('[role="status"]')).toBeTruthy()
     })
   })
 
@@ -143,8 +143,8 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
     ])('uses the chosen %s accessibility speech rate for manual read-aloud', (rate, expected) => {
       saveAccessibilityPreferences({ navigationSpeechRate: rate })
       renderCommunication()
-      fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
 
       expect(lastUtterance().rate).toBe(expected)
     })
@@ -155,7 +155,7 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
         saveAccessibilityPreferences({ navigationSpeechRate: 'slow' })
       })
       openGuidance()
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp hjälp' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Read help aloud' }))
 
       expect(lastUtterance().rate).toBe(0.8)
     })
@@ -172,24 +172,24 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
         expect(region.getAttribute('aria-live')).toBe('polite')
       })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
-      const speaking = screen.getByText('Läser upp').closest('[role="status"]')
+      fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
+      const speaking = screen.getByText('Reading').closest('[role="status"]')
       expect(regions).toContain(speaking)
     })
 
     it('replaces the old message in the same region without re-announcing a repeated speaking status', () => {
       renderCommunication()
-      fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
-      const region = screen.getByText('Läser upp').closest('[role="status"]')
+      fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
+      const region = screen.getByText('Reading').closest('[role="status"]')
       const speakingNode = region.firstChild
 
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
       expect(region.firstChild).toBe(speakingNode)
 
-      fireEvent.click(screen.getByRole('button', { name: 'Stoppa' }))
-      expect(region.textContent).toBe('Uppläsningen stoppades. Texten finns kvar.')
+      fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+      expect(region.textContent).toBe('Read-aloud stopped. The text remains.')
       expect(within(communicationRegion()).getAllByRole('status').filter((status) => status.textContent)).toHaveLength(1)
     })
 
@@ -197,14 +197,14 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
       delete window.speechSynthesis
       delete globalThis.SpeechSynthesisUtterance
       renderCommunication()
-      fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
 
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
-      const message = 'Uppläsning stöds inte på den här enheten. Visa och läs texten i stället.'
+      fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
+      const message = 'Read-aloud is not supported on this device. Show or read the text instead.'
       const region = screen.getByText(message).closest('[role="status"]')
       const firstNode = region.firstChild
 
-      fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
       expect(region.textContent).toBe(message)
       expect(region.firstChild).not.toBe(firstNode)
     })
@@ -212,11 +212,11 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
     it('re-announces the saved status for every saved phrase', () => {
       renderCommunication()
       savePhraseViaUi('Jag vill ha kaffe')
-      const region = screen.getByText('Frasen sparades.').closest('[role="status"]')
+      const region = screen.getByText('Phrase saved.').closest('[role="status"]')
       const firstNode = region.firstChild
 
       savePhraseViaUi('Jag vill ha te')
-      expect(region.textContent).toBe('Frasen sparades.')
+      expect(region.textContent).toBe('Phrase saved.')
       expect(region.firstChild).not.toBe(firstNode)
     })
   })
@@ -225,35 +225,35 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
     it('keeps focus in the text field when typing while the large view is open', () => {
       renderCommunication()
       typeMessage('Jag vill ha vatten')
-      fireEvent.click(screen.getByRole('button', { name: 'Visa stort' }))
-      const textarea = screen.getByRole('textbox', { name: 'Säg detta åt mig' })
+      fireEvent.click(screen.getByRole('button', { name: 'Show large' }))
+      const textarea = screen.getByRole('textbox', { name: 'Say this for me' })
 
       textarea.focus()
       fireEvent.change(textarea, { target: { value: 'Jag vill ha vatten nu' } })
 
-      expect(screen.queryByLabelText('Stor text')).toBeNull()
+      expect(screen.queryByLabelText('Large text')).toBeNull()
       expect(document.activeElement).toBe(textarea)
     })
 
     it('keeps focus in the text field when Escape closes the large view while typing there', () => {
       renderCommunication()
       typeMessage('Jag vill ha vatten')
-      fireEvent.click(screen.getByRole('button', { name: 'Visa stort' }))
-      const textarea = screen.getByRole('textbox', { name: 'Säg detta åt mig' })
+      fireEvent.click(screen.getByRole('button', { name: 'Show large' }))
+      const textarea = screen.getByRole('textbox', { name: 'Say this for me' })
       textarea.focus()
 
       fireEvent.keyDown(window, { key: 'Escape' })
 
-      expect(screen.queryByLabelText('Stor text')).toBeNull()
+      expect(screen.queryByLabelText('Large text')).toBeNull()
       expect(document.activeElement).toBe(textarea)
     })
 
     it('still returns focus to Visa stort after Escape from inside the large view', () => {
       renderCommunication()
       typeMessage('Jag vill ha vatten')
-      const trigger = screen.getByRole('button', { name: 'Visa stort' })
+      const trigger = screen.getByRole('button', { name: 'Show large' })
       fireEvent.click(trigger)
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Stäng stor text' }))
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close large text' }))
 
       fireEvent.keyDown(window, { key: 'Escape' })
 
@@ -263,16 +263,16 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
     it('moves focus to Ångra rensning, not body, when clearing with the large view open', () => {
       renderCommunication()
       typeMessage('Jag vill ha vatten')
-      fireEvent.click(screen.getByRole('button', { name: 'Visa stort' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Show large' }))
 
-      fireEvent.click(screen.getByRole('button', { name: 'Rensa' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
 
-      expect(screen.queryByLabelText('Stor text')).toBeNull()
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ångra rensning' }))
+      expect(screen.queryByLabelText('Large text')).toBeNull()
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Undo clear' }))
       expect(document.activeElement).not.toBe(document.body)
 
-      fireEvent.click(screen.getByRole('button', { name: 'Ångra rensning' }))
-      const textarea = screen.getByRole('textbox', { name: 'Säg detta åt mig' })
+      fireEvent.click(screen.getByRole('button', { name: 'Undo clear' }))
+      const textarea = screen.getByRole('textbox', { name: 'Say this for me' })
       expect(textarea.value).toBe('Jag vill ha vatten')
       expect(document.activeElement).toBe(textarea)
     })
@@ -281,34 +281,34 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
       renderCommunication()
       savePhraseViaUi('Jag vill ha kaffe')
 
-      fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
-      const confirmation = screen.getByRole('group', { name: 'Vill du ta bort frasen "Jag vill ha kaffe"?' })
-      expect(document.activeElement).toBe(within(confirmation).getByRole('button', { name: 'Avbryt' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
+      const confirmation = screen.getByRole('group', { name: 'Do you want to delete the phrase "Jag vill ha kaffe"?' })
+      expect(document.activeElement).toBe(within(confirmation).getByRole('button', { name: 'Cancel' }))
 
       fireEvent.keyDown(document.activeElement, { key: 'Escape' })
 
-      expect(screen.queryByRole('group', { name: 'Vill du ta bort frasen "Jag vill ha kaffe"?' })).toBeNull()
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+      expect(screen.queryByRole('group', { name: 'Do you want to delete the phrase "Jag vill ha kaffe"?' })).toBeNull()
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
       expect(window.localStorage.getItem(communicationPhrasesKey)).toContain('Jag vill ha kaffe')
     })
 
     it('returns focus to the delete button after Avbryt', () => {
       renderCommunication()
       savePhraseViaUi('Jag vill ha kaffe')
-      fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
 
-      fireEvent.click(screen.getByRole('button', { name: 'Avbryt' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
     })
 
     it('moves focus to Undo after a confirmed delete, and to the restored phrase after Undo', () => {
       renderCommunication()
       savePhraseViaUi('Jag vill ha kaffe')
-      fireEvent.click(screen.getByRole('button', { name: 'Ta bort frasen Jag vill ha kaffe' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Delete the phrase Jag vill ha kaffe' }))
 
-      fireEvent.click(screen.getByRole('button', { name: 'Ja, ta bort' }))
-      const undo = screen.getByRole('button', { name: 'Ångra borttagning av "Jag vill ha kaffe"' })
+      fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
+      const undo = screen.getByRole('button', { name: 'Undo deleting "Jag vill ha kaffe"' })
       expect(document.activeElement).toBe(undo)
 
       fireEvent.click(undo)
@@ -330,9 +330,9 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
       fillToLimit()
       renderCommunication()
 
-      const save = screen.getByRole('button', { name: 'Spara fras' })
-      const input = screen.getByLabelText('Skriv en egen fras')
-      const hint = screen.getByText('Du har sparat max antal fraser (20). Ta bort en fras för att spara en ny.')
+      const save = screen.getByRole('button', { name: 'Save phrase' })
+      const input = screen.getByLabelText('Write your own phrase')
+      const hint = screen.getByText('You have saved the maximum number of phrases (20). Delete one to save a new one.')
 
       expect(save.hasAttribute('disabled')).toBe(false)
       expect(input.getAttribute('aria-describedby')).toBe(hint.id)
@@ -344,8 +344,8 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
 
       savePhraseViaUi('En fras till')
 
-      const input = screen.getByLabelText('Skriv en egen fras')
-      const status = screen.getAllByRole('status').find((region) => region.textContent === 'Du har sparat max antal fraser (20). Ta bort en fras för att spara en ny.')
+      const input = screen.getByLabelText('Write your own phrase')
+      const status = screen.getAllByRole('status').find((region) => region.textContent === 'You have saved the maximum number of phrases (20). Delete one to save a new one.')
       expect(status).toBeTruthy()
       expect(input.getAttribute('aria-invalid')).toBe('true')
       expect(input.getAttribute('aria-describedby')).toBe(status.id)
@@ -354,8 +354,8 @@ describe('AccessibilityCommunication hardening (A11Y-8A)', () => {
 
     it('shows no limit hint below the limit', () => {
       renderCommunication()
-      expect(screen.queryByText('Du har sparat max antal fraser (20). Ta bort en fras för att spara en ny.')).toBeNull()
-      expect(screen.getByLabelText('Skriv en egen fras').getAttribute('aria-describedby')).toBeNull()
+      expect(screen.queryByText('You have saved the maximum number of phrases (20). Delete one to save a new one.')).toBeNull()
+      expect(screen.getByLabelText('Write your own phrase').getAttribute('aria-describedby')).toBeNull()
     })
   })
 })

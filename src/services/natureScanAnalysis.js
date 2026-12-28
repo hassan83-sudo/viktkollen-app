@@ -53,7 +53,8 @@ function normalizeFacts(value) {
   const facts = {}
   if (!value || typeof value !== 'object') return facts
   for (const key of FACT_KEYS) {
-    const text = shortText(value[key], 320)
+    // Safety and toxicity keep their labelled risk parts (Eating, Touch, Allergy, Varieties, Identification).
+    const text = shortText(value[key], key === 'safety' || key === 'toxicity' ? 600 : 320)
     if (text) facts[key] = text
   }
   return facts
@@ -81,6 +82,7 @@ function normalizeResult(payload) {
       continent: shortText(result.continent, 40),
       currency: shortText(result.currency, 80),
       facts: shortText(result.facts, 320),
+      flagImage: normalizeFlagImage(result.flagImage),
       source: typeof result.source === 'string' ? result.source : '',
     }
   }
@@ -104,7 +106,24 @@ function normalizeResult(payload) {
     latin: String(result.latin || ''),
     detail: shortText(result.detail, 600),
     facts: normalizeFacts(result.facts),
+    riskLevel: normalizeRiskLevel(result.riskLevel, result.facts),
   }
+}
+
+// Flag reference picture: only a Wikimedia Commons file with a public-domain or CC0 licence.
+function normalizeFlagImage(value) {
+  if (!value || typeof value !== 'object') return null
+  const commons = (url) => typeof url === 'string' && /^https:\/\/(?:commons\.wikimedia\.org|creativecommons\.org)\//.test(url)
+  if (!commons(value.url) || !commons(value.sourceUrl) || !commons(value.licenseUrl)) return null
+  if (!['Public domain', 'CC0'].includes(value.license)) return null
+  return { url: value.url, sourceUrl: value.sourceUrl, license: value.license, licenseUrl: value.licenseUrl }
+}
+
+// An unclear or missing risk level is never shown as low risk.
+function normalizeRiskLevel(value, facts) {
+  const level = String(value || '').toLowerCase()
+  const hasSafetyText = Boolean(facts && typeof facts === 'object' && (facts.safety || facts.toxicity))
+  return hasSafetyText && ['low', 'moderate', 'high'].includes(level) ? level : 'unknown'
 }
 
 async function readNatureScanStream(response, onIdentification, mark) {

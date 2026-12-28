@@ -34,7 +34,7 @@ describe('AI-örat contract fixtures -> hop reduction -> view model', () => {
     const result = view('speech__withhold')
     expect(result.kind).toBe('speech')
     expect(result.species).toEqual([])
-    expect(result.body).toMatch(/skriver inte ut vad som sägs/)
+    expect(result.body).toMatch(/does not transcribe what is said/)
   })
 
   it('music, whistle and mixed scene show context and no species when withheld', () => {
@@ -55,14 +55,14 @@ describe('AI-örat contract fixtures -> hop reduction -> view model', () => {
   it('unresolved is neutral and invents no species when withheld', () => {
     const result = view('unresolved__withhold')
     expect(result.kind).toBe('unresolved')
-    expect(result.title).toBe('AI-örat kunde inte avgöra ljudet tillräckligt säkert')
+    expect(result.title).toBe('The AI Ear could not identify the sound reliably enough')
     expect(result.species).toEqual([])
   })
 
   it('insufficient signal gives short UX advice', () => {
     const result = view('insufficient_signal__withhold')
     expect(result.kind).toBe('insufficient_signal')
-    expect(result.hints).toEqual(['Spela in närmare ljudet.', 'Minska bakgrundsljud.', 'Försök igen.'])
+    expect(result.hints).toEqual(['Record closer to the sound.', 'Reduce background noise.', 'Try again.'])
     expect(result.retryable).toBe(true)
   })
 

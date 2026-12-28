@@ -5,7 +5,7 @@ import { answerPlanQuestion } from '../../api/_shared/aiHelp/planAnswers.js'
 test('AI Help renders, opens and closes on a phone-sized screen', async ({ page }) => {
   await openApp(page)
   await goToSection(page, 'Mer', 'more')
-  await page.locator('#app-section-more').getByRole('button', { name: /Inställningar/ }).click()
+  await page.locator('#app-section-more').getByRole('button', { name: /Settings/ }).click()
 
   const panel = page.getByRole('region', { name: 'AI-Hjälp' })
   await expect(panel).toBeVisible()
@@ -15,7 +15,7 @@ test('AI Help renders, opens and closes on a phone-sized screen', async ({ page 
   await panel.getByRole('button', { name: 'Öppna AI-Hjälp' }).click()
   const question = panel.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' })
   await expect(question).toBeVisible()
-  await expect(panel.getByRole('button', { name: 'Skicka' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Send' })).toBeVisible()
   await expect(panel.getByText('Fråga om hur appen fungerar, eller om konto, abonnemang, plan, kvoter och betalningsstatus.')).toBeVisible()
 
   const box = await question.boundingBox()
@@ -24,7 +24,7 @@ test('AI Help renders, opens and closes on a phone-sized screen', async ({ page 
   expect(box.x + box.width).toBeLessThanOrEqual(390)
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1)
 
-  await panel.getByRole('button', { name: 'Stäng' }).click()
+  await panel.getByRole('button', { name: 'Close' }).click()
   await expect(question).toBeHidden()
   await expect(panel.getByRole('button', { name: 'Öppna AI-Hjälp' })).toBeVisible()
 })
@@ -32,13 +32,13 @@ test('AI Help renders, opens and closes on a phone-sized screen', async ({ page 
 test('a help question reaches the test API and does not reveal a server key', async ({ page }) => {
   await openApp(page)
   await goToSection(page, 'Mer', 'more')
-  await page.locator('#app-section-more').getByRole('button', { name: /Inställningar/ }).click()
+  await page.locator('#app-section-more').getByRole('button', { name: /Settings/ }).click()
   const panel = page.getByRole('region', { name: 'AI-Hjälp' })
   await panel.getByRole('button', { name: 'Öppna AI-Hjälp' }).click()
   await panel.getByRole('textbox', { name: 'Fråga om InfoOnTheGo' }).fill('Hur öppnar jag Mer?')
 
   const responsePromise = page.waitForResponse((response) => response.url().includes('/api/ai-help'))
-  await panel.getByRole('button', { name: 'Skicka' }).click()
+  await panel.getByRole('button', { name: 'Send' }).click()
   const response = await responsePromise
   const body = await response.json()
 
@@ -62,8 +62,8 @@ for (const language of ['sv', 'en', 'es', 'ar']) {
     }))
     await openApp(page)
     await goToSection(page, 'Mer', 'more')
-    await page.locator('#app-section-more').getByRole('button', { name: /Inställningar/ }).click()
-    await page.getByRole('combobox', { name: 'Språk / Language', exact: true }).selectOption(language)
+    await page.locator('#app-section-more').getByRole('button', { name: /Settings/ }).click()
+    await page.getByRole('combobox', { name: 'Language / Språk', exact: true }).selectOption(language)
     const panel = page.locator('.ai-help-panel')
     await panel.locator('.panel-heading button').click()
     await panel.getByRole('textbox').fill('Compare 9 kr and 19 kr')

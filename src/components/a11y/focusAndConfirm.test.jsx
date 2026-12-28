@@ -38,18 +38,18 @@ describe('navigation focus and confirmations (A11Y-8I)', () => {
     cleanup()
   })
 
-  describe('Redo! "Jag glömde något" confirmation', () => {
+  describe('Redo! "I forgot something" confirmation', () => {
     function ask() {
       render(<ForgotHarness />)
-      const field = screen.getByRole('textbox', { name: 'Beskriv vad du glömde' })
+      const field = screen.getByRole('textbox', { name: 'Describe what you forgot' })
       fireEvent.change(field, { target: { value: 'Jag glömde nycklarna' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Fortsätt' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       return field
     }
 
     it('is a named inline question (not a modal dialog) that receives focus', () => {
       ask()
-      const question = screen.getByRole('group', { name: 'Vill du lägga till nycklarna på checklistan?' })
+      const question = screen.getByRole('group', { name: 'Do you want to add nycklarna to the checklist?' })
       expect(document.activeElement).toBe(question)
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(question.getAttribute('aria-live')).toBeNull()
@@ -59,16 +59,16 @@ describe('navigation focus and confirmations (A11Y-8I)', () => {
       const field = ask()
       const status = screen.getByRole('status')
       expect(status.textContent).toBe('')
-      fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
       expect(screen.queryByRole('group')).toBeNull()
       expect(document.activeElement).toBe(field)
-      expect(status.textContent).toBe('nycklarna har lagts till på checklistan.')
+      expect(status.textContent).toBe('nycklarna has been added to the checklist.')
       expect(screen.getAllByRole('status')).toHaveLength(1)
     })
 
     it('No returns focus to the field without announcing anything', () => {
       const field = ask()
-      fireEvent.click(screen.getByRole('button', { name: 'Nej' }))
+      fireEvent.click(screen.getByRole('button', { name: 'No' }))
       expect(document.activeElement).toBe(field)
       expect(screen.getByRole('status').textContent).toBe('')
     })

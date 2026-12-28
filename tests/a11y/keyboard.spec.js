@@ -10,46 +10,46 @@ test.describe('keyboard: navigation', () => {
     await openApp(page)
     await page.evaluate(() => document.activeElement?.blur())
     await page.keyboard.press('Tab')
-    const skipLink = page.getByRole('link', { name: 'Hoppa till huvudinnehåll' })
+    const skipLink = page.getByRole('link', { name: 'Skip to main content' })
     await expect(skipLink).toBeFocused()
     await expect(skipLink).toBeInViewport()
     const target = await skipLink.getAttribute('href')
     expect(await page.locator(target).count(), 'skip link destination exists').toBe(1)
 
     await page.keyboard.press('Enter')
-    const homeHeading = page.locator('#app-section-home').getByRole('heading', { level: 1, name: 'Hem' })
+    const homeHeading = page.locator('#app-section-home').getByRole('heading', { level: 1, name: 'Home' })
     await expect(homeHeading).toBeFocused()
-    await expect(page).toHaveTitle('Hem – InfoOnTheGo')
+    await expect(page).toHaveTitle('Home – InfoOnTheGo')
   })
 
   test('bottom navigation moves focus to each new view heading and updates the title', async ({ page }) => {
     await openApp(page)
     await goToSection(page, 'Mer', 'more')
     await expect(page.locator('#app-section-more').getByRole('heading', { level: 1 }).first()).toBeFocused()
-    await expect(page).toHaveTitle('Inställningar – InfoOnTheGo')
+    await expect(page).toHaveTitle('Settings – InfoOnTheGo')
 
-    const folder = page.locator('#app-section-more').getByRole('button', { name: /^Tillgänglighet & hjälpmedel/ })
+    const folder = page.locator('#app-section-more').getByRole('button', { name: /^Accessibility & aids/ })
     await folder.focus()
     await page.keyboard.press('Enter')
-    await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: 'Tillgänglighet & hjälpmedel' })).toBeFocused()
-    await expect(page).toHaveTitle('Tillgänglighet & hjälpmedel – InfoOnTheGo')
+    await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: 'Accessibility & aids' })).toBeFocused()
+    await expect(page).toHaveTitle('Accessibility & aids – InfoOnTheGo')
 
-    await page.locator('#app-section-more').getByRole('button', { name: /Tillbaka/ }).first().focus()
+    await page.locator('#app-section-more').getByRole('button', { name: /Back/ }).first().focus()
     await page.keyboard.press('Enter')
     await expect(folder).toBeFocused()
-    await expect(page).toHaveTitle('Inställningar – InfoOnTheGo')
+    await expect(page).toHaveTitle('Settings – InfoOnTheGo')
 
-    await bottomNavLink(page, 'Hem').focus()
+    await bottomNavLink(page, 'Home').focus()
     await page.keyboard.press('Enter')
-    await expect(page.locator('#app-section-home').getByRole('heading', { level: 1, name: 'Hem' })).toBeFocused()
-    await expect(page).toHaveTitle('Hem – InfoOnTheGo')
+    await expect(page.locator('#app-section-home').getByRole('heading', { level: 1, name: 'Home' })).toBeFocused()
+    await expect(page).toHaveTitle('Home – InfoOnTheGo')
   })
 })
 
 test.describe('keyboard: AI Coach dialog', () => {
   test('opens, traps Tab/Shift+Tab, blocks the background, closes on Escape and returns focus', async ({ page }) => {
     await openApp(page)
-    const opener = page.getByRole('button', { name: 'Öppna Coach' }).first()
+    const opener = page.getByRole('button', { name: 'Open Coach' }).first()
     await opener.focus()
     await page.keyboard.press('Enter')
 
@@ -61,7 +61,7 @@ test.describe('keyboard: AI Coach dialog', () => {
     await expectTabTrappedIn(page, dialog, 24)
 
     // The background cannot be reached: focusing it programmatically fails too.
-    await bottomNavLink(page, 'Inställningar').evaluate((element) => element.focus())
+    await bottomNavLink(page, 'Settings').evaluate((element) => element.focus())
     await expectFocusInside(page, dialog)
 
     await page.keyboard.press('Escape')
@@ -78,25 +78,25 @@ test.describe('keyboard: Tal & kommunikation', () => {
   test('type a phrase, read it aloud and stop, using only the keyboard (speech mocked)', async ({ page }) => {
     await openApp(page, { speech: true })
     await openAccessibilityFolder(page)
-    const communication = page.locator('#app-section-more').getByRole('button', { name: /^Tal & kommunikation/ })
+    const communication = page.locator('#app-section-more').getByRole('button', { name: /^Speech & communication/ })
     await communication.focus()
     await page.keyboard.press('Enter')
 
-    const field = page.getByRole('textbox', { name: /Säg detta åt mig/ })
+    const field = page.getByRole('textbox', { name: /Say this for me/ })
     await field.focus()
-    await page.keyboard.type('Jag behöver en paus')
+    await page.keyboard.type('I need a break')
 
-    const speak = page.getByRole('button', { name: 'Läs upp', exact: true })
+    const speak = page.getByRole('button', { name: 'Read aloud', exact: true })
     await speak.focus()
     await page.keyboard.press('Enter')
-    await expect.poll(() => page.evaluate(() => window.__a11ySpokenTexts.join(' '))).toContain('Jag behöver en paus')
-    await expect(page.getByText('Läser upp').first()).toBeVisible()
+    await expect.poll(() => page.evaluate(() => window.__a11ySpokenTexts.join(' '))).toContain('I need a break')
+    await expect(page.getByText('Reading').first()).toBeVisible()
 
-    const stop = page.getByRole('button', { name: 'Stoppa', exact: true })
+    const stop = page.getByRole('button', { name: 'Stop', exact: true })
     await stop.focus()
     await page.keyboard.press('Enter')
-    await expect(page.getByText('Uppläsningen stoppades. Texten finns kvar.')).toBeVisible()
-    await expect(field).toHaveValue('Jag behöver en paus')
+    await expect(page.getByText('Read-aloud stopped. The text remains.')).toBeVisible()
+    await expect(field).toHaveValue('I need a break')
     // Stoppa disappears when speech stops; focus returns to Läs upp.
     await expect(speak).toBeFocused()
     await expectFocusNotOnBody(page)
@@ -117,35 +117,35 @@ test.describe('keyboard: walkie-talkie', () => {
       mountWalkie({ familyId: 'family-1', familyMembers: [{ display_name: 'Anna', family_id: 'family-1', user_id: 'anna' }], targetUserId: 'anna' })
     })
     const panel = page.locator('#walkie-host')
-    await expect(panel.getByText(/Samtal pågår med/)).toBeVisible({ timeout: 15000 })
+    await expect(panel.getByText(/Call in progress with/)).toBeVisible({ timeout: 15000 })
 
     const walkieSwitch = panel.getByRole('checkbox', { name: 'Walkie-talkie' })
     await walkieSwitch.focus()
     await page.keyboard.press('Space')
     await expect(walkieSwitch).toBeChecked()
     const status = panel.locator('.family-map-walkie').getByRole('status')
-    await expect(status).toHaveText('Walkie-talkie redo. Din mikrofon är av.')
+    await expect(status).toHaveText('Walkie-talkie ready. Your microphone is off.')
 
     await page.keyboard.press('Tab')
-    const toggle = panel.getByRole('button', { name: 'Börja prata' })
+    const toggle = panel.getByRole('button', { name: 'Start talking' })
     await expect(toggle).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(panel.getByRole('button', { name: 'Sluta prata' })).toBeFocused()
-    await expect(status).toHaveText('Du sänder. Familjemedlemmen hör dig.')
-    await expect(panel.getByRole('button', { name: /Pratar…/ })).toHaveAttribute('aria-pressed', 'true')
+    await expect(panel.getByRole('button', { name: 'Stop talking' })).toBeFocused()
+    await expect(status).toHaveText('You are transmitting. The family member can hear you.')
+    await expect(panel.getByRole('button', { name: /Talking…/ })).toHaveAttribute('aria-pressed', 'true')
 
     await page.keyboard.press('Space')
-    await expect(panel.getByRole('button', { name: 'Börja prata' })).toBeFocused()
-    await expect(status).toHaveText('Walkie-talkie redo. Din mikrofon är av.')
+    await expect(panel.getByRole('button', { name: 'Start talking' })).toBeFocused()
+    await expect(status).toHaveText('Walkie-talkie ready. Your microphone is off.')
 
     // The push-to-talk button also works from the keyboard (Enter toggles).
     await page.keyboard.press('Tab')
-    const hold = panel.getByRole('button', { name: /Håll inne för att prata/ })
+    const hold = panel.getByRole('button', { name: /Hold to talk/ })
     await expect(hold).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(status).toHaveText('Du sänder. Familjemedlemmen hör dig.')
+    await expect(status).toHaveText('You are transmitting. The family member can hear you.')
     await page.keyboard.press('Enter')
-    await expect(status).toHaveText('Walkie-talkie redo. Din mikrofon är av.')
+    await expect(status).toHaveText('Walkie-talkie ready. Your microphone is off.')
 
     await expectNoBlockingAxeViolations(page, testInfo, 'walkie', { include: '#walkie-host' })
   })
@@ -160,10 +160,10 @@ test.describe('keyboard: GlobalSearch dialog', () => {
     const folder = page.locator('#app-section-more').getByRole('button', { name: accountAppFolderName })
     await folder.focus()
     await page.keyboard.press('Enter')
-    const opener = page.getByRole('button', { name: 'Öppna global sökning' })
+    const opener = page.getByRole('button', { name: 'Open global search' })
     await opener.focus()
     await page.keyboard.press('Enter')
-    const dialog = page.getByRole('dialog', { name: 'Global sökning' })
+    const dialog = page.getByRole('dialog', { name: 'Global search' })
     await expect(dialog).toBeVisible()
     return { dialog, opener }
   }
@@ -171,10 +171,10 @@ test.describe('keyboard: GlobalSearch dialog', () => {
   test('named modal: focus in the search field, background blocked, Tab/Shift+Tab trapped', async ({ page }) => {
     const { dialog } = await openSearch(page)
     await expect(dialog).toHaveAttribute('aria-modal', 'true')
-    await expect(dialog.getByRole('combobox', { name: 'Sök i InfoOnTheGo' })).toBeFocused()
+    await expect(dialog.getByRole('combobox', { name: 'Search in InfoOnTheGo' })).toBeFocused()
 
     // Background: inert, and cannot be focused programmatically either.
-    const background = bottomNavLink(page, 'Hem')
+    const background = bottomNavLink(page, 'Home')
     expect(await background.evaluate((element) => Boolean(element.closest('[inert]')))).toBe(true)
     await background.evaluate((element) => element.focus())
     await expectFocusInside(page, dialog)
@@ -191,7 +191,7 @@ test.describe('keyboard: GlobalSearch dialog', () => {
 
   test('Escape closes from any element in the dialog and focus returns to the opener', async ({ page }) => {
     const { dialog, opener } = await openSearch(page)
-    await dialog.getByRole('button', { name: 'Stäng' }).focus()
+    await dialog.getByRole('button', { name: 'Close' }).focus()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(opener).toBeFocused()
@@ -200,9 +200,9 @@ test.describe('keyboard: GlobalSearch dialog', () => {
     await page.keyboard.press('Enter')
     await expect(dialog).toBeVisible()
     // A11Y-8W: the options are not Tab stops (combobox pattern), so the
-    // dialog's other Tab stop is "Stäng".
+    // dialog's other Tab stop is "Close".
     await page.keyboard.press('Tab')
-    await expect(dialog.getByRole('button', { name: 'Stäng' })).toBeFocused()
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(opener).toBeFocused()
@@ -211,7 +211,7 @@ test.describe('keyboard: GlobalSearch dialog', () => {
 
   test('search keyboard behaviour is unchanged: arrows move the selection, Enter navigates', async ({ page }) => {
     const { dialog } = await openSearch(page)
-    const field = dialog.getByRole('combobox', { name: 'Sök i InfoOnTheGo' })
+    const field = dialog.getByRole('combobox', { name: 'Search in InfoOnTheGo' })
     await page.keyboard.type('vikt')
     const first = await field.getAttribute('aria-activedescendant')
     await page.keyboard.press('ArrowDown')
@@ -222,15 +222,15 @@ test.describe('keyboard: GlobalSearch dialog', () => {
   })
 })
 
-test.describe('keyboard: Redo! "Jag glömde något" confirmation', () => {
+test.describe('keyboard: Redo! "I forgot something" confirmation', () => {
   async function askForgot(page) {
     await openApp(page, { reducedMotion: 'reduce' })
-    await goToSection(page, 'Redo!', 'redo')
-    const field = page.getByRole('textbox', { name: 'Beskriv vad du glömde' })
+    await goToSection(page, 'Ready!', 'redo')
+    const field = page.getByRole('textbox', { name: 'Describe what you forgot' })
     await field.focus()
     await page.keyboard.type('Jag glömde nycklarna')
     await page.keyboard.press('Enter')
-    const question = page.getByRole('group', { name: /Vill du lägga till .* på checklistan\?/ })
+    const question = page.getByRole('group', { name: /Do you want to add .* to the checklist\?/ })
     return { field, question }
   }
 
@@ -241,12 +241,12 @@ test.describe('keyboard: Redo! "Jag glömde något" confirmation', () => {
     await expect(status).toHaveText('')
 
     await page.keyboard.press('Tab')
-    await expect(question.getByRole('button', { name: 'Ja' })).toBeFocused()
+    await expect(question.getByRole('button', { name: 'Yes' })).toBeFocused()
     await page.keyboard.press('Enter')
 
     await expect(question).toHaveCount(0)
     await expect(field).toBeFocused()
-    await expect(status).toHaveText(/har lagts till på checklistan\.$/)
+    await expect(status).toHaveText(/has been added to the checklist\.$/)
     // One announcement: the result is in the single status region only; the
     // question itself is not a live region.
     expect(await page.locator('.ready-forgot-card [role=status], .ready-forgot-card [aria-live]').count()).toBe(1)
@@ -261,7 +261,7 @@ test.describe('keyboard: Redo! "Jag glömde något" confirmation', () => {
     const { field, question } = await askForgot(page)
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
-    await expect(question.getByRole('button', { name: 'Nej' })).toBeFocused()
+    await expect(question.getByRole('button', { name: 'No' })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(question).toHaveCount(0)
     await expect(field).toBeFocused()

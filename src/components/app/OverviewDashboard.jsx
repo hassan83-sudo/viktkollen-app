@@ -863,7 +863,7 @@ function OverviewPrimaryActions({
           {action.accent === 'food' && (
             <button className="overview-primary-action-footer" type="button" onClick={() => goTo('redo')}>
               <span aria-hidden="true">✓</span>
-              <span>Redo!</span>
+              <span>{t('navigation:sections.redo.label')}</span>
             </button>
           )}
 

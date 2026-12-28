@@ -34,7 +34,7 @@ describe('install guide in in-app browsers', () => {
     expect(view.querySelector('.pwa-social-install').classList.contains('is-safari')).toBe(true)
     expect(view.textContent).toContain('Find one of these icons in Safari:')
     expect(view.textContent).toContain('copy the link and open it directly in Safari.')
-    expect(view.textContent).toContain('You can use two fingers to zoom in or out, where supported by your browser.')
+    expect(view.textContent).not.toContain('two fingers')
   })
 
   it('uses the same Safari icons on iPad', () => {
@@ -98,7 +98,8 @@ describe('install guide in ordinary browsers', () => {
     expect(items[2].querySelector('strong')).not.toBeNull()
     expect(items[3].querySelector('strong')).not.toBeNull()
     expect(view.querySelector('.pwa-social-install-optional strong').textContent).toBe('Installation is optional.')
-    expect(view.querySelector('.pwa-social-install-zoom').textContent).toBe('You can use two fingers to zoom in or out, where supported by your browser.')
+    // The zoom tip and its divider are gone; manual zoom itself is unchanged.
+    expect(view.querySelector('.pwa-social-install-zoom')).toBeNull()
     expect(view.querySelector('button.pwa-social-install-close').textContent.trim()).toBe('Close')
     expect(view.textContent).not.toContain('Open in external browser')
   })

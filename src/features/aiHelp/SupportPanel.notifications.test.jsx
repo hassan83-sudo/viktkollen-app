@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../i18n/index.js'
 import SupportPanel from './SupportPanel.jsx'
@@ -68,6 +68,10 @@ describe('admin support notification polling', () => {
     expect(screen.getByText(/Supporten kunde inte nås|Support is unavailable/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Uppdatera ärenden' })).toBeNull()
     await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+    expect(screen.queryByText(/Supporten kunde inte nås|Support is unavailable/)).toBeNull()
+    // The requests sit in My messages, which is closed by default.
+    fireEvent.click(screen.getByText(/^(My messages|Mina meddelanden)$/).closest('summary'))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
     expect(screen.getByText(/Inga ärenden här|No requests here|Inga ärenden|No tickets/)).toBeTruthy()
     expect(screen.getByRole('heading', { name: /Kundtjänst|Customer support/ })).toBeTruthy()
   })

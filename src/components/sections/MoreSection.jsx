@@ -33,6 +33,7 @@ import {
 } from '../../services/nutritionRemoteConsent.js'
 import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
 import CustomerAccount, { CustomerInformation, HelpInformation } from '../more/CustomerAccount.jsx'
+import { PrivacyPolicyText, PurchaseTermsText } from '../legal/LegalDocuments.jsx'
 import AppVersionSettings from '../AppVersionSettings.jsx'
 import { AI_DEVELOPMENT_NOTICE } from '../../content/aiNotice.js'
 
@@ -87,6 +88,13 @@ function MoreSection({
   const [selectedFolder, setActiveFolder] = useState(() => openingMoreFolder(navigationIntent?.targetId, isAdmin))
   const activeFolder = selectedFolder ?? (isAdmin ? null : 'installningar')
   const [returnHomeFromMat, setReturnHomeFromMat] = useState(false)
+  // Choose a paid plan on Home opens Subscriptions with the plans first: no
+  // free trial card, compact country box. Settings → Subscriptions is unchanged.
+  const [plansOnlyRequest, setPlansOnlyRequest] = useState(
+    () => navigationIntent?.plansOnly === true && openingMoreFolder(navigationIntent?.targetId, isAdmin) === 'abonnemang',
+  )
+  if (plansOnlyRequest && activeFolder !== 'abonnemang') setPlansOnlyRequest(false)
+  const plansOnly = plansOnlyRequest && activeFolder === 'abonnemang'
   const [deleteConfirmation, setDeleteConfirmation] = useState('')
   const [deleteStatus, setDeleteStatus] = useState('')
   const [isDeletingAccount, setIsDeletingAccount] = useState(false)
@@ -113,6 +121,7 @@ function MoreSection({
 
     setActiveFolder(folder)
     setReturnHomeFromMat(folder === 'mat' && navigationIntent?.returnTo === 'home')
+    setPlansOnlyRequest(folder === 'abonnemang' && navigationIntent?.plansOnly === true)
     // Consume the intent so a later plain tap on Mer does not reopen this
     // folder again - it should only fire once per explicit navigation.
     onNavigationIntentConsumed?.()
@@ -379,8 +388,8 @@ function MoreSection({
           // #236: Abonnemang lives under Inställningar. The existing panels are
           // moved here unchanged (plan, quota, trial, plan choice, cancellation).
           // The view heading above already says Subscriptions; no second heading.
-          <article className="panel account-settings-panel subscriptions-panel" id="abonnemang" aria-label={t('subscriptionTitle')}>
-            <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} userId={userId} />
+          <article className={`panel account-settings-panel subscriptions-panel${plansOnly ? ' is-choose-plan' : ''}`} id="abonnemang" aria-label={t('subscriptionTitle')}>
+            {plansOnly ? null : <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} userId={userId} />}
             <PlanComparison key={userId} authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} userId={userId} />
             {/* Order (27 Dec 2026): Cancel subscription when relevant, then Withdraw from the contract. */}
             <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
@@ -554,31 +563,8 @@ function MoreSection({
 export default MoreSection
 
 function AccountInformation({ isAdmin, t }) {
-  const terms = (
-    <div>
-      <h4>{t('legal.subscription')}</h4>
-      <p>{t('legal.paymentText')}</p>
-      <h4>{t('legal.usage')}</h4>
-      <p>{t('legal.usageText')}</p>
-      <h4>{t('legal.consumerRights')}</h4>
-      <p>{t('legal.consumerRightsText')}</p>
-      <h4>{t('legal.contact')}</h4>
-      <p>AppsOnTheGo · {t('legal.emailLabel')}: <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
-    </div>
-  )
-  const privacy = (
-    <div>
-      <h4>{t('legal.data')}</h4>
-      <p>{t('legal.dataText')}</p>
-      <h4>{t('legal.ai')}</h4>
-      <p>{t('legal.aiText')}</p>
-      <h4>{t('legal.choices')}</h4>
-      <p>{t('legal.choicesText')}</p>
-      <h4>{t('legal.contact')}</h4>
-      <p>AppsOnTheGo · {t('legal.emailLabel')}: <a href="mailto:support@appsonthego.se">support@appsonthego.se</a></p>
-
-    </div>
-  )
+  const terms = <PurchaseTermsText t={t} />
+  const privacy = <PrivacyPolicyText t={t} />
   const company = (
     <>
       <p>{t('company.intro')}</p>

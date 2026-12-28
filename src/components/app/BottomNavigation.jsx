@@ -1,4 +1,5 @@
 ﻿import { appSections, getBottomNavActiveSectionId } from '../../services/navigation/appSections.js'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSupportUnreadCount } from '../../features/aiHelp/supportUnread.js'
 import { isCustomerVisibleAppSection } from '../../services/customerSurface.js'
@@ -20,13 +21,44 @@ function BottomNavigation({
     (section.id !== 'social' || showSocial) &&
     (section.id !== 'notices' || showNotices))
 
+  // iPhone: a tap while the page is still gliding after a scroll only stops
+  // the scroll and never becomes a click, so the tab needed a second tap.
+  // A short, still touch on a tab therefore navigates on touchend itself.
+  const touchRef = useRef(null)
+  const lastTouchNavRef = useRef({ sectionId: '', at: 0 })
+
+  function navigate(sectionId) {
+    if (!onSectionChange) return
+    onSectionChange(sectionId)
+  }
+
   function handleNavigation(event, sectionId) {
     if (!onSectionChange) {
       return
     }
 
     event.preventDefault()
-    onSectionChange(sectionId)
+    // The click that may follow a touch that already navigated.
+    const last = lastTouchNavRef.current
+    if (last.sectionId === sectionId && event.timeStamp - last.at < 800) return
+    navigate(sectionId)
+  }
+
+  function handleTouchStart(event) {
+    const touch = event.touches?.[0]
+    touchRef.current = touch && event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY, at: event.timeStamp } : null
+  }
+
+  function handleTouchEnd(event, sectionId) {
+    const start = touchRef.current
+    touchRef.current = null
+    const touch = event.changedTouches?.[0]
+    if (!start || !touch || !onSectionChange) return
+    const still = Math.abs(touch.clientX - start.x) < 12 && Math.abs(touch.clientY - start.y) < 12
+    if (!still || event.timeStamp - start.at > 800) return
+    if (event.cancelable) event.preventDefault()
+    lastTouchNavRef.current = { sectionId, at: event.timeStamp }
+    navigate(sectionId)
   }
 
   return (
@@ -63,6 +95,9 @@ function BottomNavigation({
             href={`#app-section-${section.id}`}
             key={section.id}
             onClick={(event) => handleNavigation(event, section.id)}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={(event) => handleTouchEnd(event, section.id)}
+            onTouchCancel={() => { touchRef.current = null }}
           >
             <span className={`nav-icon nav-icon-${section.id}`} aria-hidden="true">{section.id === 'support' ? (
               <svg className="support-headset" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">

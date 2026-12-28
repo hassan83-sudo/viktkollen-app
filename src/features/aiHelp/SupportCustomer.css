@@ -431,3 +431,140 @@
     font-size: 12px;
   }
 }
+
+/* "We're here to help": one headset icon only (at Customer support), text left-aligned. */
+.support-hours-head { justify-content: flex-start; text-align: left; padding-bottom: 12px; }
+.support-hours-head > div { display: grid; gap: 2px; }
+
+/* Confirmation after a message was sent: shown for 5 seconds. */
+.support-sent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.12);
+  color: #9be0bc;
+}
+.support-sent-icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin-top: 1px;
+  fill: none;
+  stroke: #86efac;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.support-sent strong { display: block; color: #f4fff8; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.support-sent span { display: block; margin-top: 4px; color: #9be0bc; font-size: 14px; line-height: 1.4; }
+
+/* Waiting and Replied: the same quiet highlight for the active tab. The global
+   button hover gradient (which sticks after a tap on iPhone) never applies here. */
+button.support-tab,
+button.support-tab:hover,
+button.support-tab:hover:not(:disabled),
+button.support-tab:active,
+button.support-tab:focus {
+  border-color: transparent;
+  background: #1c2639;
+  color: #cdd5e5;
+  filter: none;
+  transform: none;
+  box-shadow: none;
+}
+button.support-tab[aria-pressed='true'],
+button.support-tab[aria-pressed='true']:hover,
+button.support-tab[aria-pressed='true']:hover:not(:disabled),
+button.support-tab[aria-pressed='true']:active,
+button.support-tab[aria-pressed='true']:focus {
+  border-color: #485573;
+  background: #313c58;
+  color: #fff;
+}
+
+/* My messages (27 Dec 2026): Waiting and Replied in one card that opens and
+   closes, as in the approved design. Closed by default, so the message field
+   and Send message stay in place however many requests there are. */
+.support-history {
+  margin: 0 0 16px;
+  border: 1px solid #2d384e;
+  border-radius: 16px;
+  background: #141c2c;
+  overflow: hidden;
+}
+.support-history-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+.support-history-head::-webkit-details-marker { display: none; }
+.support-history-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  fill: none;
+  stroke: #a78bfa;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.support-history-copy { display: grid; gap: 2px; flex: 1; min-width: 0; text-align: left; }
+.support-history-copy strong { color: #fff; font-size: 17px; font-weight: 750; line-height: 1.25; }
+.support-history-copy span { color: #b6c1d6; font-size: 14px; line-height: 1.3; }
+.support-history[open] > .support-history-head .support-chevron { transform: rotate(180deg); }
+.support-history-body { display: grid; gap: 8px; padding: 0 12px 12px; }
+
+/* Tabs inside the card: one slim segmented control. */
+.support-history .support-tabs {
+  gap: 0;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid #2d384e;
+  border-radius: 10px;
+  background: #0f1626;
+}
+.support-history button.support-tab,
+.support-history button.support-tab:hover,
+.support-history button.support-tab:hover:not(:disabled),
+.support-history button.support-tab:active,
+.support-history button.support-tab:focus {
+  min-height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #dbe3f2;
+  font-size: 15px;
+}
+.support-history button.support-tab[aria-pressed='true'],
+.support-history button.support-tab[aria-pressed='true']:hover,
+.support-history button.support-tab[aria-pressed='true']:hover:not(:disabled),
+.support-history button.support-tab[aria-pressed='true']:active,
+.support-history button.support-tab[aria-pressed='true']:focus {
+  background: #7c3aed;
+  color: #fff;
+}
+.support-history .support-tab .support-badge { min-width: 22px; height: 22px; background: rgba(255, 255, 255, 0.16); }
+
+/* Requests inside the card: compact rows – number, type, date, chevron. */
+.support-history .support-tickets { gap: 6px; }
+.support-history .support-ticket-card { border-radius: 10px; background: #111827; }
+.support-history .support-ticket-card > summary { min-height: 52px; padding: 8px 14px; gap: 12px; }
+.support-history .support-ticket-number {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 750;
+}
+.support-history .support-ticket-copy strong { font-size: 15px; }
+.support-history .support-ticket-copy time { font-size: 13px; }
+.support-history .support-empty { margin: 4px 2px; }

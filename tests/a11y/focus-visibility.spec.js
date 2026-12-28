@@ -21,9 +21,9 @@ const modes = {
 
 const views = {
   Hem: async () => {},
-  'Redo!': (page) => goToSection(page, 'Redo!', 'redo'),
-  'Min resa': (page) => goToSection(page, 'Min resa', 'journey'),
-  Stället: (page) => goToSection(page, 'Stället', 'social'),
+  'Ready!': (page) => goToSection(page, 'Ready!', 'redo'),
+  'My journey': (page) => goToSection(page, 'My journey', 'journey'),
+  Stället: (page) => goToSection(page, 'The Spot', 'social'),
   Mer: (page) => goToSection(page, 'Mer', 'more'),
   Tillgänglighet: (page) => openAccessibilityFolder(page),
 }

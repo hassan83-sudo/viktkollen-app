@@ -442,3 +442,27 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 /* Opening Subscriptions positions the page at Choose a plan, with a little
    space above the heading (and below the iPhone status bar). */
 .plan-compare .plan-compare-heading { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+
+/* Compact payment part (28 Dec 2026): slightly smaller payment option cards
+   and purchase information, still easy to read (13-14 px text). The full
+   purchase information and all terms are kept; only the spacing is tighter. */
+.plan-compare .plan-payment-mode { margin: 0.8rem 0 0.4rem; }
+.plan-compare .plan-payment-mode legend { margin-bottom: 6px; }
+.plan-compare .plan-payment-mode-choices { gap: 8px; }
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option {
+  row-gap: 3px;
+  padding: 9px 12px;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option strong { font-size: 0.95rem; line-height: 1.25; }
+.plan-compare .plan-payment-mode-choices .plan-compare-option-meta { font-size: 0.82rem; line-height: 1.3; }
+.plan-compare .plan-payment-mode-consent { margin-top: 8px; font-size: 0.88rem; line-height: 1.35; }
+.plan-compare .billing-country-disclosure {
+  margin: 0 0 0.8rem;
+  padding: 0.7rem 0.85rem;
+}
+.plan-compare .billing-country-disclosure strong { margin-bottom: 0.2rem; font-size: 0.95rem; }
+.plan-compare .billing-country-disclosure p { font-size: 0.86rem; line-height: 1.38; }
+/* Choosing a payment option never moves the page: the browser must not shift
+   the scroll position when the consent box or purchase text changes height. */
+.plan-compare .plan-payment-mode,
+.plan-compare .billing-country-disclosure { overflow-anchor: none; }

@@ -48,13 +48,14 @@ describe('Smoother plan choice', () => {
     expect(scrolled.filter((entry) => entry.className === 'plan-compare-heading')).toHaveLength(1)
   })
 
-  it('scrolls to Payment options when the customer taps a plan, without starting a purchase', async () => {
+  it('keeps the scroll position when the customer taps a plan, and updates price and Continue at once', async () => {
     const scrolled = await renderPicker()
+    const before = scrolled.length
     const radio = screen.getByRole('radio', { name: /400 scans/ })
     fireEvent.pointerUp(radio.closest('label'))
     fireEvent.click(radio)
     expect(radio.checked).toBe(true)
-    expect(scrolled.some((entry) => entry.id === 'plan-payment-options')).toBe(true)
+    expect(scrolled.length).toBe(before)
     expect(screen.getByRole('button', { name: 'Continue with SEK 29' })).toBeTruthy()
     expect(openHostedCheckout).not.toHaveBeenCalled()
     expect(vi.mocked(fetch).mock.calls.some((call) => String(call[0]).includes('/checkout'))).toBe(false)

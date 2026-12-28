@@ -16,7 +16,6 @@ import { emitBillingChanged, onBillingChanged } from '../../services/billing/bil
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import { purchaseSummary } from './purchaseSummary.js'
 import './PlanComparison.css'
-import { getAccessibilityScrollBehavior } from '../../services/accessibilityDocumentScope.js'
 import TrialOffer from './TrialOffer.jsx'
 import MoreScansRequest from './MoreScansRequest.jsx'
 import { getPlanById, isPublicPaidPlan, TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
@@ -442,15 +441,14 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     ))
   }, [comparison, pendingPlanId, paidSelectablePlans.length])
 
-  // Smoother plan choice (28 Dec 2026). Scrolling only: nothing here selects a
-  // payment option or starts a purchase.
+  // Plan choice positioning (28 Dec 2026). Scrolling only: nothing here selects
+  // a payment option or starts a purchase.
   // 1) When the customer plan picker first appears, the page is positioned at
   //    Choose a plan (the country box stays reachable by scrolling up).
-  // 2) When the customer taps a plan (pointer, not arrow keys), the page scrolls
-  //    smoothly to Payment options. Keyboard selection keeps focus in view.
+  // Choosing a plan does not move the page (28 Dec 2026): selection, price,
+  // Continue and purchase information update in place.
   const choosePlanHeadingRef = useRef(null)
   const choosePlanPositionedRef = useRef(false)
-  const planPointerAtRef = useRef(0)
   const customerPickerShown = state === 'ready' && plans.length > 0 && !isAdmin
   useEffect(() => {
     if (!customerPickerShown || choosePlanPositionedRef.current) return undefined
@@ -463,14 +461,6 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     }, 80)
     return () => window.clearTimeout(timer)
   }, [customerPickerShown])
-
-  function scrollToPaymentOptionsAfterTap() {
-    if (Date.now() - planPointerAtRef.current > 1000) return
-    planPointerAtRef.current = 0
-    window.requestAnimationFrame(() => {
-      document.getElementById('plan-payment-options')?.scrollIntoView?.({ behavior: getAccessibilityScrollBehavior(), block: 'start' })
-    })
-  }
 
   async function continueWithSelection() {
     if (!selectedPlan?.offerKey || checkout.pending) return
@@ -636,7 +626,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                       key={plan.offerKey}
                       className={`plan-compare-option${selected ? ' plan-compare-option--selected' : ''}`}
                     >
-                      <label className="plan-compare-option-label" onPointerUp={() => { planPointerAtRef.current = Date.now() }}>
+                      <label className="plan-compare-option-label">
                         <input
                           type="radio"
                           name="plan-tier"
@@ -646,7 +636,6 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                             setCheckout({ pending: null, error: '' })
                             setChange({ target: null, busy: false, notice: '' })
                             setUpgradeConsent(false)
-                            scrollToPaymentOptionsAfterTap()
                           }}
                         />
                         <span className="plan-compare-option-body">

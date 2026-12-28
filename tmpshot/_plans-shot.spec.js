@@ -26,20 +26,24 @@ for (const width of [390, 360, 320]) {
     const country = page.locator('.plan-compare-country select, .plan-compare select').first()
     if (await country.count()) { try { await country.selectOption({ label: 'Sweden' }) } catch {} }
     await page.waitForTimeout(500)
-    const heading = page.getByText('Choose a plan', { exact: true }).first()
-    await heading.scrollIntoViewIfNeeded()
-    await page.evaluate(() => { const el = [...document.querySelectorAll('h3')].find(h => h.textContent === 'Choose a plan'); if (el) window.scrollBy(0, el.getBoundingClientRect().top - 330) })
-    await page.waitForTimeout(400)
-    await page.screenshot({ path: `/tmp/shot-${width}.png` })
-    const btn = page.locator('button.plan-compare-continue')
-    const info = await page.evaluate(() => {
-      const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top + window.scrollY), Math.round(b.width), Math.round(b.height)] }
-      const opts = [...document.querySelectorAll('.plan-compare-option')].map(li => { const b = li.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top + window.scrollY), Math.round(b.width)] })
-      const pays = [...document.querySelectorAll('.plan-payment-mode-option')].map(li => { const b = li.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top + window.scrollY), Math.round(b.width)] })
-      const lines = (sel) => [...document.querySelectorAll(sel)].map(e => { const lh = parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.2; return Math.round(e.getBoundingClientRect().height / lh) })
-      const hts = (sel) => [...document.querySelectorAll(sel)].map(e => Math.round(e.getBoundingClientRect().height))
-      return { scansLines: lines('.plan-compare-option-scans'), priceLines: lines('.plan-compare-option-price'), payTitleLines: lines('.plan-payment-mode-option strong'), payHintLines: lines('.plan-payment-mode-option .plan-compare-option-meta'), cardH: hts('.plan-compare-option'), payH: hts('.plan-payment-mode-option'), priceFont: document.querySelector('.plan-compare-option-price') && getComputedStyle(document.querySelector('.plan-compare-option-price')).fontSize, heading: r('.plan-compare-heading'), continue: r('button.plan-compare-continue'), opts, pays, overflowX: document.documentElement.scrollWidth - window.innerWidth }
+    const m = await page.evaluate(async () => {
+      const sleep = (ms) => new Promise(r => setTimeout(r, ms))
+      const rect = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)] }
+      const btn = document.querySelector('button.plan-compare-continue')
+      const bar = document.querySelector('.plan-compare-checkout-bar')
+      const nav = document.querySelector('nav[aria-label="Main navigation"]')
+      const blockers = []; for (let e = bar?.parentElement; e; e = e.parentElement) { const cs = getComputedStyle(e); if (!['visible','clip'].includes(cs.overflowY) || !['visible','clip'].includes(cs.overflowX)) blockers.push((e.className || e.tagName).toString().slice(0, 40) + ':' + cs.overflowX + '/' + cs.overflowY) }
+      const h = [...document.querySelectorAll('h3')].find(x => x.textContent === 'Choose a plan')
+      window.scrollTo(0, 0); h.scrollIntoView({ block: 'start' }); await sleep(300)
+      const top = { btn: rect(btn), nav: rect(nav), vh: innerHeight }
+      const radios = [...document.querySelectorAll('input[name="plan-tier"]')]; radios[2].click(); await sleep(300)
+      const textAfterPick = btn.textContent
+      window.scrollTo(0, document.documentElement.scrollHeight); await sleep(400)
+      const bottomState = { btn: rect(btn), nav: rect(nav) }
+      const others = ['.plan-payment-mode', '.plan-payment-mode-consent', '.plan-compare-option-list'].map(sel => [sel, rect(document.querySelector(sel))])
+      const after = bar.nextElementSibling; 
+      return { blockers, top, textAfterPick, bottomState, others, nextAfterBar: after ? [after.className.toString().slice(0,30), rect(after)] : null }
     })
-    console.log('W' + width + ' ' + JSON.stringify(info) + ' continueText=' + (await btn.count() ? await btn.textContent() : 'none'))
+    console.log('W' + width + ' ' + JSON.stringify(m))
   })
 }

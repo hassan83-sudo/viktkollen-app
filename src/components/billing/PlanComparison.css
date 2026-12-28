@@ -406,7 +406,7 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
    and anything it passes over can be scrolled into view above it. */
 .plan-compare .plan-compare-checkout-bar:not(:empty) {
   position: sticky;
-  bottom: calc(var(--vk-nav-height, 70px) + env(safe-area-inset-bottom, 0px) + 14px);
+  bottom: calc(var(--vk-nav-height, 70px) + env(safe-area-inset-bottom, 0px) + 26px);
   z-index: 5;
   margin: 0.75rem -10px 0.9rem;
   padding: 8px 10px 10px;

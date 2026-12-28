@@ -355,7 +355,7 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
   color: #dbe4f5;
 }
 .plan-compare .plan-compare-option-price {
-  font-size: clamp(1.5rem, 7vw, 2.1rem);
+  font-size: clamp(1.6rem, 7.6vw, 2.2rem);
   font-weight: 800;
   line-height: 1.1;
   color: #fff;

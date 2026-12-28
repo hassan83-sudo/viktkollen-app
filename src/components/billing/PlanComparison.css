@@ -435,10 +435,15 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
    one-line explanation (longer languages may wrap). */
 .plan-compare .plan-payment-mode-choices > .plan-payment-mode-option {
   row-gap: 2px;
-  column-gap: 8px;
-  padding: 7px 10px;
+  column-gap: 6px;
+  padding: 7px 9px;
 }
-.plan-compare .plan-payment-mode-choices .plan-payment-mode-option strong { font-size: 15px; line-height: 1.25; }
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option > input[type="radio"] {
+  width: 1rem;
+  height: 1rem;
+  min-width: 1rem;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option strong { font-size: 14px; line-height: 1.25; }
 .plan-compare .plan-payment-mode-choices .plan-compare-option-meta { font-size: 12.5px; line-height: 1.3; }
 /* "Payment options below" is hidden for now (the page scrolls there when a
    plan is tapped). The button stays in the code so it can be shown again. */

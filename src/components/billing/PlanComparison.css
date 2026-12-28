@@ -520,7 +520,7 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
   justify-content: space-between;
   row-gap: 2px;
   margin: 0 0 6px;
-  padding: 6px 10px;
+  padding: 5px 10px;
 }
 .subscriptions-panel .plan-compare-country--compact > label { font-size: 0.9rem; white-space: nowrap; }
 .subscriptions-panel .plan-compare-country--compact > select { min-height: 36px; padding-top: 4px; padding-bottom: 4px; }
@@ -528,8 +528,8 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 .subscriptions-panel .plan-compare-country--compact > p { font-size: 0.8rem; line-height: 1.3; }
 .plan-compare .plan-compare-heading-row { margin: 0.15rem 0 0.4rem; }
 .plan-compare .plan-compare-heading-row .plan-compare-heading { font-size: 1.25rem; }
-.plan-compare .plan-compare-option-label { padding: 4px clamp(10px, 3.5vw, 14px); }
-.plan-compare .plan-compare-option-label > input[type="radio"] { top: 6px; }
+.plan-compare .plan-compare-option-label { padding: 3px clamp(10px, 3.5vw, 14px); }
+.plan-compare .plan-compare-option-label > input[type="radio"] { top: 5px; }
 .plan-compare .plan-compare-option-body { gap: 1px; }
 .plan-compare .plan-compare-option-scans { line-height: 1.25; }
 .plan-compare .plan-compare-option-price { line-height: 1.1; }

@@ -28,7 +28,7 @@ async function renderPicker() {
   Element.prototype.getClientRects = function getClientRects() { return [{}] }
   Element.prototype.scrollIntoView = function scrollIntoView(options) { scrolled.push({ id: this.id, className: this.className, options }) }
   render(<PlanComparison isAuthenticated />)
-  await screen.findByText('Prices and scans per 30 days')
+  await screen.findByText('Per 30 days')
   return scrolled
 }
 

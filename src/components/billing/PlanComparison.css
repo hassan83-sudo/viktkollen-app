@@ -448,3 +448,50 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 /* "Payment options below" is hidden for now (the page scrolls there when a
    plan is tapped). The button stays in the code so it can be shown again. */
 .plan-compare .plan-payment-hint { display: none !important; }
+
+/* Compact header and country (28 Dec 2026): the Subscriptions page from Home
+   and from Settings. Title and Back on one row, no small SETTINGS label, the
+   country label and select side by side with a short currency line, and
+   "Choose a plan" with "Per 30 days" on one row. Design only. */
+.more-hub-view:has(> #abonnemang) { position: relative; }
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading .eyebrow { display: none; }
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  margin-top: calc(10px + env(safe-area-inset-top, 0px));
+  padding-right: 120px;
+}
+/* Back keeps its place first in the page for keyboard and screen readers; it is
+   only drawn at the right end of the title row. */
+.more-hub-view:has(> #abonnemang) > .more-hub-back:first-child {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 0;
+  margin: 0;
+}
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 11rem);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+}
+.subscriptions-panel .plan-compare-country--compact > label { font-size: 0.95rem; line-height: 1.25; }
+.subscriptions-panel .plan-compare-country--compact > select { width: 100%; min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
+/* A second row (US state) and the notes use the full width. */
+.subscriptions-panel .plan-compare-country--compact > label ~ label,
+.subscriptions-panel .plan-compare-country--compact > label ~ label + select,
+.subscriptions-panel .plan-compare-country--compact > p { grid-column: 1 / -1; }
+.subscriptions-panel .plan-compare-country--compact > p { margin: 0; font-size: 0.82rem; line-height: 1.35; }
+.plan-compare .plan-compare-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 12px;
+  margin: 0.35rem 0 0.6rem;
+}
+.plan-compare .plan-compare-heading-row .plan-compare-heading { margin: 0; }
+.plan-compare .plan-compare-heading-row .plan-compare-subheading { margin: 0; font-size: 0.92rem; }

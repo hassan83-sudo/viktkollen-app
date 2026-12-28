@@ -493,6 +493,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     <>
         {isAuthenticated ? (
           <BillingCountryPicker
+            compact={!isAdmin}
             extraCountries={testCountry ? [testCountry] : []}
             language={language}
             value={billingCountry}
@@ -600,8 +601,10 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               {/* One-time purchase (or a cancelled renewal): the plan simply ends. */}
               {paid && subscription?.cancel_at_period_end ? <p className="plan-compare-expiry" role="note">{t('billing.oneTimeExpires')}</p> : null}
               {countryPicker}
-              <h3 className="plan-compare-heading" ref={choosePlanHeadingRef}>{t('billing.choosePlanTitle')}</h3>
-              <p className="plan-compare-subheading">{t('billing.scansPer30Days')}</p>
+              <div className="plan-compare-heading-row">
+                <h3 className="plan-compare-heading" ref={choosePlanHeadingRef}>{t('billing.choosePlanTitle')}</h3>
+                <p className="plan-compare-subheading">{t('billing.per30Days')}</p>
+              </div>
               {/* A pointer that only scrolls down to Payment options, shown whenever
                   Payment options are (same condition as the fieldset below). It
                   selects nothing and starts no payment. */}

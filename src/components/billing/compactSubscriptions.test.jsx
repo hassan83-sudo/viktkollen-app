@@ -39,7 +39,7 @@ describe('compact subscriptions page (27 Dec 2026)', () => {
     const { container } = render(<PlanComparison isAuthenticated />)
     fireEvent.click(await screen.findByRole('radio', { name: /^400 scans/ }))
     const text = container.textContent
-    const order = ['Which country do you live in?', 'Choose a plan', 'Payment options', 'SEK 29 · 30 dagar · Inklusive moms', 'Continue with SEK 29', 'Köpinformation', 'Need more scans?']
+    const order = ['Country of residence', 'Choose a plan', 'Payment options', 'SEK 29 · 30 dagar · Inklusive moms', 'Continue with SEK 29', 'Köpinformation', 'Need more scans?']
     const positions = order.map((part) => text.indexOf(part))
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)

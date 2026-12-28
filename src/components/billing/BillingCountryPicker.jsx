@@ -7,6 +7,10 @@ export default function BillingCountryPicker({
   language = 'en',
   moreCountriesNote = '',
   currencyNote = '',
+  // compact: the Subscriptions page (28 Dec 2026). Label and select on one row,
+  // short currency line for Sweden, the future-countries note hidden for now.
+  // Other countries keep the full currency notice (exchange fee information).
+  compact = false,
   onChange,
   onRegionChange,
   region = '',
@@ -28,8 +32,8 @@ export default function BillingCountryPicker({
   const selectedRegion = regions.find((option) => option.code === region) || null
 
   return (
-    <div className="plan-compare-country">
-      <label htmlFor={`${id}-country`}>{t('billing.countryLabel')}</label>
+    <div className={`plan-compare-country${compact ? ' plan-compare-country--compact' : ''}`}>
+      <label htmlFor={`${id}-country`}>{t(compact ? 'billing.countryOfResidence' : 'billing.countryLabel')}</label>
       <select id={`${id}-country`} value={value} onChange={(event) => onChange?.(event.target.value)} required>
         <option value="">{t('billing.chooseCountry')}</option>
         {options.map((option) => (
@@ -51,9 +55,9 @@ export default function BillingCountryPicker({
           </select>
         </>
       ) : null}
-      <p>{moreCountriesNote || t('billing.moreCountries')}</p>
+      {compact ? null : <p>{moreCountriesNote || t('billing.moreCountries')}</p>}
       {/* Customers in Sweden pay in their own currency: no exchange note. */}
-      <p>{currencyNote || t(value === 'SE' ? 'billing.currencyNoticeSweden' : 'billing.currencyNotice')}</p>
+      <p className="plan-compare-country-currency">{currencyNote || t(value === 'SE' ? (compact ? 'billing.currencyShortSek' : 'billing.currencyNoticeSweden') : 'billing.currencyNotice')}</p>
     </div>
   )
 }

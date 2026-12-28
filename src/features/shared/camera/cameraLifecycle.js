@@ -160,12 +160,55 @@ export function prepareNativeCapture(input) {
   resetCaptureInput(input)
 }
 
+// Home must not keep a file input in the document. WebKit treats those nodes as
+// camera clients and can reclaim the rear camera when returning from the
+// iPhone Camera app, even if capture was never set on this visit.
+export function openNativeCaptureInput({
+  accept = 'image/*',
+  className = '',
+  documentRef = typeof document === 'undefined' ? undefined : document,
+  onFile,
+} = {}) {
+  if (!documentRef?.createElement) return null
+  const input = documentRef.createElement('input')
+  input.type = 'file'
+  input.accept = accept
+  input.setAttribute('capture', 'environment')
+  if (className) input.className = className
+  input.setAttribute('aria-hidden', 'true')
+  input.tabIndex = -1
+  let retired = false
+  let unsubscribe = () => {}
+  function cleanup() {
+    if (retired) return
+    retired = true
+    unsubscribe()
+    input.removeEventListener('change', onChange)
+    input.removeEventListener('cancel', cleanup)
+    releaseNativeCapture(input)
+    input.remove()
+  }
+  function onChange(event) {
+    const file = event.target?.files?.[0] || null
+    cleanup()
+    onFile?.(file)
+  }
+  input.addEventListener('change', onChange)
+  input.addEventListener('cancel', cleanup)
+  unsubscribe = subscribeNativeCaptureRetire(cleanup)
+  documentRef.body.append(input)
+  prepareNativeCapture(input)
+  input.click()
+  return { cleanup, input }
+}
+
 export function liveCameraStreamCount() {
   return openCameraStreams.size
 }
 
 export function resetCameraLifecycleForTests() {
-  releaseAllCameraStreams()
   nativeCaptureArmed = false
+  notifyNativeCaptureRetire()
   nativeCaptureRetireListeners.clear()
+  releaseAllCameraStreams()
 }

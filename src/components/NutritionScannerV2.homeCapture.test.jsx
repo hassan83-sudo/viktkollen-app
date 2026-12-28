@@ -85,7 +85,7 @@ function renderScanner() {
 }
 
 const foodCameraInput = () => document.querySelector('.home-food-camera-input')
-const startFoodScan = () => fireEvent.click(screen.getAllByRole('button', { name: 'Skanna maten' })[0])
+const startFoodScan = () => fireEvent.click(screen.getAllByRole('button', { name: /Skanna maten|Scan food/ })[0])
 const consentCheckbox = () => document.querySelector('#nutrition-scanner-remote-consent')
 const analyzeButton = () => document.querySelector('.scanner-preview-stage .scanner-preview-analyze .primary-button')
 
@@ -108,7 +108,7 @@ describe('Hem → Skanna maten', () => {
   async function captureFromHome() {
     const onScanFood = vi.fn()
     renderHome(onScanFood)
-    const click = vi.spyOn(foodCameraInput(), 'click').mockImplementation(() => {})
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
     startFoodScan()
     expect(click).toHaveBeenCalledTimes(1)
     expect(onScanFood).not.toHaveBeenCalled()
@@ -159,7 +159,7 @@ describe('Hem → Skanna maten', () => {
     chooseNeverAsk()
     const onScanFood = vi.fn()
     renderHome(onScanFood)
-    const click = vi.spyOn(foodCameraInput(), 'click').mockImplementation(() => {})
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
 
     startFoodScan()
 
@@ -172,7 +172,7 @@ describe('Hem → Skanna maten', () => {
     chooseNeverAsk()
     const onScanFood = vi.fn()
     renderHome(onScanFood)
-    vi.spyOn(foodCameraInput(), 'click').mockImplementation(() => {})
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
     startFoodScan()
 
     fireEvent.change(foodCameraInput(), { target: { files: [] } })
@@ -231,7 +231,7 @@ describe('Hem → Skanna maten', () => {
 
     const onScanFood = vi.fn()
     renderHome(onScanFood)
-    vi.spyOn(foodCameraInput(), 'click').mockImplementation(() => {})
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
     startFoodScan()
     fireEvent.change(foodCameraInput(), { target: { files: [new File(['x'], 'meal.jpg', { type: 'image/jpeg' })] } })
     expect(onScanFood).toHaveBeenCalledTimes(1)

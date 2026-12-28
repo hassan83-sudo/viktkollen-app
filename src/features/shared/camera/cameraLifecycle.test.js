@@ -3,10 +3,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   currentCameraEpoch,
+  disarmNativeCapture,
   installCameraForegroundRelease,
   isCameraSurfaceVisible,
   isNativeCaptureArmed,
   liveCameraStreamCount,
+  openNativeCaptureInput,
   prepareNativeCapture,
   releaseAllCameraStreams,
   releaseCameraStream,
@@ -129,6 +131,32 @@ describe('cameraLifecycle', () => {
     expect(liveCameraStreamCount()).toBe(0)
     expect(retired).toHaveBeenCalledTimes(1)
     expect(isNativeCaptureArmed()).toBe(false)
+  })
+
+  it('creates a capture input only for the picker and removes it afterwards', () => {
+    const onFile = vi.fn()
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    const session = openNativeCaptureInput({ className: 'test-native-capture', onFile })
+    expect(click).toHaveBeenCalled()
+    expect(session.input.getAttribute('capture')).toBe('environment')
+    expect(document.querySelector('input.test-native-capture')).toBe(session.input)
+    Object.defineProperty(session.input, 'files', {
+      configurable: true,
+      value: [new File(['x'], 'leaf.jpg', { type: 'image/jpeg' })],
+    })
+    session.input.dispatchEvent(new Event('change'))
+    expect(onFile).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('input.test-native-capture')).toBeNull()
+  })
+
+  it('removes an idle native capture input on pageshow after another camera app', () => {
+    installCameraForegroundRelease()
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    openNativeCaptureInput({ className: 'test-native-capture' })
+    expect(document.querySelector('input.test-native-capture')).not.toBeNull()
+    disarmNativeCapture()
+    window.dispatchEvent(new Event('pageshow'))
+    expect(document.querySelector('input.test-native-capture')).toBeNull()
   })
 
   it('keeps an armed system picker across pageshow so Use photo is not lost', () => {

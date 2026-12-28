@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { prepareNativeCapture, releaseNativeCapture, subscribeNativeCaptureRetire } from '../../features/shared/camera/cameraLifecycle.js'
+import { useEffect, useRef } from 'react'
+import { openNativeCaptureInput } from '../../features/shared/camera/cameraLifecycle.js'
 
 const CATEGORIES = [
   { icon: 'ladybug', label: 'Animals, birds, fish & insects' },
@@ -68,38 +68,23 @@ function CameraIcon() {
 // handed to the existing Nature scan, which still asks for consent before anything
 // is sent for analysis.
 export default function DiscoverCard({ onPhoto }) {
-  const inputRef = useRef(null)
-  const [captureKey, setCaptureKey] = useState(0)
+  const captureSessionRef = useRef(null)
+  const onPhotoRef = useRef(onPhoto)
+  onPhotoRef.current = onPhoto
 
-  function retireCapture(input = inputRef.current) {
-    releaseNativeCapture(input)
-    setCaptureKey((key) => key + 1)
-  }
-
-  useEffect(() => {
-    const input = inputRef.current
-    if (!input) return undefined
-    const onCancel = () => retireCapture(input)
-    input.addEventListener('cancel', onCancel)
-    const unsubscribe = subscribeNativeCaptureRetire(() => retireCapture(inputRef.current))
-    return () => {
-      input.removeEventListener('cancel', onCancel)
-      unsubscribe()
-    }
-  }, [captureKey])
+  useEffect(() => () => {
+    captureSessionRef.current?.cleanup()
+    captureSessionRef.current = null
+  }, [])
 
   function openCamera() {
-    const input = inputRef.current
-    if (!input) return
-    if (!input.hasAttribute('capture')) input.setAttribute('capture', 'environment')
-    prepareNativeCapture(input)
-    input.click()
-  }
-
-  function handleChange(event) {
-    const file = event.target.files?.[0]
-    retireCapture(event.target)
-    if (file) onPhoto?.(file)
+    captureSessionRef.current?.cleanup()
+    captureSessionRef.current = openNativeCaptureInput({
+      className: 'discover-camera-input',
+      onFile: (file) => {
+        if (file) onPhotoRef.current?.(file)
+      },
+    })
   }
 
   return (
@@ -134,16 +119,6 @@ export default function DiscoverCard({ onPhoto }) {
           </li>
         ))}
       </ul>
-      <input
-        key={captureKey}
-        ref={inputRef}
-        accept="image/*"
-        aria-hidden="true"
-        className="discover-camera-input"
-        tabIndex={-1}
-        type="file"
-        onChange={handleChange}
-      />
       <button className="discover-scan-button" type="button" onClick={openCamera}>
         <CameraIcon />
         <span>Scan</span>

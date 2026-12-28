@@ -1,9 +1,9 @@
-import { lazy, memo, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import SubscriptionGate from '../billing/SubscriptionGate.jsx'
 import { useTranslation } from 'react-i18next'
 import AchievementPreviewCard from './AchievementPreviewCard.jsx'
 import DiscoverCard from './DiscoverCard.jsx'
-import { prepareNativeCapture, releaseAllCameraStreams, releaseNativeCapture, resetCaptureInput, subscribeNativeCaptureRetire } from '../../features/shared/camera/cameraLifecycle.js'
+import { openNativeCaptureInput, releaseAllCameraStreams, resetCaptureInput } from '../../features/shared/camera/cameraLifecycle.js'
 import GlobalSearch from './GlobalSearch.jsx'
 import DailyCoachCard from './DailyCoachCard.jsx'
 import DailyMealPlannerCard from './DailyMealPlannerCard.jsx'
@@ -581,14 +581,13 @@ function OverviewPrimaryActions({
 }) {
   const { t, i18n } = useTranslation(['bodyScan', 'home'])
   const prefersReducedMotion = usePrefersReducedMotion()
-  const [foodCameraInput, setFoodCameraInput] = useState(null)
   const [foodLibraryInput, setFoodLibraryInput] = useState(null)
-  const [foodCaptureKey, setFoodCaptureKey] = useState(0)
+  const foodCaptureSessionRef = useRef(null)
 
-  useEffect(() => subscribeNativeCaptureRetire(() => {
-    releaseNativeCapture(foodCameraInput)
-    setFoodCaptureKey((key) => key + 1)
-  }), [foodCameraInput])
+  useEffect(() => () => {
+    foodCaptureSessionRef.current?.cleanup()
+    foodCaptureSessionRef.current = null
+  }, [])
   const [showTapPulse, setShowTapPulse] = useState(() => {
     if (typeof window === 'undefined') return false
     try {
@@ -670,35 +669,25 @@ function OverviewPrimaryActions({
 
   // Att ta en bild kräver inte AI-samtycke. Kamera öppnas direkt i samma tryck;
   // AI-samtycke kontrolleras fortfarande innan bilden skickas till analys.
-  const openFood = () => {
-    if (foodCameraInput && typeof foodCameraInput.click === 'function') {
-      // Värdet nollställs i onChange, så samma bild kan väljas igen.
-      markHomeFoodCameraOpened(userId)
-      // Matscannerns appdelar hämtas medan kameran är öppen, så att de inte
-      // laddas först efter "Använd bild".
-      preloadFoodScanner()
-      if (!foodCameraInput.hasAttribute('capture')) foodCameraInput.setAttribute('capture', 'environment')
-      prepareNativeCapture(foodCameraInput)
-      foodCameraInput.click()
-      return
-    }
-    navigateToFoodScan()
-  }
-
-  const handleFoodCameraFile = (event) => {
-    const file = event.target.files?.[0] || null
-    if (event.target.classList.contains('home-food-camera-input')) {
-      releaseNativeCapture(event.target)
-      setFoodCaptureKey((key) => key + 1)
-    } else {
-      resetCaptureInput(event.target)
-    }
-    // Avbruten kamera: stanna kvar på Hem.
+  const handleFoodCameraFile = (file, fromLibraryInput) => {
+    if (fromLibraryInput) resetCaptureInput(fromLibraryInput)
     if (!file) {
       clearHomeFoodCameraIntent()
       return
     }
     setPendingHomeFoodScanFile(file, userId)
+    navigateToFoodScan()
+  }
+
+  const openFood = () => {
+    markHomeFoodCameraOpened(userId)
+    preloadFoodScanner()
+    foodCaptureSessionRef.current?.cleanup()
+    foodCaptureSessionRef.current = openNativeCaptureInput({
+      className: 'home-system-camera-input home-food-camera-input',
+      onFile: (file) => handleFoodCameraFile(file),
+    })
+    if (foodCaptureSessionRef.current) return
     navigateToFoodScan()
   }
 
@@ -787,23 +776,13 @@ function OverviewPrimaryActions({
         ))}
       </div>
       <input
-        key={foodCaptureKey}
-        ref={setFoodCameraInput}
-        accept="image/*"
-        aria-hidden="true"
-        className="home-system-camera-input home-food-camera-input"
-        tabIndex={-1}
-        type="file"
-        onChange={handleFoodCameraFile}
-      />
-      <input
         ref={setFoodLibraryInput}
         accept="image/*"
         aria-label={t('home:chooseFoodImageAria')}
         className="home-system-camera-input home-food-library-input"
         tabIndex={-1}
         type="file"
-        onChange={handleFoodCameraFile}
+        onChange={(event) => handleFoodCameraFile(event.target.files?.[0] || null, event.target)}
       />
       <section className="overview-primary-actions" data-glow-level={glowLevel} aria-label={t('home:labels.home')}>
       {actions.filter((action) => (action.accent !== 'eyes' || isAdmin) && (action.accent !== 'body' || isAdmin)).map((action) => (

@@ -42,10 +42,23 @@ describe('Smoother plan choice', () => {
     await changeAppLanguage('sv')
   })
 
-  it('positions the page at the Choose a plan row once when the picker opens', async () => {
+  it('positions the page at the whole country box once when the picker opens', async () => {
     const scrolled = await renderPicker()
-    await waitFor(() => expect(scrolled.some((entry) => entry.className === 'plan-compare-heading-row')).toBe(true))
-    expect(scrolled.filter((entry) => entry.className === 'plan-compare-heading-row')).toHaveLength(1)
+    await waitFor(() => expect(scrolled.some((entry) => String(entry.className).includes('plan-compare-country'))).toBe(true))
+    expect(scrolled.filter((entry) => String(entry.className).includes('plan-compare-country'))).toHaveLength(1)
+  })
+
+  it('renders exactly one Continue button, also after changing plan and payment option several times', async () => {
+    await renderPicker()
+    for (const name of [/250 scans/, /700 scans/, /150 scans/]) {
+      fireEvent.click(screen.getByRole('radio', { name }))
+      const auto = screen.queryByRole('radio', { name: /Auto-renewal/ })
+      if (auto) fireEvent.click(auto)
+      const oneTime = screen.queryByRole('radio', { name: /One-time payment/ })
+      if (oneTime) fireEvent.click(oneTime)
+      expect(screen.getAllByRole('button', { name: /^Continue with / })).toHaveLength(1)
+      expect(document.querySelectorAll('button.plan-compare-continue')).toHaveLength(1)
+    }
   })
 
   it('keeps the scroll position when the customer taps a plan, and updates price and Continue at once', async () => {

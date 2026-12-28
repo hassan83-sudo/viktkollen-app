@@ -457,11 +457,12 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     const timer = window.setTimeout(() => {
       const heading = choosePlanHeadingRef.current
       if (!heading || !heading.getClientRects().length) return
-      // Start position (28 Dec 2026), the same from Home and Settings: the
-      // Choose a plan row near the top, with the currency line of the country
-      // box just above it. Title, Back and the country select are reached by
-      // scrolling up; plans, payment options, consent and Continue are in view.
-      ;(heading.closest('.plan-compare-heading-row') || heading).scrollIntoView?.({ behavior: 'auto', block: 'start' })
+      // Start position (28 Dec 2026), the same from Home and Settings: the whole
+      // country box (with its currency line) at the top. Title and Back are
+      // reached by scrolling up; plans, payment options, consent and Continue
+      // are in view below.
+      const country = heading.closest('.plan-compare')?.querySelector('.plan-compare-country')
+      ;(country || heading).scrollIntoView?.({ behavior: 'auto', block: 'start' })
     }, 80)
     return () => window.clearTimeout(timer)
   }, [customerPickerShown])

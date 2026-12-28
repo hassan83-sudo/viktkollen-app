@@ -609,3 +609,15 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 .subscriptions-panel .plan-compare-country.plan-compare-country--compact { row-gap: 1px; padding: 2px 10px 3px; }
 .panel.subscriptions-panel { padding-top: 5px; }
 .plan-compare .plan-compare-heading-row { margin: 0 0 0.2rem; }
+
+/* Final visual tune (28 Dec 2026): a little more space between plan cards,
+   slightly lower payment cards (always the same height), and a little more
+   room in the country and state selects. Text sizes unchanged. */
+.plan-compare .plan-compare-option-list { gap: 6px; }
+.plan-compare .plan-payment-mode-choices { align-items: stretch; }
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option { height: 100%; box-sizing: border-box; padding-top: 3px; padding-bottom: 3px; }
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option > input[type="radio"] { top: 6px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact { grid-template-columns: auto minmax(0, 11.5rem); column-gap: 12px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact > select { min-height: 34px; padding-top: 4px; padding-bottom: 4px; padding-left: 12px; }
+.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin-bottom: 0.2rem; }
+.plan-compare .billing-country-disclosure { padding-top: 0.25rem; }

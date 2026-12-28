@@ -619,8 +619,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                         />
                         <span className="plan-compare-option-body">
                           <span className="plan-compare-option-title">
-                            <span>{scans ? t('billing.scansCount', { count: formatCount(scans, language) }) : t('billing.quotaUnavailable')}</span>
-                            <span>{displayMoney(plan, language)}</span>
+                            <span className="plan-compare-option-scans">{scans ? t('billing.scansCount', { count: formatCount(scans, language) }) : t('billing.quotaUnavailable')}</span>
+                            <span className="plan-compare-option-price">{displayMoney(plan, language)}</span>
                           </span>
                           {isCurrent ? <span className="plan-compare-option-meta">{t('billing.currentPlanBadge')}</span> : null}
                           {!isCurrent && pending ? <span className="plan-compare-option-meta">{t('billing.switchPaidSuccess')}</span> : null}
@@ -657,6 +657,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               {(!paid || isUpgrade) ? (
                 <fieldset className="plan-payment-mode" id="plan-payment-options">
                   <legend>{t('billing.paymentMethodTitle')}</legend>
+                  <div className="plan-payment-mode-choices">
                   <label className={`plan-payment-mode-option${paymentMode === 'one_time' ? ' plan-compare-option--selected' : ''}`}>
                     <input
                       type="radio"
@@ -684,9 +685,13 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                         setCheckout({ pending: null, error: '' })
                       }}
                     />
-                    <span className="plan-payment-mode-text"><strong>{t('billing.autoRenewalTitle')}</strong></span>
+                    <span className="plan-payment-mode-text">
+                      <strong>{t('billing.autoRenewalTitle')}</strong>
+                      <span className="plan-compare-option-meta">{t('billing.autoRenewalHint')}</span>
+                    </span>
                   </label>
                   ) : null}
+                  </div>
                   {autoRenewCheckoutAvailable && paymentMode === 'recurring' ? (
                     <label className="plan-payment-mode-consent">
                       <input

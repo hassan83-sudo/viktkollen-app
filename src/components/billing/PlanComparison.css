@@ -314,3 +314,82 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 .plan-compare #plan-payment-options { scroll-margin-top: 16px; scroll-margin-bottom: calc(var(--vk-nav-height, 76px) + 24px + env(safe-area-inset-bottom, 0px)); }
 /* The lower Back button follows Need more scans with the same spacing as in Settings. */
 .more-hub-view:has(#abonnemang) > .more-hub-back.more-hub-back-bottom { align-self: start; }
+
+/* Compact paid plans (28 Dec 2026): two plans per row (150 | 250, 400 | 550,
+   700 across the full width), a large price, and the two payment options side
+   by side, so Continue sits higher on the screen. Same colours and purple
+   selection as before; prices, quotas and purchase logic are unchanged. */
+.plan-compare .plan-compare-option-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+/* An odd last plan (700 scans) uses the whole row. */
+.plan-compare .plan-compare-option:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.plan-compare .plan-compare-option-label {
+  height: 100%;
+  box-sizing: border-box;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 14px 14px 16px;
+}
+/* The radio stays first in the label for screen readers; it is only drawn at
+   the top right of the card. */
+.plan-compare .plan-compare-option-label > input[type="radio"] {
+  order: 2;
+  width: 1.35rem;
+  height: 1.35rem;
+  min-width: 1.35rem;
+  margin: 0.1rem 0 0;
+}
+.plan-compare .plan-compare-option-body { order: 1; gap: 4px; }
+.plan-compare .plan-compare-option-title {
+  display: grid;
+  justify-content: start;
+  gap: 2px;
+}
+.plan-compare .plan-compare-option-scans {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #dbe4f5;
+}
+.plan-compare .plan-compare-option-price {
+  font-size: clamp(1.5rem, 7vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+.plan-compare .plan-compare-option-label:has(input:focus-visible),
+.plan-compare .plan-payment-mode-option:has(input:focus-visible) {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.plan-compare .plan-payment-mode legend { margin-bottom: 10px; }
+.plan-compare .plan-payment-mode-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option:only-child { grid-column: 1 / -1; }
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-text { display: contents; }
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option > input[type="radio"] { margin: 0; }
+.plan-compare .plan-payment-mode-choices .plan-compare-option-meta {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.plan-compare .plan-payment-mode-consent { margin-top: 10px; }
+/* Very narrow screens: payment options on top of each other so the text stays readable. */
+@media (max-width: 339px) {
+  .plan-compare .plan-payment-mode-choices { grid-template-columns: minmax(0, 1fr); }
+}

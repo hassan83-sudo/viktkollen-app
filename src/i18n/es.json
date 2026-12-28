@@ -1899,6 +1899,7 @@
       "copyPurchaseNumber": "Copiar número de compra",
       "purchaseNumberCopied": "Copiado",
       "purchasedOn": "Comprado el {{date}}",
+      "autoRenewalHint": "Se renueva automáticamente.",
       "checkoutStatus": {
         "cancelled": "La compra no se completó: el pago se canceló o caducó. No se registró ninguna suscripción.",
         "failed": "El pago ha fallado. No se registró ninguna suscripción. Puedes intentarlo de nuevo.",

@@ -2,6 +2,9 @@
   max-width: 100%;
   min-width: 0;
   overflow-x: hidden;
+  /* clip (where supported) hides sideways overflow like hidden, but does not
+     make the card a scroll box, so the Continue bar can stick to the screen. */
+  overflow-x: clip;
 }
 
 .plan-compare h3,
@@ -395,3 +398,21 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 @media (max-width: 339px) {
   .plan-compare .plan-payment-mode-choices { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Always visible Continue (28 Dec 2026): the summary and the Continue button
+   stick just above the bottom menu while the customer scrolls the plans. It is
+   sticky, not fixed: at its own place in the page it scrolls on normally, so it
+   never stays on top of payment options, consent boxes or purchase information,
+   and anything it passes over can be scrolled into view above it. */
+.plan-compare .plan-compare-checkout-bar:not(:empty) {
+  position: sticky;
+  bottom: calc(var(--vk-nav-height, 70px) + env(safe-area-inset-bottom, 0px) + 14px);
+  z-index: 5;
+  margin: 0.75rem -10px 0.9rem;
+  padding: 8px 10px 10px;
+  border-radius: 18px;
+  background: #0b1222;
+  box-shadow: 0 -10px 24px rgba(5, 9, 20, 0.85);
+}
+.plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0 0 6px; }
+.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin: 0; }

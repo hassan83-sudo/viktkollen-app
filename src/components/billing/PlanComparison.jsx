@@ -735,6 +735,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               ) : null}
               {/* No buy button for the current plan, or when no purchase is possible for the selection. */}
               {subscriptionFailed ? <p role="status">{t('billing.subscriptionUnavailable')}</p> : null}
+              {/* Summary and Continue stay visible above the bottom menu while the
+                  customer scrolls (CSS position: sticky). Same button, same locks. */}
+              <div className="plan-compare-checkout-bar">
               {selectedPlan && !subscriptionFailed && (!paid || isUpgrade) && summaryText ? (
                 <p className="plan-compare-summary">{summaryText}</p>
               ) : null}
@@ -760,6 +763,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                       : t('billing.continueWithPrice', { price: displayMoney(selectedPlan, language) })}
                 </button>
               ) : null}
+              </div>
               {purchaseInfo}
               <MoreScansRequest isAuthenticated={isAuthenticated} />
               {/* Cancelling lives in CancelSubscriptionSelfService below: one button. */}

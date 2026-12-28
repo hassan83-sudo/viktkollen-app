@@ -438,3 +438,7 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
   display: block;
   height: 104px;
 }
+
+/* Opening Subscriptions positions the page at Choose a plan, with a little
+   space above the heading (and below the iPhone status bar). */
+.plan-compare .plan-compare-heading { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 12px); }

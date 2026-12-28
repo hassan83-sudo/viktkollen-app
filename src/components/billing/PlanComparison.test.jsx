@@ -92,8 +92,9 @@ describe('PlanComparison', () => {
     expect(screen.getByText('SEK 49')).toBeTruthy()
     expect(screen.queryByText('Free')).toBeNull()
     expect(screen.queryByText('Discover Nature')).toBeNull()
-    expect(screen.getByLabelText('Which country do you live in?')).toBeTruthy()
-    expect(screen.getByText("We're working on making InfoOnTheGo available in more countries.")).toBeTruthy()
+    expect(screen.getByLabelText('Country of residence')).toBeTruthy()
+    // Future countries note hidden for now on Subscriptions; Sweden gets the short currency line.
+    expect(screen.queryByText("We're working on making InfoOnTheGo available in more countries.")).toBeNull()
     await changeAppLanguage('sv')
   })
 
@@ -138,7 +139,7 @@ describe('PlanComparison', () => {
     }))
     await changeAppLanguage('en')
     render(<PlanComparison isAuthenticated />)
-    fireEvent.change(await screen.findByLabelText('Which country do you live in?'), { target: { value: 'ES' } })
+    fireEvent.change(await screen.findByLabelText('Country of residence'), { target: { value: 'ES' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continue with SEK 12' }))
     await waitFor(() => {
       expect(openHostedCheckout).toHaveBeenCalledWith('https://checkout.sumup.com/pay/page-1')
@@ -156,12 +157,12 @@ describe('PlanComparison', () => {
     })))
     await changeAppLanguage('en')
     render(<PlanComparison isAuthenticated />)
-    expect(await screen.findByText('Prices and scans per 30 days')).toBeTruthy()
+    expect(await screen.findByText('Per 30 days')).toBeTruthy()
     expect(screen.getByRole('radio', { name: /One-time payment/ }).checked).toBe(true)
     expect(screen.getByText('No automatic renewal.')).toBeTruthy()
     expect(screen.queryByRole('radio', { name: /Auto-renewal/ })).toBeNull()
     // The registered country is chosen in advance.
-    await waitFor(() => expect(screen.getByLabelText('Which country do you live in?').value).toBe('ES'))
+    await waitFor(() => expect(screen.getByLabelText('Country of residence').value).toBe('ES'))
   })
 
   it('sends recurring checkout when auto-renewal is consented', async () => {
@@ -187,7 +188,7 @@ describe('PlanComparison', () => {
     }))
     await changeAppLanguage('en')
     render(<PlanComparison isAuthenticated />)
-    fireEvent.change(await screen.findByLabelText('Which country do you live in?'), { target: { value: 'ES' } })
+    fireEvent.change(await screen.findByLabelText('Country of residence'), { target: { value: 'ES' } })
     fireEvent.click(screen.getByRole('radio', { name: /Auto-renewal/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /I agree to automatic renewal/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue with SEK 12' }))
@@ -219,9 +220,9 @@ describe('PlanComparison', () => {
     await changeAppLanguage('en')
     render(<PlanComparison isAuthenticated />)
     const buy = await screen.findByRole('button', { name: 'Continue with SEK 12' })
-    fireEvent.change(screen.getByLabelText('Which country do you live in?'), { target: { value: 'US' } })
+    fireEvent.change(screen.getByLabelText('Country of residence'), { target: { value: 'US' } })
     expect(buy.disabled).toBe(true)
-    fireEvent.change(screen.getByLabelText('Which state do you live in?'), { target: { value: 'US-TX' } })
+    fireEvent.change(screen.getByLabelText('State of residence'), { target: { value: 'US-TX' } })
     expect(buy.disabled).toBe(false)
     fireEvent.click(buy)
     await waitFor(() => {
@@ -308,7 +309,7 @@ describe('PlanComparison', () => {
     vi.stubGlobal('fetch', request)
     await changeAppLanguage('en')
     render(<PlanComparison isAuthenticated />)
-    fireEvent.change(await screen.findByLabelText('Which country do you live in?'), { target: { value: 'ES' } })
+    fireEvent.change(await screen.findByLabelText('Country of residence'), { target: { value: 'ES' } })
     fireEvent.click(screen.getByRole('radio', { name: /150 scans/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue with SEK 12' }))
     expect(screen.getByText(/From .+: 150 scans per 30 days, SEK 12/)).toBeTruthy()

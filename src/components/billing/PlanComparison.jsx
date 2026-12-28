@@ -1,4 +1,4 @@
-import { Component, useEffect, useState } from 'react'
+import { Component, useEffect, useRef, useState } from 'react'
 import { useAppUpdateBlock } from '../../services/appUpdateGate.js'
 import { supabase } from '../../services/supabaseClient.js'
 import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
@@ -214,13 +214,34 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     }
   }, [isAuthenticated, returnedCheckoutId])
   const statusCheckoutId = returnedCheckoutId || resumedCheckoutId
+  // When the page is shown again (back from another app, a restored page),
+  // render once more so the radios, consent box and selects show React's
+  // current choice, never a state the browser kept or restored on its own.
+  const [, setShownTick] = useState(0)
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const resync = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      setShownTick((value) => value + 1)
+    }
+    window.addEventListener('pageshow', resync)
+    document.addEventListener('visibilitychange', resync)
+    return () => {
+      window.removeEventListener('pageshow', resync)
+      document.removeEventListener('visibilitychange', resync)
+    }
+  }, [])
   const [reloadKey, setReloadKey] = useState(0)
   // Reload after a cancellation or purchase confirmed elsewhere on the page.
   useEffect(() => onBillingChanged(() => setReloadKey((value) => value + 1)), [])
   useAppUpdateBlock('payment', Boolean(checkout.pending) || change.busy || undo.busy)
 
+  // One payment request at a time, also if a country change or a second tap
+  // clears the pending state while a request is still on its way.
+  const checkoutInFlightRef = useRef(false)
+
   async function buyPlan(offerKey) {
-    if (!supabase || checkout.pending) return
+    if (!supabase || checkout.pending || checkoutInFlightRef.current) return
     if (!countryReady) {
       const regionMissing = isPaymentCountryEnabled(billingCountry) && regionRequired(billingCountry)
       setCheckout({ pending: null, error: t(regionMissing ? 'billing.regionBeforePayment' : 'billing.countryBeforePayment') })
@@ -231,6 +252,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       return
     }
     setCheckout({ pending: offerKey, error: '' })
+    checkoutInFlightRef.current = true
     try {
       const { data } = await supabase.auth.getSession()
       const token = data?.session?.access_token
@@ -256,11 +278,13 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       openHostedCheckout(url.href)
     } catch (error) {
       setCheckout({ pending: null, error: error.message || t('billing.paymentCouldNotStart') })
+    } finally {
+      checkoutInFlightRef.current = false
     }
   }
   // Immediate upgrade: the full price of the new plan, paid now through SumUp.
   async function upgradePlan(offerKey) {
-    if (!supabase || checkout.pending) return
+    if (!supabase || checkout.pending || checkoutInFlightRef.current) return
     if (!upgradeConsent) {
       setCheckout({ pending: null, error: t('billing.upgradeConsentRequired') })
       return
@@ -270,6 +294,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       return
     }
     setCheckout({ pending: offerKey, error: '' })
+    checkoutInFlightRef.current = true
     try {
       const token = await sessionToken()
       if (!token) throw new Error(t('billing.loginToPay'))
@@ -294,6 +319,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       openHostedCheckout(url.href)
     } catch (error) {
       setCheckout({ pending: null, error: error.message || t('billing.paymentCouldNotStart') })
+    } finally {
+      checkoutInFlightRef.current = false
     }
   }
 
@@ -480,6 +507,11 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     ))
   }, [comparison, pendingPlanId, paidSelectablePlans.length])
 
+  // No automatic scrolling (28 Dec 2026): the page opens at the top with the
+  // title row, and choosing a plan or payment option updates in place. The
+  // layout is compact enough to show the payment part without scrolling.
+  const choosePlanHeadingRef = useRef(null)
+
   async function continueWithSelection() {
     if (!selectedPlan?.offerKey || checkout.pending) return
   if (!countryReady) {
@@ -511,6 +543,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     <>
         {isAuthenticated ? (
           <BillingCountryPicker
+            compact={!isAdmin}
             extraCountries={testCountry ? [testCountry] : []}
             language={language}
             value={billingCountry}
@@ -519,10 +552,17 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               setBillingCountry(code)
               setBillingRegion('')
               setCheckout({ pending: null, error: '' })
+              // New country = new purchase terms: consent is asked again.
+              setAutoRenewConsent(false)
+              setUpgradeConsent(false)
+              setPlanChangeConsent(false)
             }}
             onRegionChange={(code) => {
               setBillingRegion(code)
               setCheckout({ pending: null, error: '' })
+              setAutoRenewConsent(false)
+              setUpgradeConsent(false)
+              setPlanChangeConsent(false)
             }}
           />
         ) : null}
@@ -531,7 +571,13 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   const purchaseInfo = (
     <>
         {isAuthenticated && billingCountry ? (
-          <CountryPurchaseNotice country={billingCountry} offerAutoRenewal={autoRenewCheckoutAvailable && ((!paid || isUpgrade) ? paymentMode === 'recurring' : true)} price={noticePrice} />
+          <CountryPurchaseNotice
+            country={billingCountry}
+            offerAutoRenewal={autoRenewCheckoutAvailable && ((!paid || isUpgrade) ? paymentMode === 'recurring' : true)}
+            price={noticePrice}
+            detail={!isAdmin && billingCountry !== 'SE' ? t('billing.currencyNotice') : ''}
+            detailLang={language}
+          />
         ) : null}
         {billingCountry === 'US' && billingRegion === 'US-FL' ? (
           <p role="note"><strong>Florida consumer cancellation rights:</strong> You may cancel your purchase without penalty or obligation within 3 business days of the purchase date and receive a full refund. You may also cancel if, on a doctor's order, you cannot physically receive the services or if the services cease to be offered as stated. For these additional reasons, a proportionate charge for services already used may apply. To request cancellation, email support@appsonthego.se with the subject Florida cancellation and include your purchase reference and purchase date. We handle eligible refunds manually. Any refund required under Florida law will be issued within 20 days after receiving your cancellation notice.</p>
@@ -618,8 +664,10 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               {/* One-time purchase (or a cancelled renewal): the plan simply ends. */}
               {paid && subscription?.cancel_at_period_end ? <p className="plan-compare-expiry" role="note">{t('billing.oneTimeExpires')}</p> : null}
               {countryPicker}
-              <h3 className="plan-compare-heading">{t('billing.choosePlanTitle')}</h3>
-              <p className="plan-compare-subheading">{t('billing.scansPer30Days')}</p>
+              <div className="plan-compare-heading-row">
+                <h3 className="plan-compare-heading" ref={choosePlanHeadingRef}>{t('billing.choosePlanTitle')}</h3>
+                <p className="plan-compare-subheading">{t('billing.per30Days')}</p>
+              </div>
               {/* A pointer that only scrolls down to Payment options, shown whenever
                   Payment options are (same condition as the fieldset below). It
                   selects nothing and starts no payment. */}
@@ -648,18 +696,21 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                         <input
                           type="radio"
                           name="plan-tier"
+                          autoComplete="off"
                           checked={selected}
                           onChange={() => {
                             setSelectedOfferKey(plan.offerKey)
                             setCheckout({ pending: null, error: '' })
                             setChange({ target: null, busy: false, notice: '' })
                             setUpgradeConsent(false)
+                            // New price = new terms: auto-renewal consent is asked again.
+                            setAutoRenewConsent(false)
                           }}
                         />
                         <span className="plan-compare-option-body">
                           <span className="plan-compare-option-title">
-                            <span>{scans ? t('billing.scansCount', { count: formatCount(scans, language) }) : t('billing.quotaUnavailable')}</span>
-                            <span>{displayMoney(plan, language)}</span>
+                            <span className="plan-compare-option-scans">{scans ? t('billing.scansCount', { count: formatCount(scans, language) }) : t('billing.quotaUnavailable')}</span>
+                            <span className="plan-compare-option-price">{displayMoney(plan, language)}</span>
                           </span>
                           {isCurrent ? <span className="plan-compare-option-meta">{t('billing.currentPlanBadge')}</span> : null}
                           {!isCurrent && pending ? <span className="plan-compare-option-meta">{t('billing.switchPaidSuccess')}</span> : null}
@@ -696,10 +747,12 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               {(!paid || isUpgrade) ? (
                 <fieldset className="plan-payment-mode" id="plan-payment-options">
                   <legend>{t('billing.paymentMethodTitle')}</legend>
+                  <div className="plan-payment-mode-choices">
                   <label className={`plan-payment-mode-option${paymentMode === 'one_time' ? ' plan-compare-option--selected' : ''}`}>
                     <input
                       type="radio"
                       name="payment-mode"
+                      autoComplete="off"
                       checked={paymentMode === 'one_time'}
                       onChange={() => {
                         setPaymentMode('one_time')
@@ -717,19 +770,25 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                     <input
                       type="radio"
                       name="payment-mode"
+                      autoComplete="off"
                       checked={paymentMode === 'recurring'}
                       onChange={() => {
                         setPaymentMode('recurring')
                         setCheckout({ pending: null, error: '' })
                       }}
                     />
-                    <span className="plan-payment-mode-text"><strong>{t('billing.autoRenewalTitle')}</strong></span>
+                    <span className="plan-payment-mode-text">
+                      <strong>{t('billing.autoRenewalTitle')}</strong>
+                      <span className="plan-compare-option-meta">{t('billing.autoRenewalHint')}</span>
+                    </span>
                   </label>
                   ) : null}
+                  </div>
                   {autoRenewCheckoutAvailable && paymentMode === 'recurring' ? (
                     <label className="plan-payment-mode-consent">
                       <input
                         type="checkbox"
+                        autoComplete="off"
                         checked={autoRenewConsent}
                         onChange={(event) => {
                           setAutoRenewConsent(event.target.checked)
@@ -769,6 +828,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               ) : null}
               {/* No buy button for the current plan, or when no purchase is possible for the selection. */}
               {subscriptionFailed ? <p role="status">{t('billing.subscriptionUnavailable')}</p> : null}
+              {/* Summary directly above Continue, purchase information below it. */}
+              <div className="plan-compare-checkout-bar">
               {selectedPlan && !subscriptionFailed && (!paid || isUpgrade) && summaryText ? (
                 <p className="plan-compare-summary">{summaryText}</p>
               ) : null}
@@ -794,6 +855,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                       : t('billing.continueWithPrice', { price: displayMoney(selectedPlan, language) })}
                 </button>
               ) : null}
+              </div>
               {purchaseInfo}
               <MoreScansRequest isAuthenticated={isAuthenticated} />
               {/* Cancelling lives in CancelSubscriptionSelfService below: one button. */}

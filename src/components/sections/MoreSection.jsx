@@ -390,10 +390,13 @@ function MoreSection({
           // The view heading above already says Subscriptions; no second heading.
           <article className={`panel account-settings-panel subscriptions-panel${plansOnly ? ' is-choose-plan' : ''}`} id="abonnemang" aria-label={t('subscriptionTitle')}>
             {plansOnly ? null : <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} userId={userId} />}
-            <PlanComparison key={userId} authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} userId={userId} />
+            {/* Unique keys (28 Dec 2026): PlanComparison and ContractWithdrawal both
+                used key={userId} in this article. Two siblings with the same key let
+                React keep an old copy, so the whole payment section could appear twice. */}
+            <PlanComparison key={`plans-${userId}`} authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} userId={userId} />
             {/* Order (27 Dec 2026): Cancel subscription when relevant, then Withdraw from the contract. */}
             <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
-            <ContractWithdrawal key={userId} isAuthenticated={isAuthenticated} />
+            <ContractWithdrawal key={`withdrawal-${userId}`} isAuthenticated={isAuthenticated} />
           </article>
         )}
 

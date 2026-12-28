@@ -17,7 +17,7 @@ describe('Choose a paid plan from Home', () => {
     expect(more).toContain("setPlansOnlyRequest(folder === 'abonnemang' && navigationIntent?.plansOnly === true)")
     expect(more).toContain("if (plansOnlyRequest && activeFolder !== 'abonnemang') setPlansOnlyRequest(false)")
     expect(more).toContain('{plansOnly ? null : <PlanUsagePanel')
-    expect(more).toMatch(/<PlanComparison key=\{userId\}/)
+    expect(more).toMatch(/<PlanComparison key=\{`plans-\$\{userId\}`\}/)
     expect(more).toMatch(/<CancelSubscriptionSelfService /)
     expect(more).toMatch(/<ContractWithdrawal /)
   })
@@ -37,5 +37,7 @@ describe('Choose a paid plan from Home', () => {
     expect(plans).toContain("onClick={() => document.getElementById('plan-payment-options')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}")
     expect(plans).toContain('<fieldset className="plan-payment-mode" id="plan-payment-options">')
     expect(read('i18n/resources.js')).toContain("paymentOptionsBelow: 'Payment options below'")
+    // Hidden for now (final compact design, 28 Dec 2026); tapping a plan scrolls there instead.
+    expect(read('components/billing/PlanComparison.css')).toContain('.plan-compare .plan-payment-hint { display: none !important; }')
   })
 })

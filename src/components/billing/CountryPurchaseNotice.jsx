@@ -147,13 +147,16 @@ const noticesWithAutoRenew = (PRICE) => ({
   },
 })
 
-export default function CountryPurchaseNotice({ country, offerAutoRenewal = false, price = DEFAULT_PRICE }) {
+export default function CountryPurchaseNotice({ country, offerAutoRenewal = false, price = DEFAULT_PRICE, detail = '', detailLang = '' }) {
   const notice = (offerAutoRenewal ? noticesWithAutoRenew : noticesOneTime)(price || DEFAULT_PRICE)[country]
-  if (!notice) return null
+  // A country without its own notice still gets the exchange information.
+  if (!notice) return detail ? <p className="billing-country-disclosure-currency" lang={detailLang || undefined}>{detail}</p> : null
   return (
     <aside className="billing-country-disclosure" lang={notice.lang} aria-label={notice.title}>
       <strong>{notice.title}</strong>
       <p>{notice.body}</p>
+      {/* Exchange and bank fee information, moved here from the country box. */}
+      {detail ? <p className="billing-country-disclosure-currency" lang={detailLang || undefined}>{detail}</p> : null}
     </aside>
   )
 }

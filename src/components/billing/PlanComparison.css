@@ -314,3 +314,344 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 .plan-compare #plan-payment-options { scroll-margin-top: 16px; scroll-margin-bottom: calc(var(--vk-nav-height, 76px) + 24px + env(safe-area-inset-bottom, 0px)); }
 /* The lower Back button follows Need more scans with the same spacing as in Settings. */
 .more-hub-view:has(#abonnemang) > .more-hub-back.more-hub-back-bottom { align-self: start; }
+
+/* Compact paid plans (28 Dec 2026): two plans per row (150 | 250, 400 | 550,
+   700 across the full width), a large price, and the two payment options side
+   by side, so Continue sits higher on the screen. Same colours and purple
+   selection as before; prices, quotas and purchase logic are unchanged. */
+.plan-compare .plan-compare-option-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+/* An odd last plan (700 scans) uses the whole row. */
+.plan-compare .plan-compare-option:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.plan-compare .plan-compare-option-label {
+  position: relative;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 6px clamp(10px, 3.5vw, 14px);
+}
+/* The radio stays first in the label for screen readers; it is only drawn at
+   the top right of the card, so the price can use the full card width. */
+.plan-compare .plan-compare-option-label > input[type="radio"] {
+  position: absolute;
+  top: 7px;
+  right: clamp(10px, 3.5vw, 14px);
+  width: 1.35rem;
+  height: 1.35rem;
+  min-width: 1.35rem;
+  margin: 0;
+}
+.plan-compare .plan-compare-option-body { gap: 2px; }
+.plan-compare .plan-compare-option-title {
+  display: grid;
+  justify-content: start;
+  gap: 2px;
+}
+.plan-compare .plan-compare-option-scans {
+  padding-right: 1.75rem;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: #dbe4f5;
+}
+.plan-compare .plan-compare-option-price {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+.plan-compare .plan-compare-option-label:has(input:focus-visible),
+.plan-compare .plan-payment-mode-option:has(input:focus-visible) {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.plan-compare .plan-payment-mode legend { margin-bottom: 10px; }
+.plan-compare .plan-payment-mode-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option:only-child { grid-column: 1 / -1; }
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-text { display: contents; }
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option > input[type="radio"] { margin: 0; }
+.plan-compare .plan-payment-mode-choices .plan-compare-option-meta {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.plan-compare .plan-payment-mode-consent { margin-top: 10px; }
+/* Very narrow screens: payment options on top of each other so the text stays readable. */
+@media (max-width: 339px) {
+  .plan-compare .plan-payment-mode-choices { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Continue in its normal place (28 Dec 2026, final compact design): the
+   summary sits directly above the button and the purchase information
+   directly below it, in the page content (no fixed bar, no overlap). */
+.plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0.7rem 0 0.45rem; }
+.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin: 0 0 0.8rem; }
+
+/* Opening Subscriptions positions the page at Choose a plan, with a little
+   space above the heading (and below the iPhone status bar). */
+.plan-compare .plan-compare-heading { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+
+/* Compact payment part (28 Dec 2026): slightly smaller payment option cards
+   and purchase information, still easy to read (13-14 px text). The full
+   purchase information and all terms are kept; only the spacing is tighter. */
+.plan-compare .plan-payment-mode { margin: 0.8rem 0 0.4rem; }
+.plan-compare .plan-payment-mode legend { margin-bottom: 6px; }
+.plan-compare .plan-payment-mode-choices { gap: 8px; }
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option {
+  row-gap: 3px;
+  padding: 9px 12px;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option strong { font-size: 0.95rem; line-height: 1.25; }
+.plan-compare .plan-payment-mode-choices .plan-compare-option-meta { font-size: 0.82rem; line-height: 1.3; }
+.plan-compare .plan-payment-mode-consent { margin-top: 8px; font-size: 0.88rem; line-height: 1.35; }
+.plan-compare .billing-country-disclosure {
+  margin: 0 0 0.8rem;
+  padding: 0.7rem 0.85rem;
+}
+.plan-compare .billing-country-disclosure strong { margin-bottom: 0.2rem; font-size: 0.95rem; }
+.plan-compare .billing-country-disclosure p { font-size: 0.86rem; line-height: 1.38; }
+/* Choosing a payment option never moves the page: the browser must not shift
+   the scroll position when the consent box or purchase text changes height. */
+.plan-compare .plan-payment-mode,
+.plan-compare .billing-country-disclosure { overflow-anchor: none; }
+
+/* Final compact payment options (28 Dec 2026): about 58 px cards, title and
+   one-line explanation (longer languages may wrap). */
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option {
+  row-gap: 2px;
+  column-gap: 6px;
+  padding: 8px 9px;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option > input[type="radio"] {
+  width: 1rem;
+  height: 1rem;
+  min-width: 1rem;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option strong { font-size: 14px; line-height: 1.25; }
+.plan-compare .plan-payment-mode-choices .plan-compare-option-meta { font-size: 12.5px; line-height: 1.3; }
+/* "Payment options below" is hidden for now (the page scrolls there when a
+   plan is tapped). The button stays in the code so it can be shown again. */
+.plan-compare .plan-payment-hint { display: none !important; }
+
+/* Compact header and country (28 Dec 2026): the Subscriptions page from Home
+   and from Settings. Title and Back on one row, no small SETTINGS label, the
+   country label and select side by side with a short currency line, and
+   "Choose a plan" with "Per 30 days" on one row. Design only. */
+.more-hub-view:has(> #abonnemang) { position: relative; }
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading .eyebrow { display: none; }
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  margin-top: calc(10px + env(safe-area-inset-top, 0px));
+  padding-right: 120px;
+}
+/* Back keeps its place first in the page for keyboard and screen readers; it is
+   only drawn at the right end of the title row. */
+.more-hub-view:has(> #abonnemang) > .more-hub-back:first-child {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 0;
+  margin: 0;
+}
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 11rem);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+}
+.subscriptions-panel .plan-compare-country--compact > label { font-size: 0.95rem; line-height: 1.25; }
+.subscriptions-panel .plan-compare-country--compact > select { width: 100%; min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
+/* A second row (US state) and the notes use the full width. */
+.subscriptions-panel .plan-compare-country--compact > p { grid-column: 1 / -1; }
+.subscriptions-panel .plan-compare-country--compact > p { margin: 0; font-size: 0.82rem; line-height: 1.35; }
+.plan-compare .plan-compare-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 12px;
+  margin: 0.35rem 0 0.6rem;
+}
+.plan-compare .plan-compare-heading-row .plan-compare-heading { margin: 0; }
+.plan-compare .plan-compare-heading-row .plan-compare-subheading { margin: 0; font-size: 0.92rem; }
+.subscriptions-panel .plan-compare-country--compact { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+
+/* No-scroll payment page (28 Dec 2026): smaller header and Back, a one-row
+   country box, about 51 px plan cards, about 52 px payment options and
+   tighter section spacing, so Continue fits on the first screen, also with
+   Auto-renewal and its consent box. Text stays at least 12.5 px. Design only. */
+.more-hub-view:has(> #abonnemang) { gap: 8px; }
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading {
+  min-height: 36px;
+  margin-top: calc(4px + env(safe-area-inset-top, 0px));
+  padding-right: 104px;
+}
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading h1 { font-size: 1.45rem; line-height: 1.15; }
+.more-hub-view:has(> #abonnemang) > .more-hub-back:first-child {
+  top: calc(4px + env(safe-area-inset-top, 0px));
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.92rem;
+}
+.panel.subscriptions-panel { padding: 10px 14px 12px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact {
+  grid-template-columns: auto minmax(0, 10.5rem);
+  justify-content: space-between;
+  row-gap: 2px;
+  margin: 0 0 6px;
+  padding: 5px 10px;
+}
+.subscriptions-panel .plan-compare-country--compact > label { font-size: 0.9rem; white-space: nowrap; }
+.subscriptions-panel .plan-compare-country--compact > select { min-height: 36px; padding-top: 4px; padding-bottom: 4px; }
+.subscriptions-panel .plan-compare-country--compact > p { font-size: 0.8rem; line-height: 1.3; }
+.plan-compare .plan-compare-heading-row { margin: 0.15rem 0 0.4rem; }
+.plan-compare .plan-compare-heading-row .plan-compare-heading { font-size: 1.25rem; }
+.plan-compare .plan-compare-option-label { padding: 3px clamp(10px, 3.5vw, 14px); }
+.plan-compare .plan-compare-option-label > input[type="radio"] { top: 5px; }
+.plan-compare .plan-compare-option-body { gap: 1px; }
+.plan-compare .plan-compare-option-scans { line-height: 1.25; }
+.plan-compare .plan-compare-option-price { line-height: 1.1; }
+.plan-compare .plan-payment-mode { margin: 0.55rem 0 0.25rem; }
+.plan-compare .plan-payment-mode legend { margin-bottom: 4px; font-size: 1.05rem; }
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option { padding: 6px 9px; }
+.plan-compare .plan-payment-mode-consent { margin-top: 6px; font-size: 0.82rem; line-height: 1.3; }
+.plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0.45rem 0 0.3rem; }
+.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin: 0 0 0.7rem; }
+
+/* Whole payment view on one screen (28 Dec 2026), without scrolling: tighter
+   header, country box and section spacing; payment options with the radio
+   at the top right (like the plan cards) so the title gets the full width;
+   a smaller price summary; Continue 44 px tall. Text stays at least 12.5 px. */
+.more-hub-view:has(> #abonnemang) { gap: 6px; }
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading {
+  min-height: 34px;
+  margin-top: calc(2px + env(safe-area-inset-top, 0px));
+}
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading h1 { font-size: 1.35rem; }
+.more-hub-view:has(> #abonnemang) > .more-hub-back:first-child {
+  top: calc(2px + env(safe-area-inset-top, 0px));
+  min-height: 34px;
+}
+.panel.subscriptions-panel { padding: 8px 12px 10px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact { padding: 4px 10px; margin-bottom: 5px; }
+.subscriptions-panel .plan-compare-country--compact > select { min-height: 34px; }
+.plan-compare .plan-compare-heading-row { margin: 0.1rem 0 0.3rem; }
+.plan-compare .plan-compare-heading-row .plan-compare-heading { font-size: 1.15rem; }
+.plan-compare .plan-payment-mode { margin: 0.45rem 0 0.2rem; }
+.plan-compare .plan-payment-mode legend { margin-bottom: 3px; font-size: 1rem; }
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option {
+  position: relative;
+  display: block;
+  padding: 6px 30px 6px 10px;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option > input[type="radio"] {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  margin: 0;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-text { display: block; }
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option strong,
+.plan-compare .plan-payment-mode-choices .plan-compare-option-meta { display: block; }
+.plan-compare .plan-payment-mode-consent { margin-top: 5px; line-height: 1.25; }
+.plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0.35rem 0 0.25rem; font-size: 0.8rem; line-height: 1.3; }
+.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { min-height: 44px; margin: 0 0 0.55rem; }
+.plan-compare .billing-country-disclosure { padding-top: 0.55rem; }
+/* A little safety margin above the menu (bold text on iPhone). */
+.plan-compare .plan-compare-option-label { padding-top: 2px; padding-bottom: 2px; }
+.plan-compare .plan-compare-option-label > input[type="radio"] { top: 4px; }
+.plan-compare .plan-compare-option-list { gap: 5px; }
+.plan-compare .plan-compare-heading-row { margin: 0.05rem 0 0.25rem; }
+.plan-compare .plan-payment-mode { margin-top: 0.35rem; }
+.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin-bottom: 0.4rem; }
+.plan-compare .billing-country-disclosure { padding-top: 0.45rem; }
+
+/* Same compact country box for every country (28 Dec 2026): State of
+   residence sits beside its select, like the country. The full exchange and
+   bank fee text is in Purchase information. */
+.plan-compare .billing-country-disclosure-currency { margin: 0.35rem 0 0; }
+/* Room for the State row (USA) and longer summaries in other languages. */
+.more-hub-view:has(> #abonnemang) { gap: 4px; }
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading { min-height: 32px; margin-top: env(safe-area-inset-top, 0px); }
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading h1 { font-size: 1.25rem; }
+.more-hub-view:has(> #abonnemang) > .more-hub-back:first-child { top: env(safe-area-inset-top, 0px); min-height: 32px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact { padding: 3px 10px; row-gap: 3px; }
+.subscriptions-panel .plan-compare-country--compact > select { min-height: 32px; padding-top: 3px; padding-bottom: 3px; }
+.plan-compare .plan-compare-option-list { gap: 4px; }
+.plan-compare .plan-payment-mode { margin-top: 0.3rem; }
+.plan-compare .plan-payment-mode legend { margin-bottom: 2px; }
+.plan-compare .plan-payment-mode-consent { margin-top: 4px; }
+.plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0.3rem 0 0.2rem; }
+.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin-bottom: 0.3rem; }
+.plan-compare .billing-country-disclosure { padding-top: 0.35rem; }
+/* The compact selects win over the older Choose-a-paid-plan rule (40 px). */
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact > select { min-height: 32px; padding-top: 3px; padding-bottom: 3px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact > label { font-size: 0.9rem; white-space: nowrap; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact { row-gap: 1px; padding: 2px 10px 3px; }
+.panel.subscriptions-panel { padding-top: 5px; }
+.plan-compare .plan-compare-heading-row { margin: 0 0 0.2rem; }
+
+/* Final visual tune (28 Dec 2026): a little more space between plan cards,
+   slightly lower payment cards (always the same height), and a little more
+   room in the country and state selects. Text sizes unchanged. */
+.plan-compare .plan-compare-option-list { gap: 6px; }
+.plan-compare .plan-payment-mode-choices { align-items: stretch; }
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option { height: 100%; box-sizing: border-box; padding-top: 3px; padding-bottom: 3px; }
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option > input[type="radio"] { top: 6px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact { grid-template-columns: auto minmax(0, 11.5rem); column-gap: 12px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact > select { min-height: 34px; padding-top: 4px; padding-bottom: 4px; padding-left: 12px; }
+.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin-bottom: 0.2rem; }
+.plan-compare .billing-country-disclosure { padding-top: 0.25rem; }
+
+/* One plan per row (28 Dec 2026): the radio at the left, the number of scans
+   beside it and the price right-aligned on the same row. Thinner frames, even
+   spacing and the same purple selection; the whole row is the label, so the
+   whole row is tappable. Slightly taller country and state selects. */
+.plan-compare .plan-compare-option-list { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.plan-compare .plan-compare-option:last-child:nth-child(odd) { grid-column: auto; }
+.plan-compare .plan-compare-option-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding: 2px clamp(12px, 3.5vw, 14px) 2px 10px;
+  border-width: 1px;
+}
+.plan-compare .plan-compare-option--selected .plan-compare-option-label { box-shadow: 0 0 0 1px var(--plan-purple); }
+.plan-compare .plan-compare-option-label > input[type="radio"] {
+  position: static;
+  width: 1.2rem;
+  height: 1.2rem;
+  min-width: 1.2rem;
+  margin: 0;
+}
+.plan-compare .plan-compare-option-body { flex: 1 1 auto; gap: 0; }
+.plan-compare .plan-compare-option-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.plan-compare .plan-compare-option-scans { padding-right: 0; line-height: 1.25; }
+.plan-compare .plan-compare-option-price { text-align: right; white-space: nowrap; line-height: 1.2; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact { row-gap: 5px; padding: 3px 10px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact > select { min-height: 38px; padding-top: 6px; padding-bottom: 6px; }

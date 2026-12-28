@@ -92,6 +92,27 @@ describe('Country switching on Subscriptions', () => {
     expect([...document.querySelectorAll('input[name="payment-mode"]')].filter((input) => input.checked)).toHaveLength(1)
   })
 
+  it('sends one payment request, also after a double tap and a country change while it is on its way', async () => {
+    getSession.mockResolvedValue({ data: { session: { access_token: 'session-token', user: { user_metadata: { age_confirmed_18: true, residence_country: 'SE' } } } } })
+    const fetchMock = vi.fn((url) => (String(url).includes('/api/billing/checkout')
+      ? new Promise(() => {})
+      : Promise.resolve({ json: async () => ({ comparison, ok: true, public_auto_renew_available: true }), ok: true, status: 200 })))
+    vi.stubGlobal('fetch', fetchMock)
+    await changeAppLanguage('en')
+    render(<PlanComparison isAuthenticated />)
+    await screen.findByText('Per 30 days')
+    await act(async () => {})
+    const checkoutCalls = () => fetchMock.mock.calls.filter((call) => String(call[0]).includes('/api/billing/checkout')).length
+    await act(async () => { fireEvent.click(continueButton()); fireEvent.click(continueButton()) })
+    await act(async () => {})
+    expect(checkoutCalls()).toBe(1)
+    fireEvent.change(countrySelect(), { target: { value: 'FR' } })
+    await act(async () => { fireEvent.click(continueButton()) })
+    await act(async () => {})
+    expect(checkoutCalls()).toBe(1)
+    expect(openHostedCheckout).not.toHaveBeenCalled()
+  })
+
   it('uses the same short currency line for every country and keeps the exchange information in Purchase information', async () => {
     await renderPicker()
     expect(document.querySelector('.plan-compare-country-currency').textContent).toBe('You will be charged in SEK.')

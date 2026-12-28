@@ -218,8 +218,12 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   useEffect(() => onBillingChanged(() => setReloadKey((value) => value + 1)), [])
   useAppUpdateBlock('payment', Boolean(checkout.pending) || change.busy || undo.busy)
 
+  // One payment request at a time, also if a country change or a second tap
+  // clears the pending state while a request is still on its way.
+  const checkoutInFlightRef = useRef(false)
+
   async function buyPlan(offerKey) {
-    if (!supabase || checkout.pending) return
+    if (!supabase || checkout.pending || checkoutInFlightRef.current) return
     if (!countryReady) {
       const regionMissing = isPaymentCountryEnabled(billingCountry) && regionRequired(billingCountry)
       setCheckout({ pending: null, error: t(regionMissing ? 'billing.regionBeforePayment' : 'billing.countryBeforePayment') })
@@ -230,6 +234,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       return
     }
     setCheckout({ pending: offerKey, error: '' })
+    checkoutInFlightRef.current = true
     try {
       const { data } = await supabase.auth.getSession()
       const token = data?.session?.access_token
@@ -255,11 +260,13 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       openHostedCheckout(url.href)
     } catch (error) {
       setCheckout({ pending: null, error: error.message || t('billing.paymentCouldNotStart') })
+    } finally {
+      checkoutInFlightRef.current = false
     }
   }
   // Immediate upgrade: the full price of the new plan, paid now through SumUp.
   async function upgradePlan(offerKey) {
-    if (!supabase || checkout.pending) return
+    if (!supabase || checkout.pending || checkoutInFlightRef.current) return
     if (!upgradeConsent) {
       setCheckout({ pending: null, error: t('billing.upgradeConsentRequired') })
       return
@@ -269,6 +276,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       return
     }
     setCheckout({ pending: offerKey, error: '' })
+    checkoutInFlightRef.current = true
     try {
       const token = await sessionToken()
       if (!token) throw new Error(t('billing.loginToPay'))
@@ -293,6 +301,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       openHostedCheckout(url.href)
     } catch (error) {
       setCheckout({ pending: null, error: error.message || t('billing.paymentCouldNotStart') })
+    } finally {
+      checkoutInFlightRef.current = false
     }
   }
 

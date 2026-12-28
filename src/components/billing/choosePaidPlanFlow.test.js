@@ -17,7 +17,7 @@ describe('Choose a paid plan from Home', () => {
     expect(more).toContain("setPlansOnlyRequest(folder === 'abonnemang' && navigationIntent?.plansOnly === true)")
     expect(more).toContain("if (plansOnlyRequest && activeFolder !== 'abonnemang') setPlansOnlyRequest(false)")
     expect(more).toContain('{plansOnly ? null : <PlanUsagePanel')
-    expect(more).toMatch(/<PlanComparison key=\{userId\}/)
+    expect(more).toMatch(/<PlanComparison key=\{`plans-\$\{userId\}`\}/)
     expect(more).toMatch(/<CancelSubscriptionSelfService /)
     expect(more).toMatch(/<ContractWithdrawal /)
   })

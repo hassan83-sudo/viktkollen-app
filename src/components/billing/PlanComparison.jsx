@@ -196,6 +196,23 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     }
   }, [isAuthenticated, returnedCheckoutId])
   const statusCheckoutId = returnedCheckoutId || resumedCheckoutId
+  // When the page is shown again (back from another app, a restored page),
+  // render once more so the radios, consent box and selects show React's
+  // current choice, never a state the browser kept or restored on its own.
+  const [, setShownTick] = useState(0)
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const resync = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      setShownTick((value) => value + 1)
+    }
+    window.addEventListener('pageshow', resync)
+    document.addEventListener('visibilitychange', resync)
+    return () => {
+      window.removeEventListener('pageshow', resync)
+      document.removeEventListener('visibilitychange', resync)
+    }
+  }, [])
   const [reloadKey, setReloadKey] = useState(0)
   // Reload after a cancellation or purchase confirmed elsewhere on the page.
   useEffect(() => onBillingChanged(() => setReloadKey((value) => value + 1)), [])
@@ -486,10 +503,17 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               setBillingCountry(code)
               setBillingRegion('')
               setCheckout({ pending: null, error: '' })
+              // New country = new purchase terms: consent is asked again.
+              setAutoRenewConsent(false)
+              setUpgradeConsent(false)
+              setPlanChangeConsent(false)
             }}
             onRegionChange={(code) => {
               setBillingRegion(code)
               setCheckout({ pending: null, error: '' })
+              setAutoRenewConsent(false)
+              setUpgradeConsent(false)
+              setPlanChangeConsent(false)
             }}
           />
         ) : null}
@@ -498,7 +522,13 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   const purchaseInfo = (
     <>
         {isAuthenticated && billingCountry ? (
-          <CountryPurchaseNotice country={billingCountry} offerAutoRenewal={autoRenewCheckoutAvailable && ((!paid || isUpgrade) ? paymentMode === 'recurring' : true)} price={noticePrice} />
+          <CountryPurchaseNotice
+            country={billingCountry}
+            offerAutoRenewal={autoRenewCheckoutAvailable && ((!paid || isUpgrade) ? paymentMode === 'recurring' : true)}
+            price={noticePrice}
+            detail={!isAdmin && billingCountry !== 'SE' ? t('billing.currencyNotice') : ''}
+            detailLang={language}
+          />
         ) : null}
         {billingCountry === 'US' && billingRegion === 'US-FL' ? (
           <p role="note"><strong>Florida consumer cancellation rights:</strong> You may cancel your purchase without penalty or obligation within 3 business days of the purchase date and receive a full refund. You may also cancel if, on a doctor's order, you cannot physically receive the services or if the services cease to be offered as stated. For these additional reasons, a proportionate charge for services already used may apply. To request cancellation, email support@appsonthego.se with the subject Florida cancellation and include your purchase reference and purchase date. We handle eligible refunds manually. Any refund required under Florida law will be issued within 20 days after receiving your cancellation notice.</p>
@@ -617,12 +647,15 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                         <input
                           type="radio"
                           name="plan-tier"
+                          autoComplete="off"
                           checked={selected}
                           onChange={() => {
                             setSelectedOfferKey(plan.offerKey)
                             setCheckout({ pending: null, error: '' })
                             setChange({ target: null, busy: false, notice: '' })
                             setUpgradeConsent(false)
+                            // New price = new terms: auto-renewal consent is asked again.
+                            setAutoRenewConsent(false)
                           }}
                         />
                         <span className="plan-compare-option-body">
@@ -670,6 +703,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                     <input
                       type="radio"
                       name="payment-mode"
+                      autoComplete="off"
                       checked={paymentMode === 'one_time'}
                       onChange={() => {
                         setPaymentMode('one_time')
@@ -687,6 +721,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                     <input
                       type="radio"
                       name="payment-mode"
+                      autoComplete="off"
                       checked={paymentMode === 'recurring'}
                       onChange={() => {
                         setPaymentMode('recurring')
@@ -704,6 +739,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                     <label className="plan-payment-mode-consent">
                       <input
                         type="checkbox"
+                        autoComplete="off"
                         checked={autoRenewConsent}
                         onChange={(event) => {
                           setAutoRenewConsent(event.target.checked)

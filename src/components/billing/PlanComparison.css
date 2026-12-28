@@ -481,8 +481,6 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 .subscriptions-panel .plan-compare-country--compact > label { font-size: 0.95rem; line-height: 1.25; }
 .subscriptions-panel .plan-compare-country--compact > select { width: 100%; min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
 /* A second row (US state) and the notes use the full width. */
-.subscriptions-panel .plan-compare-country--compact > label ~ label,
-.subscriptions-panel .plan-compare-country--compact > label ~ label + select,
 .subscriptions-panel .plan-compare-country--compact > p { grid-column: 1 / -1; }
 .subscriptions-panel .plan-compare-country--compact > p { margin: 0; font-size: 0.82rem; line-height: 1.35; }
 .plan-compare .plan-compare-heading-row {
@@ -524,7 +522,6 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 }
 .subscriptions-panel .plan-compare-country--compact > label { font-size: 0.9rem; white-space: nowrap; }
 .subscriptions-panel .plan-compare-country--compact > select { min-height: 36px; padding-top: 4px; padding-bottom: 4px; }
-.subscriptions-panel .plan-compare-country--compact > label ~ label { white-space: normal; }
 .subscriptions-panel .plan-compare-country--compact > p { font-size: 0.8rem; line-height: 1.3; }
 .plan-compare .plan-compare-heading-row { margin: 0.15rem 0 0.4rem; }
 .plan-compare .plan-compare-heading-row .plan-compare-heading { font-size: 1.25rem; }
@@ -587,3 +584,8 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 .plan-compare .plan-payment-mode { margin-top: 0.35rem; }
 .plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin-bottom: 0.4rem; }
 .plan-compare .billing-country-disclosure { padding-top: 0.45rem; }
+
+/* Same compact country box for every country (28 Dec 2026): State of
+   residence sits beside its select, like the country. The full exchange and
+   bank fee text is in Purchase information. */
+.plan-compare .billing-country-disclosure-currency { margin: 0.35rem 0 0; }

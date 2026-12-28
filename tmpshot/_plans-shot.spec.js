@@ -36,7 +36,9 @@ for (const width of [390, 360, 320]) {
       const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top + window.scrollY), Math.round(b.width), Math.round(b.height)] }
       const opts = [...document.querySelectorAll('.plan-compare-option')].map(li => { const b = li.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top + window.scrollY), Math.round(b.width)] })
       const pays = [...document.querySelectorAll('.plan-payment-mode-option')].map(li => { const b = li.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top + window.scrollY), Math.round(b.width)] })
-      return { heading: r('.plan-compare-heading'), continue: r('button.plan-compare-continue'), opts, pays, overflowX: document.documentElement.scrollWidth - window.innerWidth }
+      const lines = (sel) => [...document.querySelectorAll(sel)].map(e => { const lh = parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.2; return Math.round(e.getBoundingClientRect().height / lh) })
+      const hts = (sel) => [...document.querySelectorAll(sel)].map(e => Math.round(e.getBoundingClientRect().height))
+      return { scansLines: lines('.plan-compare-option-scans'), priceLines: lines('.plan-compare-option-price'), payTitleLines: lines('.plan-payment-mode-option strong'), payHintLines: lines('.plan-payment-mode-option .plan-compare-option-meta'), cardH: hts('.plan-compare-option'), payH: hts('.plan-payment-mode-option'), priceFont: document.querySelector('.plan-compare-option-price') && getComputedStyle(document.querySelector('.plan-compare-option-price')).fontSize, heading: r('.plan-compare-heading'), continue: r('button.plan-compare-continue'), opts, pays, overflowX: document.documentElement.scrollWidth - window.innerWidth }
     })
     console.log('W' + width + ' ' + JSON.stringify(info) + ' continueText=' + (await btn.count() ? await btn.textContent() : 'none'))
   })

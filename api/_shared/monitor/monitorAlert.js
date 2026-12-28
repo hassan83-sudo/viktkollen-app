@@ -31,7 +31,20 @@ export function monitorAlertEmail({ kind, fingerprint, severity, classification,
 }
 
 function hourBucket(now) {
-  return Math.floor(now.getTime() / HOUR_MS)
+  return Math.floor((now instanceof Date ? now : new Date(now)).getTime() / HOUR_MS)
+}
+
+/** Same key on every serverless instance for one fingerprint during the UTC hour. */
+export function monitorAlertIdempotencyKey({ kind = 'bug', fingerprint, now = new Date() } = {}) {
+  return `monitor-${kind}:${String(fingerprint || '').slice(0, 48)}:${hourBucket(now)}`.slice(0, 256)
+}
+
+function acceptedMessageId(response, body) {
+  const id = body?.id ? String(body.id).slice(0, 120) : ''
+  if (!id) return ''
+  if (response?.ok) return id
+  if (Number(response?.status) === 409) return id
+  return ''
 }
 
 export function resetMonitorAlertsForTests() {
@@ -51,18 +64,23 @@ export async function sendConfirmedMonitorAlert(input = {}, {
   const config = monitorAlertConfig(env)
   if (!config.ok) return { ok: true, skipped: config.disabled ? 'disabled' : 'not_configured', missing: config.missing }
 
-  const key = `${input.kind || 'bug'}:${fingerprint}:${hourBucket(now instanceof Date ? now : new Date())}`
-  if (sentAt.has(key)) return { ok: true, skipped: 'cooldown', stored: false }
-  sentAt.set(key, Date.now())
+  const localKey = `${input.kind || 'bug'}:${fingerprint}:${hourBucket(now)}`
+  if (sentAt.has(localKey)) return { ok: true, skipped: 'cooldown', stored: false }
+  sentAt.set(localKey, Date.now())
 
   const email = monitorAlertEmail({ ...input, fingerprint })
+  const idempotencyKey = monitorAlertIdempotencyKey({
+    fingerprint,
+    kind: input.kind || 'bug',
+    now,
+  })
   try {
     const response = await fetchImpl('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${config.apiKey}`,
         'Content-Type': 'application/json',
-        'Idempotency-Key': `monitor-${key}`.slice(0, 256),
+        'Idempotency-Key': idempotencyKey,
       },
       body: JSON.stringify({
         from: config.from,
@@ -72,13 +90,14 @@ export async function sendConfirmedMonitorAlert(input = {}, {
       }),
     })
     const body = await response.json().catch(() => ({}))
-    if (!response.ok || !body?.id) {
-      sentAt.delete(key)
+    const messageId = acceptedMessageId(response, body)
+    if (!messageId) {
+      sentAt.delete(localKey)
       return { ok: false, skipped: 'resend_failed' }
     }
-    return { ok: true, messageId: String(body.id).slice(0, 120), to: config.to }
+    return { ok: true, messageId, to: config.to }
   } catch {
-    sentAt.delete(key)
+    sentAt.delete(localKey)
     return { ok: false, skipped: 'resend_unreachable' }
   }
 }

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MONITOR_ALERT_TO } from '../../../src/services/bugMonitor/monitorContract.js'
 import {
   monitorAlertEmail,
+  monitorAlertIdempotencyKey,
   resetMonitorAlertsForTests,
   sendConfirmedMonitorAlert,
 } from './monitorAlert.js'
@@ -53,6 +54,31 @@ describe('monitor alerts', () => {
     const body = JSON.parse(fetchImpl.mock.calls[1][1].body)
     expect(body.to).toEqual(MONITOR_ALERT_TO)
     expect(JSON.stringify(body)).not.toMatch(/hunter2|person@|secret-token/)
+    expect(fetchImpl.mock.calls[1][1].headers['Idempotency-Key']).toBe(
+      monitorAlertIdempotencyKey({ kind: 'bug', fingerprint: 'render-abcd1234', now }),
+    )
+  })
+
+  it('reuses the same Resend idempotency key across serverless instances', async () => {
+    const now = new Date('2026-12-28T12:59:00.000Z')
+    const input = {
+      classification: 'confirmed',
+      feature: 'app',
+      fingerprint: 'render-abcd1234',
+      kind: 'bug',
+      severity: 'high',
+    }
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ id: 'msg-shared' }) })
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ id: 'msg-shared' }) })
+
+    expect(await sendConfirmedMonitorAlert(input, { env, fetchImpl, now })).toMatchObject({ ok: true, messageId: 'msg-shared' })
+    resetMonitorAlertsForTests()
+    expect(await sendConfirmedMonitorAlert(input, { env, fetchImpl, now })).toMatchObject({ ok: true, messageId: 'msg-shared' })
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    const keys = fetchImpl.mock.calls.map((call) => call[1].headers['Idempotency-Key'])
+    expect(keys[0]).toBe(keys[1])
+    expect(keys[0]).toBe(monitorAlertIdempotencyKey({ kind: 'bug', fingerprint: 'render-abcd1234', now }))
   })
 
   it('does not email suspected or medium events', async () => {

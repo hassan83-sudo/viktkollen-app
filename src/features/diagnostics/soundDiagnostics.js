@@ -4,8 +4,8 @@
 // camera, audio, speech, vibration or media playback, and what happens at start,
 // tab change, close and reopen. It never starts the camera, microphone, audio
 // or vibration itself, and records no personal data, images or recordings:
-// only API names, constraint kinds, own static file names, section titles,
-// counts and short code locations.
+// only API names, constraint kinds, media source kinds (not filenames),
+// section titles, counts and short app code locations.
 //
 // It is switched on per device by the admin panel (localStorage flag) and is
 // installed at startup only when that flag exists, so ordinary customers never
@@ -16,10 +16,50 @@
 
 export const DIAG_FLAG_KEY = 'infoonthego:sound-diagnostics'
 export const DIAG_LOG_KEY = 'infoonthego:sound-diagnostics-log'
+export const SOUND_DIAGNOSTICS_VERSION = 'v5'
 const PENDING_CAMERA_KEY = 'infoonthego:sound-diagnostics-camera-open'
 const SLOW_REQUEST_MS = 8000
 const MAX_ENTRIES = 600
 const SNAPSHOT_MS = 5000
+const UUID_SEGMENT = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+const EMAIL_SEGMENT = /[^\s/]+@[^\s/]+/i
+const LONG_ID_SEGMENT = /^[A-Za-z0-9_-]{16,}$/
+
+export function classifyMediaSrc(src) {
+  const raw = String(src || '')
+  if (!raw) return '-'
+  if (raw.startsWith('blob:')) return 'blob'
+  if (raw.startsWith('data:')) return 'data'
+  if (raw.startsWith('file:')) return 'file'
+  if (raw.startsWith('mediastream:')) return 'stream'
+  try {
+    const url = new URL(raw, 'https://infoonthego.invalid')
+    if (url.protocol === 'blob:') return 'blob'
+    if (url.protocol === 'data:') return 'data'
+    if (url.protocol === 'file:') return 'file'
+    const host = url.hostname
+    const appHost = host === 'infoonthego.invalid' || host.endsWith('infoonthego.vercel.app') || host === 'infoonthego.com' || host.endsWith('.infoonthego.com')
+    return appHost ? 'app-asset' : 'remote-media'
+  } catch {
+    return 'unknown'
+  }
+}
+
+export function sanitizeNetworkPath(input, base = typeof window === 'undefined' ? 'https://infoonthego.invalid' : window.location.href) {
+  try {
+    const url = new URL(typeof input === 'string' ? input : input?.url || '', base)
+    const pathname = url.pathname || '/'
+    if (!pathname.startsWith('/api/') && !pathname.startsWith('/assets/')) return '/app'
+    const parts = pathname.split('/').map((part) => {
+      if (!part) return part
+      if (UUID_SEGMENT.test(part) || EMAIL_SEGMENT.test(part) || LONG_ID_SEGMENT.test(part)) return ':id'
+      return part.slice(0, 40)
+    })
+    return parts.join('/').slice(0, 80) || '/'
+  } catch {
+    return '?'
+  }
+}
 
 const state = {
   installed: false,
@@ -195,10 +235,9 @@ function installMedia() {
   }
   const P = typeof HTMLMediaElement !== 'undefined' ? HTMLMediaElement.prototype : null
   const describe = (el) => {
-    if (el.srcObject) return `${el.tagName.toLowerCase()} camera-stream`
-    const src = el.currentSrc || el.src || ''
-    const file = src.startsWith('blob:') ? 'blob' : src.split('/').pop()?.split('?')[0] || '-'
-    return `${el.tagName.toLowerCase()} ${file} muted=${el.muted}`
+    const tag = String(el?.tagName || 'media').toLowerCase()
+    if (el?.srcObject) return `${tag} camera-stream muted=${Boolean(el.muted)}`
+    return `${tag} ${classifyMediaSrc(el?.currentSrc || el?.src || '')} muted=${Boolean(el.muted)}`
   }
   if (P) {
     wrapMethod(P, 'play', (original) => function play() { record('media.play', describe(this), true); return original.call(this) })
@@ -336,17 +375,14 @@ function installViewportAndNetwork() {
   window.addEventListener('offline', () => record('network.offline'))
   const nativeFetch = window.fetch
   if (typeof nativeFetch === 'function' && !nativeFetch.__soundDiag) {
-    const pathOf = (input) => {
-      try { return new URL(typeof input === 'string' ? input : input?.url || '', window.location.href).pathname.slice(0, 60) } catch { return '?' }
-    }
     const wrapped = function (input, init) {
       const started = Date.now()
       return nativeFetch.call(this, input, init).then((res) => {
         const ms = Date.now() - started
-        if (!res.ok || ms > SLOW_REQUEST_MS) record(res.ok ? 'network.slow' : 'network.error', `${pathOf(input)} ${res.status} ${ms} ms`)
+        if (!res.ok || ms > SLOW_REQUEST_MS) record(res.ok ? 'network.slow' : 'network.error', `${sanitizeNetworkPath(input)} ${res.status} ${ms} ms`)
         return res
       }, (error) => {
-        record('network.failed', `${pathOf(input)} ${error?.name || 'error'} ${Date.now() - started} ms`)
+        record('network.failed', `${sanitizeNetworkPath(input)} ${error?.name || 'error'} ${Date.now() - started} ms`)
         throw error
       })
     }
@@ -366,7 +402,7 @@ function installLifecycle(startReason) {
       storage()?.removeItem(PENDING_CAMERA_KEY)
     }
   } catch { /* ignore */ }
-  record(startReason, `${nav?.type || 'navigate'} ${standalone ? 'installed-app' : 'browser'}${ios ? ` iOS ${ios}` : ''}`)
+  record(startReason, `${nav?.type || 'navigate'} ${standalone ? 'installed-app' : 'browser'}${ios ? ` iOS ${ios}` : ''} diag-${SOUND_DIAGNOSTICS_VERSION}`)
   const on = (target, type, fn) => target.addEventListener(type, fn, { capture: true })
   on(document, 'visibilitychange', () => {
     record(document.visibilityState === 'hidden' ? 'app.hidden' : 'app.visible')

@@ -46,6 +46,7 @@ describe('sound diagnostics (admin-only, passive)', () => {
     await new Promise((resolve) => setTimeout(resolve, 450))
     expect(JSON.parse(window.localStorage.getItem(diag.DIAG_LOG_KEY)).length).toBeGreaterThan(0)
     expect(diag.formatSoundDiagnosticsLog()).toMatch(/camera\/mic\.request video/)
+    expect(diag.getSoundDiagnosticsLog().find((e) => e.k === 'app.start')?.d).toMatch(/diag-v5/)
 
     diag.disableSoundDiagnostics()
     const before = diag.getSoundDiagnosticsLog().length
@@ -88,6 +89,20 @@ describe('sound diagnostics (admin-only, passive)', () => {
 
     diag.markObservation('click-heard')
     expect(diag.getSoundDiagnosticsLog().map((e) => e.k)).toContain('mark.click-heard')
+  })
+
+  it('classifies media sources without private filenames and strips ids from request paths', async () => {
+    const diag = await freshModule()
+    expect(diag.classifyMediaSrc('blob:https://infoonthego.vercel.app/abc')).toBe('blob')
+    expect(diag.classifyMediaSrc('data:audio/wav;base64,AAAA')).toBe('data')
+    expect(diag.classifyMediaSrc('file:///var/mobile/IMG_9041.JPG')).toBe('file')
+    expect(diag.classifyMediaSrc('/tropical-home-background.webp')).toBe('app-asset')
+    expect(diag.classifyMediaSrc('https://cdn.example/user-scan-cat.jpg')).toBe('remote-media')
+    expect(diag.classifyMediaSrc('file:///var/mobile/IMG_9041.JPG')).not.toMatch(/IMG_|9041|\.JPG/i)
+    expect(diag.sanitizeNetworkPath('/api/billing/user/550e8400-e29b-41d4-a716-446655440000/usage'))
+      .toBe('/api/billing/user/:id/usage')
+    expect(diag.sanitizeNetworkPath('/api/ai-help/tickets?token=secret-value')).toBe('/api/ai-help/tickets')
+    expect(diag.sanitizeNetworkPath('https://x.example/photos/scan-from-hassan.jpg')).toBe('/app')
   })
 
   it('reports when the previous session ended while the system camera was open, and logs zoom and network in snapshots', async () => {

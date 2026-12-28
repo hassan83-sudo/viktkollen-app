@@ -222,7 +222,7 @@ describe('PlanComparison', () => {
     const buy = await screen.findByRole('button', { name: 'Continue with SEK 12' })
     fireEvent.change(screen.getByLabelText('Country of residence'), { target: { value: 'US' } })
     expect(buy.disabled).toBe(true)
-    fireEvent.change(screen.getByLabelText('Which state do you live in?'), { target: { value: 'US-TX' } })
+    fireEvent.change(screen.getByLabelText('State of residence'), { target: { value: 'US-TX' } })
     expect(buy.disabled).toBe(false)
     fireEvent.click(buy)
     await waitFor(() => {

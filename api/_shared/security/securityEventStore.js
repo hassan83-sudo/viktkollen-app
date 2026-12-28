@@ -2,6 +2,7 @@ import { waitUntil as vercelWaitUntil } from '@vercel/functions'
 
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { classifySecurityEvent } from '../../../src/services/security/securityEvents.js'
+import { sendConfirmedMonitorAlert } from '../monitor/monitorAlert.js'
 
 let waitUntilOverride = null
 
@@ -21,7 +22,19 @@ export async function recordSecurityEvent(input, { client } = {}) {
       p_severity: event.severity,
       p_feature: event.feature,
     })
-    return !error && Number.isSafeInteger(Number(data)) && Number(data) > 0
+    const ok = !error && Number.isSafeInteger(Number(data)) && Number(data) > 0
+    if (ok && (event.type === 'CROSS_USER_ACCESS_DENIED' || event.type === 'QUOTA_BYPASS_ATTEMPT')) {
+      const fingerprint = event.type === 'QUOTA_BYPASS_ATTEMPT' ? 'security-quota-bypass' : 'security-cross-user'
+      const pending = sendConfirmedMonitorAlert({
+        classification: 'confirmed',
+        feature: event.feature,
+        fingerprint,
+        kind: 'security',
+        severity: event.severity === 'critical' ? 'critical' : 'high',
+      }).catch(() => {})
+      try { (waitUntilOverride || vercelWaitUntil)(pending) } catch { /* tests and local */ }
+    }
+    return ok
   } catch {
     return false
   }

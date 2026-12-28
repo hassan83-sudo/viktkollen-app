@@ -9,10 +9,12 @@ const FEATURES = new Set([
   'body-scan',
   'camera',
   'food-scan',
+  'nature-scan',
   'other',
 ])
 
 const ERROR_TYPES = new Set([
+  'accuracy',
   'ai-help',
   'auth',
   'chunkLoad',
@@ -22,7 +24,9 @@ const ERROR_TYPES = new Set([
   'permission',
   'rateLimit',
   'render',
+  'resource',
   'server',
+  'startup',
   'storage',
   'timeout',
   'unknown',
@@ -36,6 +40,7 @@ function cleanToken(value, allow, fallback) {
 
 export function mapBugFeature(area) {
   const text = String(area || '').toLowerCase()
+  if (text.includes('nature')) return 'nature-scan'
   if (text.includes('food') || text.includes('nutrition') || text.includes('meal')) return 'food-scan'
   if (text.includes('body')) return 'body-scan'
   if (text.includes('camera')) return 'camera'

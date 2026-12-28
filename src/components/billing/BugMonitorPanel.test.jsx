@@ -41,6 +41,7 @@ describe('AI Bug Monitor panel', () => {
               count: 3,
               errorType: 'render',
               feature: 'app',
+              classification: 'confirmed',
               fingerprint: 'render-abcd1234',
               latestAt: '2026-10-15T08:00:00.000Z',
               severity: 'high',
@@ -56,12 +57,13 @@ describe('AI Bug Monitor panel', () => {
 
     render(<BugMonitorPanel token="admin-token" />)
     fireEvent.click(screen.getByText('AI Bug Monitor'))
-    expect(await screen.findByText('Översikten sparas i databasen. Bara en administratör kan läsa den.')).toBeTruthy()
+    expect(await screen.findByText(/Översikten sparas i databasen/)).toBeTruthy()
     expect(screen.getByText('Nya fel 1')).toBeTruthy()
     expect(screen.getByText('Återkommande 2')).toBeTruthy()
     expect(screen.getAllByText('Drabbade 4').length).toBeGreaterThan(0)
     expect(screen.getByText('Hög')).toBeTruthy()
     expect(screen.getByText('Återkommande')).toBeTruthy()
+    expect(screen.getByText('Bekräftat fel')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Förbered undersökning render-abcd1234' }))
     expect(await screen.findByText('Gren fix/bug-render-abcd1234')).toBeTruthy()

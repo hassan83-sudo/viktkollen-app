@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto'
 import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../aiRouteErrors.js'
 import { requireBillingAdmin } from '../billing/admin.js'
 import { verifySupabaseUser } from '../verifySupabaseUser.js'
-import { planBugInvestigation } from '../../../src/services/bugMonitor/bugMonitor.js'
+import { waitUntil as vercelWaitUntil } from '@vercel/functions'
+import { planBugInvestigation, sanitizeBugReport } from '../../../src/services/bugMonitor/bugMonitor.js'
 import { resolveBugMonitorStore } from '../../../src/services/bugMonitor/bugMonitorStore.js'
+import { sendConfirmedMonitorAlert } from '../monitor/monitorAlert.js'
 
 let testAdminCheck = null
 
@@ -71,8 +73,21 @@ function unavailable(response, requestId) {
     requestId,
     retryable: true,
     safeMessage: 'Felövervakningen är inte tillgänglig just nu.',
+    skipMonitor: true,
     status: 503,
   })
+}
+
+function queueAlert(accepted) {
+  if (accepted?.stored !== true) return
+  const pending = sendConfirmedMonitorAlert({
+    classification: accepted.classification,
+    feature: accepted.feature || 'app',
+    fingerprint: accepted.fingerprint,
+    kind: 'bug',
+    severity: accepted.severity,
+  }).catch(() => ({ ok: false }))
+  try { vercelWaitUntil(pending) } catch { /* tests and local */ }
 }
 
 export default async function handler(request, response) {
@@ -86,6 +101,7 @@ export default async function handler(request, response) {
       return sendSafeAiError(response, {
         code: admin.error?.code || aiRouteErrorCodes.AUTH_REQUIRED,
         requestId,
+        skipMonitor: true,
         status: admin.status || 401,
       })
     }
@@ -104,6 +120,7 @@ export default async function handler(request, response) {
     return sendSafeAiError(response, {
       code: aiRouteErrorCodes.INVALID_REQUEST,
       requestId,
+      skipMonitor: true,
       status: 405,
     })
   }
@@ -113,6 +130,7 @@ export default async function handler(request, response) {
     return sendSafeAiError(response, {
       code: aiRouteErrorCodes.REQUEST_TOO_LARGE,
       requestId,
+      skipMonitor: true,
       status: 413,
     })
   }
@@ -120,6 +138,7 @@ export default async function handler(request, response) {
     return sendSafeAiError(response, {
       code: aiRouteErrorCodes.INVALID_REQUEST,
       requestId,
+      skipMonitor: true,
       status: 400,
     })
   }
@@ -130,6 +149,7 @@ export default async function handler(request, response) {
       return sendSafeAiError(response, {
         code: admin.error?.code || aiRouteErrorCodes.AUTH_REQUIRED,
         requestId,
+        skipMonitor: true,
         status: admin.status || 401,
       })
     }
@@ -147,6 +167,7 @@ export default async function handler(request, response) {
         return sendSafeAiError(response, {
           code: aiRouteErrorCodes.INVALID_REQUEST,
           requestId,
+          skipMonitor: true,
           status: 404,
         })
       }
@@ -161,6 +182,7 @@ export default async function handler(request, response) {
         return sendSafeAiError(response, {
           code: aiRouteErrorCodes.INVALID_REQUEST,
           requestId,
+          skipMonitor: true,
           status: 404,
         })
       }
@@ -169,6 +191,7 @@ export default async function handler(request, response) {
     return sendSafeAiError(response, {
       code: aiRouteErrorCodes.INVALID_REQUEST,
       requestId,
+      skipMonitor: true,
       status: 400,
     })
   }
@@ -178,6 +201,7 @@ export default async function handler(request, response) {
     return sendSafeAiError(response, {
       code: actor.error.error?.code || aiRouteErrorCodes.AUTH_INVALID,
       requestId,
+      skipMonitor: true,
       status: actor.error.status || 401,
     })
   }
@@ -187,6 +211,7 @@ export default async function handler(request, response) {
   let accepted
   try {
     accepted = await ingestStore.accept({
+      accuracyStatus: body.accuracyStatus,
       appVersion: body.appVersion,
       errorType: body.errorType,
       feature: body.feature,
@@ -207,6 +232,7 @@ export default async function handler(request, response) {
       code: aiRouteErrorCodes.RATE_LIMITED,
       requestId,
       retryable: true,
+      skipMonitor: true,
       status: 429,
     })
   }
@@ -214,9 +240,26 @@ export default async function handler(request, response) {
     return sendSafeAiError(response, {
       code: aiRouteErrorCodes.INVALID_REQUEST,
       requestId,
+      skipMonitor: true,
       status: 400,
     })
   }
+
+  const sanitized = sanitizeBugReport({
+    accuracyStatus: body.accuracyStatus,
+    errorType: body.errorType,
+    feature: body.feature,
+    fingerprint: body.fingerprint,
+    severity: body.severity,
+    source: body.source,
+  }, { release: releaseName(), source: body.source === 'ai-help' ? 'ai-help' : 'frontend' })
+  queueAlert({
+    stored: accepted.stored === true,
+    classification: sanitized.report.classification,
+    feature: sanitized.report.feature,
+    fingerprint: accepted.fingerprint,
+    severity: sanitized.report.severity,
+  })
 
   return response.status(202).json({
     fingerprint: accepted.fingerprint,

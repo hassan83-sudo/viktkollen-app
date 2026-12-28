@@ -137,4 +137,13 @@ describe('bug monitor reports', () => {
     })
     expect(JSON.stringify(payload)).not.toMatch(/hemlig|hunter2/)
   })
+
+  it('marks resource and accuracy reports as suspected, not confirmed', () => {
+    expect(sanitizeBugReport({ errorType: 'resource', fingerprint: 'resource-cam' }).report.classification).toBe('suspected')
+    expect(sanitizeBugReport({ errorType: 'accuracy', fingerprint: 'accuracy-scan', accuracyStatus: 'name_unmatched' }).report).toMatchObject({
+      accuracyStatus: 'name_unmatched',
+      classification: 'suspected',
+    })
+    expect(sanitizeBugReport({ errorType: 'render', fingerprint: 'render-abcd1234', severity: 'high' }).report.classification).toBe('confirmed')
+  })
 })

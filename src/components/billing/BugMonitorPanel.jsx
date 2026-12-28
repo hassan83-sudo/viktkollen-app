@@ -6,6 +6,11 @@ const STATUS_LABELS = {
   recurring: 'Återkommande',
 }
 
+const CLASSIFICATION_LABELS = {
+  confirmed: 'Bekräftat fel',
+  suspected: 'Misstänkt händelse',
+}
+
 const SEVERITY_LABELS = {
   high: 'Hög',
   low: 'Låg',
@@ -43,7 +48,7 @@ export default function BugMonitorPanel({ token }) {
 
   useEffect(() => {
     if (!open) return undefined
-    const timer = window.setInterval(load, 5000)
+    const timer = window.setInterval(load, 30000)
     return () => window.clearInterval(timer)
   }, [load, open])
 
@@ -76,7 +81,7 @@ export default function BugMonitorPanel({ token }) {
       <summary>AI Bug Monitor</summary>
       {open && (
         <>
-          <p>Översikten sparas i databasen. Bara en administratör kan läsa den.</p>
+          <p>Översikten sparas i databasen. Bara en administratör kan läsa den. Uppdateras var 30:e sekund när den är öppen. Allvarliga bekräftade fel mejlas även när panelen är stängd.</p>
           {notice ? <p>{notice}</p> : null}
           {summary ? (
             <>
@@ -94,6 +99,8 @@ export default function BugMonitorPanel({ token }) {
                     <span>{SEVERITY_LABELS[group.severity] || 'Medel'}</span>
                     {' '}
                     <span>{STATUS_LABELS[group.status] || group.status}</span>
+                    {' '}
+                    <span>{CLASSIFICATION_LABELS[group.classification] || 'Misstänkt händelse'}</span>
                     {' '}
                     <span>{`Antal ${group.count}`}</span>
                     {' '}

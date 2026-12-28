@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import handler, { setBugMonitorAdminLookupForTests } from './httpHandler.js'
 import { sendSafeAiError } from '../aiRouteErrors.js'
 import { setSupabaseAuthVerifierForTests } from '../verifySupabaseUser.js'
@@ -152,5 +152,21 @@ describe('bug monitor api', () => {
     expect(response.statusCode).toBe(503)
     expect(summarizeBugReports().groups).toHaveLength(0)
     expect(JSON.stringify(response.payload)).not.toContain('hunter2')
+  })
+
+  it('does not record a recursive server bug when the overview cannot be read', async () => {
+    const accept = vi.fn(async () => ({ fingerprint: 'server-providerunavailabl', ok: true, stored: true }))
+    setBugMonitorStoreForTests({
+      accept,
+      durable: true,
+      kind: 'supabase',
+      summary: async () => {
+        throw new Error('down')
+      },
+    })
+    setBugMonitorAdminLookupForTests(async () => ({ ok: true, user: { id: 'admin' } }))
+    const response = await invoke({ method: 'GET', token: 'admin' })
+    expect(response.statusCode).toBe(503)
+    expect(accept).not.toHaveBeenCalled()
   })
 })

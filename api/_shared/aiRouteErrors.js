@@ -1,6 +1,7 @@
 import { recordServerBug } from '../../src/services/bugMonitor/bugMonitor.js'
 import { securitySignalFromOutcome } from './security/securitySignal.js'
 import { queueSecurityEvent } from './security/securityEventStore.js'
+import { sendConfirmedMonitorAlert } from './monitor/monitorAlert.js'
 
 export const aiRouteErrorCodes = {
   AUTH_EXPIRED: 'AUTH_EXPIRED',
@@ -78,18 +79,28 @@ export function sendSafeAiError(response, options = {}) {
     error: error.error,
     ok: false,
   })
+  if (options.skipMonitor) return sent
   // Persist trusted server rate-limit outcomes after the response, kept alive
   // with waitUntil on Vercel. Never log request payloads.
   const signal = securitySignalFromOutcome({ code: error.error.code, status: error.status, feature: 'api' })
   if (signal) queueSecurityEvent(signal)
   if (Number(error.status) < 500) return sent
   const code = String(error.error.code || 'unknown').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || 'error'
-  const pending = recordServerBug({
+  const pending = Promise.resolve(recordServerBug({
     errorType: 'server',
     feature: 'app',
     fingerprint: `server-${code}`,
     severity: 'high',
-  })
+  })).then((accepted) => {
+    if (accepted?.stored !== true) return accepted
+    return sendConfirmedMonitorAlert({
+      classification: 'confirmed',
+      feature: 'app',
+      fingerprint: `server-${code}`,
+      kind: 'bug',
+      severity: 'high',
+    })
+  }).catch(() => {})
   if (pending && typeof pending.then === 'function') pending.catch(() => {})
   return sent
 }

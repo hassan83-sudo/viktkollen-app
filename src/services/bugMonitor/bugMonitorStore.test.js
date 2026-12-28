@@ -106,8 +106,26 @@ describe('durable bug monitor store', () => {
     })
     expect(JSON.stringify(summary)).not.toMatch(/aaaaaaaaaaaaaaaa|person@example/)
     expect(summary.groups[0]).toEqual({
+      browser: 'unavailable',
+      classification: 'suspected',
       fingerprint: 'render-abcd1234',
+      os: 'unavailable',
       status: 'new',
     })
+  })
+
+  it('maps accuracy and nature-scan onto columns the existing RPC already accepts', async () => {
+    const { calls, client } = sharedDatabase()
+    const store = createPostgresBugMonitorStore({ client })
+    const accepted = await store.accept({
+      errorType: 'accuracy',
+      feature: 'nature-scan',
+      fingerprint: 'accuracy-scan',
+    }, { actorKey: 'aaaaaaaaaaaaaaaa', release: 'preview' })
+    expect(accepted.ok).toBe(true)
+    expect(accepted.classification).toBe('suspected')
+    expect(calls[0].args.p_error_type).toBe('unknown')
+    expect(calls[0].args.p_feature).toBe('other')
+    expect(calls[0].args.p_fingerprint).toBe('unknown-accuracy')
   })
 })

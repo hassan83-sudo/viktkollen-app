@@ -1,6 +1,8 @@
 import { resolveBugMonitorStore } from './bugMonitorStore.js'
+import { MONITOR_ACCURACY_STATUSES, MONITOR_UNAVAILABLE } from './monitorContract.js'
 
 const ERROR_TYPES = new Set([
+  'accuracy',
   'ai-help',
   'auth',
   'chunkLoad',
@@ -10,7 +12,9 @@ const ERROR_TYPES = new Set([
   'permission',
   'rateLimit',
   'render',
+  'resource',
   'server',
+  'startup',
   'storage',
   'timeout',
   'unknown',
@@ -26,6 +30,7 @@ const FEATURES = new Set([
   'body-scan',
   'camera',
   'food-scan',
+  'nature-scan',
   'other',
 ])
 
@@ -77,6 +82,20 @@ function severityFor(errorType, requested) {
   return severity
 }
 
+const SUSPECTED_TYPES = new Set(['accuracy', 'network', 'resource', 'timeout', 'unknown'])
+
+export function classificationFor(report = {}) {
+  if (report.classification === 'confirmed' || report.classification === 'suspected') return report.classification
+  if (SUSPECTED_TYPES.has(report.errorType)) return 'suspected'
+  if (HIGH_ERROR_TYPES.has(report.errorType) || report.errorType === 'server') return 'confirmed'
+  return 'suspected'
+}
+
+function cleanAccuracyStatus(value) {
+  const text = String(value || '').trim()
+  return MONITOR_ACCURACY_STATUSES.includes(text) ? text : MONITOR_UNAVAILABLE
+}
+
 export function sanitizeBugReport(input, context = {}) {
   const now = context.now instanceof Date ? context.now : new Date()
   const source = context.source || input?.source
@@ -94,6 +113,10 @@ export function sanitizeBugReport(input, context = {}) {
     severity: severityFor(errorType, input?.severity),
     source: cleanToken(source, SOURCES, 'frontend'),
   }
+  report.classification = errorType === 'resource' || errorType === 'accuracy'
+    ? 'suspected'
+    : classificationFor(report)
+  if (errorType === 'accuracy') report.accuracyStatus = cleanAccuracyStatus(input?.accuracyStatus)
 
   return {
     ok: true,
@@ -158,7 +181,14 @@ function acceptInto(state, input, context = {}) {
     && now.getTime() - Date.parse(report.receivedAt) < limits.dedupeMs
   ))
   if (duplicate) {
-    return { duplicate: true, fingerprint: sanitized.report.fingerprint, ok: true, stored: false }
+    return {
+      classification: sanitized.report.classification,
+      duplicate: true,
+      fingerprint: sanitized.report.fingerprint,
+      ok: true,
+      severity: sanitized.report.severity,
+      stored: false,
+    }
   }
 
   state.push({
@@ -166,7 +196,13 @@ function acceptInto(state, input, context = {}) {
     actorKey,
     receivedAt: now.toISOString(),
   }, limits.maxReports)
-  return { fingerprint: sanitized.report.fingerprint, ok: true, stored: true }
+  return {
+    classification: sanitized.report.classification,
+    fingerprint: sanitized.report.fingerprint,
+    ok: true,
+    severity: sanitized.report.severity,
+    stored: true,
+  }
 }
 
 export function createMemoryBugMonitorStore() {
@@ -226,7 +262,9 @@ export function summarizeBugReports(reports = store.list(), { acknowledged = sto
   reports.forEach((report) => {
     const current = groups.get(report.fingerprint) || {
       affected: new Set(),
+      accuracyStatus: report.accuracyStatus,
       appVersion: report.appVersion,
+      classification: classificationFor(report),
       count: 0,
       errorType: report.errorType,
       feature: report.feature,
@@ -251,13 +289,17 @@ export function summarizeBugReports(reports = store.list(), { acknowledged = sto
       const recurring = group.count >= 2 || group.affected.size >= 2
       const status = acknowledged(group.fingerprint) ? 'acknowledged' : (recurring ? 'recurring' : 'new')
       return {
+        accuracyStatus: group.accuracyStatus || MONITOR_UNAVAILABLE,
         affectedCount: group.affected.size,
         appVersion: group.appVersion,
+        browser: MONITOR_UNAVAILABLE,
+        classification: group.classification || classificationFor(group),
         count: group.count,
         errorType: group.errorType,
         feature: group.feature,
         fingerprint: group.fingerprint,
         latestAt: group.latestAt,
+        os: MONITOR_UNAVAILABLE,
         severity: group.severity,
         source: group.source,
         status,

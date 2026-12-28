@@ -37,14 +37,14 @@ export default function SecurityCenterPanel({ token }) {
       }
     }
     void refresh()
-    const timer = setInterval(() => { void refresh() }, 5000)
+    const timer = setInterval(() => { void refresh() }, 30000)
     return () => { active = false; clearInterval(timer) }
   }, [token])
 
   return (
     <section aria-label="Säkerhetscentral">
       <h3>Säkerhetscentral</h3>
-      <p>Serverhändelser, uppdateras var femte sekund när sidan är öppen.</p>
+      <p>Serverhändelser, uppdateras var 30:e sekund när sidan är öppen. Allvarliga bekräftade händelser mejlas även när panelen är stängd.</p>
       {state === 'loading' && <p>Hämtar säkerhetshändelser…</p>}
       {state === 'unavailable' && <p role="alert">Säkerhetsövervakningen kan inte läsas. Kontrollera databas och logginsamling.</p>}
       {state === 'ready' && (
@@ -55,6 +55,7 @@ export default function SecurityCenterPanel({ token }) {
               {events.map((event, index) => (
                 <li key={event.id || index}>
                   <strong>{LABELS[event.type] || 'Säkerhetshändelse'}</strong>
+                  {' · '}{event.type === 'CROSS_USER_ACCESS_DENIED' || event.type === 'QUOTA_BYPASS_ATTEMPT' ? 'Bekräftat fel' : 'Misstänkt händelse'}
                   {' · '}{event.severity || 'okänd nivå'}
                   {' · '}{event.feature || 'okänd funktion'}
                   {' · '}{event.last_seen_at || event.occurred_at || event.timestamp || 'okänd tid'}

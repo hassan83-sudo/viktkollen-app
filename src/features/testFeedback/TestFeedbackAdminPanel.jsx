@@ -42,8 +42,6 @@ function NatureAnalysisFields({ report }) {
     ['Analystid', parsed.analysisTime],
     ['Kundkommentar', parsed.customerComment],
   ].filter(([, value]) => value)
-  const outcome = natureReviewOutcomeOf(report)
-  const outcomeLabel = labelFor(NATURE_REVIEW_OUTCOMES, outcome)
   return (
     <dl className="test-feedback-nature-fields">
       {fields.map(([label, value]) => (
@@ -52,10 +50,6 @@ function NatureAnalysisFields({ report }) {
           <dd>{value}</dd>
         </div>
       ))}
-      <div>
-        <dt>Granskningsutfall</dt>
-        <dd>{outcomeLabel}. Kolumnen review_outcome är reserverad och skrivs inte förrän migrationen är godkänd. Använd inte anteckningen som ersättning.</dd>
-      </div>
     </dl>
   )
 }
@@ -63,7 +57,11 @@ function NatureAnalysisFields({ report }) {
 function Report({ report, busy, onSave }) {
   const [status, setStatus] = useState(report.status)
   const [note, setNote] = useState(report.admin_note || '')
+  const [reviewOutcome, setReviewOutcome] = useState(natureReviewOutcomeOf(report))
   const nature = isNatureFeedback(report)
+  const unchanged = status === report.status
+    && note === (report.admin_note || '')
+    && (!nature || reviewOutcome === natureReviewOutcomeOf(report))
   return (
     <article className="test-feedback-admin-report" aria-label={`Testfeedback ${formatDate(report.created_at)}`}>
       <h4>
@@ -73,16 +71,32 @@ function Report({ report, busy, onSave }) {
       <small>{formatDate(report.created_at)} · {report.user_email || report.user_id}{report.app_version ? ` · v${report.app_version}` : ''}</small>
       <p><strong>Funktioner:</strong> {(report.features || []).map((id) => labelFor(TEST_FEEDBACK_FEATURES, id)).join(', ')}</p>
       {nature ? <NatureAnalysisFields report={report} /> : <p>{report.comment || <em>Ingen kommentar</em>}</p>}
-      <form onSubmit={(event) => { event.preventDefault(); onSave({ adminNote: note, reportId: report.id, status, version: report.version }) }}>
+      <form onSubmit={(event) => {
+        event.preventDefault()
+        onSave({
+          adminNote: note,
+          reportId: report.id,
+          status,
+          version: report.version,
+          ...(nature ? { reviewOutcome } : {}),
+        })
+      }}>
         <label>Status
           <select disabled={busy} value={status} onChange={(event) => setStatus(event.target.value)}>
             {TEST_FEEDBACK_STATUSES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
+        {nature && (
+          <label>Granskningsutfall
+            <select disabled={busy} value={reviewOutcome} onChange={(event) => setReviewOutcome(event.target.value)}>
+              {NATURE_REVIEW_OUTCOMES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+          </label>
+        )}
         <label>Anteckning (syns bara för admin)
           <textarea disabled={busy} maxLength={TEST_FEEDBACK_ADMIN_NOTE_MAX} rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
         </label>
-        <button className="secondary-button" disabled={busy || (status === report.status && note === (report.admin_note || ''))} type="submit">
+        <button className="secondary-button" disabled={busy || unchanged} type="submit">
           Spara
         </button>
       </form>

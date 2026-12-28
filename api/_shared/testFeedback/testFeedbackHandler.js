@@ -6,6 +6,7 @@ import {
   CATEGORY_IDS,
   FEATURE_IDS,
   RATING_IDS,
+  REVIEW_OUTCOME_IDS,
   STATUS_IDS,
   TEST_FEEDBACK_ADMIN_NOTE_MAX,
   TEST_FEEDBACK_COMMENT_MAX,
@@ -42,11 +43,19 @@ export function buildCustomerCommand(body) {
 
 export function buildAdminCommand(body) {
   const adminNote = typeof body.adminNote === 'string' ? body.adminNote.trim() : ''
+  const hasReviewOutcome = Object.prototype.hasOwnProperty.call(body, 'reviewOutcome')
   if (!UUID.test(body.reportId || '')) return null
   if (!STATUS_IDS.has(body.status)) return null
   if (!Number.isInteger(body.version) || body.version < 1) return null
   if (adminNote.length > TEST_FEEDBACK_ADMIN_NOTE_MAX) return null
-  return { adminNote, reportId: body.reportId, status: body.status, version: body.version }
+  if (hasReviewOutcome && !REVIEW_OUTCOME_IDS.has(body.reviewOutcome)) return null
+  return {
+    adminNote,
+    reportId: body.reportId,
+    status: body.status,
+    version: body.version,
+    ...(hasReviewOutcome ? { reviewOutcome: body.reviewOutcome } : {}),
+  }
 }
 
 export default async function testFeedbackHandler(request, response, {

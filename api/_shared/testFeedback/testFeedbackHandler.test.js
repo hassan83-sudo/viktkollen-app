@@ -127,6 +127,38 @@ describe('testfeedback-API', () => {
     })
   })
 
+  it('låter admin spara granskningsutfall utan att kräva det för övrig feedback', async () => {
+    const { deps, rpc } = setup()
+    const response = createResponse()
+    await testFeedbackHandler({
+      body: { adminNote: '', reportId: REPORT_ID, reviewOutcome: 'confirmed_ai_error', status: 'open', version: 1 },
+      method: 'POST',
+      query: { resource: 'admin' },
+      url: '/api/test-feedback?resource=admin',
+    }, response, deps)
+    expect(response.statusCode).toBe(200)
+    expect(rpc.mock.calls[0][1].p_body).toEqual({
+      adminNote: '',
+      reportId: REPORT_ID,
+      reviewOutcome: 'confirmed_ai_error',
+      status: 'open',
+      version: 1,
+    })
+  })
+
+  it('avvisar okänt granskningsutfall', async () => {
+    const { deps, rpc } = setup()
+    const response = createResponse()
+    await testFeedbackHandler({
+      body: { adminNote: '', reportId: REPORT_ID, reviewOutcome: 'wrong', status: 'open', version: 1 },
+      method: 'POST',
+      query: { resource: 'admin' },
+      url: '/api/test-feedback?resource=admin',
+    }, response, deps)
+    expect(response.statusCode).toBe(400)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
   it('svarar 503 när databasen inte nås', async () => {
     const { deps } = setup({ rpcResult: { data: null, error: { message: 'down' } } })
     const response = createResponse()

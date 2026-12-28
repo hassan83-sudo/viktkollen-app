@@ -54,10 +54,9 @@ export const TEST_FEEDBACK_STATUSES = [
   { id: 'closed', label: 'Stängd utan åtgärd' },
 ]
 
-// Reserved for a later migration. Not stored until Hassan approves applying
-// supabase/reserved/20261228210000_test_feedback_review_outcome.sql.
 // Distinct from TEST_FEEDBACK_STATUSES so a customer "No, incorrect" is not
-// treated as a confirmed AI error.
+// treated as a confirmed AI error. Staging has the column; Production does not
+// until Hassan approves that migration separately.
 export const NATURE_REVIEW_OUTCOMES = [
   { id: 'unreviewed', label: 'Ej granskad' },
   { id: 'confirmed_ai_error', label: 'Bekräftat AI-fel' },
@@ -73,6 +72,7 @@ export const FEATURE_IDS = ids(TEST_FEEDBACK_FEATURES)
 export const CATEGORY_IDS = ids(TEST_FEEDBACK_CATEGORIES)
 export const RATING_IDS = ids(TEST_FEEDBACK_RATINGS)
 export const STATUS_IDS = ids(TEST_FEEDBACK_STATUSES)
+export const REVIEW_OUTCOME_IDS = ids(NATURE_REVIEW_OUTCOMES)
 
 export function labelFor(list, id) {
   return list.find((item) => item.id === id)?.label || id
@@ -120,7 +120,7 @@ export const SPRINT3_ACCURACY_SUPPORT_CONTRACT = {
     counter: 'natureFeedback.openCount',
     listLimitedToLatest: 500,
     customerAnswerField: 'comment parsed Answer:',
-    reviewOutcomeField: 'review_outcome (reserved migration; default unreviewed)',
+    reviewOutcomeField: 'review_outcome (staging; default unreviewed)',
     reviewOutcomeMustNotEqualCustomerAnswer: true,
   },
   tickets: {

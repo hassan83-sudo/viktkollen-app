@@ -457,16 +457,11 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     const timer = window.setTimeout(() => {
       const heading = choosePlanHeadingRef.current
       if (!heading || !heading.getClientRects().length) return
-      // Compact header (28 Dec 2026): the whole payment part from the country
-      // box down should be visible. From Home (plans only) nothing is above the
-      // country box, so the page stays at the top with the title row; from
-      // Settings the Your plan card is above it, so the country box goes to the top.
-      if (heading.closest('.subscriptions-panel')?.classList.contains('is-choose-plan')) {
-        window.scrollTo?.({ top: 0, behavior: 'auto' })
-        return
-      }
-      const country = heading.closest('.plan-compare')?.querySelector('.plan-compare-country')
-      ;(country || heading).scrollIntoView?.({ behavior: 'auto', block: 'start' })
+      // Start position (28 Dec 2026), the same from Home and Settings: the
+      // Choose a plan row near the top, with the currency line of the country
+      // box just above it. Title, Back and the country select are reached by
+      // scrolling up; plans, payment options, consent and Continue are in view.
+      ;(heading.closest('.plan-compare-heading-row') || heading).scrollIntoView?.({ behavior: 'auto', block: 'start' })
     }, 80)
     return () => window.clearTimeout(timer)
   }, [customerPickerShown])

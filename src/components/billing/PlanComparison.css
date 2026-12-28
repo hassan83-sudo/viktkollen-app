@@ -539,3 +539,5 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 .plan-compare .plan-payment-mode-consent { margin-top: 6px; font-size: 0.82rem; line-height: 1.3; }
 .plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0.45rem 0 0.3rem; }
 .plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin: 0 0 0.7rem; }
+/* Start position: room above "Choose a plan" for the currency line. */
+.plan-compare .plan-compare-heading-row { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 44px); }

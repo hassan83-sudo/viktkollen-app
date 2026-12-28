@@ -12,6 +12,7 @@ import {
   resetStartPlanDecisionForTests,
   START_PLAN_PREFETCH_MAX_AGE_MS,
 } from './startPlanDecision.js'
+import { peekUsageSnapshot } from './subscriptionPageCache.js'
 import { changeAppLanguage } from '../../i18n/index.js'
 
 let userScope = 'user-a'
@@ -128,4 +129,27 @@ it('does not show Loading subscription as visible start copy', () => {
   expect(status.textContent).toContain('Loading subscription')
   expect(status.className).toMatch(/\bsr-only\b/)
   expect(status.className).toMatch(/\bstart-plan-pending\b/)
+})
+
+it('prepares subscription page plans in the background only when a paid plan can be chosen', async () => {
+  const fetchMock = vi.fn(async (url) => {
+    if (String(url).endsWith('/plans')) {
+      return answer({ ok: true, comparison: { plans: [{ id: 'plan.prelim.sek.month.12', name: '12 kr' }] } })
+    }
+    if (String(url).endsWith('/usage')) {
+      return answer({ ok: true, snapshot: { plan: { id: 'plan.free', name: 'Gratis' } } })
+    }
+    return answer({ ok: true, accessGranted: false, subscription: { status: 'NONE' } })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  vi.stubGlobal('requestIdleCallback', (cb) => {
+    cb()
+    return 1
+  })
+  render(<StartPlanGate userId="user-a" initialTrial={entitledTrial}><button>Scan</button></StartPlanGate>)
+  expect(await screen.findByRole('button', { name: 'Choose a paid plan' })).toBeTruthy()
+  await vi.waitFor(() => expect(peekUsageSnapshot('user-a')).toBeTruthy())
+  expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/plans'))).toBe(true)
+  expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/usage'))).toBe(true)
+  expect(subscriptionCalls(fetchMock)).toBe(1)
 })

@@ -1,3 +1,4 @@
+import { clearSubscriptionPageCache } from './subscriptionPageCache.js'
 import { isLocationRestriction } from './trialLocationRestriction.js'
 
 // Home is unmounted when the customer opens another tab. Without memory the
@@ -85,10 +86,12 @@ export function clearStartPlanCaches(keepUserId = '') {
     lastDecision.userId = ''
     lastDecision.state = ''
   }
+  clearSubscriptionPageCache(keepUserId)
 }
 
 export function resetStartPlanDecisionForTests() {
   lastDecision.userId = ''
   lastDecision.state = ''
   prefetched = null
+  clearSubscriptionPageCache('')
 }

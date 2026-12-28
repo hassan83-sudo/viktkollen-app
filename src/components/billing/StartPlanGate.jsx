@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
+import { scheduleFeatureWarmup } from '../../services/featureEntry/featureEntry.js'
 import TrialOffer from './TrialOffer.jsx'
 import './StartPlan.css'
 import { decideStartPlan, lastStartPlanDecision, peekPrefetchedSubscription, rememberStartPlanDecision, takePrefetchedSubscription } from './startPlanDecision.js'
+import { prefetchSubscriptionPage, rememberPageSubscription, warmSubscriptionPageCode } from './subscriptionPageCache.js'
 import { LOCATION_RESTRICTION_MESSAGE, notifyLocationRestriction } from './trialLocationRestriction.js'
 
 function initialState(isAdmin, userId, initialTrial) {
@@ -20,9 +22,20 @@ function initialState(isAdmin, userId, initialTrial) {
   return 'checking'
 }
 
+function bearerToken(authorizationHeader) {
+  return String(authorizationHeader || '').replace(/^Bearer\s+/i, '')
+}
+
+function warmSubscriptionPage(userId, token) {
+  if (!userId || !token) return
+  void warmSubscriptionPageCode()
+  prefetchSubscriptionPage(userId, token)
+}
+
 export default function StartPlanGate({ children, isAdmin = false, onChoosePlan, initialTrial, userId = '' }) {
   const { t } = useTranslation('settings')
   const [state, setState] = useState(() => initialState(isAdmin, userId, initialTrial))
+  const tokenRef = useRef('')
   useEffect(() => { rememberStartPlanDecision(userId, state) }, [userId, state])
 
   useEffect(() => {
@@ -47,11 +60,21 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan,
       if (!active) return
       const decided = decideStartPlan(trialBody, subscriptionBody)
       if (decided === 'location-blocked') notifyLocationRestriction(auth.userScope)
+      const token = bearerToken(auth.authorizationHeader)
+      if (token) tokenRef.current = token
+      if (decided === 'choose' && token && auth.userScope === userId) {
+        rememberPageSubscription(userId, token, subscriptionBody)
+      }
       setState(decided)
     }
     load().catch(() => { if (active) setState('choose') })
     return () => { active = false }
   }, [isAdmin, initialTrial, userId])
+
+  useEffect(() => {
+    if (isAdmin || state !== 'choose' || !userId || !tokenRef.current) return undefined
+    return scheduleFeatureWarmup(() => warmSubscriptionPage(userId, tokenRef.current))
+  }, [isAdmin, state, userId])
 
   // Admins are let through even when the admin answer came after the gate started.
   if (isAdmin) return children
@@ -71,7 +94,10 @@ export default function StartPlanGate({ children, isAdmin = false, onChoosePlan,
       <h2>InfoOnTheGo</h2>
       <p className="start-plan-lead">{t('billing.startPlanLead')}</p>
       <TrialOffer initialTrial={initialTrial} onStarted={() => setState('ready')} />
-      <button type="button" className="start-plan-paid" onClick={() => onChoosePlan?.()}>
+      <button type="button" className="start-plan-paid" onClick={() => {
+        warmSubscriptionPage(userId, tokenRef.current)
+        onChoosePlan?.()
+      }}>
         {t('billing.choosePaidPlan')}
       </button>
     </section>

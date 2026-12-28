@@ -384,8 +384,8 @@ function MoreSection({
           // moved here unchanged (plan, quota, trial, plan choice, cancellation).
           // The view heading above already says Subscriptions; no second heading.
           <article className="panel account-settings-panel subscriptions-panel" id="abonnemang" aria-label={t('subscriptionTitle')}>
-            <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
-            <PlanComparison key={userId} authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
+            <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} userId={userId} />
+            <PlanComparison key={userId} authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} userId={userId} />
             {/* Order (27 Dec 2026): Cancel subscription when relevant, then Withdraw from the contract. */}
             <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
             <ContractWithdrawal key={userId} isAuthenticated={isAuthenticated} />

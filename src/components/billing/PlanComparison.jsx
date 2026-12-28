@@ -21,6 +21,7 @@ import MoreScansRequest from './MoreScansRequest.jsx'
 import { getPlanById, isPublicPaidPlan, TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
 import { confirmAiAction } from '../../features/aiHelp/aiHelpClient.js'
 import { getCurrentAiAuthorization, hasSameAiAuthUser } from '../../services/ai/aiAuthTransport.js'
+import { peekPageSubscription, peekPlansPayload, readPlansAndSubscription } from './subscriptionPageCache.js'
 
 
 
@@ -130,9 +131,26 @@ function presentPlan(plan, t, language, isAdmin) {
   }
 }
 
-function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin = false }) {
+function cachedComparisonState(authKey, userId) {
+  const plansPayload = peekPlansPayload(userId)
+  const subscription = peekPageSubscription(userId)
+  if (!plansPayload || !subscription) {
+    return { authKey, autoRenewCheckoutAvailable: false, comparison: null, status: 'idle' }
+  }
+  return {
+    authKey,
+    autoRenewCheckoutAvailable: plansPayload.public_auto_renew_available === true,
+    comparison: plansPayload.comparison,
+    status: 'ready',
+    subscription: subscription.subscription,
+    subscriptionFailed: subscription.failed,
+    userScope: userId || '',
+  }
+}
+
+function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin = false, userId = '' }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
-  const [remote, setRemote] = useState({ authKey, autoRenewCheckoutAvailable: false, comparison: null, status: 'idle' })
+  const [remote, setRemote] = useState(() => cachedComparisonState(authKey, userId))
   const [checkout, setCheckout] = useState({ pending: null, error: '' })
   const [paymentMode, setPaymentMode] = useState('one_time')
   const [autoRenewConsent, setAutoRenewConsent] = useState(false)
@@ -301,7 +319,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   }
 
   if (remote.authKey !== authKey) {
-    setRemote({ authKey, comparison: null, status: 'idle' })
+    setRemote(cachedComparisonState(authKey, userId))
   }
 
   useEffect(() => {
@@ -314,37 +332,58 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       }
       const { data } = await supabase.auth.getSession()
       const token = data?.session?.access_token || ''
+      const sessionUserId = data?.session?.user?.id || userId
       if (!token) {
         if (!cancelled) setRemote({ authKey: 'in', comparison: null, status: 'signed-out' })
         return
       }
-      const response = await fetch('/api/billing/plans', {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const payload = await response.json().catch(() => null)
-      if (cancelled) return
-      const plans = payload?.comparison?.plans
-      if (!response.ok || payload?.ok !== true || !Array.isArray(plans) || plans.length === 0) {
+      const headers = { Authorization: `Bearer ${token}` }
+      const quotaRequest = fetch('/api/billing/quota?feature=food.scan', { headers }).catch(() => null)
+      if (sessionUserId) {
+        const cached = await readPlansAndSubscription({
+          token,
+          userId: sessionUserId,
+        })
+        const quotaPayload = await quotaRequest.then((response) => response?.json?.().catch(() => null) || null)
+        if (cancelled) return
+        if (!cached) {
+          setRemote({
+            authKey: 'in',
+            comparison: null,
+            status: 'unavailable',
+          })
+          return
+        }
+        setRemainingScans(Number.isInteger(quotaPayload?.quota?.remaining) ? quotaPayload.quota.remaining : null)
         setRemote({
           authKey: 'in',
-          comparison: null,
-          status: response.status === 401 ? 'signed-out' : 'unavailable',
+          autoRenewCheckoutAvailable: cached.autoRenewCheckoutAvailable,
+          comparison: cached.comparison,
+          status: 'ready',
+          subscription: cached.subscription,
+          subscriptionFailed: cached.subscriptionFailed,
+          userScope: sessionUserId,
         })
         return
       }
-      // Read the authenticated subscription separately: comparison cards alone
-      // cannot distinguish an active paid period from a trial or free account.
-      const subscriptionResponse = await fetch('/api/billing/subscription', {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => null)
+      const [plansResponse, subscriptionResponse, quotaResponse] = await Promise.all([
+        fetch('/api/billing/plans', { headers }),
+        fetch('/api/billing/subscription', { headers }).catch(() => null),
+        quotaRequest,
+      ])
+      const payload = await plansResponse.json().catch(() => null)
       const subscriptionPayload = await subscriptionResponse?.json().catch(() => null)
-      if (cancelled) return
-      // Scans left now, shown before an upgrade (the server computes the real carry-over).
-      const quotaResponse = await fetch('/api/billing/quota?feature=food.scan', {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => null)
       const quotaPayload = await quotaResponse?.json().catch(() => null)
       if (cancelled) return
+      const plans = payload?.comparison?.plans
+      if (!plansResponse.ok || payload?.ok !== true || !Array.isArray(plans) || plans.length === 0) {
+        setRemote({
+          authKey: 'in',
+          comparison: null,
+          status: plansResponse.status === 401 ? 'signed-out' : 'unavailable',
+        })
+        return
+      }
       setRemainingScans(Number.isInteger(quotaPayload?.quota?.remaining) ? quotaPayload.quota.remaining : null)
       setRemote({
         authKey: 'in',
@@ -364,7 +403,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     return () => {
       cancelled = true
     }
-  }, [authLoading, isAuthenticated, reloadKey])
+  }, [authLoading, isAuthenticated, reloadKey, userId])
 
   const comparison = remote.authKey === authKey ? remote.comparison : null
   const autoRenewCheckoutAvailable = remote.authKey === authKey && remote.autoRenewCheckoutAvailable === true

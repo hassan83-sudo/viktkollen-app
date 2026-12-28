@@ -6,6 +6,7 @@ import { supabase } from '../../services/supabaseClient.js'
 import CopyablePurchaseNumber from './CopyablePurchaseNumber.jsx'
 import TrialOffer from './TrialOffer.jsx'
 import { TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
+import { peekUsageSnapshot, readUsageSnapshot } from './subscriptionPageCache.js'
 import './PlanUsagePanel.css'
 
 
@@ -177,11 +178,18 @@ function CustomerPlanCard({ accessLabel, displayName, language, planName, priceL
   )
 }
 
-function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated = false, t, language }) {
+function cachedUsageState(authKey, userId) {
+  const snapshot = peekUsageSnapshot(userId)
+  return snapshot
+    ? { authKey, snapshot, status: 'ready' }
+    : { authKey, snapshot: null, status: 'idle' }
+}
+
+function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated = false, t, language, userId = '' }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
-  const [remote, setRemote] = useState({ authKey, snapshot: null, status: 'idle' })
+  const [remote, setRemote] = useState(() => cachedUsageState(authKey, userId))
   if (remote.authKey !== authKey) {
-    setRemote({ authKey, snapshot: null, status: 'idle' })
+    setRemote(cachedUsageState(authKey, userId))
   }
   // Reload after a confirmed purchase, trial start or plan change elsewhere on the page.
   const [reloadKey, setReloadKey] = useState(0)
@@ -197,8 +205,22 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
       }
       const { data } = await supabase.auth.getSession()
       const token = data?.session?.access_token || ''
+      const sessionUserId = data?.session?.user?.id || userId
       if (!token) {
         if (!cancelled) setRemote({ authKey: 'in', snapshot: null, status: 'signed-out' })
+        return
+      }
+      if (sessionUserId) {
+        const snapshot = await readUsageSnapshot({
+          token,
+          userId: sessionUserId,
+        })
+        if (cancelled) return
+        setRemote({
+          authKey: 'in',
+          snapshot,
+          status: snapshot ? 'ready' : 'unavailable',
+        })
         return
       }
       const response = await fetch('/api/billing/usage', {
@@ -222,7 +244,7 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
     return () => {
       cancelled = true
     }
-  }, [authLoading, isAuthenticated, reloadKey])
+  }, [authLoading, isAuthenticated, reloadKey, userId])
 
   const snapshot = remote.authKey === authKey ? remote.snapshot : null
   const state = authLoading
@@ -248,6 +270,9 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
     : []
 
   if (!isAdmin) {
+    if (state === 'loading') {
+      return <p className="plan-usage-loading sr-only" role="status">{t('billing.loading')}</p>
+    }
     return (
       <CustomerPlanCard
         accessLabel={accessLabel}

@@ -767,8 +767,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               ) : null}
               {/* No buy button for the current plan, or when no purchase is possible for the selection. */}
               {subscriptionFailed ? <p role="status">{t('billing.subscriptionUnavailable')}</p> : null}
-              {/* Summary and Continue stay visible in a fixed bar above the bottom
-                  menu (PlanComparison.css). Same button, same locks. */}
+              {/* Summary directly above Continue, purchase information below it. */}
               <div className="plan-compare-checkout-bar">
               {selectedPlan && !subscriptionFailed && (!paid || isUpgrade) && summaryText ? (
                 <p className="plan-compare-summary">{summaryText}</p>

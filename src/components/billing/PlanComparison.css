@@ -397,47 +397,11 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
   .plan-compare .plan-payment-mode-choices { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Always visible Continue (28 Dec 2026): the summary and the Continue button
-   sit in a fixed bar just above the bottom menu, visible as soon as the page
-   opens and while the customer scrolls. Fixed (not sticky): sticky depends on
-   which element Safari treats as the scroll box, and the app sets overflow on
-   html/body per view, so on iPhone it never stuck. Fixed alone was not enough
-   either: the Subscriptions card (.panel) has backdrop-filter: blur(18px), and
-   any backdrop-filter makes fixed children follow that card instead of the
-   screen (Safari and Chrome). That one card therefore drops the blur while the
-   bar is shown; its background is the plain dark app background, so it looks
-   the same. The nav sits
-   max(9px, safe area + 9px) from the bottom and is about 74 px tall. */
-.plan-compare .plan-compare-checkout-bar:not(:empty) {
-  --vk-checkout-bar-bottom: calc(max(9px, calc(env(safe-area-inset-bottom, 0px) + 9px)) + 74px + 10px);
-  position: fixed;
-  left: 50%;
-  bottom: var(--vk-checkout-bar-bottom);
-  z-index: 40;
-  width: min(520px, calc(100% - 24px));
-  box-sizing: border-box;
-  margin: 0;
-  padding: 8px 10px 10px;
-  transform: translateX(-50%);
-  border: 1px solid #27324a;
-  border-radius: 18px;
-  background: #0b1222;
-  box-shadow: 0 -8px 24px rgba(5, 9, 20, 0.8);
-}
-.plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0 0 6px; }
-.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin: 0; }
-.panel:has(.plan-compare-checkout-bar:not(:empty)) {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-/* Reserved space: the page ends with room for the bar, so plan cards, payment
-   options, consent boxes and purchase information can always be scrolled
-   into view above it. */
-.app-section.is-active:has(.plan-compare-checkout-bar:not(:empty))::after {
-  content: '';
-  display: block;
-  height: 104px;
-}
+/* Continue in its normal place (28 Dec 2026, final compact design): the
+   summary sits directly above the button and the purchase information
+   directly below it, in the page content (no fixed bar, no overlap). */
+.plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0.7rem 0 0.45rem; }
+.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin: 0 0 0.8rem; }
 
 /* Opening Subscriptions positions the page at Choose a plan, with a little
    space above the heading (and below the iPhone status bar). */
@@ -466,3 +430,16 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
    the scroll position when the consent box or purchase text changes height. */
 .plan-compare .plan-payment-mode,
 .plan-compare .billing-country-disclosure { overflow-anchor: none; }
+
+/* Final compact payment options (28 Dec 2026): about 58 px cards, title and
+   one-line explanation (longer languages may wrap). */
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option {
+  row-gap: 2px;
+  column-gap: 8px;
+  padding: 7px 10px;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option strong { font-size: 15px; line-height: 1.25; }
+.plan-compare .plan-payment-mode-choices .plan-compare-option-meta { font-size: 12.5px; line-height: 1.3; }
+/* "Payment options below" is hidden for now (the page scrolls there when a
+   plan is tapped). The button stays in the code so it can be shown again. */
+.plan-compare .plan-payment-hint { display: none !important; }

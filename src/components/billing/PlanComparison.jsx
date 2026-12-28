@@ -443,8 +443,8 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
 
   // Plan choice positioning (28 Dec 2026). Scrolling only: nothing here selects
   // a payment option or starts a purchase.
-  // 1) When the customer plan picker first appears, the page is positioned at
-  //    Choose a plan (the country box stays reachable by scrolling up).
+  // 1) When the customer plan picker first appears, the page is positioned so
+  //    the country box, plans, payment options and Continue are in view.
   // Choosing a plan does not move the page (28 Dec 2026): selection, price,
   // Continue and purchase information update in place.
   const choosePlanHeadingRef = useRef(null)
@@ -457,7 +457,16 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     const timer = window.setTimeout(() => {
       const heading = choosePlanHeadingRef.current
       if (!heading || !heading.getClientRects().length) return
-      heading.scrollIntoView?.({ behavior: 'auto', block: 'start' })
+      // Compact header (28 Dec 2026): the whole payment part from the country
+      // box down should be visible. From Home (plans only) nothing is above the
+      // country box, so the page stays at the top with the title row; from
+      // Settings the Your plan card is above it, so the country box goes to the top.
+      if (heading.closest('.subscriptions-panel')?.classList.contains('is-choose-plan')) {
+        window.scrollTo?.({ top: 0, behavior: 'auto' })
+        return
+      }
+      const country = heading.closest('.plan-compare')?.querySelector('.plan-compare-country')
+      ;(country || heading).scrollIntoView?.({ behavior: 'auto', block: 'start' })
     }, 80)
     return () => window.clearTimeout(timer)
   }, [customerPickerShown])

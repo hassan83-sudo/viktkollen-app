@@ -42,10 +42,10 @@ describe('Smoother plan choice', () => {
     await changeAppLanguage('sv')
   })
 
-  it('positions the page at Choose a plan once when the picker opens', async () => {
+  it('positions the page at the country box once when the picker opens (Settings)', async () => {
     const scrolled = await renderPicker()
-    await waitFor(() => expect(scrolled.some((entry) => entry.className === 'plan-compare-heading')).toBe(true))
-    expect(scrolled.filter((entry) => entry.className === 'plan-compare-heading')).toHaveLength(1)
+    await waitFor(() => expect(scrolled.some((entry) => String(entry.className).includes('plan-compare-country'))).toBe(true))
+    expect(scrolled.filter((entry) => String(entry.className).includes('plan-compare-country'))).toHaveLength(1)
   })
 
   it('keeps the scroll position when the customer taps a plan, and updates price and Continue at once', async () => {

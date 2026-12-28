@@ -495,3 +495,4 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 }
 .plan-compare .plan-compare-heading-row .plan-compare-heading { margin: 0; }
 .plan-compare .plan-compare-heading-row .plan-compare-subheading { margin: 0; font-size: 0.92rem; }
+.subscriptions-panel .plan-compare-country--compact { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 12px); }

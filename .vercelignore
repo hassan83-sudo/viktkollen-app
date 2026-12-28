@@ -1,1 +1,9 @@
-api/**/*.test.js
+api
+src
+public
+scripts
+tests
+e2e
+node_modules
+launch-guides
+*.md

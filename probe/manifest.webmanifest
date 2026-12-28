@@ -1,0 +1,24 @@
+{
+  "name": "Kamera-test (minimal PWA)",
+  "short_name": "Kamera-test",
+  "lang": "sv",
+  "display": "standalone",
+  "start_url": "/",
+  "scope": "/",
+  "orientation": "portrait",
+  "theme_color": "#111111",
+  "background_color": "#111111",
+  "description": "Minimalt PWA-experiment utan kamera.",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

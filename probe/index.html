@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Kamera-test" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#111111" />
+    <meta name="description" content="Minimalt PWA-experiment utan kamera. Ingen inloggning. Ingen datainsamling." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <title>Kamera-test (minimal PWA)</title>
+    <style>
+      html, body { margin: 0; background: #111; color: #f4f4f4; font: 18px/1.45 system-ui, sans-serif; }
+      main { max-width: 36rem; padding: 1.5rem; }
+      h1 { font-size: 1.35rem; }
+      p { margin: 0.75rem 0; }
+      ol { padding-left: 1.25rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Kamera-test</h1>
+      <p>Det här är en tom installerad webbapp. Den har ingen React-app, ingen kamera-kod, inga video- eller capture-element och ingen åtkomst till mediaenheter.</p>
+      <p>Ingen inloggning. Ingen datainsamling. Inga skript.</p>
+      <p><strong>Test:</strong> Lägg till på hemskärmen, öppna den installerade appen och se om iPhone tänder den gröna kameraindikatorn.</p>
+      <ol>
+        <li>Safari: Dela → Lägg till på hemskärmen.</li>
+        <li>Öppna ikonen <em>Kamera-test</em> från hemskärmen (inte Safari-fliken).</li>
+        <li>Jämför med InfoOnTheGo: tänds den gröna lampan här också?</li>
+      </ol>
+    </main>
+  </body>
+</html>

@@ -66,4 +66,7 @@ it('places the global return before the actual app navigation and account screen
   expect(guard).toBeLessThan(app.indexOf('<BottomNavigation'))
   expect(guard).toBeLessThan(app.indexOf('<HomeSection'))
   expect(guard).toBeLessThan(app.indexOf('<OnboardingScreen'))
+  expect(app).not.toMatch(/<p role="status">Checking access/)
+  expect(app).toContain("trialLocation.status === 'checking'")
+  expect(app).toContain('<AppLoadingScreen />')
 })

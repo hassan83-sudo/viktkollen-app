@@ -21,7 +21,7 @@ import AppSection from '../app/AppSection.jsx'
 import GlobalSearch from '../app/GlobalSearch.jsx'
 import LazySectionFallback from '../app/LazySectionFallback.jsx'
 import { resolveMoreFolderFromTarget } from '../../services/more/moreFolders.js'
-import { isCustomerVisibleMoreFolder, visibleMoreHubFolders } from '../../services/customerSurface.js'
+import { isCustomerVisibleMoreFolder, openingMoreFolder, visibleMoreHubFolders } from '../../services/customerSurface.js'
 import { sumUpSandboxRequested } from '../../services/billing/sumupWidgetMount.js'
 import {
   clearLocalViktkollenData,
@@ -84,7 +84,7 @@ function MoreSection({
   const DataExportCenter = DataExportCenterComponent
   const DataImportCenter = DataImportCenterComponent
   const SyncHealthDashboard = SyncHealthDashboardComponent
-  const [selectedFolder, setActiveFolder] = useState(null)
+  const [selectedFolder, setActiveFolder] = useState(() => openingMoreFolder(navigationIntent?.targetId, isAdmin))
   const activeFolder = selectedFolder ?? (isAdmin ? null : 'installningar')
   const [returnHomeFromMat, setReturnHomeFromMat] = useState(false)
   const [deleteConfirmation, setDeleteConfirmation] = useState('')
@@ -108,18 +108,14 @@ function MoreSection({
     if (activeSection !== 'more') return
 
     const targetId = navigationIntent?.targetId || String(window.location.hash || '').replace(/^#/, '')
-    const folder = resolveMoreFolderFromTarget(targetId)
-    if (!folder || !isCustomerVisibleMoreFolder(folder, isAdmin)) return
+    const folder = openingMoreFolder(targetId, isAdmin)
+    if (!folder) return
 
-    const timer = window.setTimeout(() => {
-      setActiveFolder(folder)
-      setReturnHomeFromMat(folder === 'mat' && navigationIntent?.returnTo === 'home')
-      // Consume the intent so a later plain tap on Mer does not reopen this
-      // folder again - it should only fire once per explicit navigation.
-      onNavigationIntentConsumed?.()
-    }, 0)
-
-    return () => window.clearTimeout(timer)
+    setActiveFolder(folder)
+    setReturnHomeFromMat(folder === 'mat' && navigationIntent?.returnTo === 'home')
+    // Consume the intent so a later plain tap on Mer does not reopen this
+    // folder again - it should only fire once per explicit navigation.
+    onNavigationIntentConsumed?.()
   }, [activeSection, isAdmin, navigationIntent, onNavigationIntentConsumed])
 
   useEffect(() => {

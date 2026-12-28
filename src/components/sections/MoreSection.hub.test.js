@@ -32,6 +32,11 @@ describe('More information architecture', () => {
     expect(moreSectionSource).toMatch(/<ProgressSectionComponent[\s\S]{0,120}activeSection="progress"/)
   })
 
+  it('opens Subscriptions on the first More paint from Choose a paid plan', () => {
+    expect(moreSectionSource).toContain('openingMoreFolder(navigationIntent?.targetId, isAdmin)')
+    expect(moreSectionSource).not.toMatch(/setTimeout\(\s*\(\)\s*=>\s*\{[\s\S]*setActiveFolder\(folder\)/)
+  })
+
   it('returns to the hub with Tillbaka and keeps bottom navigation in the app shell', () => {
     expect(moreSectionSource).toContain('onBack={handleBackToHub}')
     expect(moreSectionSource).toContain('setActiveFolder(null)')

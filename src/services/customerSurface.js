@@ -1,4 +1,4 @@
-import { moreHubFolders } from './more/moreFolders.js'
+import { moreHubFolders, resolveMoreFolderFromTarget } from './more/moreFolders.js'
 
 /**
  * Bottom-nav and home shortcuts for ordinary customers (#236): Hem,
@@ -38,6 +38,14 @@ export function visibleMoreHubFolders(isAdmin = false, folders = moreHubFolders)
 export function isCustomerVisibleMoreFolder(folderId, isAdmin = false) {
   if (isAdmin) return true
   return CUSTOMER_MORE_FOLDER_IDS.includes(String(folderId || ''))
+}
+
+// Choose a paid plan must open Subscriptions on the first paint. A later
+// setTimeout used to show Settings for one frame first.
+export function openingMoreFolder(targetId, isAdmin = false) {
+  const folder = resolveMoreFolderFromTarget(targetId)
+  if (!folder || !isCustomerVisibleMoreFolder(folder, isAdmin)) return null
+  return folder
 }
 
 export function isCustomerVisibleSmartCameraMode(modeId, isAdmin = false) {

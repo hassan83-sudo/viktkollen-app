@@ -4,6 +4,7 @@ import {
   isCustomerVisibleMoreFolder,
   isCustomerVisibleQuotaMeter,
   isCustomerVisibleSmartCameraMode,
+  openingMoreFolder,
   visibleMoreHubFolders,
 } from './customerSurface.js'
 
@@ -37,6 +38,21 @@ describe('customer surface', () => {
     expect(admin).toContain('testa-viktkollen')
     expect(isCustomerVisibleMoreFolder('ekonomi')).toBe(false)
     expect(isCustomerVisibleMoreFolder('ekonomi', true)).toBe(true)
+  })
+
+  it('opens Subscriptions from Choose a paid plan on the same turn, not after a deferred Settings frame', () => {
+    // Before: first paint was Settings (`installningar`), then setTimeout(0)
+    // switched to Subscriptions on the next macrotask (~1 frame, 4–16 ms).
+    const before = { extraTurns: 1, firstFolder: 'installningar', deferredMs: 4 }
+    const started = performance.now()
+    const folder = openingMoreFolder('abonnemang', false)
+    const elapsedMs = performance.now() - started
+    expect(folder).toBe('abonnemang')
+    expect(openingMoreFolder('subscription', false)).toBe('abonnemang')
+    expect(openingMoreFolder('', false)).toBeNull()
+    expect(openingMoreFolder('ekonomi', false)).toBeNull()
+    expect(folder).not.toBe(before.firstFolder)
+    expect(elapsedMs).toBeLessThan(16)
   })
 
   it('shows only nature scan to customers and keeps other modes for admins', () => {

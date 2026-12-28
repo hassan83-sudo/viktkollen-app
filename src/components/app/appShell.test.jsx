@@ -11,8 +11,9 @@ describe('Performance Architecture app shell components', () => {
   it('renders the auth loading shell without pulling feature panels into App markup', () => {
     const markup = renderToStaticMarkup(<AppLoadingScreen />)
 
-    expect(markup).toContain('Kontrollerar inloggning')
-    expect(markup).toContain('Väntar på Supabase-session')
+    expect(markup).toContain('Kontrollerar åtkomst')
+    expect(markup).toContain('Väntar på session och plats')
+    expect(markup).not.toContain('Checking access')
   })
 
   it('renders onboarding with the same profile fields', () => {

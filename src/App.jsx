@@ -3200,7 +3200,10 @@ function App() {
     )
   }
 
-  if (authLoading || (authSession && !profileWeightsHydrated)) {
+  // Stay on the same loading shell until sign-in, profile and the location
+  // gate are done. A second visible access-status screen changed background
+  // and flashed copy; the server check itself still has to finish first.
+  if (authLoading || (authSession && !profileWeightsHydrated) || (authSession && trialLocation.status === 'checking')) {
     return <AppLoadingScreen />
   }
 
@@ -3222,9 +3225,6 @@ function App() {
 
   // A location denial replaces the complete app shell, before any navigation
   // or settings, onboarding, dashboard and support components can mount.
-  if (trialLocation.status === 'checking') {
-    return <main className="app-shell"><p role="status">Checking access…</p></main>
-  }
   if (trialLocation.status === 'blocked') return <TrialLocationBlockScreen onBackToSignIn={handleSignOut} />
 
   if (!isBillingAdmin && !evaluateMarketAccess(authSession.user).ok) {

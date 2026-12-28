@@ -436,7 +436,7 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 .plan-compare .plan-payment-mode-choices > .plan-payment-mode-option {
   row-gap: 2px;
   column-gap: 6px;
-  padding: 7px 9px;
+  padding: 8px 9px;
 }
 .plan-compare .plan-payment-mode-choices .plan-payment-mode-option > input[type="radio"] {
   width: 1rem;

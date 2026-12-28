@@ -19,18 +19,17 @@ describe('Update later', () => {
     expect(release.getAppReleaseState().laterDismissed).toBe(true)
   })
 
-  it('shows the card again after the app is closed and opened again', async () => {
+  it('keeps Later through camera and app switches, and shows the card again after a restart', async () => {
     let release = await freshStart()
     release.postponeAppReleaseUpdate()
-    // iPhone keeps a closed app frozen: reopening fires visibilitychange (visible) or pageshow.
+    // Opening the camera or another app hides the page; coming back keeps the choice.
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
     document.dispatchEvent(new Event('visibilitychange'))
-    expect(release.getAppReleaseState().laterDismissed).toBe(false)
-    release.postponeAppReleaseUpdate()
     window.dispatchEvent(new Event('pageshow'))
-    expect(release.getAppReleaseState().laterDismissed).toBe(false)
+    expect(release.getAppReleaseState().laterDismissed).toBe(true)
     // A full restart loads the app again, so nothing is remembered.
-    release.postponeAppReleaseUpdate()
     release = await freshStart()
     expect(release.getAppReleaseState().laterDismissed).toBe(false)
   })

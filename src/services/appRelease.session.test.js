@@ -12,18 +12,28 @@ describe('Later session vs app start', () => {
     expect(mod.getAppReleaseState().laterDismissed).toBe(true)
   })
 
-  it('shows the card again when the app returns to the foreground', async () => {
+  it('keeps Later hidden when the app returns to the foreground (camera or another app)', async () => {
     const mod = await import('./appRelease.js')
     expect(mod.postponeAppReleaseUpdate()).toBe(true)
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
     document.dispatchEvent(new Event('visibilitychange'))
-    expect(mod.getAppReleaseState().laterDismissed).toBe(false)
+    expect(mod.getAppReleaseState().laterDismissed).toBe(true)
   })
 
-  it('shows the card again after iOS restores the page from cache', async () => {
+  it('keeps Later hidden when the page is shown again in the same session', async () => {
     const mod = await import('./appRelease.js')
     expect(mod.postponeAppReleaseUpdate()).toBe(true)
     window.dispatchEvent(new Event('pageshow'))
-    expect(mod.getAppReleaseState().laterDismissed).toBe(false)
+    expect(mod.getAppReleaseState().laterDismissed).toBe(true)
+  })
+
+  it('shows the card again after a new app start', async () => {
+    const mod = await import('./appRelease.js')
+    expect(mod.postponeAppReleaseUpdate()).toBe(true)
+    vi.resetModules()
+    const fresh = await import('./appRelease.js')
+    expect(fresh.getAppReleaseState().laterDismissed).toBe(false)
   })
 })

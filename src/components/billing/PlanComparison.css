@@ -400,7 +400,12 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
    sit in a fixed bar just above the bottom menu, visible as soon as the page
    opens and while the customer scrolls. Fixed (not sticky): sticky depends on
    which element Safari treats as the scroll box, and the app sets overflow on
-   html/body per view, so on iPhone it never stuck. The nav sits
+   html/body per view, so on iPhone it never stuck. Fixed alone was not enough
+   either: the Subscriptions card (.panel) has backdrop-filter: blur(18px), and
+   any backdrop-filter makes fixed children follow that card instead of the
+   screen (Safari and Chrome). That one card therefore drops the blur while the
+   bar is shown; its background is the plain dark app background, so it looks
+   the same. The nav sits
    max(9px, safe area + 9px) from the bottom and is about 74 px tall. */
 .plan-compare .plan-compare-checkout-bar:not(:empty) {
   --vk-checkout-bar-bottom: calc(max(9px, calc(env(safe-area-inset-bottom, 0px) + 9px)) + 74px + 10px);
@@ -420,6 +425,10 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 }
 .plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0 0 6px; }
 .plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin: 0; }
+.panel:has(.plan-compare-checkout-bar:not(:empty)) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 /* Reserved space: the page ends with room for the bar, so plan cards, payment
    options, consent boxes and purchase information can always be scrolled
    into view above it. */

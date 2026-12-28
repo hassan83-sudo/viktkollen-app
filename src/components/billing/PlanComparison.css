@@ -589,3 +589,17 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
    residence sits beside its select, like the country. The full exchange and
    bank fee text is in Purchase information. */
 .plan-compare .billing-country-disclosure-currency { margin: 0.35rem 0 0; }
+/* Room for the State row (USA) and longer summaries in other languages. */
+.more-hub-view:has(> #abonnemang) { gap: 4px; }
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading { min-height: 32px; margin-top: env(safe-area-inset-top, 0px); }
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading h1 { font-size: 1.25rem; }
+.more-hub-view:has(> #abonnemang) > .more-hub-back:first-child { top: env(safe-area-inset-top, 0px); min-height: 32px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact { padding: 3px 10px; row-gap: 3px; }
+.subscriptions-panel .plan-compare-country--compact > select { min-height: 32px; padding-top: 3px; padding-bottom: 3px; }
+.plan-compare .plan-compare-option-list { gap: 4px; }
+.plan-compare .plan-payment-mode { margin-top: 0.3rem; }
+.plan-compare .plan-payment-mode legend { margin-bottom: 2px; }
+.plan-compare .plan-payment-mode-consent { margin-top: 4px; }
+.plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0.3rem 0 0.2rem; }
+.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin-bottom: 0.3rem; }
+.plan-compare .billing-country-disclosure { padding-top: 0.35rem; }

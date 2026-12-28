@@ -20,7 +20,7 @@ for (const width of [390, 360, 320]) {
     await page.addInitScript((s) => { localStorage.setItem('sb-127-auth-token', s) }, JSON.stringify(session))
     await page.goto('/')
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Settings', exact: true }).click({ timeout: 30000 })
-    await page.getByRole('button', { name: 'Subscriptions', exact: true }).first().click()
+    await page.getByRole('button', { name: /^Subscriptions?$/ }).first().click()
     await expect(page.getByRole('radiogroup', { name: 'Choose a plan' })).toBeVisible({ timeout: 15000 })
     await page.waitForTimeout(800)
     const country = page.locator('.plan-compare-country select, .plan-compare select').first()

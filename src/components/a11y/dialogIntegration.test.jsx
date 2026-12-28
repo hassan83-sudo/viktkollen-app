@@ -42,7 +42,7 @@ const dialogs = {
     ),
   },
   Social: {
-    name: 'Vänner',
+    name: 'Friends',
     render: (onClose) => <SocialStage enabled onClose={onClose} />,
   },
   'Coach stage': {
@@ -123,8 +123,8 @@ describe('dialog accessibility integration (A11Y-8C)', () => {
 
     it.each([
       // Named by its visible heading (aria-labelledby).
-      [/Minnesträning/, 'Alla tekniker'],
-      [/AI Ögat/, 'AI Ögat'],
+      [/Memory training/, 'All techniques'],
+      [/AI Eye/, 'AI Eye'],
     ])('opens %s as a named modal with focus, trap, Escape and focus return', (buttonName, dialogName) => {
       const opener = openReadyDialog(buttonName)
       const dialog = screen.getByRole('dialog', { name: dialogName })

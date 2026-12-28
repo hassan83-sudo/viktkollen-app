@@ -14,7 +14,7 @@ const moderate = ['critical', 'serious', 'moderate']
 async function openFramsteg(page) {
   await openApp(page, { reducedMotion: 'reduce' })
   await goToSection(page, 'Mer', 'more')
-  await page.locator('#app-section-more').getByRole('button', { name: /^Framsteg/ }).first().click()
+  await page.locator('#app-section-more').getByRole('button', { name: /^Progress/ }).first().click()
   await expect(page.locator('#app-section-more .lazy-section-fallback')).toHaveCount(0, { timeout: 15000 })
 }
 
@@ -25,10 +25,10 @@ async function openProgressFolder(page, name) {
 }
 
 async function addWeight(page, date, value) {
-  await openProgressFolder(page, 'Vikt')
-  await page.getByLabel('Datum').first().fill(date)
-  await page.getByRole('textbox', { name: 'Vikt i kg' }).fill(value)
-  await page.getByRole('button', { name: 'Spara vikt' }).click()
+  await openProgressFolder(page, 'Weight')
+  await page.getByLabel('Date').first().fill(date)
+  await page.getByRole('textbox', { name: 'Weight in kg' }).fill(value)
+  await page.getByRole('button', { name: 'Save weight' }).click()
 }
 
 // No native dialog may open.
@@ -56,7 +56,7 @@ async function openConfirm(page, trigger, name) {
   await expect(dialog).toBeVisible()
   await expect(dialog).toHaveAttribute('aria-modal', 'true')
   // Avbryt first, so an accidental Enter does not confirm.
-  await expect(dialog.getByRole('button', { name: 'Avbryt' })).toBeFocused()
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
   return dialog
 }
 
@@ -67,17 +67,17 @@ test.describe('confirm dialogs in Framsteg (8M B13)', () => {
     await addWeight(page, '2026-01-10', '82')
     await addWeight(page, '2026-01-20', '81')
     await addWeight(page, '2026-02-01', '80')
-    await openProgressFolder(page, 'Historik & verktyg')
+    await openProgressFolder(page, 'History & tools')
     const rows = page.locator('#app-section-more .progress-list-card')
     await expect(rows).toHaveCount(3)
-    const remove = rows.first().getByRole('button', { name: 'Ta bort' })
+    const remove = rows.first().getByRole('button', { name: 'Remove' })
 
-    let dialog = await openConfirm(page, remove, 'Ta bort viktpost')
-    await expect(dialog).toHaveAccessibleDescription('Vill du ta bort den här viktposten?')
+    let dialog = await openConfirm(page, remove, 'Remove weight entry')
+    await expect(dialog).toHaveAccessibleDescription('Do you want to remove this weight entry?')
     await expectNoBlockingAxeViolations(page, testInfo, 'confirm-delete-weight', { block: moderate, include: '.confirm-dialog' })
     // Tab and Shift+Tab stay in the dialog: Avbryt, Ta bort.
-    const confirm = dialog.getByRole('button', { name: 'Ta bort' })
-    const cancel = dialog.getByRole('button', { name: 'Avbryt' })
+    const confirm = dialog.getByRole('button', { name: 'Remove' })
+    const cancel = dialog.getByRole('button', { name: 'Cancel' })
     await page.keyboard.press('Tab')
     await expect(confirm).toBeFocused()
     await page.keyboard.press('Tab')
@@ -90,7 +90,7 @@ test.describe('confirm dialogs in Framsteg (8M B13)', () => {
     await expect(dialog).toHaveCount(0)
     await expect(remove).toBeFocused()
     await expect(rows).toHaveCount(3)
-    dialog = await openConfirm(page, remove, 'Ta bort viktpost')
+    dialog = await openConfirm(page, remove, 'Remove weight entry')
     await page.keyboard.press('Enter')
     await expect(dialog).toHaveCount(0)
     await expect(remove).toBeFocused()
@@ -98,75 +98,75 @@ test.describe('confirm dialogs in Framsteg (8M B13)', () => {
 
     // Confirm with the keyboard: one row less; the row (and its button) is
     // gone, so focus goes to the history heading, never to <body>.
-    dialog = await openConfirm(page, remove, 'Ta bort viktpost')
+    dialog = await openConfirm(page, remove, 'Remove weight entry')
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Enter')
     await expect(dialog).toHaveCount(0)
     await expect(rows).toHaveCount(2)
-    await expect(page.locator(':focus')).toHaveText('2 träffar')
+    await expect(page.locator(':focus')).toHaveText('2 results')
     await expectFocusVisibleNotBody(page)
 
     // Selected ones.
-    await page.getByRole('button', { name: 'Markera alla synliga' }).click()
-    const removeSelected = page.getByRole('button', { name: 'Ta bort markerade' })
-    dialog = await openConfirm(page, removeSelected, 'Ta bort markerade viktposter')
-    await expect(dialog).toHaveAccessibleDescription('Vill du ta bort 2 markerade viktposter?')
+    await page.getByRole('button', { name: 'Select all visible' }).click()
+    const removeSelected = page.getByRole('button', { name: 'Remove selected' })
+    dialog = await openConfirm(page, removeSelected, 'Remove selected weight entries')
+    await expect(dialog).toHaveAccessibleDescription('Do you want to remove 2 selected weight entries?')
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Enter')
     await expect(dialog).toHaveCount(0)
     await expect(rows).toHaveCount(0)
-    await expect(page.locator(':focus')).toHaveText('0 träffar')
+    await expect(page.locator(':focus')).toHaveText('0 results')
     expect(native).toEqual([])
   })
 
   test('reports: duplicate asks first, remove one, clear all', async ({ page }, testInfo) => {
     const native = watchNativeDialogs(page)
     await openFramsteg(page)
-    await openProgressFolder(page, 'Rapporter & insikter')
+    await openProgressFolder(page, 'Reports & insights')
     const reports = page.locator('#app-section-more section.progress-card')
-      .filter({ has: page.getByRole('heading', { name: 'Vecko- och månadsrapport' }) })
+      .filter({ has: page.getByRole('heading', { name: 'Weekly and monthly report' }) })
       .locator('.progress-list-card')
-    const createWeek = page.getByRole('button', { name: 'Skapa vecka' })
+    const createWeek = page.getByRole('button', { name: 'Create week' })
     await createWeek.click()
     await expect(reports).toHaveCount(1)
 
     // A second week report today asks; Avbryt creates nothing.
-    let dialog = await openConfirm(page, createWeek, 'Rapporten finns redan')
-    await expect(dialog).toHaveAccessibleDescription('Det finns redan en rapport för denna period idag. Skapa ändå?')
+    let dialog = await openConfirm(page, createWeek, 'The report already exists')
+    await expect(dialog).toHaveAccessibleDescription('A report for this period already exists today. Create anyway?')
     await expectNoBlockingAxeViolations(page, testInfo, 'confirm-duplicate-report', { block: moderate, include: '.confirm-dialog' })
     await page.keyboard.press('Enter')
     await expect(dialog).toHaveCount(0)
     await expect(createWeek).toBeFocused()
     await expect(reports).toHaveCount(1)
-    // "Skapa ändå" runs once, even on a double click.
-    dialog = await openConfirm(page, createWeek, 'Rapporten finns redan')
-    await dialog.getByRole('button', { name: 'Skapa ändå' }).dblclick()
+    // "Create anyway" runs once, even on a double click.
+    dialog = await openConfirm(page, createWeek, 'The report already exists')
+    await dialog.getByRole('button', { name: 'Create anyway' }).dblclick()
     await expect(dialog).toHaveCount(0)
     await expect(reports).toHaveCount(2)
     await page.waitForTimeout(300)
     await expect(reports).toHaveCount(2)
 
     // Remove one.
-    dialog = await openConfirm(page, reports.first().getByRole('button', { name: 'Ta bort' }), 'Ta bort rapport')
-    await expect(dialog).toHaveAccessibleDescription('Vill du ta bort rapporten?')
+    dialog = await openConfirm(page, reports.first().getByRole('button', { name: 'Remove' }), 'Remove report')
+    await expect(dialog).toHaveAccessibleDescription('Do you want to remove the report?')
     await page.keyboard.press('Escape')
     await expect(reports).toHaveCount(2)
-    await openConfirm(page, reports.first().getByRole('button', { name: 'Ta bort' }), 'Ta bort rapport')
+    await openConfirm(page, reports.first().getByRole('button', { name: 'Remove' }), 'Remove report')
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Enter')
     await expect(reports).toHaveCount(1)
-    await expect(page.locator(':focus')).toHaveText('Vecko- och månadsrapport')
+    await expect(page.locator(':focus')).toHaveText('Weekly and monthly report')
     await expectFocusVisibleNotBody(page)
 
     // Clear all: the button becomes disabled, so focus goes to the heading.
-    const clear = page.getByRole('button', { name: 'Rensa' }).first()
-    dialog = await openConfirm(page, clear, 'Rensa rapporthistorik')
-    await expect(dialog).toHaveAccessibleDescription('Vill du rensa all lokal rapporthistorik?')
+    const clear = page.getByRole('button', { name: 'Clear' }).first()
+    dialog = await openConfirm(page, clear, 'Clear report history')
+    await expect(dialog).toHaveAccessibleDescription('Do you want to clear all local report history?')
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Enter')
     await expect(dialog).toHaveCount(0)
     await expect(reports).toHaveCount(0)
-    await expect(page.locator(':focus')).toHaveText('Vecko- och månadsrapport')
+    await expect(page.locator(':focus')).toHaveText('Weekly and monthly report')
     await expectFocusVisibleNotBody(page)
     expect(native).toEqual([])
   })

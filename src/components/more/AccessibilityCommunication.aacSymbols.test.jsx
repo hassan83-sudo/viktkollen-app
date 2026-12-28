@@ -19,7 +19,7 @@ function renderCommunication() {
 }
 
 function openCommunication() {
-  fireEvent.click(screen.getByRole('button', { name: /^Tal & kommunikation/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Speech & communication/ }))
 }
 
 // A11Y-7D: focused coverage for the new symbol + text AAC-style tiles, on
@@ -52,18 +52,18 @@ describe('AccessibilityCommunication AAC symbol tiles (A11Y-7D)', () => {
     renderCommunication()
     openCommunication()
 
-    const button = screen.getByRole('button', { name: 'Ja' })
+    const button = screen.getByRole('button', { name: 'Yes' })
     expect(button.textContent).toContain('✓')
-    expect(button.textContent).toContain('Ja')
+    expect(button.textContent).toContain('Yes')
     expect(button.querySelector('.accessibility-phrase-symbol')).toBeTruthy()
-    expect(button.querySelector('.accessibility-phrase-text').textContent).toBe('Ja')
+    expect(button.querySelector('.accessibility-phrase-text').textContent).toBe('Yes')
   })
 
   it('never lets the symbol be the only accessible label (symbol is aria-hidden)', () => {
     renderCommunication()
     openCommunication()
 
-    const button = screen.getByRole('button', { name: 'Ja' })
+    const button = screen.getByRole('button', { name: 'Yes' })
     const symbol = button.querySelector('.accessibility-phrase-symbol')
     expect(symbol.getAttribute('aria-hidden')).toBe('true')
     // The accessible name (used by getByRole above) is the visible text alone.
@@ -74,11 +74,11 @@ describe('AccessibilityCommunication AAC symbol tiles (A11Y-7D)', () => {
     renderCommunication()
     openCommunication()
 
-    const button = screen.getByRole('button', { name: 'Tack' })
+    const button = screen.getByRole('button', { name: 'Thank you' })
     button.focus()
     expect(document.activeElement).toBe(button)
     fireEvent.click(button)
-    expect(screen.getByRole('textbox', { name: 'Säg detta åt mig' }).value).toBe('Tack')
+    expect(screen.getByRole('textbox', { name: 'Say this for me' }).value).toBe('Thank you')
   })
 
   it('keeps the existing 52px+ touch target foundation for phrase tiles', () => {
@@ -90,85 +90,85 @@ describe('AccessibilityCommunication AAC symbol tiles (A11Y-7D)', () => {
   it('Ja / Nej / Tack all work', () => {
     renderCommunication()
     openCommunication()
-    const editor = screen.getByRole('textbox', { name: 'Säg detta åt mig' })
+    const editor = screen.getByRole('textbox', { name: 'Say this for me' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
-    expect(editor.value).toBe('Ja')
-    fireEvent.click(screen.getByRole('button', { name: 'Nej' }))
-    expect(editor.value).toBe('Nej')
-    fireEvent.click(screen.getByRole('button', { name: 'Tack' }))
-    expect(editor.value).toBe('Tack')
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+    expect(editor.value).toBe('Yes')
+    fireEvent.click(screen.getByRole('button', { name: 'No' }))
+    expect(editor.value).toBe('No')
+    fireEvent.click(screen.getByRole('button', { name: 'Thank you' }))
+    expect(editor.value).toBe('Thank you')
   })
 
   it('hungry / thirsty / toilet all work', () => {
     renderCommunication()
     openCommunication()
-    const editor = screen.getByRole('textbox', { name: 'Säg detta åt mig' })
+    const editor = screen.getByRole('textbox', { name: 'Say this for me' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Jag är hungrig' }))
-    expect(editor.value).toBe('Jag är hungrig')
-    fireEvent.click(screen.getByRole('button', { name: 'Jag är törstig' }))
-    expect(editor.value).toBe('Jag är törstig')
-    fireEvent.click(screen.getByRole('button', { name: 'Jag behöver gå på toaletten' }))
-    expect(editor.value).toBe('Jag behöver gå på toaletten')
+    fireEvent.click(screen.getByRole('button', { name: 'I am hungry' }))
+    expect(editor.value).toBe('I am hungry')
+    fireEvent.click(screen.getByRole('button', { name: 'I am thirsty' }))
+    expect(editor.value).toBe('I am thirsty')
+    fireEvent.click(screen.getByRole('button', { name: 'I need to use the toilet' }))
+    expect(editor.value).toBe('I need to use the toilet')
   })
 
   it('help / contact / cannot-speak-now all work', () => {
     renderCommunication()
     openCommunication()
-    const editor = screen.getByRole('textbox', { name: 'Säg detta åt mig' })
+    const editor = screen.getByRole('textbox', { name: 'Say this for me' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hjälp mig' }))
-    expect(editor.value).toBe('Hjälp mig')
-    fireEvent.click(screen.getByRole('button', { name: 'Jag behöver hjälp' }))
-    expect(editor.value).toBe('Jag behöver hjälp')
-    fireEvent.click(screen.getByRole('button', { name: 'Ring min kontakt' }))
-    expect(editor.value).toBe('Ring min kontakt')
-    fireEvent.click(screen.getByRole('button', { name: 'Jag kan inte prata just nu' }))
-    expect(editor.value).toBe('Jag kan inte prata just nu')
+    fireEvent.click(screen.getByRole('button', { name: 'Help me' }))
+    expect(editor.value).toBe('Help me')
+    fireEvent.click(screen.getByRole('button', { name: 'I need help' }))
+    expect(editor.value).toBe('I need help')
+    fireEvent.click(screen.getByRole('button', { name: 'Call my contact' }))
+    expect(editor.value).toBe('Call my contact')
+    fireEvent.click(screen.getByRole('button', { name: 'I cannot speak right now' }))
+    expect(editor.value).toBe('I cannot speak right now')
   })
 
   it('pain works', () => {
     renderCommunication()
     openCommunication()
-    fireEvent.click(screen.getByRole('button', { name: 'Jag har ont' }))
-    expect(screen.getByRole('textbox', { name: 'Säg detta åt mig' }).value).toBe('Jag har ont')
+    fireEvent.click(screen.getByRole('button', { name: 'I am in pain' }))
+    expect(screen.getByRole('textbox', { name: 'Say this for me' }).value).toBe('I am in pain')
   })
 
   it('tired is a new phrase and works', () => {
     renderCommunication()
     openCommunication()
-    fireEvent.click(screen.getByRole('button', { name: 'Jag är trött' }))
-    expect(screen.getByRole('textbox', { name: 'Säg detta åt mig' }).value).toBe('Jag är trött')
+    fireEvent.click(screen.getByRole('button', { name: 'I am tired' }))
+    expect(screen.getByRole('textbox', { name: 'Say this for me' }).value).toBe('I am tired')
   })
 
   it('want-to-go-home is a new phrase and works', () => {
     renderCommunication()
     openCommunication()
-    fireEvent.click(screen.getByRole('button', { name: 'Jag vill gå hem' }))
-    expect(screen.getByRole('textbox', { name: 'Säg detta åt mig' }).value).toBe('Jag vill gå hem')
+    fireEvent.click(screen.getByRole('button', { name: 'I want to go home' }))
+    expect(screen.getByRole('textbox', { name: 'Say this for me' }).value).toBe('I want to go home')
   })
 
   it('dont-understand / write-instead / repeat all work', () => {
     renderCommunication()
     openCommunication()
-    const editor = screen.getByRole('textbox', { name: 'Säg detta åt mig' })
+    const editor = screen.getByRole('textbox', { name: 'Say this for me' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Jag förstår inte' }))
-    expect(editor.value).toBe('Jag förstår inte')
-    fireEvent.click(screen.getByRole('button', { name: 'Skriv istället' }))
-    expect(editor.value).toBe('Skriv istället')
-    fireEvent.click(screen.getByRole('button', { name: 'Kan du upprepa?' }))
-    expect(editor.value).toBe('Kan du upprepa?')
+    fireEvent.click(screen.getByRole('button', { name: 'I do not understand' }))
+    expect(editor.value).toBe('I do not understand')
+    fireEvent.click(screen.getByRole('button', { name: 'Write instead' }))
+    expect(editor.value).toBe('Write instead')
+    fireEvent.click(screen.getByRole('button', { name: 'Can you repeat that?' }))
+    expect(editor.value).toBe('Can you repeat that?')
   })
 
   it('does not auto-speak merely because a phrase tile was selected', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Jag är trött' }))
+    fireEvent.click(screen.getByRole('button', { name: 'I am tired' }))
     expect(speechSynthesis.speak).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Jag vill gå hem' }))
+    fireEvent.click(screen.getByRole('button', { name: 'I want to go home' }))
     expect(speechSynthesis.speak).not.toHaveBeenCalled()
   })
 
@@ -176,20 +176,20 @@ describe('AccessibilityCommunication AAC symbol tiles (A11Y-7D)', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Jag är trött' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'I am tired' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
 
     expect(speechSynthesis.speak).toHaveBeenCalledTimes(1)
-    expect(speechSynthesis.speak.mock.calls[0][0].text).toBe('Jag är trött')
+    expect(speechSynthesis.speak.mock.calls[0][0].text).toBe('I am tired')
   })
 
   it('Stoppa (stop) still works after selecting a new phrase', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Jag vill gå hem' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Stoppa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'I want to go home' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
 
     expect(speechSynthesis.cancel).toHaveBeenCalled()
   })
@@ -198,21 +198,21 @@ describe('AccessibilityCommunication AAC symbol tiles (A11Y-7D)', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Jag är trött' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Visa stort' }))
+    fireEvent.click(screen.getByRole('button', { name: 'I am tired' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show large' }))
 
-    const largeText = screen.getByLabelText('Stor text')
-    expect(largeText.textContent).toContain('Jag är trött')
+    const largeText = screen.getByLabelText('Large text')
+    expect(largeText.textContent).toContain('I am tired')
   })
 
   it('custom free text still works alongside the phrase tiles', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Säg detta åt mig' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Say this for me' }), {
       target: { value: 'En egen text' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
 
     expect(speechSynthesis.speak.mock.calls[0][0].text).toBe('En egen text')
   })
@@ -232,10 +232,10 @@ describe('AccessibilityCommunication AAC symbol tiles (A11Y-7D)', () => {
     renderCommunication()
     openCommunication()
 
-    const button = screen.getByRole('button', { name: 'Jag är trött' })
+    const button = screen.getByRole('button', { name: 'I am tired' })
     expect(button).toBeTruthy()
     fireEvent.click(button)
-    expect(screen.getByRole('textbox', { name: 'Säg detta åt mig' }).value).toBe('Jag är trött')
+    expect(screen.getByRole('textbox', { name: 'Say this for me' }).value).toBe('I am tired')
   })
 
   it('stays usable with large text enabled', () => {
@@ -243,10 +243,10 @@ describe('AccessibilityCommunication AAC symbol tiles (A11Y-7D)', () => {
     renderCommunication()
     openCommunication()
 
-    const button = screen.getByRole('button', { name: 'Jag vill gå hem' })
+    const button = screen.getByRole('button', { name: 'I want to go home' })
     expect(button).toBeTruthy()
     fireEvent.click(button)
-    expect(screen.getByRole('textbox', { name: 'Säg detta åt mig' }).value).toBe('Jag vill gå hem')
+    expect(screen.getByRole('textbox', { name: 'Say this for me' }).value).toBe('I want to go home')
   })
 
   it('keeps a one-column collapse foundation at 390px/430px for the phrase grid', () => {
@@ -261,9 +261,9 @@ describe('AccessibilityCommunication AAC symbol tiles (A11Y-7D)', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Jag är trött' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Stoppa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'I am tired' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
 
     expect(fetchSpy).not.toHaveBeenCalled()
     fetchSpy.mockRestore()
@@ -273,15 +273,15 @@ describe('AccessibilityCommunication AAC symbol tiles (A11Y-7D)', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Jag har ont' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
-    fireEvent.change(screen.getByRole('textbox', { name: 'Säg detta åt mig' }), {
+    fireEvent.click(screen.getByRole('button', { name: 'I am in pain' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Say this for me' }), {
       target: { value: 'Ett hemligt meddelande' },
     })
 
     Object.keys(window.localStorage).forEach((key) => {
       const value = window.localStorage.getItem(key)
-      expect(value).not.toContain('Jag har ont')
+      expect(value).not.toContain('I am in pain')
       expect(value).not.toContain('Ett hemligt meddelande')
     })
   })

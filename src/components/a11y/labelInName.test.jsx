@@ -65,8 +65,12 @@ describe('label in name and landmarks (A11Y-8G)', () => {
       // #236: customers see Hem, Kundtjänst and Inställningar.
       expect(links.length).toBeGreaterThanOrEqual(3)
       links.forEach((link) => {
-        const label = link.querySelector('strong').textContent
-        expect(link.getAttribute('aria-label')).toBeNull()
+        // The visible label as read on screen: a line break (<br>) reads as a space.
+        const label = [...link.querySelector('strong').childNodes]
+          .map((node) => (node.nodeName === 'BR' ? ' ' : node.textContent)).join('').replace(/\s+/g, ' ').trim()
+        // An aria-label is only allowed when it is exactly the visible label (label in name).
+        const ariaLabel = link.getAttribute('aria-label')
+        if (ariaLabel !== null) expect(ariaLabel).toBe(label)
         expect(within(screen.getByRole('navigation')).getByRole('link', { name: label })).toBe(link)
       })
       expect(labelInNameViolations(document.body)).toEqual([])
@@ -74,17 +78,24 @@ describe('label in name and landmarks (A11Y-8G)', () => {
 
     it('Hem and Inställningar are reachable by the words on screen', () => {
       render(<BottomNavigation activeSection="more" onSectionChange={vi.fn()} />)
-      expect(screen.getByRole('link', { name: 'Hem' }).getAttribute('href')).toBe('#app-section-home')
-      expect(screen.getByRole('link', { name: 'Inställningar' }).getAttribute('aria-current')).toBe('page')
+      expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('#app-section-home')
+      expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('aria-current')).toBe('page')
     })
   })
 
   describe('Mer folder buttons', () => {
     it('name each folder by its visible title followed by its description', () => {
       render(<MoreHub isAuthenticated syncStatus={{ online: true, statusCode: 'synced', statusLabel: 'Synkad' }} onOpen={vi.fn()} />)
-      const folders = screen.getByRole('navigation', { name: /kategorier/i })
-      moreHubFolders.forEach((folder) => {
-        const button = within(folders).getByRole('button', { name: `${folder.title} ${folder.description}` })
+      const folders = screen.getByRole('navigation', { name: /categories/i })
+      const buttons = within(folders).getAllByRole('button')
+      expect(buttons).toHaveLength(moreHubFolders.length)
+      buttons.forEach((button) => {
+        // The name is the visible title followed by the visible description,
+        // in the app's language (the folder list itself holds Swedish defaults).
+        const title = button.querySelector('strong').textContent
+        const description = button.querySelector('small').textContent
+        expect(title).toBeTruthy()
+        expect(within(folders).getByRole('button', { name: `${title} ${description}` })).toBe(button)
         expect(button.getAttribute('aria-label')).toBeNull()
       })
       expect(labelInNameViolations(document.body)).toEqual([])
@@ -95,12 +106,12 @@ describe('label in name and landmarks (A11Y-8G)', () => {
     it('names the Dagens läge cards and primary actions by their visible text', () => {
       renderHome()
       ;[
-        /^Må bra .*Öppna Må bra$/,
-        /^AI Coach Fråga din coach .*Öppna Coach$/,
-        /^Nästa påminnelse /,
-        /^Notis /,
-        /Smart kamera och AI-ögon\s*Se vad som saknas\s*Tryck på ikonen nedan$/,
-        /AI-matscanning av måltid\s*Uppskatta\s*näring\s*Tryck på ikonen nedan$/,
+        /^Wellbeing .*Open wellbeing$/,
+        /^AI Coach Ask your coach .*Open Coach$/,
+        /^Next reminder /,
+        /^Notices /,
+        /Smart camera and AI eyes\s*Memory, clothes and final check\s*Tap the icon below$/,
+        /AI food scan of a meal\s*Estimate\s*nutrition\s*Tap the icon below$/,
       ].forEach((name) => expect(screen.getByRole('button', { name })).toBeTruthy())
     })
 
@@ -125,12 +136,12 @@ describe('label in name and landmarks (A11Y-8G)', () => {
 
     it('keeps Dagens läge and InfoOnTheGo Live as exactly one named region each', () => {
       renderHome()
-      expect(screen.getAllByRole('region', { name: 'Dagens läge' })).toHaveLength(1)
+      expect(screen.getAllByRole('region', { name: 'Today’s mood' })).toHaveLength(1)
       expect(screen.getAllByRole('region', { name: 'InfoOnTheGo Live' })).toHaveLength(1)
       // Dagens läge reuses its visible heading.
-      const today = screen.getByRole('region', { name: 'Dagens läge' })
+      const today = screen.getByRole('region', { name: 'Today’s mood' })
       expect(today.getAttribute('aria-labelledby')).toBe('overview-today-title')
-      expect(within(today).getByRole('heading', { name: 'Dagens läge' })).toBeTruthy()
+      expect(within(today).getByRole('heading', { name: 'Today’s mood' })).toBeTruthy()
     })
   })
 })

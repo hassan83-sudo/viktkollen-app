@@ -87,7 +87,7 @@ describe('InfoOnTheGo Live and reduced motion (A11Y-8J)', () => {
     expect(live.querySelectorAll('[aria-live]')).toHaveLength(0)
     const status = within(live).getByRole('status')
     expect(status.textContent).toBe('')
-    act(() => { within(live).getAllByRole('button', { name: 'Visa nästa feed-kort' })[0].click() })
+    act(() => { within(live).getAllByRole('button', { name: 'Show next feed card' })[0].click() })
     expect(status.textContent).toContain(live.querySelector('.smart-feed-active-card strong').textContent)
   })
 
@@ -105,7 +105,7 @@ describe('InfoOnTheGo Live and reduced motion (A11Y-8J)', () => {
     expect(active.size).toBe(1)
     setReduceMotion(true)
     expect(active.size).toBe(0)
-    expect(screen.getByRole('button', { name: 'Spela InfoOnTheGo Live' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Play InfoOnTheGo Live' })).toBeTruthy()
     setReduceMotion(false)
     expect(active.size).toBe(1)
     setReduceMotion(true)

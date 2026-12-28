@@ -51,7 +51,7 @@ test.describe('InfoOnTheGo Live and reduced motion', () => {
     expect(await activeIndex(page)).toBe(first + 1)
     await advance(page, 10)
     expect(await activeIndex(page)).toBe(first + 2)
-    await expect(page.getByRole('button', { name: 'Pausa InfoOnTheGo Live' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Pause InfoOnTheGo Live' })).toBeVisible()
   })
 
   test('B: OS prefers-reduced-motion stops the automatic rotation', async ({ page }) => {
@@ -66,7 +66,7 @@ test.describe('InfoOnTheGo Live and reduced motion', () => {
     const first = await activeIndex(page)
     await advance(page, 35)
     expect(await activeIndex(page)).toBe(first)
-    await expect(page.getByRole('button', { name: 'Spela InfoOnTheGo Live' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Play InfoOnTheGo Live' })).toBeVisible()
   })
 
   test('D/E: turning the setting on during the session stops rotation; off again resumes it with a single timer', async ({ page }) => {
@@ -90,11 +90,11 @@ test.describe('InfoOnTheGo Live and reduced motion', () => {
   test('D (via the real toggle in Tillgänglighet): the setting reaches Live', async ({ page }) => {
     await openApp(page, { clockAt: start, reducedMotion: 'no-preference' })
     await openAccessibilityFolder(page)
-    await page.locator('#app-section-more').getByRole('button', { name: /^Syn/ }).first().click()
-    const toggle = page.getByRole('button', { name: 'Minska animationer' })
+    await page.locator('#app-section-more').getByRole('button', { name: /^Vision/ }).first().click()
+    const toggle = page.getByRole('button', { name: 'Reduce animation' })
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    await goToSection(page, 'Hem', 'home')
+    await goToSection(page, 'Home', 'home')
     const first = await activeIndex(page)
     await advance(page, 35)
     expect(await activeIndex(page)).toBe(first)
@@ -103,10 +103,10 @@ test.describe('InfoOnTheGo Live and reduced motion', () => {
   test('F: Pausa stops the rotation and Spela resumes it', async ({ page }) => {
     await openApp(page, { clockAt: start, reducedMotion: 'no-preference' })
     const first = await activeIndex(page)
-    const pause = page.getByRole('button', { name: 'Pausa InfoOnTheGo Live' })
+    const pause = page.getByRole('button', { name: 'Pause InfoOnTheGo Live' })
     await pause.focus()
     await page.keyboard.press('Enter')
-    const play = page.getByRole('button', { name: 'Spela InfoOnTheGo Live' })
+    const play = page.getByRole('button', { name: 'Play InfoOnTheGo Live' })
     await expect(play).toHaveAttribute('aria-pressed', 'true')
     await advance(page, 35)
     expect(await activeIndex(page)).toBe(first)
@@ -127,7 +127,7 @@ test.describe('InfoOnTheGo Live and reduced motion', () => {
     await advance(page, 35) // 3 rotations and the 30 s local-time refresh
     expect(await page.evaluate(() => window.__liveChanges)).toEqual([])
 
-    const next = live.getByRole('button', { name: 'Visa nästa feed-kort' }).first()
+    const next = live.getByRole('button', { name: 'Show next feed card' }).first()
     await next.focus()
     await page.keyboard.press('Enter')
     const title = await live.locator('.smart-feed-active-card strong').textContent()
@@ -152,8 +152,8 @@ test.describe('InfoOnTheGo Live and reduced motion', () => {
         }
       })
       await openApp(page, options)
-      await page.getByRole('button', { name: /Öppna Coach/ }).first().click()
-      const field = page.getByRole('textbox', { name: 'Fråga till AI Coach' })
+      await page.getByRole('button', { name: /Open Coach/ }).first().click()
+      const field = page.getByRole('textbox', { name: 'Question for AI Coach' })
       await field.fill('Hur mycket protein behöver jag?')
       await page.keyboard.press('Enter')
       await expect.poll(() => page.evaluate(() => window.__chatScrolls.length)).toBeGreaterThan(0)

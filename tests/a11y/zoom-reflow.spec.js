@@ -15,7 +15,7 @@ async function expectNoHorizontalScroll(page) {
 }
 
 async function expectNavigationUsable(page) {
-  for (const label of ['Hem', 'Mer']) {
+  for (const label of ['Home', 'Mer']) {
     const link = bottomNavLink(page, label)
     await expect(link).toBeVisible()
     await expect(link).toBeInViewport()
@@ -47,7 +47,7 @@ for (const [name, { deviceScaleFactor, viewport }] of Object.entries(viewports))
       await openApp(page)
       await expectNoHorizontalScroll(page)
       await expectNavigationUsable(page)
-      const coach = page.getByRole('button', { name: 'Öppna Coach' }).first()
+      const coach = page.getByRole('button', { name: 'Open Coach' }).first()
       await coach.scrollIntoViewIfNeeded()
       await expect(coach).toBeInViewport()
     })
@@ -59,24 +59,24 @@ for (const [name, { deviceScaleFactor, viewport }] of Object.entries(viewports))
       await expectNavigationUsable(page)
       await openAccessibilityFolder(page)
       await expectNoHorizontalScroll(page)
-      const back = page.locator('#app-section-more').getByRole('button', { name: /Tillbaka/ }).first()
+      const back = page.locator('#app-section-more').getByRole('button', { name: /Back/ }).first()
       await back.scrollIntoViewIfNeeded()
       await expect(back).toBeInViewport()
     })
 
     test('AI Coach dialog fits or scrolls; every control is reachable', async ({ page }) => {
       await openApp(page)
-      await page.getByRole('button', { name: 'Öppna Coach' }).first().click()
+      await page.getByRole('button', { name: 'Open Coach' }).first().click()
       const dialog = page.getByRole('dialog', { name: 'AI Coach' })
       await expect(dialog).toBeVisible()
       await expectNoHorizontalScroll(page)
       await expectDialogReachable(page, dialog)
-      await expect(dialog.getByRole('textbox', { name: 'Fråga till AI Coach' })).toBeVisible()
+      await expect(dialog.getByRole('textbox', { name: 'Question for AI Coach' })).toBeVisible()
     })
   })
 }
 
-// 8C finding: at 200 % the Place "Trygghetslarm" content slid under the
+// 8C finding: at 200 % the Place "Safety alert" content slid under the
 // (inert) bottom navigation. It no longer reproduces at 640x400 (8F), so this
 // is now a regression guard: no control may be covered once scrolled to.
 test.describe('Trygghetslarm at 200 % (8C finding)', () => {
@@ -84,10 +84,10 @@ test.describe('Trygghetslarm at 200 % (8C finding)', () => {
 
   test('every Trygghetslarm control can be scrolled to and is not covered', async ({ page }, testInfo) => {
     await openApp(page)
-    await goToSection(page, 'Plats', 'place')
+    await goToSection(page, 'Place', 'place')
     await page.locator('#app-section-place input[type=checkbox]').first().check()
-    await page.locator('#app-section-place .place-feature-card.is-openable', { hasText: 'Trygghetslarm' }).first().click()
-    const dialog = page.getByRole('dialog', { name: 'Trygghetslarm' })
+    await page.locator('#app-section-place .place-feature-card.is-openable', { hasText: 'Safety alert' }).first().click()
+    const dialog = page.getByRole('dialog', { name: 'Safety alert' })
     await expect(dialog).toBeVisible()
     const box = await dialog.boundingBox()
     const overflow = await horizontalOverflow(page)

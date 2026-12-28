@@ -14,7 +14,7 @@ const modes = {
 }
 
 async function setAlarmWithKeyboard(page) {
-  const shortcut = page.getByRole('button', { name: 'Väckarklocka' }).first()
+  const shortcut = page.getByRole('button', { name: 'Alarm clock' }).first()
   await shortcut.focus()
   await page.keyboard.press('Enter')
   const time = page.getByLabel('Väckningstid')
@@ -36,14 +36,14 @@ for (const [modeName, preferences] of Object.entries(modes)) {
     const setAlarm = await setAlarmWithKeyboard(page)
     await page.clock.fastForward('02:00')
 
-    const alarm = page.getByRole('alertdialog', { name: 'Väckarklockan ringer' })
+    const alarm = page.getByRole('alertdialog', { name: 'The alarm is ringing' })
     await expect(alarm).toBeVisible()
     await expect(alarm).toHaveAttribute('aria-modal', 'true')
-    await expect(alarm.getByText('Larm kl. 07:00')).toBeVisible()
-    await expect(alarm.getByText('Dags att vakna.')).toBeVisible()
-    const stop = alarm.getByRole('button', { name: 'Stäng av larmet' })
+    await expect(alarm.getByText('Alarm at 07:00')).toBeVisible()
+    await expect(alarm.getByText('Time to wake up.')).toBeVisible()
+    const stop = alarm.getByRole('button', { name: 'Turn off the alarm' })
     await expect(stop).toBeFocused()
-    await expect(alarm.getByRole('button', { name: 'Snooza 5 min' })).toBeVisible()
+    await expect(alarm.getByRole('button', { name: 'Snooze 5 min' })).toBeVisible()
     await expectBackgroundInert(page)
     // Not blinking: no keyframe animation or repeating effect in the alarm
     // (a short one-off focus transition is not a blink and is allowed).

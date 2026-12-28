@@ -110,9 +110,9 @@ describe('global accessibility document scope (A11Y-8B)', () => {
         </GlobalScopeHarness>,
       )
 
-      fireEvent.click(screen.getByRole('button', { name: 'Tydligare kontrast' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Minska animationer' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Stor text' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Clearer contrast' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Reduce animation' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Large text' }))
 
       expect(html().getAttribute('data-a11y-high-contrast')).toBe('true')
       expect(html().getAttribute('data-a11y-reduced-motion')).toBe('true')

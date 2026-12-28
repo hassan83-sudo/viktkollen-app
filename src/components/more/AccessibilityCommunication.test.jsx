@@ -40,30 +40,30 @@ describe('AccessibilityCommunication', () => {
   })
 
   function openCommunication() {
-    fireEvent.click(screen.getByRole('button', { name: /^Tal & kommunikation/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Speech & communication/ }))
   }
 
   it('opens grouped preset phrases and shows the selected phrase controls', () => {
     renderCommunication()
     openCommunication()
 
-    ;['Grundläggande', 'Behov', 'Hjälp', 'Mående', 'Kommunikation'].forEach((group) => {
+    ;['Basic', 'Needs', 'Help', 'Wellbeing', 'Communication'].forEach((group) => {
       expect(screen.getByRole('heading', { name: group })).toBeTruthy()
     })
-    ;['Ja', 'Nej', 'Tack', 'Vänta', 'Hjälp mig', 'Jag behöver hjälp', 'Jag förstår inte', 'Skriv istället', 'Kan du upprepa?', 'Jag behöver en paus', 'Jag har ont', 'Jag är hungrig', 'Jag är törstig', 'Jag behöver gå på toaletten', 'Ring min kontakt', 'Jag kan inte prata just nu'].forEach((phrase) => {
+    ;['Yes', 'No', 'Thank you', 'Wait', 'Help me', 'I need help', 'I do not understand', 'Write instead', 'Can you repeat that?', 'I need a break', 'I am in pain', 'I am hungry', 'I am thirsty', 'I need to use the toilet', 'Call my contact', 'I cannot speak right now'].forEach((phrase) => {
       expect(screen.getByRole('button', { name: phrase })).toBeTruthy()
     })
 
-    const phrase = screen.getByRole('button', { name: 'Hjälp mig' })
+    const phrase = screen.getByRole('button', { name: 'Help me' })
     phrase.focus()
     expect(document.activeElement).toBe(phrase)
 
     fireEvent.click(phrase)
 
-    expect(screen.getByText('Hjälp mig', { selector: 'strong' })).toBeTruthy()
-    expect(screen.getByRole('textbox', { name: 'Säg detta åt mig' }).value).toBe('Hjälp mig')
+    expect(screen.getByText('Help me', { selector: 'strong' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Say this for me' }).value).toBe('Help me')
     expect(speechSynthesis.speak).not.toHaveBeenCalled()
-    ;['Läs upp', 'Visa stort', 'Rensa'].forEach((label) => {
+    ;['Read aloud', 'Show large', 'Clear'].forEach((label) => {
       expect(screen.getByRole('button', { name: label })).toBeTruthy()
     })
   })
@@ -72,69 +72,69 @@ describe('AccessibilityCommunication', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
 
     expect(speechSynthesis.speak).toHaveBeenCalledTimes(1)
-    expect(speechSynthesis.speak.mock.calls[0][0].text).toBe('Ja')
+    expect(speechSynthesis.speak.mock.calls[0][0].text).toBe('Yes')
     expect(speechSynthesis.speak.mock.calls[0][0].lang).toBe('sv-SE')
-    expect(screen.getByRole('button', { name: 'Stoppa' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nej' }))
+    fireEvent.click(screen.getByRole('button', { name: 'No' }))
 
     expect(speechSynthesis.cancel).toHaveBeenCalled()
-    expect(screen.getByText('Nej', { selector: 'strong' })).toBeTruthy()
+    expect(screen.getByText('No', { selector: 'strong' })).toBeTruthy()
   })
 
   it('shows a visible status message when speech starts and stops', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
 
-    expect(screen.getByText('Läser upp').closest('[role="status"]')).toBeTruthy()
+    expect(screen.getByText('Reading').closest('[role="status"]')).toBeTruthy()
 
     act(() => speechSynthesis.speak.mock.calls[0][0].onend())
-    expect(screen.getByText('Uppläsningen är klar. Texten finns kvar.').closest('[role="status"]')).toBeTruthy()
+    expect(screen.getByText('Read-aloud is complete. The text remains.').closest('[role="status"]')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Stoppa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
 
-    expect(screen.getByText('Uppläsningen stoppades. Texten finns kvar.').closest('[role="status"]')).toBeTruthy()
+    expect(screen.getByText('Read-aloud stopped. The text remains.').closest('[role="status"]')).toBeTruthy()
   })
 
   it('ignores stale callbacks after a rapid new read or explicit stop', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
     const firstUtterance = speechSynthesis.speak.mock.calls[0][0]
 
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
     const secondUtterance = speechSynthesis.speak.mock.calls[1][0]
     act(() => firstUtterance.onend())
-    expect(screen.getByText('Läser upp').closest('[role="status"]')).toBeTruthy()
+    expect(screen.getByText('Reading').closest('[role="status"]')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stoppa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
     act(() => secondUtterance.onerror())
-    expect(screen.getByText('Uppläsningen stoppades. Texten finns kvar.').closest('[role="status"]')).toBeTruthy()
+    expect(screen.getByText('Read-aloud stopped. The text remains.').closest('[role="status"]')).toBeTruthy()
   })
 
   it('stops active speech explicitly and when leaving the communication detail', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tack' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Stoppa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Thank you' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
 
     expect(speechSynthesis.cancel).toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
     const cancelCallsBeforeLeaving = speechSynthesis.cancel.mock.calls.length
-    fireEvent.click(screen.getByRole('button', { name: /Till Tillgänglighet & hjälpmedel/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Back to Accessibility & aids/ }))
 
     expect(speechSynthesis.cancel.mock.calls.length).toBeGreaterThan(cancelCallsBeforeLeaving)
   })
@@ -143,30 +143,30 @@ describe('AccessibilityCommunication', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Säg detta åt mig' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Say this for me' }), {
       target: { value: 'Jag vill ha vatten' },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
     expect(speechSynthesis.speak.mock.calls[0][0].text).toBe('Jag vill ha vatten')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Visa stort' }))
-    expect(screen.getByLabelText('Stor text').textContent).toContain('Jag vill ha vatten')
+    fireEvent.click(screen.getByRole('button', { name: 'Show large' }))
+    expect(screen.getByLabelText('Large text').textContent).toContain('Jag vill ha vatten')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stäng stor text' }))
-    expect(screen.queryByLabelText('Stor text')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Close large text' }))
+    expect(screen.queryByLabelText('Large text')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Visa stort' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show large' }))
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByLabelText('Stor text')).toBeNull()
+    expect(screen.queryByLabelText('Large text')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rensa' }))
-    expect(screen.getByRole('textbox', { name: 'Säg detta åt mig' }).value).toBe('')
-    expect(screen.queryByRole('button', { name: 'Läs upp' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Ångra rensning' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.getByRole('textbox', { name: 'Say this for me' }).value).toBe('')
+    expect(screen.queryByRole('button', { name: 'Read aloud' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Undo clear' })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ångra rensning' }))
-    expect(screen.getByRole('textbox', { name: 'Säg detta åt mig' }).value).toBe('Jag vill ha vatten')
+    fireEvent.click(screen.getByRole('button', { name: 'Undo clear' }))
+    expect(screen.getByRole('textbox', { name: 'Say this for me' }).value).toBe('Jag vill ha vatten')
   })
 
   it('shows the exact fallback without crashing when browser speech is unsupported', () => {
@@ -175,47 +175,47 @@ describe('AccessibilityCommunication', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
 
-    expect(screen.getByText('Uppläsning stöds inte på den här enheten. Visa och läs texten i stället.').closest('[role="status"]')).toBeTruthy()
-    expect(screen.getByText('Ja', { selector: 'strong' })).toBeTruthy()
+    expect(screen.getByText('Read-aloud is not supported on this device. Show or read the text instead.').closest('[role="status"]')).toBeTruthy()
+    expect(screen.getByText('Yes', { selector: 'strong' })).toBeTruthy()
   })
 
   it('keeps selected text visible when browser speech reports an error', () => {
     renderCommunication()
     openCommunication()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ja' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
     act(() => speechSynthesis.speak.mock.calls[0][0].onerror())
 
-    expect(screen.getByText('Kunde inte läsa upp. Du kan fortfarande visa och läsa texten.').closest('[role="status"]')).toBeTruthy()
-    expect(screen.getByText('Ja', { selector: 'strong' })).toBeTruthy()
+    expect(screen.getByText('Could not read aloud. You can still show and read the text.').closest('[role="status"]')).toBeTruthy()
+    expect(screen.getByText('Yes', { selector: 'strong' })).toBeTruthy()
   })
 
   it('keeps AI writing planned only (favorites/saved phrases are implemented, see AccessibilityCommunication.myPhrases.test.jsx - A11Y-7E)', () => {
     renderCommunication()
     openCommunication()
 
-    expect(screen.getByText('Kommer senare. Ingen AI-anslutning används här.')).toBeTruthy()
+    expect(screen.getByText('Coming later. No AI connection is used here.')).toBeTruthy()
   })
 
   it('keeps message text local, returns focus from large message mode, and never dials a contact phrase', () => {
     renderCommunication()
     openCommunication()
-    const editor = screen.getByRole('textbox', { name: 'Säg detta åt mig' })
+    const editor = screen.getByRole('textbox', { name: 'Say this for me' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ring min kontakt' }))
-    expect(editor.value).toBe('Ring min kontakt')
+    fireEvent.click(screen.getByRole('button', { name: 'Call my contact' }))
+    expect(editor.value).toBe('Call my contact')
     expect(speechSynthesis.speak).not.toHaveBeenCalled()
     expect(window.localStorage.getItem('viktkollen.accessibility.preferences.v1')).toBeNull()
 
-    const largeButton = screen.getByRole('button', { name: 'Visa stort' })
+    const largeButton = screen.getByRole('button', { name: 'Show large' })
     fireEvent.click(largeButton)
-    expect(screen.getByLabelText('Stor text').textContent).toContain('Ring min kontakt')
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Stäng stor text' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Stäng stor text' }))
+    expect(screen.getByLabelText('Large text').textContent).toContain('Call my contact')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close large text' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close large text' }))
     expect(document.activeElement).toBe(largeButton)
   })
 
@@ -223,30 +223,30 @@ describe('AccessibilityCommunication', () => {
     renderCommunication()
     openCommunication()
 
-    const guidance = screen.getByText('Så använder du stödet').closest('details')
+    const guidance = screen.getByText('How to use this support').closest('details')
     expect(guidance.open).toBe(false)
     expect(speechSynthesis.speak).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByText('Så använder du stödet'))
+    fireEvent.click(screen.getByText('How to use this support'))
     expect(guidance.open).toBe(true)
     expect(speechSynthesis.speak).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Läs upp hjälp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read help aloud' }))
 
     expect(speechSynthesis.speak).toHaveBeenCalledTimes(1)
-    expect(speechSynthesis.speak.mock.calls[0][0].text).toContain('Välj en fras eller skriv en kort mening.')
-    expect(screen.getByText('Läser upp').closest('[role="status"]')).toBeTruthy()
+    expect(speechSynthesis.speak.mock.calls[0][0].text).toContain('Choose a phrase or write a short sentence.')
+    expect(screen.getByText('Reading').closest('[role="status"]')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stoppa' }))
-    expect(screen.getByText('Uppläsningen stoppades. Texten finns kvar.').closest('[role="status"]')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    expect(screen.getByText('Read-aloud stopped. The text remains.').closest('[role="status"]')).toBeTruthy()
   })
 
   it('keeps communication controls keyboard-reachable with scoped target size and spacing', () => {
     renderCommunication()
     openCommunication()
 
-    const phrase = screen.getByRole('button', { name: 'Ja' })
-    const back = screen.getByRole('button', { name: /Till Tillgänglighet & hjälpmedel/ })
+    const phrase = screen.getByRole('button', { name: 'Yes' })
+    const back = screen.getByRole('button', { name: /Back to Accessibility & aids/ })
     expect(phrase.tagName).toBe('BUTTON')
     expect(back.tagName).toBe('BUTTON')
     expect(phrase.getAttribute('tabindex')).toBeNull()

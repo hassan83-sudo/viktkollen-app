@@ -14,16 +14,21 @@ import { expectNoBlockingAxeViolations } from './support/axe.js'
 // - exactly one visible h1;
 // - region landmark names are unique.
 
-const mainSections = [['Hem', 'home'], ['Redo!', 'redo'], ['Plats', 'place'], ['Min resa', 'journey'], ['Stället', 'social']]
+const mainSections = [['Home', 'home'], ['Ready!', 'redo'], ['Place', 'place'], ['My journey', 'journey'], ['The Spot', 'social']]
 
 async function openFolder(page, folder) {
   await openApp(page, { reducedMotion: 'reduce' })
   await goToSection(page, 'Mer', 'more')
-  const title = folder.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const button = page.locator('#app-section-more').getByRole('button', { name: new RegExp(`^${title}`) }).first()
+  // The folder list holds Swedish default titles; the app shows them in its
+  // own language. The admin hub lists every folder in moreHubFolders order,
+  // so the folder is found by position and its title read from the screen.
+  const index = moreHubFolders.findIndex((entry) => entry.id === folder.id)
+  const button = page.locator('#app-section-more .more-hub-folder').nth(index)
+  const title = (await button.locator('strong').textContent()).trim()
+  await expect(button).toHaveAccessibleName(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'))
   await button.focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: folder.title }).first()).toBeVisible()
+  await expect(page.locator('#app-section-more').getByRole('heading', { level: 1, name: title, exact: true }).first()).toBeVisible()
   await expect(page.locator('#app-section-more .lazy-section-fallback')).toHaveCount(0, { timeout: 15000 })
   if (folder.id === 'ai-coach') await expect(page.locator('#achievements .achievement-card').first()).toBeVisible({ timeout: 15000 })
 }
@@ -83,16 +88,16 @@ test.describe('structure gate: named generics, one h1, unique regions (8T B-8T-N
 
   test('the named groups are real groups, and value text is not renamed', async ({ page }) => {
     await openApp(page, { reducedMotion: 'reduce' })
-    await expect(page.getByRole('group', { name: 'Styr InfoOnTheGo Live' }).getByRole('button')).toHaveCount(3)
-    await expect(page.getByRole('group', { name: 'Viktiga snabbknappar' }).getByRole('button').first()).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Control InfoOnTheGo Live' }).getByRole('button')).toHaveCount(3)
+    await expect(page.getByRole('group', { name: 'Important shortcuts' }).getByRole('button').first()).toBeVisible()
 
-    await goToSection(page, 'Redo!', 'redo')
+    await goToSection(page, 'Ready!', 'redo')
     const ring = page.locator('.ready-progress-ring')
     await expect(ring).not.toHaveAttribute('aria-label', /.*/)
-    await expect(ring).toHaveText(/\d+ av \d+ klara/)
+    await expect(ring).toHaveText(/\d+ of \d+ done/)
 
-    await goToSection(page, 'Stället', 'social')
-    for (const name of ['Välj ljudmiljö', 'Välj avstängningstimer']) {
+    await goToSection(page, 'The Spot', 'social')
+    for (const name of ['Choose soundscape', 'Choose sleep timer']) {
       const group = page.getByRole('group', { name })
       await expect(group.getByRole('button').first()).toBeVisible()
       await expect(group.getByRole('button', { pressed: true })).toHaveCount(1)
@@ -134,22 +139,22 @@ test.describe('AI Coach live regions (8T B-8T-N6)', () => {
 })
 
 test.describe('Mat heading order (8M B2) and Ekonomi landmarks (8M B3)', () => {
-  test('Mat: h1 "Mat", then h2 "Mat", then h3; no skipped level', async ({ page }, testInfo) => {
+  test('Mat: h1 "Food", then h2 "Food", then h3; no skipped level', async ({ page }, testInfo) => {
     await openFolder(page, moreHubFolders.find((folder) => folder.id === 'mat'))
     const levels = await page.locator('#app-section-more').evaluate((section) => [...section.querySelectorAll('h1, h2, h3, h4, h5, h6')]
       .filter((element) => element.getClientRects().length > 0)
       .map((element) => ({ level: Number(element.tagName[1]), text: element.textContent.trim() })))
-    expect(levels.slice(0, 2)).toEqual([{ level: 1, text: 'Mat' }, { level: 2, text: 'Mat' }])
+    expect(levels.slice(0, 2)).toEqual([{ level: 1, text: 'Food' }, { level: 2, text: 'Food' }])
     const skips = levels.filter((heading, index) => index > 0 && heading.level > levels[index - 1].level + 1)
     expect(skips).toEqual([])
     await expect(page.locator('#nutrition-action-plan-title')).toHaveJSProperty('tagName', 'H3')
     await expectNoBlockingAxeViolations(page, testInfo, 'mat-8v', { block: ['critical', 'serious', 'moderate'], include: '#app-section-more' })
   })
 
-  test('Ekonomi: one region named "Ekonomi"', async ({ page }, testInfo) => {
+  test('Ekonomi: one region named "Economy"', async ({ page }, testInfo) => {
     await openFolder(page, moreHubFolders.find((folder) => folder.id === 'ekonomi'))
-    await expect(page.getByRole('region', { name: 'Ekonomi', exact: true })).toHaveCount(1)
-    await expect(page.locator('#app-section-more').getByRole('heading', { level: 2, name: 'Ekonomi' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Economy', exact: true })).toHaveCount(1)
+    await expect(page.locator('#app-section-more').getByRole('heading', { level: 2, name: 'Economy' })).toBeVisible()
     await expectNoBlockingAxeViolations(page, testInfo, 'ekonomi-8v', { block: ['critical', 'serious', 'moderate'] })
   })
 })

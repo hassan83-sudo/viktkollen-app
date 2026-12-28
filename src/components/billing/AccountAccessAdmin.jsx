@@ -1,10 +1,14 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import ConfirmDialog from '../a11y/ConfirmDialog.jsx'
 
 export default function AccountAccessAdmin({ token }) {
   const [id, setId] = useState('')
   const [account, setAccount] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  // The app's own confirmation dialog instead of the browser's window.confirm.
+  const [confirming, setConfirming] = useState(false)
+  const toggleRef = useRef(null)
   async function request(blocked) {
     setBusy(true)
     setMessage('')
@@ -36,10 +40,19 @@ export default function AccountAccessAdmin({ token }) {
     </form>
     {account && <div>
       <p>{account.email || account.id} – {account.blocked ? 'Spärrat' : 'Aktivt'}</p>
-      <button type="button" disabled={busy} onClick={() => {
-        if (window.confirm((account.blocked ? 'Återaktivera ' : 'Spärra ') + (account.email || account.id) + '?')) void request(!account.blocked)
-      }}>{account.blocked ? 'Återaktivera konto' : 'Spärra konto'}</button>
+      <button ref={toggleRef} type="button" disabled={busy} onClick={() => setConfirming(true)}>{account.blocked ? 'Återaktivera konto' : 'Spärra konto'}</button>
     </div>}
+    {account && confirming ? (
+      <ConfirmDialog
+        confirmLabel={account.blocked ? 'Återaktivera konto' : 'Spärra konto'}
+        description={(account.blocked ? 'Återaktivera ' : 'Spärra ') + (account.email || account.id) + '?'}
+        destructive={!account.blocked}
+        fallbackFocusRef={toggleRef}
+        title={account.blocked ? 'Återaktivera konto' : 'Spärra konto'}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => { setConfirming(false); void request(!account.blocked) }}
+      />
+    ) : null}
     {message && <p role="status">{message}</p>}
   </section>
 }

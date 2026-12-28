@@ -212,8 +212,8 @@ describe('app root live accessibility preferences (A11Y-7B)', () => {
     const root = screen.getByTestId('app-root')
     expect(root.getAttribute('data-a11y-high-contrast')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: /^Syn/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Tydligare kontrast' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Vision/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clearer contrast' }))
 
     expect(screen.getByTestId('app-root').getAttribute('data-a11y-high-contrast')).toBe('true')
   })

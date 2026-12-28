@@ -2,9 +2,6 @@
   max-width: 100%;
   min-width: 0;
   overflow-x: hidden;
-  /* clip (where supported) hides sideways overflow like hidden, but does not
-     make the card a scroll box, so the Continue bar can stick to the screen. */
-  overflow-x: clip;
 }
 
 .plan-compare h3,
@@ -400,19 +397,34 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 }
 
 /* Always visible Continue (28 Dec 2026): the summary and the Continue button
-   stick just above the bottom menu while the customer scrolls the plans. It is
-   sticky, not fixed: at its own place in the page it scrolls on normally, so it
-   never stays on top of payment options, consent boxes or purchase information,
-   and anything it passes over can be scrolled into view above it. */
+   sit in a fixed bar just above the bottom menu, visible as soon as the page
+   opens and while the customer scrolls. Fixed (not sticky): sticky depends on
+   which element Safari treats as the scroll box, and the app sets overflow on
+   html/body per view, so on iPhone it never stuck. The nav sits
+   max(9px, safe area + 9px) from the bottom and is about 74 px tall. */
 .plan-compare .plan-compare-checkout-bar:not(:empty) {
-  position: sticky;
-  bottom: calc(var(--vk-nav-height, 70px) + env(safe-area-inset-bottom, 0px) + 26px);
-  z-index: 5;
-  margin: 0.75rem -10px 0.9rem;
+  --vk-checkout-bar-bottom: calc(max(9px, calc(env(safe-area-inset-bottom, 0px) + 9px)) + 74px + 10px);
+  position: fixed;
+  left: 50%;
+  bottom: var(--vk-checkout-bar-bottom);
+  z-index: 40;
+  width: min(520px, calc(100% - 24px));
+  box-sizing: border-box;
+  margin: 0;
   padding: 8px 10px 10px;
+  transform: translateX(-50%);
+  border: 1px solid #27324a;
   border-radius: 18px;
   background: #0b1222;
-  box-shadow: 0 -10px 24px rgba(5, 9, 20, 0.85);
+  box-shadow: 0 -8px 24px rgba(5, 9, 20, 0.8);
 }
 .plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0 0 6px; }
 .plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin: 0; }
+/* Reserved space: the page ends with room for the bar, so plan cards, payment
+   options, consent boxes and purchase information can always be scrolled
+   into view above it. */
+.app-section.is-active:has(.plan-compare-checkout-bar:not(:empty))::after {
+  content: '';
+  display: block;
+  height: 104px;
+}

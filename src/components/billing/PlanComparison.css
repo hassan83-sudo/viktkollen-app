@@ -321,7 +321,7 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
    selection as before; prices, quotas and purchase logic are unchanged. */
 .plan-compare .plan-compare-option-list {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 6px;
 }
 /* An odd last plan (700 scans) uses the whole row. */
 .plan-compare .plan-compare-option:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -329,13 +329,13 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
   position: relative;
   height: 100%;
   box-sizing: border-box;
-  padding: 10px clamp(10px, 3.5vw, 14px);
+  padding: 6px clamp(10px, 3.5vw, 14px);
 }
 /* The radio stays first in the label for screen readers; it is only drawn at
    the top right of the card, so the price can use the full card width. */
 .plan-compare .plan-compare-option-label > input[type="radio"] {
   position: absolute;
-  top: 10px;
+  top: 7px;
   right: clamp(10px, 3.5vw, 14px);
   width: 1.35rem;
   height: 1.35rem;
@@ -350,12 +350,13 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 }
 .plan-compare .plan-compare-option-scans {
   padding-right: 1.75rem;
-  font-size: clamp(0.88rem, 4.1vw, 1rem);
+  font-size: 15px;
+  line-height: 1.3;
   font-weight: 700;
   color: #dbe4f5;
 }
 .plan-compare .plan-compare-option-price {
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1.15;
   color: #fff;

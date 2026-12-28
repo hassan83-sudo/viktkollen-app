@@ -15,7 +15,13 @@ afterEach(() => {
 })
 
 describe('MoreScansRequest', () => {
-  it('sends a support ticket and confirms without granting scans', async () => {
+  it('hides the form when the customer is logged out', () => {
+    const { container } = render(<MoreScansRequest />)
+    expect(container.firstChild).toBeNull()
+    expect(requestSupport).not.toHaveBeenCalled()
+  })
+
+  it('sends request_more_scans for a signed-in customer without changing quotas', async () => {
     requestSupport.mockResolvedValue({ ok: true, ticket: { id: 'ticket-1', category: 'request_more_scans' } })
     render(<MoreScansRequest isAuthenticated />)
     fireEvent.click(screen.getByRole('button', { name: 'Request more scans' }))

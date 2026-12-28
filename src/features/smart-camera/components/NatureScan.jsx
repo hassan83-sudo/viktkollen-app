@@ -261,7 +261,12 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
     // Keep the customer's photo for the comparison card when a species, group
     // or flag was identified; otherwise remove it as before.
     if (!(outcome.ok && outcome.result?.state === 'identified')) setPreviewUrl('')
-    setFeedbackContext({ result: outcome.ok ? outcome.result : null, elapsedMs: Date.now() - started, timing })
+    setFeedbackContext({
+      result: outcome.ok ? outcome.result : null,
+      elapsedMs: Date.now() - started,
+      timing,
+      analysisModel: outcome.analysisModel || '',
+    })
     if (!outcome.ok) {
       stopReference()
       setDecision(null)
@@ -355,7 +360,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
 
   const middleActions = decision?.state === 'identified' && !busy && !askingConsent && !earlyIdentity ? (
     <>
-      {feedbackContext ? <NatureScanFeedback context={feedbackContext} /> : null}
+      {feedbackContext ? <NatureScanFeedback context={feedbackContext} reference={reference} /> : null}
       <div className="nature-actions">
         <button className="nature-secondary-button nature-scan-again" type="button" onClick={startPhotograph}>{copy.again}</button>
       </div>
@@ -393,7 +398,7 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
         </div>
       ) : notice && <p className="smart-camera-note" role="status">{notice}</p>}
       {!busy && !askingConsent && feedbackContext && !decision ? <NatureScanTime elapsedMs={totalElapsedMs} /> : null}
-      {!busy && !askingConsent && feedbackContext && !middleActions ? <NatureScanFeedback context={feedbackContext} /> : null}
+      {!busy && !askingConsent && feedbackContext && !middleActions ? <NatureScanFeedback context={feedbackContext} reference={reference} /> : null}
       {askingConsent ? (
         <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} rememberConsent={rememberConsent} onRememberChange={setRememberConsent} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />
       ) : !busy && !earlyIdentity && !middleActions ? (

@@ -253,6 +253,15 @@ describe('support queue lanes', () => {
     expect(list.waiting).toEqual({ paid: 0, free: 1, total: 1 })
   })
 
+  it('lets a paying customer request more scans in the paid queue', async () => {
+    const created = await call('customer', paid, 'create', { requestId: randomUUID(), category: 'request_more_scans', message: 'Requested scans: 300\n\nClassroom.' })
+    expect(created.ok).toBe(true)
+    expect(created.ticket.category).toBe('request_more_scans')
+    const list = await call('admin', admin, 'list')
+    expect(list.waiting).toEqual({ paid: 1, free: 0, total: 1 })
+    expect(list.queues.paid.tickets[0].category).toBe('request_more_scans')
+  })
+
   it('assigns a permanent ticket number and accepts 5000-character messages including international text', async () => {
     const created = await call('customer', paid, 'create', { requestId: randomUUID(), category: 'other', message: 'Åäö 你好' })
     expect(created.ticket.ticket_number).toBeGreaterThanOrEqual(100)

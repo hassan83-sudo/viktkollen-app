@@ -646,16 +646,19 @@ async function handleNatureScan(request, response, diagnostic) {
       requestId,
       source: 'remote',
     })
-    if (wantsStream) {
-      sendEvent({ type: 'result', ok: true, requestId, result, source: 'remote' })
-      return response.end()
-    }
-    return response.status(200).json({
+    const analysisModel = typeof NATURE_MODEL === 'string' ? NATURE_MODEL.trim() : ''
+    const success = {
       ok: true,
       requestId,
       result,
       source: 'remote',
-    })
+      ...(analysisModel ? { analysisModel } : {}),
+    }
+    if (wantsStream) {
+      sendEvent({ type: 'result', ...success })
+      return response.end()
+    }
+    return response.status(200).json(success)
   } catch (error) {
     const rawCode = error?.code === 'serverConfiguration'
       ? 'aiNotConfigured'

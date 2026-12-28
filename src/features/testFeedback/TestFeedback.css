@@ -159,3 +159,24 @@
   display: grid;
   gap: 8px;
 }
+
+.test-feedback-nature-fields {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.test-feedback-nature-fields > div {
+  display: grid;
+  gap: 2px;
+}
+
+.test-feedback-nature-fields dt {
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.test-feedback-nature-fields dd {
+  margin: 0;
+  white-space: pre-wrap;
+}

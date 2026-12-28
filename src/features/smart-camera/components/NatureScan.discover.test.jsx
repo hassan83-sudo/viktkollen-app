@@ -114,14 +114,20 @@ describe('Nature scan with a photo from Discover', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Agree and identify' })) })
     expect(screen.queryByText('Submit feedback')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Was this identification correct?' }))
+    expect(screen.getAllByRole('radio').every((input) => !input.checked)).toBe(true)
     fireEvent.click(screen.getByRole('radio', { name: 'No, incorrect' }))
     fireEvent.change(screen.getByLabelText('Additional details (optional)'), { target: { value: 'Wrong identification' } })
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Submit feedback' })) })
     expect(submitTestFeedback).toHaveBeenCalledTimes(1)
     expect(submitTestFeedback.mock.calls[0][0]).toEqual({
-      requestId: expect.any(String), features: ['other'], category: 'wrong_result', rating: 'poor',
+      requestId: expect.any(String),
+      appVersion: expect.any(String),
+      features: ['other'],
+      category: 'wrong_result',
+      rating: 'poor',
       comment: expect.stringContaining('Customer comment: Wrong identification'),
     })
+    expect(submitTestFeedback.mock.calls[0][0].comment).not.toMatch(/AI model:/)
     expect(screen.getByRole('status').textContent).toContain('Thank you')
     expect(analyzeNatureScanPhoto).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()

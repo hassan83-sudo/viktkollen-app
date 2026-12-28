@@ -273,7 +273,8 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, 
       return { ok: false, reason: payload?.error?.code || `http_${response.status}` }
     }
 
-    return { ok: true, result }
+    const analysisModel = String(payload?.analysisModel || '').trim().slice(0, 80)
+    return { ok: true, result, ...(analysisModel ? { analysisModel } : {}) }
   } catch (error) {
     return { ok: false, reason: error?.name === 'AbortError' ? 'timeout' : 'network_error' }
   } finally {

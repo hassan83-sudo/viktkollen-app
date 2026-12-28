@@ -54,6 +54,17 @@ export const TEST_FEEDBACK_STATUSES = [
   { id: 'closed', label: 'Stängd utan åtgärd' },
 ]
 
+// Reserved for a later migration. Not stored until Hassan approves applying
+// supabase/reserved/20261228210000_test_feedback_review_outcome.sql.
+// Distinct from TEST_FEEDBACK_STATUSES so a customer "No, incorrect" is not
+// treated as a confirmed AI error.
+export const NATURE_REVIEW_OUTCOMES = [
+  { id: 'unreviewed', label: 'Ej granskad' },
+  { id: 'confirmed_ai_error', label: 'Bekräftat AI-fel' },
+  { id: 'correct_identification', label: 'Korrekt identifiering' },
+  { id: 'actioned', label: 'Åtgärdad' },
+]
+
 export const TEST_FEEDBACK_COMMENT_MAX = 4000
 export const TEST_FEEDBACK_ADMIN_NOTE_MAX = 2000
 
@@ -70,4 +81,56 @@ export function labelFor(list, id) {
 // Naturfeedback uses the existing report type and a fixed first-line marker.
 export function isNatureFeedback(report) {
   return (report?.features || []).includes('other') && String(report?.comment || '').split('\n', 1)[0] === 'Nature scan feedback'
+}
+
+function lineAfter(lines, prefix) {
+  const line = lines.find((entry) => entry.startsWith(prefix))
+  return line ? line.slice(prefix.length).trim() : ''
+}
+
+export function parseNatureFeedbackComment(comment) {
+  const lines = String(comment || '').split('\n')
+  return {
+    answer: lineAfter(lines, 'Answer: '),
+    resultState: lineAfter(lines, 'Result: '),
+    reportType: lineAfter(lines, 'Category: '),
+    identification: lineAfter(lines, 'Identification: '),
+    scientificName: lineAfter(lines, 'Scientific name: '),
+    analysisModel: lineAfter(lines, 'AI model: '),
+    referenceSource: lineAfter(lines, 'Reference source: ') || lineAfter(lines, 'Reference outcome: '),
+    analysisTime: lineAfter(lines, 'Analysis time: '),
+    customerComment: lineAfter(lines, 'Customer comment: '),
+  }
+}
+
+export function natureReviewOutcomeOf(report) {
+  const value = report?.review_outcome
+  return NATURE_REVIEW_OUTCOMES.some((item) => item.id === value) ? value : 'unreviewed'
+}
+
+export function isNatureOpenReport(report) {
+  return isNatureFeedback(report) && ['open', 'in_progress'].includes(report?.status)
+}
+
+// Filter and counter contract for Sprint 3 AI Accuracy / support routing.
+export const SPRINT3_ACCURACY_SUPPORT_CONTRACT = {
+  natureOpenReports: {
+    source: 'GET /api/test-feedback?resource=admin',
+    predicate: 'isNatureFeedback && status in (open, in_progress)',
+    counter: 'natureFeedback.openCount',
+    listLimitedToLatest: 500,
+    customerAnswerField: 'comment parsed Answer:',
+    reviewOutcomeField: 'review_outcome (reserved migration; default unreviewed)',
+    reviewOutcomeMustNotEqualCustomerAnswer: true,
+  },
+  tickets: {
+    request_more_scans: {
+      category: 'request_more_scans',
+      create: 'support.customer_command create',
+      allowedFor: ['free', 'paid'],
+      queues: ['paid', 'free'],
+      customerTabs: ['waitingReply', 'answered'],
+      proposedAdminFilter: 'category=request_more_scans',
+    },
+  },
 }

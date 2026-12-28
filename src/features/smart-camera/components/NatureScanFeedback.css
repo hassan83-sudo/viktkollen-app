@@ -1,13 +1,134 @@
-.nature-scan-feedback { flex-shrink: 0; min-width: 0; width: 100%; color: #fff; background: #160f3c; border: 1px solid #3b2a7a; border-radius: 12px; box-sizing: border-box; }
-.nature-scan-feedback .nature-feedback-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; min-height: 44px; border: 0; background: transparent; color: inherit; text-align: left; font-size: .875rem; font-weight: 600; cursor: pointer; }
-.nature-scan-feedback form { padding: 0 12px 12px; }
-.nature-scan-feedback fieldset { display: grid; gap: 7px; padding: 0; margin: 0; border: 0; min-width: 0; }
-.nature-scan-feedback .nature-feedback-choice { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; background: #1c124b; border-radius: 8px; font-size: .9rem; }
-.nature-scan-feedback input[type="radio"] { width: 18px; height: 18px; flex-shrink: 0; accent-color: #b67cff; }
-.nature-scan-feedback .nature-feedback-comment { display: grid; gap: 5px; font-size: .85rem; }
-.nature-scan-feedback textarea { width: 100%; box-sizing: border-box; background: #110b2e; color: #fff; border: 1px solid #5b4a99; border-radius: 8px; padding: 10px; font: inherit; font-size: 16px; resize: vertical; }
-.nature-scan-feedback small { color: #cfc8ea; font-size: .75rem; line-height: 1.4; }
-.nature-scan-feedback .nature-feedback-submit { min-height: 44px; width: 100%; border: 0; border-radius: 10px; color: #12062b; background: #aa5bf0; font-weight: 700; }
-.nature-scan-feedback .nature-feedback-submit:disabled { opacity: .5; }
-.nature-scan-feedback p { margin: 0; padding: 12px; font-size: .875rem; }
-.nature-scan-feedback .nature-feedback-sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nature-scan-feedback {
+  flex-shrink: 0;
+  min-width: 0;
+  width: 100%;
+  color: #fff;
+  background: #1a123f;
+  border: 1px solid #4a3494;
+  border-radius: 16px;
+  box-sizing: border-box;
+}
+
+.nature-scan-feedback .nature-feedback-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nature-scan-feedback form {
+  padding: 0 14px 14px;
+}
+
+.nature-scan-feedback fieldset {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.nature-feedback-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.nature-scan-feedback .nature-feedback-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  background: #22164f;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: .92rem;
+  cursor: pointer;
+}
+
+.nature-scan-feedback .nature-feedback-choice:last-child {
+  grid-column: 1 / -1;
+}
+
+.nature-scan-feedback .nature-feedback-choice:has(input:checked) {
+  background: #6b3ad6;
+  border-color: #8b63e8;
+  font-weight: 700;
+}
+
+.nature-scan-feedback input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #fff;
+}
+
+.nature-scan-feedback .nature-feedback-comment {
+  display: grid;
+  gap: 6px;
+  font-size: .88rem;
+  font-weight: 600;
+}
+
+.nature-scan-feedback textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: #140e33;
+  color: #fff;
+  border: 1px solid #5b4a99;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.nature-scan-feedback small {
+  color: #cfc8ea;
+  font-size: .75rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.nature-scan-feedback .nature-feedback-submit {
+  min-height: 48px;
+  width: 100%;
+  border: 0;
+  border-radius: 14px;
+  color: #12062b;
+  background: #b45cff;
+  font-weight: 700;
+}
+
+.nature-scan-feedback .nature-feedback-submit:disabled {
+  opacity: .5;
+}
+
+.nature-scan-feedback p {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: .875rem;
+}
+
+.nature-scan-feedback .nature-feedback-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

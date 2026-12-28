@@ -74,6 +74,7 @@ describe('natureScanAnalysis (client)', () => {
     const outcome = await analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true })
     expect(outcome.ok).toBe(true)
     expect(outcome.result.name).toBe('red fox')
+    expect(outcome.analysisModel).toBeUndefined()
     expect(requestAnalysisConsentToken).toHaveBeenCalledWith(expect.objectContaining({
       consentApproved: true,
       purpose: analysisConsentPurposes.natureScanAnalysis,
@@ -108,6 +109,20 @@ describe('natureScanAnalysis (client)', () => {
     expect(onTiming.mock.calls.every(([, ms]) => typeof ms === 'number' && ms >= 0)).toBe(true)
     expect(onIdentification).toHaveBeenCalledWith(expect.objectContaining({ kind: 'flag', name: 'Japan', facts: '' }))
     expect(result.result).toMatchObject({ kind: 'flag', name: 'Japan', facts: 'Final facts.' })
+  })
+
+  it('passes through analysisModel from the response and does not invent one', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      json: async () => ({
+        ok: true,
+        analysisModel: 'gemini-3.5-flash-lite',
+        result: { state: 'identified', name: 'red fox', latin: 'Vulpes vulpes', detail: 'A wild canid.' },
+      }),
+      ok: true,
+      status: 200,
+    })))
+    const outcome = await analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true })
+    expect(outcome.analysisModel).toBe('gemini-3.5-flash-lite')
   })
 
   it('reports the scanning limit from the consent step and from the scan route', async () => {

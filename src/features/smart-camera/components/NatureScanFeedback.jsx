@@ -10,7 +10,22 @@ const choices = [
   { label: 'Other issue', category: 'other', rating: null },
 ]
 
-export default function NatureScanFeedback({ context }) {
+function clip(value, max) {
+  return String(value || '').slice(0, max)
+}
+
+function referenceSourceLabel(reference) {
+  if (!reference) return ''
+  if (reference.ok === false && reference.reason) return 'Reference outcome: ' + clip(reference.reason, 80)
+  const url = String(reference.image?.sourceUrl || reference.sourceUrl || '')
+  if (/gbif\.org/i.test(url)) return 'Reference source: GBIF'
+  if (/inaturalist/i.test(url)) return 'Reference source: iNaturalist'
+  if (/wikimedia|commons\.wikimedia/i.test(url)) return 'Reference source: Wikimedia Commons'
+  if (reference.ok) return 'Reference source: recorded'
+  return ''
+}
+
+export default function NatureScanFeedback({ context, reference = null }) {
   const group = useId()
   const requestId = useRef(null)
   const inFlight = useRef(false)
@@ -35,13 +50,16 @@ export default function NatureScanFeedback({ context }) {
     try {
       if (!requestId.current) requestId.current = crypto.randomUUID()
       const result = context.result
+      const analysisModel = clip(context.analysisModel, 80)
       const details = [
         'Nature scan feedback',
         'Answer: ' + choice,
-        'Result: ' + String(result?.state || 'failed').slice(0, 100),
-        'Category: ' + String(result?.category || result?.kind || 'unknown').slice(0, 100),
-        'Identification: ' + String(result?.name || 'none').slice(0, 180),
-        'Scientific name: ' + String(result?.latin || 'none').slice(0, 180),
+        'Result: ' + clip(result?.state || 'failed', 100),
+        'Category: ' + clip(result?.category || result?.kind || 'unknown', 100),
+        'Identification: ' + clip(result?.name || 'none', 180),
+        'Scientific name: ' + clip(result?.latin || 'none', 180),
+        analysisModel ? 'AI model: ' + analysisModel : '',
+        referenceSourceLabel(reference),
         'Analysis time: ' + (context.elapsedMs / 1000).toFixed(1) + ' s',
         context.timing?.attemptId ? 'Scan timing ID: ' + context.timing.attemptId : '',
         context.timing?.marks ? 'Scan timings (ms): ' + JSON.stringify(context.timing.marks) : '',
@@ -49,6 +67,7 @@ export default function NatureScanFeedback({ context }) {
       ].filter(Boolean).join('\n')
       const outcome = await submitTestFeedback({
         requestId: requestId.current,
+        appVersion: String(import.meta.env.VITE_APP_VERSION || ''),
         features: ['other'],
         category: selected.category,
         rating: selected.rating,
@@ -77,14 +96,16 @@ export default function NatureScanFeedback({ context }) {
             <form id={group} onSubmit={send}>
               <fieldset disabled={status === 'sending'}>
                 <legend className="nature-feedback-sr">Select feedback</legend>
-                {choices.map(({ label }) => (
-                  <label key={label} className="nature-feedback-choice">
-                    <input type="radio" name={group} value={label} checked={choice === label} onChange={() => edit(setChoice, label)} />
-                    {label}
-                  </label>
-                ))}
+                <div className="nature-feedback-choices">
+                  {choices.map(({ label }) => (
+                    <label key={label} className="nature-feedback-choice">
+                      <input type="radio" name={group} value={label} checked={choice === label} onChange={() => edit(setChoice, label)} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
                 <label className="nature-feedback-comment">Additional details (optional)
-                  <textarea rows={3} maxLength={2000} value={comment} onChange={(event) => edit(setComment, event.target.value)} placeholder="Tell us what happened…" />
+                  <textarea rows={3} maxLength={2000} value={comment} onChange={(event) => edit(setComment, event.target.value)} placeholder="Tell us what happened..." />
                 </label>
                 <small>Feedback includes identification details and timing diagnostics, but no photo. Please do not include personal information.</small>
                 <button className="nature-feedback-submit" type="submit" disabled={!choice || status === 'sending'}>{status === 'sending' ? 'Sending…' : 'Submit feedback'}</button>

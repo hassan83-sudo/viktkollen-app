@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  NATURE_REVIEW_OUTCOMES,
   TEST_FEEDBACK_ADMIN_NOTE_MAX,
   TEST_FEEDBACK_CATEGORIES,
   TEST_FEEDBACK_FEATURES,
   TEST_FEEDBACK_RATINGS,
   TEST_FEEDBACK_STATUSES,
-  labelFor,
   isNatureFeedback,
+  isNatureOpenReport,
+  labelFor,
+  natureReviewOutcomeOf,
+  parseNatureFeedbackComment,
 } from './testFeedbackOptions.js'
 import { listTestFeedback, updateTestFeedback } from './testFeedbackClient.js'
 import { buildTestFeedbackCsv } from './testFeedbackCsv.js'
@@ -25,9 +29,41 @@ function formatDate(value) {
   }
 }
 
+function NatureAnalysisFields({ report }) {
+  const parsed = parseNatureFeedbackComment(report.comment)
+  const fields = [
+    ['Kundens svar', parsed.answer],
+    ['Resultat', parsed.resultState],
+    ['Rapporttyp', parsed.reportType],
+    ['Identifiering', parsed.identification],
+    ['Vetenskapligt namn', parsed.scientificName],
+    ['AI-modell', parsed.analysisModel],
+    ['Referenskälla', parsed.referenceSource],
+    ['Analystid', parsed.analysisTime],
+    ['Kundkommentar', parsed.customerComment],
+  ].filter(([, value]) => value)
+  const outcome = natureReviewOutcomeOf(report)
+  const outcomeLabel = labelFor(NATURE_REVIEW_OUTCOMES, outcome)
+  return (
+    <dl className="test-feedback-nature-fields">
+      {fields.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+      <div>
+        <dt>Granskningsutfall</dt>
+        <dd>{outcomeLabel}. Kolumnen review_outcome är reserverad och skrivs inte förrän migrationen är godkänd. Använd inte anteckningen som ersättning.</dd>
+      </div>
+    </dl>
+  )
+}
+
 function Report({ report, busy, onSave }) {
   const [status, setStatus] = useState(report.status)
   const [note, setNote] = useState(report.admin_note || '')
+  const nature = isNatureFeedback(report)
   return (
     <article className="test-feedback-admin-report" aria-label={`Testfeedback ${formatDate(report.created_at)}`}>
       <h4>
@@ -36,7 +72,7 @@ function Report({ report, busy, onSave }) {
       </h4>
       <small>{formatDate(report.created_at)} · {report.user_email || report.user_id}{report.app_version ? ` · v${report.app_version}` : ''}</small>
       <p><strong>Funktioner:</strong> {(report.features || []).map((id) => labelFor(TEST_FEEDBACK_FEATURES, id)).join(', ')}</p>
-      <p>{report.comment || <em>Ingen kommentar</em>}</p>
+      {nature ? <NatureAnalysisFields report={report} /> : <p>{report.comment || <em>Ingen kommentar</em>}</p>}
       <form onSubmit={(event) => { event.preventDefault(); onSave({ adminNote: note, reportId: report.id, status, version: report.version }) }}>
         <label>Status
           <select disabled={busy} value={status} onChange={(event) => setStatus(event.target.value)}>
@@ -106,6 +142,10 @@ export default function TestFeedbackAdminPanel({ natureOnly = false } = {}) {
     if (categoryFilter && report.category !== categoryFilter) return false
     return true
   }), [data, statusFilter, featureFilter, categoryFilter, natureOnly])
+  const natureOpenCount = useMemo(
+    () => (data?.reports || []).filter(isNatureOpenReport).length,
+    [data],
+  )
 
   function exportCsv() {
     const blob = new Blob([String.fromCharCode(0xfeff) + buildTestFeedbackCsv(reports)], { type: 'text/csv;charset=utf-8' })
@@ -121,6 +161,12 @@ export default function TestFeedbackAdminPanel({ natureOnly = false } = {}) {
   return (
     <section className="app-information test-feedback" aria-labelledby="test-feedback-admin-title">
       <h3 id="test-feedback-admin-title">{natureOnly ? 'Naturfeedback' : 'Testfeedback'}</h3>
+      {natureOnly && data && (
+        <div className="test-feedback-admin-stats">
+          <div className="test-feedback-admin-stat"><span>Öppna naturfeedback</span><strong>{natureOpenCount}</strong></div>
+          <div className="test-feedback-admin-stat"><span>Matchar filter</span><strong>{reports.length}</strong></div>
+        </div>
+      )}
       {natureOnly && data?.reports?.length >= 500 && <p>Visar naturfeedback bland de 500 senaste rapporterna.</p>}
       <button className="secondary-button" disabled={busy} type="button" onClick={() => { void load() }}>Uppdatera</button>
       {loadFailed && <p className="form-error" role="status">Testfeedback kunde inte hämtas.</p>}

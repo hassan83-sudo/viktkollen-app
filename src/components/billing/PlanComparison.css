@@ -539,5 +539,43 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 .plan-compare .plan-payment-mode-consent { margin-top: 6px; font-size: 0.82rem; line-height: 1.3; }
 .plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0.45rem 0 0.3rem; }
 .plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin: 0 0 0.7rem; }
-/* Start position: the whole country box just below the top of the screen. */
-.subscriptions-panel .plan-compare-country--compact { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 6px); }
+
+/* Whole payment view on one screen (28 Dec 2026), without scrolling: tighter
+   header, country box and section spacing; payment options with the radio
+   at the top right (like the plan cards) so the title gets the full width;
+   a smaller price summary; Continue 44 px tall. Text stays at least 12.5 px. */
+.more-hub-view:has(> #abonnemang) { gap: 6px; }
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading {
+  min-height: 34px;
+  margin-top: calc(2px + env(safe-area-inset-top, 0px));
+}
+.more-hub-view:has(> #abonnemang) > .more-hub-view-heading h1 { font-size: 1.35rem; }
+.more-hub-view:has(> #abonnemang) > .more-hub-back:first-child {
+  top: calc(2px + env(safe-area-inset-top, 0px));
+  min-height: 34px;
+}
+.panel.subscriptions-panel { padding: 8px 12px 10px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact { padding: 4px 10px; margin-bottom: 5px; }
+.subscriptions-panel .plan-compare-country--compact > select { min-height: 34px; }
+.plan-compare .plan-compare-heading-row { margin: 0.1rem 0 0.3rem; }
+.plan-compare .plan-compare-heading-row .plan-compare-heading { font-size: 1.15rem; }
+.plan-compare .plan-payment-mode { margin: 0.45rem 0 0.2rem; }
+.plan-compare .plan-payment-mode legend { margin-bottom: 3px; font-size: 1rem; }
+.plan-compare .plan-payment-mode-choices > .plan-payment-mode-option {
+  position: relative;
+  display: block;
+  padding: 6px 30px 6px 10px;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option > input[type="radio"] {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  margin: 0;
+}
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-text { display: block; }
+.plan-compare .plan-payment-mode-choices .plan-payment-mode-option strong,
+.plan-compare .plan-payment-mode-choices .plan-compare-option-meta { display: block; }
+.plan-compare .plan-payment-mode-consent { margin-top: 5px; line-height: 1.25; }
+.plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0.35rem 0 0.25rem; font-size: 0.8rem; line-height: 1.3; }
+.plan-compare .plan-compare-checkout-bar button.plan-compare-continue { min-height: 44px; margin: 0 0 0.55rem; }
+.plan-compare .billing-country-disclosure { padding-top: 0.55rem; }

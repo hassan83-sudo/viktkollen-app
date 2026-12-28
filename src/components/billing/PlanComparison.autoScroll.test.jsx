@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildPlanComparison } from '../../services/billing/planComparison.js'
 import { defaultPlanCatalog } from '../../services/billing/planCatalog.js'
@@ -42,10 +42,10 @@ describe('Smoother plan choice', () => {
     await changeAppLanguage('sv')
   })
 
-  it('positions the page at the whole country box once when the picker opens', async () => {
+  it('does not move the page when the picker opens', async () => {
     const scrolled = await renderPicker()
-    await waitFor(() => expect(scrolled.some((entry) => String(entry.className).includes('plan-compare-country'))).toBe(true))
-    expect(scrolled.filter((entry) => String(entry.className).includes('plan-compare-country'))).toHaveLength(1)
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(scrolled).toHaveLength(0)
   })
 
   it('renders exactly one Continue button, also after changing plan and payment option several times', async () => {

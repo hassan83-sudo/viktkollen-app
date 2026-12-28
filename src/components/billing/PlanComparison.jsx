@@ -441,31 +441,10 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     ))
   }, [comparison, pendingPlanId, paidSelectablePlans.length])
 
-  // Plan choice positioning (28 Dec 2026). Scrolling only: nothing here selects
-  // a payment option or starts a purchase.
-  // 1) When the customer plan picker first appears, the page is positioned so
-  //    the country box, plans, payment options and Continue are in view.
-  // Choosing a plan does not move the page (28 Dec 2026): selection, price,
-  // Continue and purchase information update in place.
+  // No automatic scrolling (28 Dec 2026): the page opens at the top with the
+  // title row, and choosing a plan or payment option updates in place. The
+  // layout is compact enough to show the payment part without scrolling.
   const choosePlanHeadingRef = useRef(null)
-  const choosePlanPositionedRef = useRef(false)
-  const customerPickerShown = state === 'ready' && plans.length > 0 && !isAdmin
-  useEffect(() => {
-    if (!customerPickerShown || choosePlanPositionedRef.current) return undefined
-    choosePlanPositionedRef.current = true
-    // After the section/folder has finished its own scroll to the top.
-    const timer = window.setTimeout(() => {
-      const heading = choosePlanHeadingRef.current
-      if (!heading || !heading.getClientRects().length) return
-      // Start position (28 Dec 2026), the same from Home and Settings: the whole
-      // country box (with its currency line) at the top. Title and Back are
-      // reached by scrolling up; plans, payment options, consent and Continue
-      // are in view below.
-      const country = heading.closest('.plan-compare')?.querySelector('.plan-compare-country')
-      ;(country || heading).scrollIntoView?.({ behavior: 'auto', block: 'start' })
-    }, 80)
-    return () => window.clearTimeout(timer)
-  }, [customerPickerShown])
 
   async function continueWithSelection() {
     if (!selectedPlan?.offerKey || checkout.pending) return

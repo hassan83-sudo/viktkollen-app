@@ -603,3 +603,6 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 .plan-compare .plan-compare-checkout-bar .plan-compare-summary { margin: 0.3rem 0 0.2rem; }
 .plan-compare .plan-compare-checkout-bar button.plan-compare-continue { margin-bottom: 0.3rem; }
 .plan-compare .billing-country-disclosure { padding-top: 0.35rem; }
+/* The compact selects win over the older Choose-a-paid-plan rule (40 px). */
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact > select { min-height: 32px; padding-top: 3px; padding-bottom: 3px; }
+.subscriptions-panel .plan-compare-country.plan-compare-country--compact > label { font-size: 0.9rem; white-space: nowrap; }

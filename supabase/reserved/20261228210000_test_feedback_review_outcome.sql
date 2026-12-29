@@ -1,3 +1,0 @@
--- Applied to Staging only after Hassan approved this Sprint 2B follow-up.
--- Canonical copy: supabase/migrations/20261228210000_test_feedback_review_outcome.sql
--- Do not apply that file to Production until separately approved.

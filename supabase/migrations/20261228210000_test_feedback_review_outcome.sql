@@ -1,5 +1,5 @@
--- Staging-approved Sprint 2B: dedicated review_outcome for Naturfeedback.
--- Do not apply to Production until Hassan approves that separately.
+-- Sprint 2B: dedicated review_outcome for Naturfeedback.
+-- Applied to Staging and Production after Hassan approved this file only.
 -- Existing comments, ticket status, admin_note, grants and billing.has_billing_admin stay as they are.
 -- Customer "No, incorrect" is not treated as a confirmed AI error.
 

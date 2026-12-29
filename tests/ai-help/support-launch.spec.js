@@ -90,10 +90,12 @@ test('a paid request enters the admin queue, can be prioritized and receives a h
   await support.getByRole('textbox', { name: 'Write your message' }).fill('I need help with a payment question.')
   await support.getByRole('button', { name: /Send message/ }).click()
   await expect(support.getByText('Message sent')).toBeVisible()
-  // The admin queue now lives in the Adminpanel (still Swedish, admin only):
-  // Adminområden → Kundtjänst, then the shared support panel in admin mode.
+  // Adminpanel V2 (Sprint 3, admin only, Swedish): the Kundtjänst row opens
+  // the queue view, and "Alla köverktyg" opens the shared support panel in
+  // admin mode with priority, status and reply.
   const adminPanel = page.getByRole('region', { name: 'Adminpanel' })
-  await adminPanel.getByRole('navigation', { name: 'Adminområden' }).getByRole('button', { name: /^Kundtjänst/ }).click()
+  await adminPanel.getByRole('navigation', { name: 'Kundtjänst' }).getByRole('button', { name: /^Kundtjänst\./ }).click()
+  await adminPanel.getByRole('button', { name: 'Alla köverktyg ›' }).click()
   const queue = adminPanel.getByRole('region', { name: 'Support tickets', exact: true })
   // The admin queue opens directly (no access check step in admin mode).
   await queue.getByRole('button', { name: 'Refresh tickets' }).click()

@@ -232,7 +232,7 @@ button.admin-v2__stat:hover, button.admin-v2__stat:focus-visible { border-color:
 /* AI Bug Monitor cards */
 .admin-v2__bugs { display:grid; gap:.8rem; }
 .admin-v2__bugs .admin-v2__stats { margin:0; }
-.admin-v2__bug-list { display:grid; grid-template-columns:minmax(0,1fr); gap:.6rem; }
+.admin-v2__bug-list { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:.6rem; }
 .admin-v2__bug { min-width:0; padding:.75rem .85rem; border:1px solid var(--v2-line); border-radius:14px; background:rgba(255,255,255,.03); }
 .admin-v2__bug-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.6rem; }
 .admin-v2__bug-head > div:first-child { min-width:0; }
@@ -253,10 +253,12 @@ button.admin-v2__stat:hover, button.admin-v2__stat:focus-visible { border-color:
 .admin-v2__bug-details dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:.2rem .8rem; margin:.45rem 0 0; font-size:.75rem; }
 .admin-v2__bug-details dl div { display:contents; }
 .admin-v2__bug-details dt { color:var(--v2-muted); }
-.admin-v2__bug-details dd { margin:0; overflow-wrap:anywhere; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.72rem; }
+.admin-v2__bug-details dd { margin:0; overflow-wrap:anywhere; font-size:.74rem; }
 .admin-v2__bug-plan { margin-top:.5rem; padding:.5rem .6rem; border-left:3px solid var(--admin-accent); background:rgba(53,215,238,.06); }
 .admin-v2__bug-plan p { margin:.15rem 0; color:#dbe7f5; font-size:.75rem; overflow-wrap:anywhere; }
 .admin-v2 .admin-panel__ticket-detail { margin-top:1rem; padding:1rem; border:1px solid var(--v2-line); border-radius:16px; background:var(--v2-card); }
 @media (min-width: 900px) {
   .admin-v2__bug-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+.admin-v2__detail :is(.test-feedback-admin-stat, .user-stats__tile) strong { font-size:1.3rem; }
+.admin-v2__detail .test-feedback-admin-stat span { font-size:.75rem; color:#dbe7f5; }

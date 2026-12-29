@@ -32,7 +32,7 @@ describe('SecurityCenterPanel', () => {
     events = [{ id: 2, type: 'API_RATE_LIMITED', severity: 'medium', feature: 'api', occurred_at: '2026-10-17T12:00:00Z', last_seen_at: '2026-10-17T12:00:40Z', event_count: 7 }]
     await vi.advanceTimersByTimeAsync(30000)
     expect(await screen.findByText(/7 gånger/)).toBeTruthy()
-    expect(screen.getByText(/2026-10-17T12:00:40Z/)).toBeTruthy()
+    expect(screen.getByText(/17 okt/).textContent).toMatch(/Avvisat av serverregel · Medel · Server-API · 17 okt/)
     expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2)
     vi.useRealTimers()
   })

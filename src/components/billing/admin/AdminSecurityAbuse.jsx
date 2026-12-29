@@ -21,7 +21,7 @@ function Row({ label, detail, pill }) {
 // Plain explanation of what the counters contain (Sprint 3, point 7).
 function countExplanation(value) {
   const span = value.from && value.to ? ` från ${formatAdminTime(value.from)} till ${formatAdminTime(value.to)}` : ''
-  const scope = value.limited ? `de ${value.rows} senaste händelseraderna (högst ${SECURITY_EVENT_LIMIT})` : `${value.rows} hämtade händelserader`
+  const scope = value.limited ? `de ${value.rows} senaste händelseraderna (fler än ${SECURITY_EVENT_LIMIT} hämtas inte)` : `${value.rows} hämtade händelserader`
   return `Totalt ${value.blockedTotal} avvisade anrop i ${scope}${span}. En rad samlar upprepade anrop av samma typ inom 60 sekunder. Anropsgräns betyder att servern svarade 429 på för täta AI-anrop. Det är ett normalt skydd och inte bevis på attack. Preview och Production delar databas, så anrop från Preview räknas också.`
 }
 

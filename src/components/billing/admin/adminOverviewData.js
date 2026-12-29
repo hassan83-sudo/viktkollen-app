@@ -1,0 +1,165 @@
+// Admin overview data (Sprint 3, 29 Dec 2026). Pure helpers that turn the
+// responses of the existing admin APIs into the numbers the overview shows.
+// A value is a number only when a verified source returned it; otherwise it
+// is null and the overview shows "Ej tillgängligt". Nothing here fetches.
+
+export const UNAVAILABLE_LABEL = 'Ej tillgängligt'
+export const BUG_MONITOR_GROUP_LIMIT = 40
+export const NATURE_REPORT_LIMIT = 500
+export const SECURITY_EVENT_LIMIT = 50
+export const SUPPORT_PAGE_SIZE = 50
+
+const OPEN_STATUSES = ['open', 'in_progress']
+
+export function ticketsWithLane(data) {
+  if (data?.queues) {
+    return [
+      ...(data.queues.paid?.tickets || []).map((ticket) => ({ ...ticket, lane: 'paid' })),
+      ...(data.queues.free?.tickets || []).map((ticket) => ({ ...ticket, lane: 'free' })),
+    ]
+  }
+  return (data?.tickets || []).map((ticket) => ({ ...ticket, lane: 'all' }))
+}
+
+export function isMoreScansRequest(ticket) {
+  return ticket?.category === 'request_more_scans'
+}
+
+function count(value) {
+  return Number.isFinite(Number(value)) && value !== null && value !== '' ? Number(value) : null
+}
+
+// Support: the open count and the lanes come from the server totals. Request
+// more scans has no server filter, so it is counted among the loaded tickets
+// only (first page of each lane) and says so.
+export function supportOverview(supportData, { today } = {}) {
+  if (!supportData) return null
+  const loaded = ticketsWithLane(supportData)
+  const loadedOpen = loaded.filter((ticket) => OPEN_STATUSES.includes(ticket.status))
+  const waiting = supportData.waiting || {}
+  const open = count(waiting.total)
+  return {
+    free: count(waiting.free),
+    loadedOpen: loadedOpen.length,
+    moreScans: loadedOpen.filter(isMoreScansRequest).length,
+    moreScansMayBeIncomplete: open === null || open > loadedOpen.length,
+    newToday: loaded.filter((ticket) => String(ticket.created_at || '').slice(0, 10) === today).length,
+    open,
+    paid: count(waiting.paid),
+  }
+}
+
+const RESOURCE_TYPES = ['resource', 'timeout']
+const STARTUP_TYPES = ['startup', 'chunkLoad']
+
+export function bugOverview(summary) {
+  if (!summary || !Array.isArray(summary.groups)) return null
+  const groups = summary.groups
+  const active = groups.filter((group) => group.status !== 'acknowledged')
+  return {
+    active: active.length,
+    affected: count(summary.affectedCount),
+    camera: groups.filter((group) => group.feature === 'camera'),
+    groups,
+    high: active.filter((group) => group.severity === 'high').length,
+    highest: active.find((group) => group.severity === 'high') || null,
+    limited: groups.length >= BUG_MONITOR_GROUP_LIMIT,
+    newCount: count(summary.newCount),
+    recurringCount: count(summary.recurringCount),
+    resources: groups.filter((group) => RESOURCE_TYPES.includes(group.errorType)),
+    startup: groups.filter((group) => STARTUP_TYPES.includes(group.errorType)),
+  }
+}
+
+export function natureOverview(reports, { isNatureFeedback, reviewOutcomeOf } = {}) {
+  if (!Array.isArray(reports)) return null
+  const nature = reports.filter((report) => isNatureFeedback(report))
+  const open = nature.filter((report) => OPEN_STATUSES.includes(report.status))
+  return {
+    limited: reports.length >= NATURE_REPORT_LIMIT,
+    open: open.length,
+    unreviewed: nature.filter((report) => reviewOutcomeOf(report) === 'unreviewed').length,
+  }
+}
+
+// Security: only the event types that a server rule produces today. Each row
+// counts what the latest events (at most 50) contain; a type without a
+// verified source is listed separately as not available, never as zero.
+export const SECURITY_BLOCKED_TYPES = [
+  { type: 'API_RATE_LIMITED', label: 'Anropsgräns uppnådd' },
+  { type: 'PREMIUM_ACCESS_DENIED', label: 'Premiumåtkomst nekad' },
+  { type: 'CROSS_USER_ACCESS_DENIED', label: 'Åtkomst till annat konto nekad' },
+  { type: 'QUOTA_BYPASS_ATTEMPT', label: 'Kvotförsök' },
+]
+
+export const SECURITY_TYPES_WITHOUT_SOURCE = [
+  { type: 'AI_USAGE_SPIKE', label: 'AI-användningsspikar' },
+  { type: 'BILLING_TAMPER_ATTEMPT', label: 'Betalningsmanipulation' },
+  { type: 'AUTH_FAILURE_BURST', label: 'Upprepade inloggningsfel' },
+]
+
+export const REGISTRATION_SIGNALS = [
+  { id: 'disposable', label: 'Engångsmejlsspärr', state: 'prepared', note: 'Förberedd, inte aktiverad i Production. Visas inte som aktivt skydd.' },
+  { id: 'domains', label: 'Kända blockerade domäner och regelträffar', state: 'unavailable', note: 'Inga regelträffar registreras ännu.' },
+  { id: 'multi-account', label: 'Misstänkta multipla konton', state: 'unavailable', note: 'Ingen verifierad datakälla.' },
+  { id: 'trial', label: 'Misstänkt trialmissbruk', state: 'unavailable', note: 'Ingen verifierad datakälla.' },
+  { id: 'registrations', label: 'Registreringsmönster', state: 'unavailable', note: 'Ingen verifierad datakälla.' },
+]
+
+function eventCount(event) {
+  const value = Number(event?.event_count ?? event?.count)
+  return Number.isSafeInteger(value) && value > 0 ? value : 1
+}
+
+function eventTime(event) {
+  return String(event?.last_seen_at || event?.occurred_at || event?.timestamp || '')
+}
+
+function summarizeType(events, type) {
+  const matching = events.filter((event) => event?.type === type)
+  return {
+    count: matching.reduce((sum, event) => sum + eventCount(event), 0),
+    events: matching.length,
+    latest: matching.map(eventTime).filter(Boolean).sort().at(-1) || '',
+  }
+}
+
+export function securityOverview(events) {
+  if (!Array.isArray(events)) return null
+  const blocked = SECURITY_BLOCKED_TYPES.map((item) => ({ ...item, ...summarizeType(events, item.type) }))
+  const withoutSource = SECURITY_TYPES_WITHOUT_SOURCE.map((item) => {
+    const summary = summarizeType(events, item.type)
+    return { ...item, ...summary, available: summary.events > 0 }
+  })
+  const rateLimited = blocked.find((item) => item.type === 'API_RATE_LIMITED').count
+  const blockedTotal = blocked.reduce((sum, item) => sum + item.count, 0)
+  const starts = events.map((event) => String(event?.occurred_at || event?.last_seen_at || '')).filter(Boolean).sort()
+  const ends = events.map(eventTime).filter(Boolean).sort()
+  return {
+    blocked,
+    blockedTotal,
+    // Rate-limit answers (HTTP 429) are normal protection, not proof of an
+    // attack. Denied access and quota attempts are counted separately.
+    deniedTotal: blockedTotal - rateLimited,
+    from: starts[0] || '',
+    limited: events.length >= SECURITY_EVENT_LIMIT,
+    quotaAttempts: blocked.find((item) => item.type === 'QUOTA_BYPASS_ATTEMPT').count,
+    rateLimited,
+    rows: events.length,
+    to: ends.at(-1) || '',
+    withoutSource,
+  }
+}
+
+// One line for the overview row: what the number is made of.
+export function securitySubline(value) {
+  if (!value) return ''
+  if (!value.blockedTotal) return 'Inga avvisade anrop bland hämtade händelser'
+  return `${value.rateLimited} anropsgräns (429) · ${value.deniedTotal} nekad åtkomst`
+}
+
+export function formatAdminTime(value) {
+  const date = new Date(value)
+  if (!value || Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}

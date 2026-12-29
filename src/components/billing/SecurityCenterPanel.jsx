@@ -11,6 +11,17 @@ const LABELS = {
   MONITORING_UNAVAILABLE: 'Övervakningen otillgänglig',
 }
 
+// Display wording only (Sprint 3): the same events, labelled the way the
+// Security & Abuse view above describes them.
+const SEVERITY_LABELS = { critical: 'Kritisk', high: 'Hög', low: 'Låg', medium: 'Medel' }
+const SERVER_RULE_TYPES = new Set(['API_RATE_LIMITED', 'PREMIUM_ACCESS_DENIED', 'CROSS_USER_ACCESS_DENIED', 'QUOTA_BYPASS_ATTEMPT'])
+
+function eventTime(event) {
+  const value = event.last_seen_at || event.occurred_at || event.timestamp
+  const date = new Date(value)
+  return value && !Number.isNaN(date.getTime()) ? date.toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'okänd tid'
+}
+
 export default function SecurityCenterPanel({ token }) {
   const [events, setEvents] = useState([])
   const [state, setState] = useState('loading')
@@ -55,10 +66,10 @@ export default function SecurityCenterPanel({ token }) {
               {events.map((event, index) => (
                 <li key={event.id || index}>
                   <strong>{LABELS[event.type] || 'Säkerhetshändelse'}</strong>
-                  {' · '}{event.type === 'CROSS_USER_ACCESS_DENIED' || event.type === 'QUOTA_BYPASS_ATTEMPT' ? 'Bekräftat fel' : 'Misstänkt händelse'}
-                  {' · '}{event.severity || 'okänd nivå'}
-                  {' · '}{event.feature || 'okänd funktion'}
-                  {' · '}{event.last_seen_at || event.occurred_at || event.timestamp || 'okänd tid'}
+                  {' · '}{SERVER_RULE_TYPES.has(event.type) ? 'Avvisat av serverregel' : 'Misstänkt händelse'}
+                  {' · '}{SEVERITY_LABELS[event.severity] || 'okänd nivå'}
+                  {' · '}{event.feature === 'api' ? 'Server-API' : event.feature || 'okänd funktion'}
+                  {' · '}{eventTime(event)}
                   {Number(event.event_count) > 1 ? ` · ${Number(event.event_count)} gånger` : ''}
                 </li>
               ))}

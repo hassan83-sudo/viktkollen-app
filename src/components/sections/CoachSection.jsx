@@ -1,4 +1,5 @@
 ﻿import { lazy } from 'react'
+import { useCoachViewPresence } from '../../services/ai/coachViewPresence.js'
 import AppErrorBoundary from '../AppErrorBoundary.jsx'
 import ChatPanel from '../ChatPanel.jsx'
 import AppSection from '../app/AppSection.jsx'
@@ -63,6 +64,8 @@ function CoachSection({
   voiceStatus,
   weights,
 }) {
+  // Sprint 4A: automatic AI Coach requests run only while this view is open.
+  useCoachViewPresence(activeSection === 'coach')
   return (
     <AppSection
       activeSection={activeSection}

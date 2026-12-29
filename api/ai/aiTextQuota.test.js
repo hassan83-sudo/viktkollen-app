@@ -156,12 +156,19 @@ describe('ai.text.request quota (BILL-AI-TEXT-QUOTA-1)', () => {
     expect(openAi).toHaveBeenCalledTimes(FREE_LIMIT)
 
     // Exhausted: every action is denied before OpenAI, even with forged claims.
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
     for (const action of ACTIONS) {
       const res = await callAi(action, { attemptId: `free-over-${action}`, body: FORGED })
       expect(res.statusCode, action).toBe(429)
       expect(res.body.error.code).toBe('RATE_LIMITED')
+      // Sprint 4A: the app can tell a used-up quota from a rate limit.
+      expect(res.body.error.reason).toBe('quota')
       expect(res.body.reply ?? res.body.summary ?? res.body.hint ?? res.body.report ?? res.body.insights).toBeUndefined()
     }
+    const logged = info.mock.calls.filter(([label]) => label === '[api/ai] 429').map(([, fields]) => fields)
+    expect(logged.length).toBe(ACTIONS.length)
+    expect(logged.every((fields) => fields.reason === 'quota' && Object.keys(fields).sort().join() === 'action,decision,outcome,reason')).toBe(true)
+    expect(JSON.stringify(logged)).not.toContain(FREE_USER)
     expect(openAi).toHaveBeenCalledTimes(FREE_LIMIT)
     expect(await used(FREE_USER)).toBe(FREE_LIMIT)
     const events = await runtime.usageRepository.list()

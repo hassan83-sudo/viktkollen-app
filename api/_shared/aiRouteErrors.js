@@ -52,8 +52,13 @@ export function setNoStoreHeaders(response) {
   response.setHeader('Expires', '0')
 }
 
+// Sprint 4A: a 429 says whether the quota is used up or the request rate was
+// too high, so the app can tell them apart. Only these two values exist.
+const ERROR_REASONS = new Set(['quota', 'rate'])
+
 export function makeSafeAiRouteError({
   code = aiRouteErrorCodes.UNKNOWN_ERROR,
+  reason,
   requestId = '',
   retryable = false,
   retryAfterSeconds,
@@ -67,6 +72,7 @@ export function makeSafeAiRouteError({
       retryable,
       safeMessage: safeMessage || safeMessages[code] || safeMessages[aiRouteErrorCodes.UNKNOWN_ERROR],
       ...(Number.isFinite(Number(retryAfterSeconds)) ? { retryAfterSeconds: Number(retryAfterSeconds) } : {}),
+      ...(ERROR_REASONS.has(reason) ? { reason } : {}),
     },
     ok: false,
     status,

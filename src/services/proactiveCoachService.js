@@ -106,7 +106,7 @@ export async function getProactiveCoachInsights(data) {
     action: 'proactive-coach',
     aiConversationMemory: getRecentAiConversation(),
     userContext: buildAiUserContext(data),
-  })
+  }, { automatic: true })
   const result = response.data || {}
 
   if (!response.ok || !result.insights) {

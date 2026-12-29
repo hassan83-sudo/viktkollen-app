@@ -264,6 +264,7 @@ class AiTextBillingDenied extends Error {
     this.code = mapped.code
     this.retryable = mapped.retryable === true
     this.status = mapped.status
+    this.reason = mapped.reason
   }
 }
 
@@ -289,6 +290,25 @@ export function aiTextBillingLogFields(billing = {}, mapped = {}, meter = {}) {
     requestId: /^[A-Za-z0-9._:-]{1,80}$/.test(String(meter?.requestId || '')) ? meter.requestId : '',
     safeError: billingToken(billing?.safe_error?.code),
     status: Number(mapped?.status) || 0,
+  }
+}
+
+// Sprint 4A: every 429 from /api/ai is logged with the action and reason only
+// (quota or rate), from fixed lists. No user id, token, prompt or content.
+export function aiText429LogFields({ action, billing = {}, reason } = {}) {
+  return {
+    action: AI_TEXT_ACTIONS.has(action) ? action : 'unknown',
+    decision: billingToken(billing?.decision),
+    outcome: billingToken(billing?.outcome),
+    reason: reason === 'quota' ? 'quota' : 'rate',
+  }
+}
+
+function log429(input) {
+  try {
+    console.info('[api/ai] 429', aiText429LogFields(input))
+  } catch {
+    // Logging must never change the response.
   }
 }
 
@@ -406,6 +426,12 @@ async function callOpenAI({ maxOutputTokens, meter = {}, prompt, userData }) {
   if (providerError) throw providerError
   const denied = mapAiTextBillingHttp(billing, { analysisOk: false, providerAttempted: providerInvoked })
   if (Number(denied.status) === 502) logAiTextBillingOutcome(billing, denied, meter)
+  // Sprint 4A: the only 429 from billing is a used-up quota (DENY_QUOTA or a
+  // refused reservation); say so, and log it with the allowlisted fields.
+  if (Number(denied.status) === 429) {
+    log429({ action: meter?.action, billing, reason: 'quota' })
+    throw new AiTextBillingDenied({ ...denied, reason: 'quota' })
+  }
   throw new AiTextBillingDenied(denied)
 }
 
@@ -727,9 +753,13 @@ async function legacyAiHandler(request, response) {
     userId: auth.user.id,
   })
   if (rateLimit.limited) {
+    // The request body is not read before the rate check, so the action is
+    // logged as unknown here.
+    log429({ reason: 'rate' })
     response.setHeader('Retry-After', String(rateLimit.retryAfterSeconds))
     return sendSafeAiError(response, {
       code: aiRouteErrorCodes.RATE_LIMITED,
+      reason: 'rate',
       requestId,
       retryable: true,
       retryAfterSeconds: rateLimit.retryAfterSeconds,
@@ -759,6 +789,7 @@ async function legacyAiHandler(request, response) {
     if (error?.aiTextBilling !== true) throw error
     return sendSafeAiError(response, {
       code: error.code,
+      reason: error.reason,
       requestId,
       retryable: error.retryable,
       status: error.status,

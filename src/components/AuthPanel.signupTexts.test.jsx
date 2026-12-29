@@ -64,7 +64,7 @@ describe('sign-up texts', () => {
     expect(container.querySelector('[role="dialog"]')).toBeNull()
     click(link('Privacy Policy'))
     dialog = container.querySelector('[role="dialog"]')
-    expect(dialog.textContent).toContain('Supabase (EU) and Vercel (US)')
+    expect(dialog.textContent).toContain('Supabase (EU) and Vercel (USA)')
   })
 
   it('has matching Swedish texts with 0–3 % spelled the Swedish way', () => {

@@ -115,11 +115,16 @@ describe('legacy AI API route', () => {
       })),
       type: 'test',
     })
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
     const response = await callRoute(createRequest({ body: { action: 'daily-coach' } }))
 
     expect(response.statusCode).toBe(429)
     expect(response.body.error.code).toBe('RATE_LIMITED')
+    expect(response.body.error.reason).toBe('rate')
     expect(response.headers['Retry-After']).toBe('30')
+    // Sprint 4A: logged with reason only; the body is not read before the rate check.
+    expect(info).toHaveBeenCalledWith('[api/ai] 429', { action: 'unknown', decision: 'NONE', outcome: 'NONE', reason: 'rate' })
+    info.mockRestore()
   })
 
   it('sanitizes structured coach recommendations before returning provider output', () => {

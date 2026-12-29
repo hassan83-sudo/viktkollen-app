@@ -4,6 +4,7 @@ import { disableSoundDiagnostics } from './features/diagnostics/soundDiagnostics
 import { currentCameraEpoch, releaseAllCameraStreams, releaseCameraStream, releaseVideoElement, retainCameraStream } from './features/shared/camera/cameraLifecycle.js'
 import { useDailyCoachRequest } from './services/ai/useDailyCoachRequest.js'
 import { useProactiveCoachRequest } from './services/ai/useProactiveCoachRequest.js'
+import { useCoachViewOpen } from './services/ai/coachViewPresence.js'
 import { useTranslation } from 'react-i18next'
 import HomeSection from './components/sections/HomeSection.jsx'
 import MoreSection from './components/sections/MoreSection.jsx'
@@ -1443,10 +1444,13 @@ function App() {
       ),
     [checkIn, foods, healthSnapshot.checkIn.latestToday, healthSnapshot.nutrition.mealsToday, scopedProfile],
   )
+  // Sprint 4A: daily-coach and proactive-coach call the AI only while an AI
+  // Coach view is open, never on a plain app start or in other sections.
+  const coachViewOpen = useCoachViewOpen()
   const dailyCoachResult = useDailyCoachRequest({
     userId: authUserId || null,
     day: selectedMealDate,
-    enabled: profileWeightsHydrated && !showOnboarding,
+    enabled: profileWeightsHydrated && !showOnboarding && coachViewOpen,
     request: async (isCurrent) => {
       const { requestAiEndpoint } = await loadAiApiService()
       if (!isCurrent()) return null
@@ -1462,7 +1466,7 @@ function App() {
         today: selectedMealDate,
         weights: healthSnapshot.weight.dailyWeights,
         currentWeight: centralCurrentWeight,
-      })
+      }, { automatic: true })
     },
   })
   const hasFreshDailyCoach = dailyCoachResult?.key === selectedMealDate
@@ -1559,7 +1563,7 @@ function App() {
   )
   const proactiveCoachResult = useProactiveCoachRequest({
     userId: authUserId || null,
-    enabled: profileWeightsHydrated && !showOnboarding,
+    enabled: profileWeightsHydrated && !showOnboarding && coachViewOpen,
     requestKey: proactiveCoachKey,
     request: async (isCurrent) => {
       const { getProactiveCoachInsights } = await loadProactiveCoachService()

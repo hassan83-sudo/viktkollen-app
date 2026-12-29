@@ -238,3 +238,100 @@
 .signup-legal-dialog h4 { margin: 14px 0 4px; }
 .signup-legal-dialog p { margin: 0; font-size: 0.9rem; }
 .signup-legal-dialog > button { margin-top: 16px; width: 100%; }
+
+/* Compact registration only: avoid stacking the shared form and field margins. */
+.welcome-card--signup .onboarding-form {
+  gap: 10px;
+}
+.welcome-card--signup .onboarding-form > .field {
+  gap: 5px;
+  margin: 0;
+}
+.welcome-card--signup .welcome-subtitle--auth-intro {
+  margin: 0 auto 12px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.welcome-card--signup .onboarding-form > .signup-age-confirmation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.welcome-card--signup .signup-age-confirmation input {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+.welcome-card--signup .onboarding-form > .plan-compare-country {
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+}
+.welcome-card--signup .onboarding-form .plan-compare-country p {
+  line-height: 1.4;
+}
+.welcome-card--signup .onboarding-form .plan-compare-country p + p {
+  margin: 0;
+}
+.welcome-card--signup .signup-information {
+  gap: 6px;
+  margin: 0 auto;
+  line-height: 1.45;
+}
+.welcome-card--signup .signup-withdrawal {
+  margin-top: 8px;
+  min-height: 44px;
+}
+.welcome-card--signup .signup-submit {
+  position: relative;
+  min-height: 44px;
+  overflow: hidden;
+}
+.welcome-card--signup .signup-submit[aria-busy="true"] {
+  opacity: 1;
+  cursor: wait;
+}
+.signup-submit-progress {
+  position: absolute;
+  bottom: 3px;
+  left: 12%;
+  right: 12%;
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255,255,255,.25);
+}
+.signup-submit-progress::after {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: #fff;
+  animation: signup-submit-progress 1.15s ease-in-out infinite alternate;
+}
+@keyframes signup-submit-progress {
+  from { transform: translateX(0); }
+  to { transform: translateX(150%); }
+}
+.signup-loading-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .signup-submit-progress::after {
+    animation: none;
+    width: 100%;
+  }
+}

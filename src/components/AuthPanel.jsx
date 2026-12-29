@@ -134,6 +134,7 @@ function AuthPanel({
   const isSigningUp = mode === 'sign-up'
   const isChoosingNewPassword = mode === 'choose-new-password'
   const isBusy = authLoading || resetLoading
+  const isCreatingAccount = isSigningUp && resetLoading
 
   useEffect(() => {
     if (mode !== 'sign-up') return undefined
@@ -183,6 +184,7 @@ function AuthPanel({
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (isSigningUp && isBusy) return
     setFormError('')
     setFormNotice('')
 
@@ -280,14 +282,22 @@ function AuthPanel({
         return
       }
       setResetLoading(true)
-      const { data, error } = await signUpWithEmail({
-        email: normalizedEmail,
-        password,
-        languageCode: getActiveLanguageCode(),
-        country: residenceCountry,
-        region: residenceRegion,
-      })
-      setResetLoading(false)
+      let result
+      try {
+        result = await signUpWithEmail({
+          email: normalizedEmail,
+          password,
+          languageCode: getActiveLanguageCode(),
+          country: residenceCountry,
+          region: residenceRegion,
+        })
+      } catch (error) {
+        setFormError(getAuthErrorMessage(error))
+        return
+      } finally {
+        setResetLoading(false)
+      }
+      const { data, error } = result
 
       if (error) {
         setFormError(getAuthErrorMessage(error))
@@ -361,7 +371,7 @@ function AuthPanel({
 
   return (
     <main className="app-shell welcome-shell">
-      <section className="welcome-card">
+      <section className={`welcome-card${isSigningUp ? ' welcome-card--signup' : ''}`}>
         <BrandLockup showMark={false} />
         {(mode === 'sign-in' || isSigningUp) && (
           <div className="auth-mode-tabs" role="group" aria-label="Account options">
@@ -415,7 +425,7 @@ function AuthPanel({
 
           {isSigningUp && (
             <>
-              <label className="field" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+              <label className="field signup-age-confirmation">
                 <input
                   type="checkbox"
                   checked={ageConfirmed}
@@ -439,19 +449,23 @@ function AuthPanel({
             </>
           )}
 
-          <button type="submit" style={{ background: 'linear-gradient(100deg, #2563eb, #7c3aed)', color: '#fff' }} disabled={!isConfigured || isBusy || (isResettingPassword && resetCooldown > 0)}>
-            {isBusy
-              ? 'Checking...'
-              : isChoosingNewPassword
-                ? 'Save new password'
-                : isResettingPassword
-                  ? resetCooldown > 0
-                    ? `Send again in ${resetCooldown} s`
-                    : 'Send reset link'
-                  : isSigningUp
-                    ? 'Create account'
-                    : 'Sign in'}
+          <button type="submit" className={isSigningUp ? 'signup-submit' : undefined} aria-busy={isCreatingAccount || undefined} style={{ background: 'linear-gradient(100deg, #2563eb, #7c3aed)', color: '#fff' }} disabled={!isConfigured || isBusy || (isResettingPassword && resetCooldown > 0)}>
+            {isCreatingAccount
+              ? 'Creating account…'
+              : isBusy
+                ? 'Checking...'
+                : isChoosingNewPassword
+                  ? 'Save new password'
+                  : isResettingPassword
+                    ? resetCooldown > 0
+                      ? `Send again in ${resetCooldown} s`
+                      : 'Send reset link'
+                    : isSigningUp
+                      ? 'Create account'
+                      : 'Sign in'}
+            {isCreatingAccount && <span className="signup-submit-progress" aria-hidden="true" />}
           </button>
+          {isCreatingAccount && <span className="signup-loading-announcement" role="status">Creating account…</span>}
 
           {mode === 'sign-in' && (
             <button className="secondary-button" type="button" onClick={() => changeMode('reset-password')} disabled={!isConfigured || isBusy}>Forgot your password?</button>
@@ -465,7 +479,7 @@ function AuthPanel({
         {(mode === 'sign-in' || isSigningUp) && (
           <>
             <button
-              className="secondary-button"
+              className={`secondary-button${isSigningUp ? ' signup-withdrawal' : ''}`}
               type="button"
               aria-expanded={showWithdrawal}
               aria-controls="contract-withdrawal"

@@ -91,6 +91,12 @@ export function getAuthErrorMessage(error) {
     return 'An account with that email address already exists.'
   }
 
+  // Supabase Auth could not reach or use the signup hook (timeout, outage,
+  // misconfiguration). Our own block message never contains "hook".
+  if (String(error?.code || '').startsWith('hook_') || message.includes('error running hook') || message.includes('hook timed out') || message.includes('hook payload')) {
+    return 'Sign-up is temporarily unavailable. Try again in a moment.'
+  }
+
   if (message.includes('rate limit')) {
     return 'Too many attempts right now. Wait a moment and try again.'
   }

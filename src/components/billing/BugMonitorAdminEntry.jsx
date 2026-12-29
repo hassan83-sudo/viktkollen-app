@@ -128,7 +128,7 @@ export default function BugMonitorAdminEntry() {
       .then((payload) => { const value = bugOverview(payload.summary); setBugs(value ? { state: 'ready', value } : { state: 'failed', value: null }) })
       .catch(() => setBugs({ state: 'failed', value: null }))
     const securityTask = adminGet(token, '/api/security-center')
-      .then((payload) => { const value = securityOverview(payload.events); setSecurity(value ? { state: 'ready', value } : { state: 'failed', value: null }) })
+      .then((payload) => { const value = securityOverview(payload.events, payload.authHook); setSecurity(value ? { state: 'ready', value } : { state: 'failed', value: null }) })
       .catch(() => setSecurity({ state: 'failed', value: null }))
     await Promise.all([loadSupport().catch(() => setSupportState('failed')), natureTask, bugsTask, securityTask])
     setLoadedAt(new Date().toISOString())

@@ -9,12 +9,13 @@ const LABELS = {
   AI_USAGE_SPIKE: 'Ovanligt hög AI-användning',
   API_RATE_LIMITED: 'Anropsgräns eller kvot (429)',
   MONITORING_UNAVAILABLE: 'Övervakningen otillgänglig',
+  DISPOSABLE_SIGNUP_BLOCKED: 'Registrering med engångsmejl blockerad',
 }
 
 // Display wording only (Sprint 3): the same events, labelled the way the
 // Security & Abuse view above describes them.
 const SEVERITY_LABELS = { critical: 'Kritisk', high: 'Hög', low: 'Låg', medium: 'Medel' }
-const SERVER_RULE_TYPES = new Set(['API_RATE_LIMITED', 'PREMIUM_ACCESS_DENIED', 'CROSS_USER_ACCESS_DENIED', 'QUOTA_BYPASS_ATTEMPT'])
+const SERVER_RULE_TYPES = new Set(['API_RATE_LIMITED', 'PREMIUM_ACCESS_DENIED', 'CROSS_USER_ACCESS_DENIED', 'QUOTA_BYPASS_ATTEMPT', 'DISPOSABLE_SIGNUP_BLOCKED'])
 
 function eventTime(event) {
   const value = event.last_seen_at || event.occurred_at || event.timestamp

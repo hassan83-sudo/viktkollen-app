@@ -1,11 +1,11 @@
 import { MONITOR_ALERT_TO } from '../../../services/bugMonitor/monitorContract.js'
-import { REGISTRATION_SIGNALS, SECURITY_EVENT_LIMIT, UNAVAILABLE_LABEL, formatAdminTime } from './adminOverviewData.js'
+import { SECURITY_EVENT_LIMIT, UNAVAILABLE_LABEL, formatAdminTime, registrationSignals } from './adminOverviewData.js'
 import { AdminPill } from './AdminParts.jsx'
 
 // Security & Abuse Monitoring (Sprint 3). Shows only what the existing
 // Security Center returns. Every signal without a verified source is listed
-// as not available, and the prepared disposable-email hook is shown as not
-// active. No IP addresses or identities are shown here.
+// as not available. The disposable-email hook is shown as active only after
+// the server recorded a correctly signed call from Supabase Auth. No IP addresses or identities are shown here.
 
 const STATE_LEGEND = [
   { tone: 'red', text: 'Blockerat', note: 'Nekad av en verifierad serverregel' },
@@ -50,7 +50,7 @@ export default function AdminSecurityAbuse({ security }) {
       <div className="admin-v2__sec-box">
         <h4>Registreringsskydd & gratisperioder</h4>
         <p>Endast verifierade källor visas.</p>
-        {REGISTRATION_SIGNALS.map((signal) => <Row key={signal.id} label={signal.label} detail={signal.note} pill={signal.state === 'prepared' ? { text: 'Ej aktiv', tone: 'muted' } : { text: UNAVAILABLE_LABEL, tone: 'muted' }} />)}
+        {registrationSignals(value).map((signal) => <Row key={signal.id} label={signal.label} detail={signal.note} pill={signal.pill} />)}
       </div>
       <div className="admin-v2__sec-box">
         <h4>Säkerhetshändelser</h4>

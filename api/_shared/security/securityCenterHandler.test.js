@@ -45,6 +45,27 @@ describe('GET /api/security-center', () => {
     expect(res.body.events).toHaveLength(1)
     expect(rpc).toHaveBeenCalledWith('security_center_recent_events', { p_limit: 50 })
   })
+  it('returns the last verified Auth hook call only when the database holds one', async () => {
+    setSupabaseAuthVerifierForTests(async () => ({ user: { id: 'admin-user' } }))
+    setBillingAdminControlsForTests({ hasBillingAdmin: async () => true })
+    const verifiedAt = '2026-12-29T21:00:00.000Z'
+    const rpc = vi.fn(async (name) => (name === 'security_center_auth_hook_state'
+      ? { data: [{ last_blocked_at: null, last_verified_at: verifiedAt }], error: null }
+      : { data: [], error: null }))
+    setSupabaseAdminClientForTests({ rpc })
+    const res = response()
+    await handler({ method: 'GET', headers: { authorization: 'Bearer fake-test-token' } }, res)
+    expect(res.statusCode).toBe(200)
+    expect(res.body.authHook).toEqual({ lastBlockedAt: '', lastVerifiedAt: verifiedAt })
+
+    setSupabaseAdminClientForTests({ rpc: vi.fn(async (name) => (name === 'security_center_auth_hook_state'
+      ? { data: null, error: { code: 'PGRST202' } }
+      : { data: [], error: null })) })
+    const missing = response()
+    await handler({ method: 'GET', headers: { authorization: 'Bearer fake-test-token' } }, missing)
+    expect(missing.statusCode).toBe(200)
+    expect(missing.body.authHook).toBeNull()
+  })
   it('rejects unsupported methods before checking admin privileges', async () => {
     const rpc = vi.fn()
     setSupabaseAdminClientForTests({ rpc })

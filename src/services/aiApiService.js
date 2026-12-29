@@ -1,5 +1,6 @@
 import { safeLogger } from './safeLogger.js'
 import { BILLING_CHANGED_EVENT } from './billing/billingChanged.js'
+import { readUsageSnapshot } from '../components/billing/subscriptionPageCache.js'
 import {
   aiAuthErrorCode,
   getAiAuthSafeMessage,
@@ -10,13 +11,23 @@ import {
 const aiEndpoint = '/api/ai'
 
 // Sprint 4A: when the server says the AI text quota is used up (429 with
-// reason "quota"), automatic AI Coach requests pause for the rest of the day,
-// also after a restart. Only automatic requests are paused: anything the
-// customer starts still asks the server, whose quota decision always applies.
-// The pause ends at midnight, after any successful AI answer, and when the
-// plan changes (billing-changed: payment, upgrade, trial). A temporary rate
-// limit (reason "rate") keeps the short in-memory pause from Retry-After.
+// reason "quota"), automatic AI Coach requests pause, also after a restart.
+// Only automatic requests pause: anything the customer starts still asks the
+// server, whose quota decision always applies.
+// - The pause lasts until the end of the server's own quota period, read from
+//   the existing quota status (/api/billing/usage): the UTC calendar month,
+//   or a one-time purchase's own period. A missing or invalid end time gives a
+//   short, bounded pause instead, never a permanent one.
+// - When AI Coach is opened during a pause (the only time automatic requests
+//   run), the existing quota status is read once. Quota left, for example
+//   after a top-up by an administrator or a new period, ends the pause.
+// - A plan change (payment, upgrade, trial) and any successful AI answer end
+//   the pause. A temporary rate limit (reason "rate") keeps its own short
+//   in-memory pause from Retry-After and is never stored.
 const QUOTA_PAUSE_KEY = 'infoonthego.aiTextQuotaPause'
+const FALLBACK_PAUSE_MS = 60 * 60 * 1000
+const MAX_PAUSE_MS = 40 * 24 * 60 * 60 * 1000
+const AI_TEXT_QUOTA_KEY = 'ai_coach'
 
 function scopeHash(userScope) {
   let hash = 2166136261
@@ -28,10 +39,6 @@ function scopeHash(userScope) {
   return (hash >>> 0).toString(36)
 }
 
-function localDay(now = new Date()) {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
-
 function storage() {
   try {
     return typeof window !== 'undefined' ? window.localStorage : null
@@ -40,18 +47,31 @@ function storage() {
   }
 }
 
-export function isAiTextQuotaPaused(userScope, now = new Date()) {
+// The server's period end, accepted only when it lies in the future and
+// within a sane bound; otherwise the short fallback applies.
+export function quotaPauseUntil(periodEnd, now = Date.now()) {
+  const end = new Date(periodEnd || '').getTime()
+  if (Number.isFinite(end) && end > now && end - now <= MAX_PAUSE_MS) return end
+  return now + FALLBACK_PAUSE_MS
+}
+
+function readPause() {
   try {
     const saved = JSON.parse(storage()?.getItem(QUOTA_PAUSE_KEY) || 'null')
-    return Boolean(saved && saved.scope === scopeHash(userScope) && saved.day === localDay(now))
+    return saved && typeof saved.scope === 'string' && Number.isFinite(saved.until) ? saved : null
   } catch {
-    return false
+    return null
   }
 }
 
-function pauseAutomaticAiText(userScope, now = new Date()) {
+export function isAiTextQuotaPaused(userScope, now = Date.now()) {
+  const saved = readPause()
+  return Boolean(saved && saved.scope === scopeHash(userScope) && now < saved.until && saved.until - now <= MAX_PAUSE_MS)
+}
+
+function pauseAutomaticAiText(userScope, periodEnd, now = Date.now()) {
   try {
-    storage()?.setItem(QUOTA_PAUSE_KEY, JSON.stringify({ day: localDay(now), scope: scopeHash(userScope) }))
+    storage()?.setItem(QUOTA_PAUSE_KEY, JSON.stringify({ scope: scopeHash(userScope), until: quotaPauseUntil(periodEnd, now) }))
   } catch {
     // Without storage the server keeps answering 429; nothing else changes.
   }
@@ -63,6 +83,45 @@ export function clearAiTextQuotaPause() {
   } catch {
     // Ignore unavailable storage.
   }
+}
+
+// Existing quota status for the signed-in account. Returns
+// { known: false } when it cannot be read, so the current pause stays.
+async function readAiTextQuotaStatus(auth) {
+  try {
+    const token = String(auth?.authorizationHeader || '').replace(/^Bearer\s+/i, '')
+    const snapshot = await readUsageSnapshot({ token, userId: auth?.userScope })
+    if (!snapshot) return { known: false }
+    const quota = Array.isArray(snapshot.quotas) ? snapshot.quotas.find((item) => item?.key === AI_TEXT_QUOTA_KEY) : null
+    return {
+      known: true,
+      periodEnd: snapshot.period?.end || null,
+      remaining: quota && Number.isFinite(Number(quota.remaining)) ? Number(quota.remaining) : null,
+    }
+  } catch {
+    return { known: false }
+  }
+}
+
+// Decides, with the server's quota status, whether an automatic request may
+// go to the server now. True also when the status shows quota left or does
+// not list an AI text quota: the server then decides.
+async function automaticRequestAllowed(auth) {
+  if (!isAiTextQuotaPaused(auth.userScope)) return true
+  const status = await readAiTextQuotaStatus(auth)
+  if (!status.known) return false
+  if (status.remaining === null || status.remaining > 0) {
+    clearAiTextQuotaPause()
+    return true
+  }
+  pauseAutomaticAiText(auth.userScope, status.periodEnd)
+  return false
+}
+
+async function rememberQuotaPause(auth) {
+  pauseAutomaticAiText(auth.userScope, null)
+  const status = await readAiTextQuotaStatus(auth)
+  if (status.known && status.remaining === 0) pauseAutomaticAiText(auth.userScope, status.periodEnd)
 }
 
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -116,7 +175,7 @@ export async function requestAiEndpoint(payload, { automatic = false } = {}) {
     if (rateLimitedUser === auth.userScope && Date.now() < rateLimitedUntil) {
       return makeUnavailableResult('För många AI-anrop just nu. Försök igen senare.')
     }
-    if (automatic && isAiTextQuotaPaused(auth.userScope)) {
+    if (automatic && !(await automaticRequestAllowed(auth))) {
       return { ...makeUnavailableResult('AI-kvoten är slut för perioden.'), quotaPaused: true }
     }
 
@@ -138,7 +197,7 @@ export async function requestAiEndpoint(payload, { automatic = false } = {}) {
 
     if (!response.ok) {
       if (response.status === 429 && data.error?.reason === 'quota') {
-        pauseAutomaticAiText(auth.userScope)
+        await rememberQuotaPause(auth)
       } else if (response.status === 429) {
         const retryAfterSeconds = Number(response.headers.get('Retry-After')) || Number(data.error?.retryAfterSeconds) || 60
         rateLimitedUser = auth.userScope

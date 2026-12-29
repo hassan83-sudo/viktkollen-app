@@ -86,7 +86,7 @@ export function natureOverview(reports, { isNatureFeedback, reviewOutcomeOf } = 
 // counts what the latest events (at most 50) contain; a type without a
 // verified source is listed separately as not available, never as zero.
 export const SECURITY_BLOCKED_TYPES = [
-  { type: 'API_RATE_LIMITED', label: 'Anropsgräns uppnådd' },
+  { type: 'API_RATE_LIMITED', label: 'Anropsgräns eller kvot (429)' },
   { type: 'PREMIUM_ACCESS_DENIED', label: 'Premiumåtkomst nekad' },
   { type: 'CROSS_USER_ACCESS_DENIED', label: 'Åtkomst till annat konto nekad' },
   { type: 'QUOTA_BYPASS_ATTEMPT', label: 'Kvotförsök' },
@@ -155,7 +155,7 @@ export function securityOverview(events) {
 export function securitySubline(value) {
   if (!value) return ''
   if (!value.blockedTotal) return 'Inga avvisade anrop bland hämtade händelser'
-  return `${value.rateLimited} anropsgräns (429) · ${value.deniedTotal} nekad åtkomst`
+  return `${value.rateLimited} anropsgräns eller kvot (429) · ${value.deniedTotal} nekad åtkomst`
 }
 
 export function formatAdminTime(value) {

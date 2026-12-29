@@ -130,7 +130,7 @@ describe('bug monitor api', () => {
     expect(response.payload.error.code).toBe('UNKNOWN_ERROR')
     expect(memory.summary().groups[0]).toMatchObject({
       errorType: 'server',
-      fingerprint: 'server-unknownerror',
+      fingerprint: 'server-other-unknownerror',
       severity: 'high',
       source: 'backend',
     })

@@ -12,7 +12,7 @@ const STATUS_SV = Object.freeze({
 export const UPDATE_CARD_COPY = Object.freeze({
   en: Object.freeze({
     title: 'New version available',
-    body: 'Updating usually takes just a few seconds. If you choose Later, the app will update automatically the next time you open it.',
+    body: 'Updating usually takes just a few seconds. If you choose Later, the app will update automatically the next time you restart it.',
     updateNow: 'Update now',
     later: 'Later',
     requiredTitle: 'Update required',
@@ -23,7 +23,7 @@ export const UPDATE_CARD_COPY = Object.freeze({
   }),
   sv: Object.freeze({
     title: 'Ny version tillgänglig',
-    body: 'Uppdateringen tar oftast bara några sekunder. Om du väljer Senare uppdateras appen automatiskt nästa gång du öppnar den.',
+    body: 'Uppdateringen tar oftast bara några sekunder. Om du väljer Senare uppdateras appen automatiskt nästa gång du startar om den.',
     updateNow: 'Uppdatera nu',
     later: 'Senare',
     requiredTitle: 'Uppdatering krävs',

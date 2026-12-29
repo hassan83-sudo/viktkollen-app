@@ -263,3 +263,4 @@ button.admin-v2__stat:hover, button.admin-v2__stat:focus-visible { border-color:
 .admin-v2__detail :is(.test-feedback-admin-stat, .user-stats__tile) strong { font-size:1.3rem; }
 .admin-v2__detail .test-feedback-admin-stat span { font-size:.75rem; color:#dbe7f5; }
 .admin-v2__detail section[aria-label='Säkerhetscentral'] li { margin:.2rem 0; color:#dbe7f5; font-size:.78rem; }
+.admin-v2 .admin-panel__content.admin-v2__detail { padding-top:0; border-top:0; }

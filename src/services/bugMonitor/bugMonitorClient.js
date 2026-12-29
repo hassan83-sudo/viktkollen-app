@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient.js'
+import { releaseLabel } from './releaseLabel.js'
 
 const FEATURES = new Set([
   'ai-coach',
@@ -55,7 +56,7 @@ export function buildClientBugPayload(input = {}) {
   const errorType = cleanToken(input.errorType, ERROR_TYPES, 'unknown')
   const fingerprint = String(input.fingerprint || `${errorType}-group`).trim().slice(0, 48)
   return {
-    appVersion: String(import.meta.env?.VITE_APP_VERSION || 'unknown').slice(0, 32),
+    appVersion: releaseLabel() || String(import.meta.env?.VITE_APP_VERSION || 'unknown').slice(0, 32),
     errorType,
     feature: mapBugFeature(input.feature),
     fingerprint,

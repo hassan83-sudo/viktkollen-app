@@ -267,6 +267,39 @@ class AiTextBillingDenied extends Error {
   }
 }
 
+// Sprint 4A: a 502 from /api/ai is a quota/billing outcome, not an OpenAI
+// failure (those keep the fallback answer). Log only allowlisted enum codes
+// and the random request id: no user id, token, prompt, content or AI text.
+const BILLING_LOG_TOKEN = /^[A-Z][A-Z0-9_]{0,47}$/
+const AI_TEXT_ACTIONS = new Set(['proactive-coach', 'weekly-report', 'daily-coach', 'chat', 'study-buddy'])
+
+function billingToken(value) {
+  const text = String(value ?? '')
+  return BILLING_LOG_TOKEN.test(text) ? text : 'NONE'
+}
+
+export function aiTextBillingLogFields(billing = {}, mapped = {}, meter = {}) {
+  return {
+    action: AI_TEXT_ACTIONS.has(meter?.action) ? meter.action : 'other',
+    code: billingToken(mapped?.code),
+    decision: billingToken(billing?.decision),
+    dispatchState: billingToken(billing?.dispatch_state),
+    needsRecovery: billing?.needs_recovery === true,
+    outcome: billingToken(billing?.outcome),
+    requestId: /^[A-Za-z0-9._:-]{1,80}$/.test(String(meter?.requestId || '')) ? meter.requestId : '',
+    safeError: billingToken(billing?.safe_error?.code),
+    status: Number(mapped?.status) || 0,
+  }
+}
+
+function logAiTextBillingOutcome(billing, mapped, meter) {
+  try {
+    console.warn('[api/ai] ai.text billing outcome', aiTextBillingLogFields(billing, mapped, meter))
+  } catch {
+    // Logging must never change the response.
+  }
+}
+
 function rethrowBillingDenial(error) {
   if (error?.aiTextBilling === true) throw error
 }
@@ -371,7 +404,9 @@ async function callOpenAI({ maxOutputTokens, meter = {}, prompt, userData }) {
   // OpenAI failed after dispatch: quota already settled by the lifecycle;
   // the action keeps its existing fallback answer.
   if (providerError) throw providerError
-  throw new AiTextBillingDenied(mapAiTextBillingHttp(billing, { analysisOk: false, providerAttempted: providerInvoked }))
+  const denied = mapAiTextBillingHttp(billing, { analysisOk: false, providerAttempted: providerInvoked })
+  if (Number(denied.status) === 502) logAiTextBillingOutcome(billing, denied, meter)
+  throw new AiTextBillingDenied(denied)
 }
 
 async function handleDailyCoach(data, response, meter) {

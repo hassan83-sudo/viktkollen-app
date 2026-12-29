@@ -22,7 +22,7 @@ function Row({ label, detail, pill }) {
 function countExplanation(value) {
   const span = value.from && value.to ? ` från ${formatAdminTime(value.from)} till ${formatAdminTime(value.to)}` : ''
   const scope = value.limited ? `de ${value.rows} senaste händelseraderna (fler än ${SECURITY_EVENT_LIMIT} hämtas inte)` : `${value.rows} hämtade händelserader`
-  return `Totalt ${value.blockedTotal} avvisade anrop i ${scope}${span}. En rad samlar upprepade anrop av samma typ inom 60 sekunder. Anropsgräns betyder att servern svarade 429 på för täta AI-anrop. Det är ett normalt skydd och inte bevis på attack. Preview och Production delar databas, så anrop från Preview räknas också.`
+  return `Totalt ${value.blockedTotal} avvisade anrop i ${scope}${span}. En rad samlar upprepade anrop av samma typ inom 60 sekunder. Svaret 429 betyder att servern avvisade för täta AI-anrop eller att AI-kvoten var slut. Det är ett normalt skydd och inte bevis på attack. Preview och Production delar databas, så anrop från Preview räknas också.`
 }
 
 export default function AdminSecurityAbuse({ security }) {
@@ -35,7 +35,7 @@ export default function AdminSecurityAbuse({ security }) {
 
   return <section className="admin-v2__security" aria-label="Security och Abuse Monitoring">
     <div className="admin-v2__sec-metrics" role="group" aria-label="Säkerhetsräknare">
-      <div className="admin-v2__stat admin-v2__stat--static"><strong>{metric(value?.rateLimited)}</strong><span>Anropsgräns (429)</span><small>{value ? 'för täta anrop som servern avvisade' : metricNote}</small></div>
+      <div className="admin-v2__stat admin-v2__stat--static"><strong>{metric(value?.rateLimited)}</strong><span>Anropsgräns eller kvot (429)</span><small>{value ? 'för täta anrop eller slut på AI-kvot' : metricNote}</small></div>
       <div className="admin-v2__stat admin-v2__stat--static"><strong>{metric(value?.deniedTotal)}</strong><span>Nekad åtkomst</span><small>{value ? 'premium, annat konto och kvot' : metricNote}</small></div>
       <div className="admin-v2__stat admin-v2__stat--static"><strong>–</strong><span>Misstänkta mönster</span><small>{UNAVAILABLE_LABEL} – ingen datakälla</small></div>
     </div>

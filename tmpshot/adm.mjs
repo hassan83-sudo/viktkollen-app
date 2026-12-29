@@ -29,9 +29,9 @@ out.push(`${W}: nav=${JSON.stringify(links)}`)
 const set = nav.getByRole('link', { name: /Settings|Inställningar|Mer|More/ }).last()
 await set.click({timeout:8000}).catch(e=>out.push('noSettings '+e.message.slice(0,60)))
 await sleep(1500)
-const btns = await page.locator('#more button').allTextContents()
+const btns = await page.locator('main button:visible').allTextContents()
 out.push('hub buttons: '+JSON.stringify(btns.slice(0,14).map(t=>t.trim().slice(0,30))))
-for (const name of [/Inställningar|Settings|Konto|Account/]) { const b=page.locator('#more button').filter({hasText:name}).first(); if (await b.count()) { await b.click(); await sleep(2000) } }
+for (const name of [/^\s*\S*\s*(Settings|Inställningar)/]) { const b=page.locator('main button:visible').filter({hasText:name}).first(); if (await b.count()) { out.push('click '+(await b.textContent()).trim().slice(0,30)); await b.click(); await sleep(2500) } }
 const m = await page.evaluate(() => { const a=document.querySelector('.admin-panel'); if(!a) return {admin:false}; const chain=[]; let e=a; while(e&&e!==document.body){ const r=e.getBoundingClientRect(); chain.push((e.className&&typeof e.className==='string'?e.className.split(' ')[0]:e.tagName)+':'+Math.round(r.width)); e=e.parentElement } return {admin:true, width:Math.round(a.getBoundingClientRect().width), chain:chain.slice(0,8), ox: document.documentElement.scrollWidth-innerWidth } })
 out.push(JSON.stringify(m))
 out.push('api calls: '+JSON.stringify(calls))

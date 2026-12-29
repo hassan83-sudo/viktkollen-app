@@ -124,8 +124,9 @@ export default function BugMonitorAdminEntry() {
 
   // Fetch once when the overview first opens; afterwards only on Refresh.
   useEffect(() => {
-    if (!token || activePanel !== 'overview' || loadedAt || refreshing) return
-    void loadOverview()
+    if (!token || activePanel !== 'overview' || loadedAt || refreshing) return undefined
+    const timer = setTimeout(() => { void loadOverview() }, 0)
+    return () => clearTimeout(timer)
   }, [activePanel, loadOverview, loadedAt, refreshing, token])
 
   const today = new Date().toISOString().slice(0, 10)

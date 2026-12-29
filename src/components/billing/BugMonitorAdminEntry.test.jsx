@@ -101,7 +101,7 @@ describe('Adminpanel V2', () => {
     const view = screen.getByRole('region', { name: 'Security och Abuse Monitoring' })
     expect(within(view).getByText('Engångsmejlsspärr').closest('.admin-v2__sec-row').textContent).toMatch(/Förberedd, inte aktiverad.*Ej aktiv/)
     expect(within(view).getByText('Misstänkta multipla konton').closest('.admin-v2__sec-row').textContent).toMatch(/Ej tillgängligt/)
-    expect(within(view).getByText('Kvotförsök').closest('.admin-v2__sec-row').textContent).toMatch(/3 försök.*Blockerad/)
+    expect(within(view).getAllByText('Kvotförsök').find((element) => element.tagName === 'B').closest('.admin-v2__sec-row').textContent).toMatch(/3 försök.*Blockerad/)
     expect(screen.getByRole('region', { name: 'Security Center' })).toBeTruthy()
   })
 

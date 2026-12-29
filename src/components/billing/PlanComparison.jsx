@@ -11,6 +11,7 @@ import {
   suggestedBillingCountry,
 } from '../../services/billing/billingCountries.js'
 import BillingCountryPicker from './BillingCountryPicker.jsx'
+import { readPlanHeightTier } from './planHeightTier.js'
 import { marketTestExceptionCountry, readMarketAccessMetadata } from '../../services/marketAccess.js'
 import { emitBillingChanged, onBillingChanged } from '../../services/billing/billingChanged.js'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
@@ -230,6 +231,21 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       window.removeEventListener('pageshow', resync)
       document.removeEventListener('visibilitychange', resync)
     }
+  }, [])
+  // Layout by screen height (28 Dec 2026): read when the page opens and again
+  // only when the width changes (rotation), so the layout does not jump when
+  // Safari's toolbars show or hide while scrolling.
+  const [heightTier, setHeightTier] = useState(readPlanHeightTier)
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    let width = window.innerWidth
+    const onResize = () => {
+      if (window.innerWidth === width) return
+      width = window.innerWidth
+      setHeightTier(readPlanHeightTier())
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
   }, [])
   const [reloadKey, setReloadKey] = useState(0)
   // Reload after a cancellation or purchase confirmed elsewhere on the page.
@@ -604,7 +620,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   }
 
   return (
-    <section className="app-information plan-compare" aria-label={t('subscriptionTitle')}>
+    <section className={`app-information plan-compare plan-compare--${heightTier}`} aria-label={t('subscriptionTitle')}>
       {statusCheckoutId && isAuthenticated ? (
         <CheckoutReturnStatus key={statusCheckoutId} checkoutId={statusCheckoutId} onPaid={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />
       ) : null}

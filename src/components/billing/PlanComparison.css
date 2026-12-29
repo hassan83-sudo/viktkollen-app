@@ -700,3 +700,11 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 
 /* Scans like the price (29 Dec 2026): same colour, size and weight. */
 .plan-compare .plan-compare-option-scans { font-size: 18px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.01em; line-height: 1.2; }
+
+/* Spacing tune (29 Dec 2026): 6 px between plan cards, 2 px more between the
+   payment options and 2 px more above Payment options. Card heights, text,
+   frames and the height-based layout are unchanged. */
+.plan-compare .plan-compare-option-list { gap: 6px; }
+.plan-compare .plan-payment-mode-choices { gap: 10px; }
+.plan-compare--tall .plan-payment-mode-choices { gap: 7px; }
+.plan-compare .plan-payment-mode { margin-top: calc(0.3rem + 2px); }

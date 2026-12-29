@@ -190,3 +190,9 @@ button.admin-v2__stat:hover, button.admin-v2__stat:focus-visible { border-color:
   .admin-v2__nav { gap:.5rem; padding:.5rem .55rem; }
   .admin-v2__filter--tools { margin-left:0; }
 }
+/* Keep the app's global button hover gradient off the admin rows and chips. */
+.admin-v2 .admin-v2__nav:hover:not(:disabled), .admin-v2 .admin-v2__nav:focus-visible { border-color:var(--v2-line); background:rgba(53,215,238,.08); filter:none; transform:none; }
+.admin-v2 button.admin-v2__stat:hover:not(:disabled) { border-color:var(--admin-accent); background:rgba(53,215,238,.08); filter:none; transform:none; }
+.admin-v2 .admin-v2__filter:hover:not(:disabled) { border-color:var(--admin-accent); background:rgba(53,215,238,.1); filter:none; transform:none; }
+.admin-v2 .admin-v2__filter[aria-pressed='true']:hover:not(:disabled) { background:rgba(124,58,237,.45); }
+.admin-v2 .admin-v2__refresh:hover:not(:disabled) { border-color:var(--admin-accent); background:rgba(53,215,238,.18); filter:none; transform:none; }

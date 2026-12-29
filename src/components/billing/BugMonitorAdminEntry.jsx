@@ -170,7 +170,7 @@ export default function BugMonitorAdminEntry() {
     if (bugs.state === 'failed') return FAILED_PILL
     if (!bugValue) return null
     const high = items.some((group) => group.severity === 'high' && group.status !== 'acknowledged')
-    return { text: `${high ? '▲ ' : ''}${items.length} grupper`, tone: high ? 'red' : 'neutral' }
+    return { text: `${high ? '▲ ' : ''}${items.length} ${items.length === 1 ? 'grupp' : 'grupper'}`, tone: high ? 'red' : 'neutral' }
   }
   const title = activePanel === 'overview' ? 'Adminpanel' : activePanel === 'queue' ? 'Kundtjänst' : activePanel === 'ticket' ? 'Svara kunden' : PANEL_TITLES[activePanel]
 

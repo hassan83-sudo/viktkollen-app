@@ -36,19 +36,14 @@ export default async function handler(request, response) {
     return reject(response, 401, AUTH_HOOK_UNAVAILABLE_MESSAGE)
   }
 
-  let rawBody = null
-  try {
-    rawBody = await readRawBody(request)
-  } catch {
-    rawBody = null
-  }
+  const rawBody = await readRawBody(request).catch(() => null)
   const verified = verifyAuthHook({ headers: request.headers, rawBody, secrets })
   if (!verified.ok) {
     console.warn('[auth-hook] refused', { reason: rawBody === null ? 'unreadable_body' : verified.reason })
     return reject(response, 401, AUTH_HOOK_UNAVAILABLE_MESSAGE)
   }
 
-  let blocked = false
+  let blocked
   try {
     blocked = evaluateSignupEmail(emailFromAuthHookPayload(verified.payload)).allowed === false
   } catch {

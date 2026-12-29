@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useState } from 'react'
+import { Component, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppUpdateBlock } from '../../services/appUpdateGate.js'
 import { supabase } from '../../services/supabaseClient.js'
 import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
@@ -149,7 +149,7 @@ function cachedComparisonState(authKey, userId) {
   }
 }
 
-function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin = false, userId = '' }) {
+function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin = false, onStatusChange, userId = '' }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
   const [remote, setRemote] = useState(() => cachedComparisonState(authKey, userId))
   const [checkout, setCheckout] = useState({ pending: null, error: '' })
@@ -488,6 +488,12 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
       : remote.authKey === authKey && remote.status !== 'idle'
         ? remote.status
         : 'loading'
+  // Tell the Subscriptions page whether the plans are still loading (29 Dec
+  // 2026). A layout effect runs before the browser paints, so the page never
+  // shows a half view (only Withdraw from the contract) while plans load.
+  useLayoutEffect(() => {
+    onStatusChange?.(state)
+  }, [onStatusChange, state])
   const plans = Array.isArray(comparison?.plans)
     ? comparison.plans.map((plan) => presentPlan(plan, t, language, isAdmin)).filter(Boolean)
     : []

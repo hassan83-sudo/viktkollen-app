@@ -51,7 +51,7 @@ describe('update card', () => {
     const view = render()
     const card = view.querySelector('.pwa-banner.is-update')
     expect(card.querySelector('strong').textContent).toBe('New version available')
-    expect(card.querySelector('span').textContent).toBe('Updating usually takes just a few seconds. You can also update later.')
+    expect(card.querySelector('span').textContent).toBe('Updating usually takes just a few seconds. If you choose Later, the app will update automatically the next time you open it.')
     expect([...card.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Update now', 'Later'])
   })
 
@@ -87,7 +87,7 @@ describe('update card', () => {
     const view = render()
     const card = view.querySelector('.pwa-banner.is-update')
     expect(card.querySelector('strong').textContent).toBe('Ny version tillgänglig')
-    expect(card.querySelector('span').textContent).toBe('Uppdateringen tar oftast bara några sekunder. Du kan också uppdatera senare.')
+    expect(card.querySelector('span').textContent).toBe('Uppdateringen tar oftast bara några sekunder. Om du väljer Senare uppdateras appen automatiskt nästa gång du öppnar den.')
     expect([...card.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Uppdatera nu', 'Senare'])
   })
 

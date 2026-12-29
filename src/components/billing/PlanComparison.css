@@ -708,3 +708,30 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
 .plan-compare .plan-payment-mode-choices { gap: 10px; }
 .plan-compare--tall .plan-payment-mode-choices { gap: 7px; }
 .plan-compare .plan-payment-mode { margin-top: calc(0.3rem + 2px); }
+
+/* Loading line while the plans load (29 Dec 2026): the approved design of
+   27 Dec 2026 (one line with a small purple spinner, "Loading subscription…").
+   Nothing else of the page is shown until the plans are ready, and the second
+   Back button at the end of the page waits too. */
+.subscriptions-panel .subscriptions-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 4px;
+  color: #cbd5f5;
+}
+.subscriptions-panel .subscriptions-loading::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border: 3px solid rgba(167, 139, 250, 0.25);
+  border-top-color: #a78bfa;
+  border-radius: 50%;
+  animation: plan-usage-spin 0.9s linear infinite;
+}
+@keyframes plan-usage-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .subscriptions-panel .subscriptions-loading::before { animation: none; }
+}
+.more-hub-view:has(.subscriptions-panel.is-loading) .more-hub-back-bottom { display: none; }

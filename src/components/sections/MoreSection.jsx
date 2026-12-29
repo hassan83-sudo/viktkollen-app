@@ -95,6 +95,11 @@ function MoreSection({
   )
   if (plansOnlyRequest && activeFolder !== 'abonnemang') setPlansOnlyRequest(false)
   const plansOnly = plansOnlyRequest && activeFolder === 'abonnemang'
+  // Reported by PlanComparison before each paint: 'loading', 'ready', 'unavailable' or 'signed-out'.
+  const [plansStatus, setPlansStatus] = useState('loading')
+  const plansLoading = activeFolder === 'abonnemang' && plansStatus === 'loading'
+  // Start every new visit to Subscriptions in the loading state again.
+  if (activeFolder !== 'abonnemang' && plansStatus !== 'loading') setPlansStatus('loading')
   const [deleteConfirmation, setDeleteConfirmation] = useState('')
   const [deleteStatus, setDeleteStatus] = useState('')
   const [isDeletingAccount, setIsDeletingAccount] = useState(false)
@@ -388,15 +393,22 @@ function MoreSection({
           // #236: Abonnemang lives under Inställningar. The existing panels are
           // moved here unchanged (plan, quota, trial, plan choice, cancellation).
           // The view heading above already says Subscriptions; no second heading.
-          <article className={`panel account-settings-panel subscriptions-panel${plansOnly ? ' is-choose-plan' : ''}`} id="abonnemang" aria-label={t('subscriptionTitle')}>
+          <article className={`panel account-settings-panel subscriptions-panel${plansOnly ? ' is-choose-plan' : ''}${plansLoading ? ' is-loading' : ''}`} id="abonnemang" aria-label={t('subscriptionTitle')} aria-busy={plansLoading || undefined}>
             {plansOnly ? null : <PlanUsagePanel authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} userId={userId} />}
+            {/* Loading (29 Dec 2026): until the plans are loaded the page shows the
+                approved loading line (small spinner, "Loading subscription…")
+                and nothing else, so it never opens as a half view with only
+                Withdraw from the contract. Admins keep their own loading text. */}
+            {plansLoading && !isAdmin ? <p className="subscriptions-loading" role="status">{t('billing.loading')}</p> : null}
             {/* Unique keys (28 Dec 2026): PlanComparison and ContractWithdrawal both
                 used key={userId} in this article. Two siblings with the same key let
                 React keep an old copy, so the whole payment section could appear twice. */}
-            <PlanComparison key={`plans-${userId}`} authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} userId={userId} />
-            {/* Order (27 Dec 2026): Cancel subscription when relevant, then Withdraw from the contract. */}
-            <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />
-            <ContractWithdrawal key={`withdrawal-${userId}`} isAuthenticated={isAuthenticated} />
+            <PlanComparison key={`plans-${userId}`} authLoading={authLoading} isAdmin={isAdmin} isAuthenticated={isAuthenticated} onStatusChange={setPlansStatus} userId={userId} />
+            {/* Order (27 Dec 2026): Cancel subscription when relevant, then Withdraw
+                from the contract. Both wait for the plans; when the plans cannot be
+                loaded they are shown, so withdrawal always stays reachable. */}
+            {plansLoading ? null : <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />}
+            {plansLoading ? null : <ContractWithdrawal key={`withdrawal-${userId}`} isAuthenticated={isAuthenticated} />}
           </article>
         )}
 

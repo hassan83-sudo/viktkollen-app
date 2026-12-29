@@ -131,13 +131,31 @@ export function securityOverview(events) {
     const summary = summarizeType(events, item.type)
     return { ...item, ...summary, available: summary.events > 0 }
   })
+  const rateLimited = blocked.find((item) => item.type === 'API_RATE_LIMITED').count
+  const blockedTotal = blocked.reduce((sum, item) => sum + item.count, 0)
+  const starts = events.map((event) => String(event?.occurred_at || event?.last_seen_at || '')).filter(Boolean).sort()
+  const ends = events.map(eventTime).filter(Boolean).sort()
   return {
     blocked,
-    blockedTotal: blocked.reduce((sum, item) => sum + item.count, 0),
+    blockedTotal,
+    // Rate-limit answers (HTTP 429) are normal protection, not proof of an
+    // attack. Denied access and quota attempts are counted separately.
+    deniedTotal: blockedTotal - rateLimited,
+    from: starts[0] || '',
     limited: events.length >= SECURITY_EVENT_LIMIT,
     quotaAttempts: blocked.find((item) => item.type === 'QUOTA_BYPASS_ATTEMPT').count,
+    rateLimited,
+    rows: events.length,
+    to: ends.at(-1) || '',
     withoutSource,
   }
+}
+
+// One line for the overview row: what the number is made of.
+export function securitySubline(value) {
+  if (!value) return ''
+  if (!value.blockedTotal) return 'Inga avvisade anrop bland hämtade händelser'
+  return `${value.rateLimited} anropsgräns (429) · ${value.deniedTotal} nekad åtkomst`
 }
 
 export function formatAdminTime(value) {

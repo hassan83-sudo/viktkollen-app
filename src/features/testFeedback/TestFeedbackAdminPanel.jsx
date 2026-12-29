@@ -104,7 +104,26 @@ function Report({ report, busy, onSave }) {
   )
 }
 
-export default function TestFeedbackAdminPanel({ natureOnly = false } = {}) {
+// excludeNature: used under Tekniska fel in Adminpanel V2, where Naturfeedback
+// has its own view (AI-träffsäkerhet) and must not be shown twice.
+function localSummary(reports) {
+  const features = new Map()
+  reports.forEach((report) => (report.features || []).forEach((feature) => {
+    const item = features.get(feature) || { feature, count: 0, open: 0 }
+    item.count += 1
+    if (['open', 'in_progress'].includes(report.status)) item.open += 1
+    features.set(feature, item)
+  }))
+  return {
+    closed: reports.filter((report) => report.status === 'closed').length,
+    open: reports.filter((report) => ['open', 'in_progress'].includes(report.status)).length,
+    resolved: reports.filter((report) => report.status === 'resolved').length,
+    topFeatures: [...features.values()].sort((a, b) => b.count - a.count).slice(0, 5),
+    total: reports.length,
+  }
+}
+
+export default function TestFeedbackAdminPanel({ natureOnly = false, excludeNature = false } = {}) {
   const [data, setData] = useState(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -150,12 +169,13 @@ export default function TestFeedbackAdminPanel({ natureOnly = false } = {}) {
 
   const reports = useMemo(() => (data?.reports || []).filter((report) => {
     if (natureOnly && !isNatureFeedback(report)) return false
+    if (excludeNature && isNatureFeedback(report)) return false
     if (statusFilter === 'active' && !['open', 'in_progress'].includes(report.status)) return false
     if (statusFilter && statusFilter !== 'active' && report.status !== statusFilter) return false
     if (featureFilter && !(report.features || []).includes(featureFilter)) return false
     if (categoryFilter && report.category !== categoryFilter) return false
     return true
-  }), [data, statusFilter, featureFilter, categoryFilter, natureOnly])
+  }), [data, statusFilter, featureFilter, categoryFilter, natureOnly, excludeNature])
   const natureOpenCount = useMemo(
     () => (data?.reports || []).filter(isNatureOpenReport).length,
     [data],
@@ -171,7 +191,8 @@ export default function TestFeedbackAdminPanel({ natureOnly = false } = {}) {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  const summary = data?.summary
+  const otherReports = useMemo(() => (excludeNature ? (data?.reports || []).filter((report) => !isNatureFeedback(report)) : []), [data, excludeNature])
+  const summary = excludeNature ? (data ? localSummary(otherReports) : null) : data?.summary
   return (
     <section className="app-information test-feedback" aria-labelledby="test-feedback-admin-title">
       <h3 id="test-feedback-admin-title">{natureOnly ? 'Naturfeedback' : 'Testfeedback'}</h3>
@@ -182,6 +203,7 @@ export default function TestFeedbackAdminPanel({ natureOnly = false } = {}) {
         </div>
       )}
       {natureOnly && data?.reports?.length >= 500 && <p>Visar naturfeedback bland de 500 senaste rapporterna.</p>}
+      {excludeNature && <p>Naturfeedback visas under AI-träffsäkerhet och räknas inte här.{data?.reports?.length >= 500 ? ' Räknat bland de 500 senaste rapporterna.' : ''}</p>}
       <button className="secondary-button" disabled={busy} type="button" onClick={() => { void load() }}>Uppdatera</button>
       {loadFailed && <p className="form-error" role="status">Testfeedback kunde inte hämtas.</p>}
       {notice && <p role="status">{notice}</p>}

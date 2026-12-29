@@ -1,14 +1,13 @@
 import { runningRelease } from '../../../services/appRelease.js'
 import { BUG_MONITOR_GROUP_LIMIT, UNAVAILABLE_LABEL } from './adminOverviewData.js'
 import { AdminPill } from './AdminParts.jsx'
+import AdminBugGroupCard from './AdminBugGroupCard.jsx'
 
 // Resource, camera and startup views (Sprint 3). They show the AI Bug Monitor
 // groups that already exist for these areas, read from the overview's single
 // fetch, and list the signals that are not measured as not available. They do
 // not change the camera, sound or update logic.
 
-const SEVERITY = { high: { text: '▲ Hög', tone: 'red' }, medium: { text: '● Medel', tone: 'amber' }, low: { text: '○ Låg', tone: 'neutral' } }
-const STATUS = { new: 'Ny', recurring: 'Återkommande', acknowledged: 'Kvitterad' }
 
 const VIEWS = {
   camera: {
@@ -53,10 +52,7 @@ export default function AdminSignalView({ bugs, kind }) {
     {value ? <div className="admin-v2__sec-box">
       <h4>{`Rapporterade fel (${groups.length})`}</h4>
       {value.limited ? <p>{`Bland de ${BUG_MONITOR_GROUP_LIMIT} senaste felgrupperna.`}</p> : null}
-      {groups.length === 0 ? <p>Inga rapporterade fel i hämtade grupper.</p> : groups.map((group) => <div className="admin-v2__sec-row" key={group.fingerprint}>
-        <div><b>{`${group.feature} · ${group.errorType}`}</b><small>{`${STATUS[group.status] || group.status} · ${group.count} händelser · ${group.affectedCount} drabbade · version ${group.appVersion || 'okänd'}`}</small></div>
-        <AdminPill text={(SEVERITY[group.severity] || SEVERITY.medium).text} tone={(SEVERITY[group.severity] || SEVERITY.medium).tone} />
-      </div>)}
+      {groups.length === 0 ? <p>Inga rapporterade fel i hämtade grupper.</p> : <div className="admin-v2__bug-list">{groups.map((group) => <AdminBugGroupCard key={group.fingerprint} group={group} />)}</div>}
     </div> : null}
     <div className="admin-v2__sec-box">
       <h4>Signaler som inte mäts</h4>

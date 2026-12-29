@@ -18,6 +18,13 @@ function Row({ label, detail, pill }) {
   return <div className="admin-v2__sec-row"><div><b>{label}</b><small>{detail}</small></div><AdminPill text={pill.text} tone={pill.tone} /></div>
 }
 
+// Plain explanation of what the counters contain (Sprint 3, point 7).
+function countExplanation(value) {
+  const span = value.from && value.to ? ` från ${formatAdminTime(value.from)} till ${formatAdminTime(value.to)}` : ''
+  const scope = value.limited ? `de ${value.rows} senaste händelseraderna (högst ${SECURITY_EVENT_LIMIT})` : `${value.rows} hämtade händelserader`
+  return `Totalt ${value.blockedTotal} avvisade anrop i ${scope}${span}. En rad samlar upprepade anrop av samma typ inom 60 sekunder. Anropsgräns betyder att servern svarade 429 på för täta AI-anrop. Det är ett normalt skydd och inte bevis på attack. Preview och Production delar databas, så anrop från Preview räknas också.`
+}
+
 export default function AdminSecurityAbuse({ security }) {
   const value = security?.value
   const state = security?.state
@@ -28,10 +35,12 @@ export default function AdminSecurityAbuse({ security }) {
 
   return <section className="admin-v2__security" aria-label="Security och Abuse Monitoring">
     <div className="admin-v2__sec-metrics" role="group" aria-label="Säkerhetsräknare">
-      <div className="admin-v2__stat admin-v2__stat--static"><strong>{metric(value?.blockedTotal)}</strong><span>Blockerade försök</span><small>{metricNote}</small></div>
+      <div className="admin-v2__stat admin-v2__stat--static"><strong>{metric(value?.rateLimited)}</strong><span>Anropsgräns (429)</span><small>{value ? 'för täta anrop som servern avvisade' : metricNote}</small></div>
+      <div className="admin-v2__stat admin-v2__stat--static"><strong>{metric(value?.deniedTotal)}</strong><span>Nekad åtkomst</span><small>{value ? 'premium, annat konto och kvot' : metricNote}</small></div>
       <div className="admin-v2__stat admin-v2__stat--static"><strong>–</strong><span>Misstänkta mönster</span><small>{UNAVAILABLE_LABEL} – ingen datakälla</small></div>
-      <div className="admin-v2__stat admin-v2__stat--static"><strong>{metric(value?.quotaAttempts)}</strong><span>Kvotförsök</span><small>{metricNote}</small></div>
     </div>
+
+    {value ? <p className="admin-v2__note admin-v2__count-note" role="note">{countExplanation(value)}</p> : null}
 
     <div className="admin-v2__legend" role="list" aria-label="Förklaring">
       {STATE_LEGEND.map((item) => <span role="listitem" key={item.text}><AdminPill text={item.text} tone={item.tone} /> {item.note}</span>)}
@@ -48,7 +57,7 @@ export default function AdminSecurityAbuse({ security }) {
         <p>Från befintligt Security Center.</p>
         {loading ? <p role="status">Hämtar säkerhetshändelser…</p> : null}
         {failed ? <p role="status">Säkerhetshändelserna kunde inte hämtas. Inga värden visas.</p> : null}
-        {value ? value.blocked.map((item) => <Row key={item.type} label={item.label} detail={item.count ? `${item.count} försök${item.latest ? ` · senast ${formatAdminTime(item.latest)}` : ''}` : 'Inga registrerade försök bland hämtade händelser'} pill={item.count ? { text: 'Blockerad', tone: 'red' } : { text: '0 hämtade', tone: 'neutral' }} />) : null}
+        {value ? value.blocked.map((item) => <Row key={item.type} label={item.label} detail={item.count ? `${item.count} ${item.type === 'API_RATE_LIMITED' ? 'avvisade anrop' : 'försök'}${item.latest ? ` · senast ${formatAdminTime(item.latest)}` : ''}` : 'Inga registrerade försök bland hämtade händelser'} pill={item.count ? { text: 'Blockerad', tone: 'red' } : { text: '0 hämtade', tone: 'neutral' }} />) : null}
         {value ? value.withoutSource.map((item) => <Row key={item.type} label={item.label} detail={item.available ? `${item.count} händelser${item.latest ? ` · senast ${formatAdminTime(item.latest)}` : ''}` : 'Ingen verifierad datakälla'} pill={item.available ? { text: 'Misstänkt', tone: 'amber' } : { text: UNAVAILABLE_LABEL, tone: 'muted' }} />) : null}
         <Row label="Bekräftade säkerhetshändelser" detail="Ingen granskning registreras ännu" pill={{ text: UNAVAILABLE_LABEL, tone: 'muted' }} />
       </div>

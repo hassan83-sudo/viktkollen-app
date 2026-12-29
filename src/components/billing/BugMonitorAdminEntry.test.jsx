@@ -9,7 +9,7 @@ vi.mock('../../features/aiHelp/supportClient.js', () => ({ requestSupport: (...a
 vi.mock('./PlanCommercialAdmin.jsx', () => ({ default: () => <section aria-label="Planadministration" /> }))
 vi.mock('./SumUpCheckoutInspectAdmin.jsx', () => ({ default: () => <section aria-label="Betalningsadministration" /> }))
 vi.mock('./SecurityCenterPanel.jsx', () => ({ default: () => <section aria-label="Security Center" /> }))
-vi.mock('../../features/testFeedback/TestFeedbackAdminPanel.jsx', () => ({ default: ({ natureOnly }) => natureOnly ? <section aria-label="Naturfeedbacklista" /> : null }))
+vi.mock('../../features/testFeedback/TestFeedbackAdminPanel.jsx', () => ({ default: ({ natureOnly, excludeNature }) => natureOnly ? <section aria-label="Naturfeedbacklista" /> : excludeNature ? <section aria-label="Testfeedback utan naturfeedback" /> : <section aria-label="Testfeedback med naturfeedback" /> }))
 vi.mock('../../features/testFeedback/testFeedbackClient.js', () => ({ listTestFeedback: (...args) => listTestFeedback(...args) }))
 vi.mock('../../services/supabaseClient.js', () => ({ supabase: { auth: { getSession: (...args) => getSession(...args) } } }))
 
@@ -37,6 +37,18 @@ describe('Adminpanel V2', () => {
     const row = await screen.findByRole('button', { name: /AI-träffsäkerhet.*1 öppna/ })
     fireEvent.click(row)
     expect(screen.getByRole('region', { name: 'Naturfeedbacklista' })).toBeTruthy()
+  })
+
+  it('opens AI Bug Monitor directly from Tekniska fel without repeating Naturfeedback', async () => {
+    setup({ bugMonitor: { affectedCount: 1, newCount: 1, recurringCount: 0, groups: [{ fingerprint: 'timeout-1', feature: 'food-scan', errorType: 'timeout', severity: 'medium', status: 'new', count: 2, affectedCount: 1 }] } })
+    render(<BugMonitorAdminEntry />)
+    fireEvent.click(await screen.findByRole('button', { name: /^Tekniska fel\. AI Bug Monitor/ }))
+    expect(screen.getByRole('region', { name: 'AI Bug Monitor' })).toBeTruthy()
+    expect(await screen.findByRole('article', { name: 'Tidsgränsen överskreds · Matskanning' })).toBeTruthy()
+    expect(screen.queryByText('Tekniska detaljer').closest('details').open).toBe(false)
+    expect(screen.getByRole('region', { name: 'Testfeedback utan naturfeedback' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Testfeedback med naturfeedback' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Naturfeedbacklista' })).toBeNull()
   })
 
   it('opens the queue from a counter and filters it', async () => {
@@ -97,10 +109,13 @@ describe('Adminpanel V2', () => {
   it('shows Security & Abuse with blocked events, the inactive hook and unavailable signals', async () => {
     setup({ security: [{ type: 'QUOTA_BYPASS_ATTEMPT', event_count: 3, last_seen_at: now }, { type: 'API_RATE_LIMITED', event_count: 2, last_seen_at: now }] })
     render(<BugMonitorAdminEntry />)
-    fireEvent.click(await screen.findByRole('button', { name: /Security & Abuse Monitoring.*5 blockerade/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Security & Abuse Monitoring.*2 anropsgräns \(429\) · 3 nekad åtkomst.*5 avvisade/ }))
     const view = screen.getByRole('region', { name: 'Security och Abuse Monitoring' })
     expect(within(view).getByText('Engångsmejlsspärr').closest('.admin-v2__sec-row').textContent).toMatch(/Förberedd, inte aktiverad.*Ej aktiv/)
     expect(within(view).getByText('Misstänkta multipla konton').closest('.admin-v2__sec-row').textContent).toMatch(/Ej tillgängligt/)
+    expect(within(view).getByText('Anropsgräns (429)').closest('.admin-v2__stat').textContent).toMatch(/^2/)
+    expect(within(view).getByText('Nekad åtkomst').closest('.admin-v2__stat').textContent).toMatch(/^3/)
+    expect(within(view).getByRole('note').textContent).toMatch(/Totalt 5 avvisade anrop i 2 hämtade händelserader.*inte bevis på attack.*Preview och Production delar databas/)
     expect(within(view).getAllByText('Kvotförsök').find((element) => element.tagName === 'B').closest('.admin-v2__sec-row').textContent).toMatch(/3 försök.*Blockerad/)
     expect(screen.getByRole('region', { name: 'Security Center' })).toBeTruthy()
   })
@@ -109,6 +124,6 @@ describe('Adminpanel V2', () => {
     setup({ bugMonitor: { affectedCount: 2, newCount: 1, recurringCount: 0, groups: [{ fingerprint: 'render-x', feature: 'camera', errorType: 'render', severity: 'high', status: 'new', count: 4, affectedCount: 2, appVersion: '1.0' }] } })
     render(<BugMonitorAdminEntry />)
     expect(await screen.findByRole('button', { name: /Hög prioritet: 1/ })).toBeTruthy()
-    expect(screen.getByText('Allvarligt fel · camera').closest('[role="status"]').textContent).toMatch(/▲.*Hög/)
+    expect(screen.getByText('Allvarligt fel · Vyn kunde inte visas · Kamera').closest('[role="status"]').textContent).toMatch(/▲.*Hög/)
   })
 })

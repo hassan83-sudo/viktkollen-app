@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../services/supabaseClient.js'
 import BugMonitorPanel from './BugMonitorPanel.jsx'
 import SecurityCenterPanel from './SecurityCenterPanel.jsx'
@@ -22,6 +22,7 @@ import {
   isMoreScansRequest,
   natureOverview,
   securityOverview,
+  securitySubline,
   supportOverview,
   ticketsWithLane,
 } from './admin/adminOverviewData.js'
@@ -29,6 +30,7 @@ import { AdminNavRow, AdminSectionName, AdminStat } from './admin/AdminParts.jsx
 import AdminSecurityAbuse from './admin/AdminSecurityAbuse.jsx'
 import AdminSignalView from './admin/AdminSignalView.jsx'
 import AdminAlerts from './admin/AdminAlerts.jsx'
+import { bugGroupTitle } from './admin/bugGroupText.js'
 import './AdminPanel.css'
 
 // Admin panel V2 (Sprint 3, 29 Dec 2026): an overview in two columns,
@@ -77,6 +79,17 @@ const FAILED_PILL = { text: 'Ej tillgängligt', tone: 'muted' }
 export default function BugMonitorAdminEntry() {
   const [token, setToken] = useState('')
   const [activePanel, setActivePanel] = useState('overview')
+  const panelRef = useRef(null)
+  const shownPanel = useRef('overview')
+  // When another admin view opens, bring the panel header into view so the
+  // new content starts at the top instead of under the bottom menu.
+  useEffect(() => {
+    if (shownPanel.current === activePanel) return
+    shownPanel.current = activePanel
+    const node = panelRef.current
+    if (!node || typeof node.scrollIntoView !== 'function') return
+    if (node.getBoundingClientRect().top < 0 || node.getBoundingClientRect().top > window.innerHeight * 0.4) node.scrollIntoView({ block: 'start' })
+  }, [activePanel])
   const [supportData, setSupportData] = useState(null)
   const [supportState, setSupportState] = useState('idle')
   const [historyData, setHistoryData] = useState(null)
@@ -175,7 +188,7 @@ export default function BugMonitorAdminEntry() {
   }
   const title = activePanel === 'overview' ? 'Adminpanel' : activePanel === 'queue' ? 'Kundtjänst' : activePanel === 'ticket' ? 'Svara kunden' : PANEL_TITLES[activePanel]
 
-  return <section className={`admin-panel admin-v2${activePanel === 'overview' ? ' admin-v2--overview' : ''}`} aria-label="Adminpanel">
+  return <section ref={panelRef} className={`admin-panel admin-v2${activePanel === 'overview' ? ' admin-v2--overview' : ''}`} aria-label="Adminpanel">
     <header className="admin-v2__top">
       {activePanel !== 'overview' ? <button type="button" className="admin-panel__back" onClick={back} aria-label="Tillbaka">‹</button> : null}
       <div className="admin-v2__intro">
@@ -222,7 +235,7 @@ export default function BugMonitorAdminEntry() {
           <AdminStat label="Tekniska fel" note={bugValue?.limited ? `senaste ${BUG_MONITOR_GROUP_LIMIT} grupperna` : 'aktiva grupper'} state={bugs.state} value={bugValue?.active} onClick={() => setActivePanel('bugs')} />
           <AdminStat label="AI-feedback" note={natureValue?.limited ? `senaste ${NATURE_REPORT_LIMIT} rapporterna` : 'öppna rapporter'} state={nature.state} value={natureValue?.open} onClick={() => setActivePanel('nature-feedback')} />
         </div>
-        {bugValue?.highest ? <div className="admin-v2__notice" role="status"><span className="admin-v2__notice-icon" aria-hidden="true">▲</span><div><b>{`Allvarligt fel · ${bugValue.highest.feature}`}</b><small>{`${bugValue.highest.errorType} · ${bugValue.highest.count} händelser · ${bugValue.highest.affectedCount} drabbade`}</small></div><span className="admin-v2__pill admin-v2__pill--red">Hög</span></div> : null}
+        {bugValue?.highest ? <div className="admin-v2__notice" role="status"><span className="admin-v2__notice-icon" aria-hidden="true">▲</span><div><b>{`Allvarligt fel · ${bugGroupTitle(bugValue.highest)}`}</b><small>{`${bugValue.highest.count} händelser · ${bugValue.highest.affectedCount} drabbade`}</small></div><span className="admin-v2__pill admin-v2__pill--red">Hög</span></div> : null}
         <AdminSectionName title="Teknisk status" note="Fel och drabbade" />
         <nav className="admin-v2__navlist" aria-label="Teknisk status">
           <AdminNavRow icon="!" title="Tekniska fel" sub="AI Bug Monitor · grupperade fel" pill={bugPill(bugValue?.groups || [])} onClick={() => setActivePanel('bugs')} />
@@ -234,7 +247,7 @@ export default function BugMonitorAdminEntry() {
         <nav className="admin-v2__navlist" aria-label="Kvalitet, säkerhet och larm">
           <AdminNavRow icon="◎" title="AI-träffsäkerhet" sub="Naturfeedback och möjliga kvalitetsfel" pill={nature.state === 'failed' ? FAILED_PILL : natureValue ? { text: `${natureValue.open} öppna`, tone: natureValue.open ? 'amber' : 'neutral' } : null} onClick={() => setActivePanel('nature-feedback')} />
           <AdminNavRow icon="▣" title="Payment Monitoring" sub="Köp, återkommande betalningar och larm" onClick={() => setActivePanel('payment-monitoring')} />
-          <AdminNavRow icon="◇" title="Security & Abuse Monitoring" sub="Blockerade försök och saknade signaler" pill={security.state === 'failed' ? FAILED_PILL : securityValue ? { text: `${securityValue.blockedTotal} blockerade`, tone: securityValue.blockedTotal ? 'amber' : 'neutral' } : null} onClick={() => setActivePanel('security')} />
+          <AdminNavRow icon="◇" title="Security & Abuse Monitoring" sub={securityValue ? securitySubline(securityValue) : 'Avvisade anrop och saknade signaler'} pill={security.state === 'failed' ? FAILED_PILL : securityValue ? { text: `${securityValue.blockedTotal} avvisade`, tone: securityValue.deniedTotal ? 'amber' : 'neutral' } : null} onClick={() => setActivePanel('security')} />
           <AdminNavRow icon="!" title="Automatiska larm" sub="Hög prioritet · grupperade mejl" pill={{ text: '2 mottagare', tone: 'teal' }} onClick={() => setActivePanel('alerts')} />
         </nav>
         <p className="admin-v2__note">Resurssignaler är inte temperaturmätningar och fångar inte alla krascher. AI-feedback måste granskas manuellt.</p>
@@ -262,14 +275,14 @@ export default function BugMonitorAdminEntry() {
       {replyNotice ? <p role="status">{replyNotice}</p> : null}
     </section> : null}
 
-    <div className="admin-panel__content">
+    <div className="admin-panel__content admin-v2__detail">
       {activePanel === 'support' ? <SupportPanel admin /> : null}
       {activePanel === 'users' ? <AccountAccessAdmin token={token} /> : null}
       {activePanel === 'statistics' ? <UserStatisticsAdmin token={token} /> : null}
       {activePanel === 'subscriptions' ? <><PlanCommercialAdmin /><SumUpCheckoutInspectAdmin /></> : null}
       {activePanel === 'sales' ? <SalesSummaryAdmin token={token} /> : null}
       {activePanel === 'payment-monitoring' ? <PaymentMonitoringAdmin token={token} /> : null}
-      {activePanel === 'bugs' ? <><BugMonitorPanel token={token} /><TestFeedbackAdminPanel /></> : null}
+      {activePanel === 'bugs' ? <><BugMonitorPanel token={token} /><TestFeedbackAdminPanel excludeNature /></> : null}
       {activePanel === 'resources' || activePanel === 'camera' || activePanel === 'startup' ? <AdminSignalView kind={activePanel} bugs={bugs} /> : null}
       {activePanel === 'nature-feedback' ? <TestFeedbackAdminPanel natureOnly /> : null}
       {activePanel === 'security' ? <><AdminSecurityAbuse security={security} /><SecurityCenterPanel token={token} /></> : null}

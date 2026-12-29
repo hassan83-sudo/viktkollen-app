@@ -1,21 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import AdminBugGroupCard from './admin/AdminBugGroupCard.jsx'
 
-const STATUS_LABELS = {
-  acknowledged: 'Sedd',
-  new: 'Ny',
-  recurring: 'Återkommande',
-}
-
-const CLASSIFICATION_LABELS = {
-  confirmed: 'Bekräftat fel',
-  suspected: 'Misstänkt händelse',
-}
-
-const SEVERITY_LABELS = {
-  high: 'Hög',
-  low: 'Låg',
-  medium: 'Medel',
-}
+// AI Bug Monitor in Adminpanel V2 (Sprint 3). Opens directly when Tekniska
+// fel is chosen. Same endpoint, same admin token and the same 30-second
+// refresh while the view is open as before; the backend is unchanged.
 
 async function adminFetch(token, options = {}) {
   const response = await fetch('/api/bug-monitor', {
@@ -32,13 +20,14 @@ async function adminFetch(token, options = {}) {
 
 export default function BugMonitorPanel({ token }) {
   const [notice, setNotice] = useState('')
-  const [open, setOpen] = useState(false)
   const [overview, setOverview] = useState(null)
-  const [plan, setPlan] = useState(null)
+  const [investigations, setInvestigations] = useState({})
+  const active = useRef(true)
 
   const load = useCallback(async () => {
-    const result = await adminFetch(token)
-    if (!result.response.ok || result.payload?.ok !== true || !result.payload.summary) {
+    const result = await adminFetch(token).catch(() => null)
+    if (!active.current) return
+    if (!result?.response?.ok || result.payload?.ok !== true || !result.payload.summary) {
       setNotice('Felöversikten kunde inte läsas.')
       return
     }
@@ -47,82 +36,42 @@ export default function BugMonitorPanel({ token }) {
   }, [token])
 
   useEffect(() => {
-    if (!open) return undefined
-    const timer = window.setInterval(load, 30000)
-    return () => window.clearInterval(timer)
-  }, [load, open])
+    active.current = true
+    if (!token) return undefined
+    const first = window.setTimeout(() => { void load() }, 0)
+    const timer = window.setInterval(() => { void load() }, 30000)
+    return () => { active.current = false; window.clearTimeout(first); window.clearInterval(timer) }
+  }, [load, token])
 
-  function onToggle(event) {
-    const next = event.currentTarget.open
-    setOpen(next)
-    if (next) load()
-  }
-
-  async function prepare(fingerprint) {
-    setPlan(null)
+  async function investigate(fingerprint) {
+    setInvestigations((current) => ({ ...current, [fingerprint]: { state: 'loading' } }))
     const result = await adminFetch(token, {
       body: JSON.stringify({ action: 'plan', fingerprint }),
       method: 'POST',
-    })
-    if (!result.response.ok || result.payload?.plan?.ok !== true) {
-      setNotice('Undersökningen kunde inte förberedas.')
-      return
-    }
-    setNotice('')
-    setPlan(result.payload.plan)
+    }).catch(() => null)
+    if (!active.current) return
+    const ok = result?.response?.ok && result.payload?.plan?.ok === true
+    setInvestigations((current) => ({ ...current, [fingerprint]: ok ? { state: 'ready', plan: result.payload.plan } : { state: 'failed' } }))
   }
 
   const summary = overview?.summary
-
-  return (
-    <details
-      onToggle={onToggle}
-    >
-      <summary>AI Bug Monitor</summary>
-      {open && (
-        <>
-          <p>Översikten sparas i databasen. Bara en administratör kan läsa den. Uppdateras var 30:e sekund när den är öppen. Allvarliga bekräftade fel mejlas även när panelen är stängd.</p>
-          {notice ? <p>{notice}</p> : null}
-          {summary ? (
-            <>
-              <p>{`Nya fel ${summary.newCount}`}</p>
-              <p>{`Återkommande ${summary.recurringCount}`}</p>
-              <p>{`Drabbade ${summary.affectedCount}`}</p>
-              {summary.groups.length === 0 ? <p>Inga tekniska fel är insamlade.</p> : null}
-              <ul>
-                {summary.groups.map((group) => (
-                  <li key={group.fingerprint}>
-                    <span>{group.fingerprint}</span>
-                    {' '}
-                    <span>{group.feature}</span>
-                    {' '}
-                    <span>{SEVERITY_LABELS[group.severity] || 'Medel'}</span>
-                    {' '}
-                    <span>{STATUS_LABELS[group.status] || group.status}</span>
-                    {' '}
-                    <span>{CLASSIFICATION_LABELS[group.classification] || 'Misstänkt händelse'}</span>
-                    {' '}
-                    <span>{`Antal ${group.count}`}</span>
-                    {' '}
-                    <span>{`Drabbade ${group.affectedCount}`}</span>
-                    <button type="button" onClick={() => prepare(group.fingerprint)}>
-                      {`Förbered undersökning ${group.fingerprint}`}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-          {plan?.proposal ? (
-            <>
-              <p>{`Gren ${plan.proposal.branch}`}</p>
-              <p>{plan.proposal.suggestedChange}</p>
-              <p>Merge, produktionsdeploy och databasändring körs inte. De kräver ett senare godkännande.</p>
-              <p>{`Test ${plan.proposal.tests.join(', ')}`}</p>
-            </>
-          ) : null}
-        </>
-      )}
-    </details>
-  )
+  const groups = Array.isArray(summary?.groups) ? summary.groups : []
+  return <section className="admin-v2__bugs" aria-label="AI Bug Monitor">
+    <div className="admin-v2__detail-head">
+      <h3>AI Bug Monitor</h3>
+      <p className="admin-v2__note">Grupperade tekniska fel. Bara en administratör kan läsa översikten. Uppdateras var 30:e sekund medan vyn är öppen. Allvarliga bekräftade fel mejlas även när panelen är stängd.</p>
+    </div>
+    {notice ? <p role="status" className="admin-v2__notice">{notice}</p> : null}
+    {!summary && !notice ? <p role="status">Hämtar felöversikten…</p> : null}
+    {summary ? <>
+      <div className="admin-v2__stats admin-v2__stats--three" role="group" aria-label="Felöversikt">
+        <div className="admin-v2__stat"><strong>{Number(summary.newCount) || 0}</strong><span>Nya fel</span></div>
+        <div className="admin-v2__stat"><strong>{Number(summary.recurringCount) || 0}</strong><span>Återkommande</span></div>
+        <div className="admin-v2__stat"><strong>{Number(summary.affectedCount) || 0}</strong><span>Drabbade användare</span></div>
+      </div>
+      {groups.length === 0 ? <p className="admin-v2__note">Inga tekniska fel är insamlade.</p> : <div className="admin-v2__bug-list">
+        {groups.map((group) => <AdminBugGroupCard key={group.fingerprint} group={group} onInvestigate={investigate} investigation={investigations[group.fingerprint]} />)}
+      </div>}
+    </> : null}
+  </section>
 }

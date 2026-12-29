@@ -56,15 +56,22 @@ function SignUpLegalDialog({ kind, onClose }) {
   )
 }
 
-function SignUpInformation() {
+function SignUpInformation({ country }) {
   const { t } = useTranslation('settings')
   const [open, setOpen] = useState('')
   const link = (kind) => <button className="signup-legal-link" type="button" onClick={() => setOpen(kind)} />
   return (
     <div className="signup-information">
-      <p>{t('billing.signupStorage')}</p>
-      <p><Trans t={t} i18nKey="billing.signupLegal" components={{ terms: link('terms'), privacy: link('privacy') }} /></p>
-      <p>{t('billing.signupAge')}</p>
+      <p className="signup-legal-links"><Trans t={t} i18nKey="billing.signupLegalShort" components={{ terms: link('terms'), privacy: link('privacy') }} /></p>
+      <details className="signup-more-information">
+        <summary>{t('billing.signupMoreInformation')}</summary>
+        <div className="signup-information-details">
+          <p>{t('billing.signupStorage')}</p>
+          <p>{t('billing.signupMoreCountries')}</p>
+          <p>{t(country === 'SE' ? 'billing.signupCurrencyNoticeSweden' : 'billing.signupCurrencyNotice')}</p>
+          <p>{t('billing.signupAge')}</p>
+        </div>
+      </details>
       {open ? <SignUpLegalDialog kind={open} onClose={() => setOpen('')} /> : null}
     </div>
   )
@@ -370,7 +377,7 @@ function AuthPanel({
   }
 
   return (
-    <main className="app-shell welcome-shell">
+    <main className={`app-shell welcome-shell${isSigningUp ? ' welcome-shell--signup' : ''}`}>
       <section className={`welcome-card${isSigningUp ? ' welcome-card--signup' : ''}`}>
         <BrandLockup showMark={false} />
         {(mode === 'sign-in' || isSigningUp) && (
@@ -385,13 +392,11 @@ function AuthPanel({
             {isChoosingNewPassword ? 'Choose a new password' : 'Forgot your password?'}
           </h1>
         )}
-        {(isChoosingNewPassword || isResettingPassword || isSigningUp) && (
-          <p className={`welcome-subtitle${isSigningUp ? ' welcome-subtitle--auth-intro' : ''}`}>
+        {(isChoosingNewPassword || isResettingPassword) && (
+          <p className="welcome-subtitle">
             {isChoosingNewPassword
               ? 'Enter your new password twice and save it.'
-              : isResettingPassword
-                ? 'Enter the email address for your account and we will send you a reset link.'
-                : 'Create an InfoOnTheGo account. You must be 18 or older and live in an approved country.'}
+              : 'Enter the email address for your account and we will send you a reset link.'}
           </p>
         )}
 
@@ -404,7 +409,7 @@ function AuthPanel({
           )}
 
           {!isResettingPassword && (
-            <label className="field">
+            <label className={`field${isSigningUp ? ' signup-password-field' : ''}`}>
               <span id="auth-password-label">{isChoosingNewPassword ? 'New password' : 'Password'}</span>
               <span className="password-input">
                 <input aria-labelledby="auth-password-label" type={showPassword ? 'text' : 'password'} autoComplete={isChoosingNewPassword || isSigningUp ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" disabled={!isConfigured || isBusy} required />
@@ -414,7 +419,7 @@ function AuthPanel({
           )}
 
           {(isChoosingNewPassword || isSigningUp) && (
-            <label className="field">
+            <label className={`field${isSigningUp ? ' signup-password-field' : ''}`}>
               <span id="auth-confirm-password-label">{isChoosingNewPassword ? 'Repeat new password' : 'Confirm password'}</span>
               <span className="password-input">
                 <input aria-labelledby="auth-confirm-password-label" type={showConfirmPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter the password again" disabled={!isConfigured || isBusy} required />
@@ -442,10 +447,10 @@ function AuthPanel({
                 region={residenceRegion}
                 onChange={(code) => { setResidenceCountry(code); setResidenceRegion('') }}
                 onRegionChange={setResidenceRegion}
-                moreCountriesNote={t('billing.signupMoreCountries')}
-                currencyNote={t(residenceCountry === 'SE' ? 'billing.signupCurrencyNoticeSweden' : 'billing.signupCurrencyNotice')}
+                compact
+                currencyNote={t('billing.signupCurrencyNoticeSweden')}
               />
-              <SignUpInformation />
+              <SignUpInformation country={residenceCountry} />
             </>
           )}
 

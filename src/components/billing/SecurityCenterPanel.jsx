@@ -7,7 +7,7 @@ const LABELS = {
   BILLING_TAMPER_ATTEMPT: 'Misstänkt betalningsmanipulation',
   CROSS_USER_ACCESS_DENIED: 'Åtkomst till annat konto nekad',
   AI_USAGE_SPIKE: 'Ovanligt hög AI-användning',
-  API_RATE_LIMITED: 'Anropsgräns uppnådd',
+  API_RATE_LIMITED: 'Anropsgräns eller kvot (429)',
   MONITORING_UNAVAILABLE: 'Övervakningen otillgänglig',
 }
 

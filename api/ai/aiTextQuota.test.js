@@ -233,6 +233,19 @@ describe('ai.text.request quota (BILL-AI-TEXT-QUOTA-1)', () => {
     expect(await used(FREE_USER)).toBe(0)
   })
 
+  it('Sprint 4A: a 502 logs only the allowlisted billing outcome, never the user, prompt or AI text', async () => {
+    runtime.quota.commitReservation = async () => ({ status: 'FAILED' })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    stubOpenAi()
+    const res = await callAi('chat', { attemptId: 'commit-fails' })
+    expect(res.statusCode).toBe(502)
+    const call = warn.mock.calls.find(([label]) => label === '[api/ai] ai.text billing outcome')
+    expect(call).toBeTruthy()
+    expect(call[1]).toMatchObject({ action: 'chat', code: 'PROVIDER_UNAVAILABLE', outcome: 'COMMIT_FAILED', status: 502 })
+    expect(Object.keys(call[1]).sort()).toEqual(['action', 'code', 'decision', 'dispatchState', 'needsRecovery', 'outcome', 'requestId', 'safeError', 'status'])
+    expect(JSON.stringify(call[1])).not.toContain(FREE_USER)
+  })
+
   it('OpenAI failure after dispatch: one unit is committed (existing semantics), the action keeps its fallback, no double charge', async () => {
     const openAi = stubOpenAi({ status: 500 })
     const res = await callAi('proactive-coach', { attemptId: 'provider-500' })

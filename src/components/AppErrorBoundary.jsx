@@ -2,6 +2,7 @@ import { Component } from 'react'
 import { getSafeErrorMessage, isChunkLoadError, logAppError, normalizeAppError } from '../services/appErrorService.js'
 import { getAccessibilityScrollBehavior } from '../services/accessibilityDocumentScope.js'
 import { waitForPendingHomeFoodScanSave } from '../services/nutritionScanHomeCapture.js'
+import { releaseLabel } from '../services/bugMonitor/releaseLabel.js'
 
 const chunkRecoveryPrefix = 'viktkollen.chunkRecovery'
 
@@ -63,7 +64,10 @@ class AppErrorBoundary extends Component {
 
   tryChunkRecovery = () => {
     if (typeof window === 'undefined') return
-    const version = import.meta.env.VITE_APP_VERSION || '0.0.0'
+    // One automatic reload per running build and browser session (Sprint 4A:
+    // the real build, not the unset VITE_APP_VERSION). A new build after the
+    // reload gets one attempt of its own; sessionStorage stops any loop.
+    const version = releaseLabel() || import.meta.env.VITE_APP_VERSION || '0.0.0'
     const key = `${chunkRecoveryPrefix}.${version}`
 
     try {

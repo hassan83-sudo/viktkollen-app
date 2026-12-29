@@ -109,11 +109,11 @@ describe('Adminpanel V2', () => {
   it('shows Security & Abuse with blocked events, the inactive hook and unavailable signals', async () => {
     setup({ security: [{ type: 'QUOTA_BYPASS_ATTEMPT', event_count: 3, last_seen_at: now }, { type: 'API_RATE_LIMITED', event_count: 2, last_seen_at: now }] })
     render(<BugMonitorAdminEntry />)
-    fireEvent.click(await screen.findByRole('button', { name: /Security & Abuse Monitoring.*2 anropsgräns \(429\) · 3 nekad åtkomst.*5 avvisade/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Security & Abuse Monitoring.*2 anropsgräns eller kvot \(429\) · 3 nekad åtkomst.*5 avvisade/ }))
     const view = screen.getByRole('region', { name: 'Security och Abuse Monitoring' })
     expect(within(view).getByText('Engångsmejlsspärr').closest('.admin-v2__sec-row').textContent).toMatch(/Förberedd, inte aktiverad.*Ej aktiv/)
     expect(within(view).getByText('Misstänkta multipla konton').closest('.admin-v2__sec-row').textContent).toMatch(/Ej tillgängligt/)
-    expect(within(view).getByText('Anropsgräns (429)').closest('.admin-v2__stat').textContent).toMatch(/^2/)
+    expect(within(view).getAllByText('Anropsgräns eller kvot (429)').find((element) => element.tagName === 'SPAN').closest('.admin-v2__stat').textContent).toMatch(/^2/)
     expect(within(view).getByText('Nekad åtkomst').closest('.admin-v2__stat').textContent).toMatch(/^3/)
     expect(within(view).getByRole('note').textContent).toMatch(/Totalt 5 avvisade anrop i 2 hämtade händelserader.*inte bevis på attack.*Preview och Production delar databas/)
     expect(within(view).getAllByText('Kvotförsök').find((element) => element.tagName === 'B').closest('.admin-v2__sec-row').textContent).toMatch(/3 försök.*Blockerad/)

@@ -16,7 +16,7 @@ describe('SecurityCenterPanel', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     render(<SecurityCenterPanel token="test-token" />)
-    expect(await screen.findByText('Anropsgräns uppnådd')).toBeTruthy()
+    expect(await screen.findByText('Anropsgräns eller kvot (429)')).toBeTruthy()
     expect(fetchMock).toHaveBeenCalledWith('/api/security-center', expect.objectContaining({
       headers: { Authorization: 'Bearer test-token' }, cache: 'no-store',
     }))

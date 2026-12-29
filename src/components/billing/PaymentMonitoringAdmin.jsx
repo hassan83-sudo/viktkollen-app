@@ -27,6 +27,8 @@ export default function PaymentMonitoringAdmin({ token, fetcher = fetch }) {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  // Sprint 3 (29 Dec 2026): a real test alert is only sent after an explicit confirmation.
+  const [confirmTestAlert, setConfirmTestAlert] = useState(false)
 
   const request = useCallback((init = {}) => {
     const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value))
@@ -115,8 +117,16 @@ export default function PaymentMonitoringAdmin({ token, fetcher = fetch }) {
       </div>
       <div className="admin-panel__payment-monitor-actions">
         <button type="button" className="secondary-button" disabled={Boolean(busy)} onClick={() => post('run_now')}>{busy === 'run_now' ? 'Kontrollerar…' : 'Kontrollera nu'}</button>
-        <button type="button" className="secondary-button" disabled={Boolean(busy)} onClick={() => post('test_alert')}>{busy === 'test_alert' ? 'Skickar…' : 'Skicka syntetiskt testlarm'}</button>
+        <button type="button" className="secondary-button" disabled={Boolean(busy) || confirmTestAlert} onClick={() => setConfirmTestAlert(true)}>{busy === 'test_alert' ? 'Skickar…' : 'Skicka syntetiskt testlarm'}</button>
       </div>
+      {confirmTestAlert ? <div className="admin-panel__confirm" role="alertdialog" aria-labelledby="payment-test-alert-title" aria-describedby="payment-test-alert-text">
+        <strong id="payment-test-alert-title">Skicka ett verkligt provlarm?</strong>
+        <p id="payment-test-alert-text">Ett syntetiskt testlarm skapas och ett riktigt mejl skickas via Resend till de konfigurerade larmmottagarna.</p>
+        <div className="admin-panel__payment-monitor-actions">
+          <button type="button" className="secondary-button" onClick={() => { setConfirmTestAlert(false); void post('test_alert') }}>Ja, skicka provlarmet</button>
+          <button type="button" className="secondary-button" onClick={() => setConfirmTestAlert(false)} autoFocus>Avbryt</button>
+        </div>
+      </div> : null}
       {notice ? <p role="status">{notice}</p> : null}
       {state.status === 'loading' ? <p role="status">Laddar…</p> : null}
       {state.status === 'unavailable' ? <p role="alert">Betalningsövervakningen kunde inte läsas.</p> : null}

@@ -697,3 +697,6 @@ button.plan-compare-continue:focus-visible { outline: 3px solid #fff; outline-of
   margin: 0;
 }
 .plan-compare--tall .plan-payment-mode-choices .plan-payment-mode-text { display: block; flex: 1 1 auto; min-width: 0; }
+
+/* Scans like the price (29 Dec 2026): same colour, size and weight. */
+.plan-compare .plan-compare-option-scans { font-size: 18px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.01em; line-height: 1.2; }

@@ -1,6 +1,6 @@
 # Sprint 4B – disposable-email protection at sign-up
 
-Status 2026-12-30: active in **Staging** only. Not in Production, not on main.
+Status 2026-12-30: hook active in **Staging**. In Production the four migrations are applied, the domain list is not loaded yet and the hook is **not** turned on.
 
 ## How it works
 
@@ -14,7 +14,8 @@ Supabase Auth runs the Postgres hook `public.auth_before_user_created`
   `5ce4fd91…`, SHA-256 `030bd37a…` checked on load).
 - A blocked address gets HTTP 400 with
   "Please use a valid, permanent email address to create your account."
-- Only `supabase_auth_admin` (and `postgres`) may run the hook. There is no
+- Only `supabase_auth_admin` (and `postgres`) may run the hook; `service_role`
+  may only read the statistics (`auth_hook_state`, select on `auth_hook_status`). There is no
   HTTP endpoint, no secret and no Vercel dependency.
 - Every call is recorded in Security Center through
   `security_center.record_auth_hook`: a SHA-256 of the call id
@@ -32,6 +33,9 @@ Migrations (Staging versions):
 | `20261229210430_security_center_auth_hook.sql` | receipts, status, event type `DISPOSABLE_SIGNUP_BLOCKED`, `record_auth_hook` |
 | `20261230052907_disposable_email_hook_existing.sql` | the existing solution, word for word (part A below) |
 | `20261230052921_disposable_email_hook_stats.sql` | hook: VOLATILE, fail-safe, statistics; 24 `allow` overrides |
+| `20261230101356_disposable_email_hook_privileges.sql` | least privilege: only Auth runs the hook, only the hook writes statistics; the server keeps read access |
+
+Production recorded them as `20261230100716`, `20261230100752`, `20261230100806` and `20261230101356` (Supabase records the time of the run, not the file number; the privileges file is named after its record). All are safe to run again.
 
 ## Coordination with `claude/sumup-sandbox-test`
 
@@ -63,7 +67,7 @@ hook back: STABLE, no statistics, no fail-safe. Part B's
 
 ## Before Production (needs separate approval)
 
-- Apply the three migrations in order; then load the list with
+- Apply the migrations in order (done in Production 2026-12-30); then load the list with
   `billing.request_disposable_email_domains()` and
   `billing.load_disposable_email_domains()` and check `domain_count` and that
   `loaded_sha256 = expected_sha256`.

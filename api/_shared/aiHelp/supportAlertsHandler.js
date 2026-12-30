@@ -1,8 +1,10 @@
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 
 // Scheduled server-side email alerts. No browser session, ticket text or user data is sent.
-// Configure CRON_SECRET, RESEND_API_KEY, SUPPORT_ALERT_TO and SUPPORT_ALERT_FROM
-// on the deployment before enabling a scheduler.
+// Reuses the account notices' Resend setup: RESEND_API_KEY and CRON_SECRET, the
+// support@appsonthego.se recipient and the BILLING_WITHDRAWAL_FROM sender.
+// SUPPORT_ALERT_TO and SUPPORT_ALERT_FROM override them when set.
+const SUPPORT_INBOX = 'support@appsonthego.se' // same inbox as ACCOUNT_NOTICE_TO
 export default async function handler(request, response) {
   response.setHeader('Cache-Control', 'no-store')
   if (request.method !== 'GET') {
@@ -14,8 +16,8 @@ export default async function handler(request, response) {
     return response.status(401).json({ ok: false })
   }
   const apiKey = process.env.RESEND_API_KEY
-  const to = process.env.SUPPORT_ALERT_TO
-  const from = process.env.SUPPORT_ALERT_FROM
+  const to = process.env.SUPPORT_ALERT_TO || SUPPORT_INBOX
+  const from = process.env.SUPPORT_ALERT_FROM || process.env.BILLING_WITHDRAWAL_FROM
   if (!apiKey || !to || !from) return response.status(503).json({ ok: false, code: 'ALERT_NOT_CONFIGURED' })
   const client = createSupabaseAdminClient()
   if (!client) return response.status(503).json({ ok: false, code: 'DATABASE_UNAVAILABLE' })

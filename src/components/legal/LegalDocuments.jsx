@@ -20,6 +20,8 @@ export function PrivacyPolicyText({ t }) {
     <div>
       <h4>{t('legal.data')}</h4>
       <p>{t('legal.dataText')}</p>
+      <h4>{t('legal.support')}</h4>
+      <p>{t('legal.supportText')}</p>
       <h4>{t('legal.ai')}</h4>
       <p>{t('legal.aiText')}</p>
       <h4>{t('legal.choices')}</h4>

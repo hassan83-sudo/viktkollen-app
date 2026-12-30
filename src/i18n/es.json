@@ -1254,6 +1254,8 @@
       "privacy": "Privacidad",
       "data": "Datos y uso",
       "dataText": "La aplicación puede tratar la información que facilitas, como datos de cuenta, peso y comidas, y contenido necesario para las funciones que utilizas. Esta información se usa para proporcionar las funciones de la aplicación.",
+      "support": "Atención al cliente",
+      "supportText": "Cuando contactas con Atención al cliente o usas Report a problem, guardamos tus mensajes, nuestras respuestas y los datos que nos facilitas: el tipo de problema, cuándo ocurrió, tu descripción y, si los indicas, el modelo de tu dispositivo y su sistema operativo. La aplicación añade también su versión, si se usa instalada o en un navegador, y el nombre y la versión del navegador. Si decides adjuntar una captura de pantalla, se guarda de forma privada y solo pueden verla tú y Atención al cliente. No se usa para análisis con IA, y la ubicación y otros metadatos se eliminan antes de enviarla. Estos datos se guardan en Supabase (UE) y solo se usan para responder e investigar tu solicitud. Cuando llega una solicitud, enviamos un aviso interno por correo electrónico a Atención al cliente a través de Resend, sin el contenido de tu mensaje ni los datos de tu cuenta. Eliminamos cada solicitud, incluida la captura de pantalla, 24 meses después de su última actividad una vez respondida o cerrada, o antes si eliminas tu cuenta.",
       "ai": "Funciones de IA",
       "aiText": "Al utilizar una función de IA, la información necesaria para el análisis solicitado puede enviarse a un proveedor de servicios. Lee la información y los avisos de consentimiento que aparezcan antes de enviar contenido para su análisis.",
       "choices": "Tus opciones",

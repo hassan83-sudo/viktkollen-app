@@ -264,8 +264,8 @@ describe('BILL-7X1 durable billing reads', () => {
       past_due_grace_until: paidSubscription.past_due_grace_until,
       pending_plan_id: 'plan.prelim.sek.month.99',
       plan_id: 'plan.prelim.sek.month.49',
-      // No renewal history in this fixture, so the type is left unknown.
-      renewal: null,
+      // Ends at period end and the fixture has no turn-off event, so it reads as a one-time purchase.
+      renewal: 'none',
       status: 'PAST_DUE',
     })
     const encoded = JSON.stringify(response.body)

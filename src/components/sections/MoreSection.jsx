@@ -7,6 +7,7 @@ import PlanComparison from '../billing/PlanComparison.jsx'
 import PlanUsagePanel from '../billing/PlanUsagePanel.jsx'
 import ContractWithdrawal from '../billing/ContractWithdrawal.jsx'
 import CancelSubscriptionSelfService from '../billing/CancelSubscriptionSelfService.jsx'
+import { folderForCheckoutReturn } from '../../services/billing/checkoutReturn.js'
 import SumUpSandboxWidget from '../billing/SumUpSandboxWidget.jsx'
 import CloudStatusPanel from '../CloudStatusPanel.jsx'
 import CloudSyncPanel from '../CloudSyncPanel.jsx'
@@ -120,7 +121,9 @@ function MoreSection({
   useEffect(() => {
     if (activeSection !== 'more') return
 
-    const targetId = navigationIntent?.targetId || String(window.location.hash || '').replace(/^#/, '')
+    // After the intent is consumed the address is read again. Back from SumUp
+    // it still says #installningar, which must keep Subscriptions open.
+    const targetId = navigationIntent?.targetId || folderForCheckoutReturn(String(window.location.hash || '').replace(/^#/, ''))
     const folder = openingMoreFolder(targetId, isAdmin)
     if (!folder) return
 

@@ -17,6 +17,10 @@ describe('Subscriptions page while the plans load', () => {
     expect(article).toContain('{plansLoading ? null : <ContractWithdrawal key={`withdrawal-${userId}`}')
   })
 
+  it('keeps Subscriptions open when the SumUp return address is read again', () => {
+    expect(source).toContain("navigationIntent?.targetId || folderForCheckoutReturn(String(window.location.hash || '').replace(/^#/, ''))")
+  })
+
   it('starts every visit in the loading state and only counts it on the Subscriptions page', () => {
     expect(source).toContain("const plansLoading = activeFolder === 'abonnemang' && plansStatus === 'loading'")
     expect(source).toContain("if (activeFolder !== 'abonnemang' && plansStatus !== 'loading') setPlansStatus('loading')")

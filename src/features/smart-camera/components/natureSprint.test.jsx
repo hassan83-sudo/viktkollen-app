@@ -124,7 +124,7 @@ describe('last mobile corrections', () => {
   })
 
   it('enlarges your photo on tap', () => {
-    const { container, getByRole } = render(<NatureResult decision={plant('low')} reference={{ status: 'none' }} photoUrl="blob:x" />)
+    const { getByRole } = render(<NatureResult decision={plant('low')} reference={{ status: 'none' }} photoUrl="blob:x" />)
     fireEvent.click(getByRole('button', { name: 'Enlarge your photo' }))
     const dialog = document.body.querySelector('.nature-gallery')
     expect(dialog.querySelector('img').getAttribute('src')).toBe('blob:x')
@@ -195,7 +195,7 @@ describe('last mobile corrections', () => {
     const { getByRole, unmount } = render(<NatureResult decision={plant('low')} reference={reference} photoUrl="blob:local-photo" />)
     expect(getByRole('button', { name: 'Förstora din bild' })).toBeTruthy()
     fireEvent.click(getByRole('button', { name: 'Förstora din bild' }))
-    expect(getByRole('button', { name: 'Stäng' })).toBeTruthy()
+    expect(getByRole('button', { name: 'Tillbaka till resultatet' })).toBeTruthy()
     expect(getByRole('button', { name: '< Föregående' })).toBeTruthy()
     expect(getByRole('button', { name: 'Nästa >' })).toBeTruthy()
     unmount()

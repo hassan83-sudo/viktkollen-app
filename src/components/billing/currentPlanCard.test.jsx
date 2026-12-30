@@ -203,6 +203,23 @@ describe('Purchase confirmation on Home', () => {
     expect(container.querySelectorAll('.purchase-success-facts > div')).toHaveLength(0)
   })
 
+  it('separates the plan, carried-over scans and the total when an upgrade carried scans over', async () => {
+    const upgraded = { ...ending, plan_id: 'plan.prelim.sek.month.29' }
+    render(<PurchaseSuccessCard onStartScanning={() => {}} onViewSubscription={() => {}} readDetailsImpl={async () => ({ facts: currentPlanFacts(upgraded), scans: 650 })} />)
+    expect(await screen.findByText('400 scans / 30 days')).toBeTruthy()
+    expect(screen.getByText('Carried-over scans')).toBeTruthy()
+    expect(screen.getByText('250')).toBeTruthy()
+    expect(screen.getByText('Total available scans')).toBeTruthy()
+    expect(screen.getByText('650')).toBeTruthy()
+  })
+
+  it('shows no carried-over or total rows when nothing was carried over', async () => {
+    render(<PurchaseSuccessCard onStartScanning={() => {}} onViewSubscription={() => {}} readDetailsImpl={details(recurring)} />)
+    expect(await screen.findByText('150 scans / 30 days')).toBeTruthy()
+    expect(screen.queryByText('Carried-over scans')).toBeNull()
+    expect(screen.queryByText('Total available scans')).toBeNull()
+  })
+
   it('announces a verified purchase once, so the card does not come back', () => {
     const seen = []
     const stop = onPurchaseConfirmed((detail) => seen.push(detail.checkoutId))

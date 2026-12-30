@@ -1916,6 +1916,8 @@
       "paymentSuccessTitle": "¡Pago realizado!",
       "paymentSuccessLead": "Tu suscripción ya está activa.",
       "planScansPeriod": "{{count}} escaneos / 30 días",
+      "carriedOverScans": "Escaneos transferidos",
+      "totalAvailableScans": "Total de escaneos disponibles",
       "paymentLabel": "Pago",
       "paymentTypeLabel": "Tipo de pago",
       "autoRenewalShortOn": "Activada",

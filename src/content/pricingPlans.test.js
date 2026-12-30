@@ -22,8 +22,17 @@ describe('pricing plans content', () => {
 
   it('has a Swedish camera indicator text when Swedish is chosen', () => {
     const sv = cameraIndicatorCopy('sv')
-    expect(sv.title).toBe('Kameraindikatorn på iPhone')
+    expect(sv.title).toBe('Kamerans integritetsindikator')
     expect(sv.steps).toHaveLength(4)
-    expect(cameraIndicatorCopy('en-GB').title).toBe('Camera indicator on iPhone')
+    expect(cameraIndicatorCopy('en-GB').title).toBe('Camera privacy indicator')
+    // Every device has three guides of three steps, in both languages.
+    for (const copy of [sv, cameraIndicatorCopy('en')]) {
+      for (const device of ['iphone-face-id', 'iphone-home-button', 'samsung-galaxy', 'android']) {
+        for (const topic of ['reopen', 'indicator', 'restart']) {
+          expect(copy.visual.steps[device][topic]).toHaveLength(3)
+          expect(copy.visual.steps[device][topic].every((step) => step.title && step.text)).toBe(true)
+        }
+      }
+    }
   })
 })

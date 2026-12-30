@@ -73,7 +73,7 @@ describe('compact subscriptions page (27 Dec 2026)', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
     render(<PlanUsagePanel isAuthenticated />)
     await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(screen.queryByText('Your plan')).toBeNull()
+    expect(screen.queryByText('Current plan')).toBeNull()
     expect(screen.queryByText('No active plan')).toBeNull()
     const status = screen.getByRole('status')
     expect(status.textContent).toContain('Loading subscription')
@@ -103,7 +103,7 @@ describe('compact subscriptions page (27 Dec 2026)', () => {
         <PlanComparison isAuthenticated userId="user-a" />
       </>,
     )
-    expect(screen.getByText('Your plan')).toBeTruthy()
+    expect(screen.getByText('Current plan')).toBeTruthy()
     expect(screen.getByText('No active plan')).toBeTruthy()
     expect(screen.getByText('Choose a plan')).toBeTruthy()
     expect(screen.queryByText('Loading subscription')).toBeNull()

@@ -139,7 +139,7 @@ import { syncLegacyReminderSettingsToV2 } from './services/reminders/reminderLeg
 import { applyDueNotificationPlan } from './services/notifications/notificationSchedulerBridge.js'
 import { logNavigationOrigin } from './services/navigation/navigationOriginDiagnostics.js'
 import { resolveMoreFolderFromTarget } from './services/more/moreFolders.js'
-import { readReturnedCheckoutId } from './services/billing/checkoutReturn.js'
+import { folderForCheckoutReturn } from './services/billing/checkoutReturn.js'
 import { onPurchaseConfirmed } from './services/billing/purchaseConfirmation.js'
 import { loadIsBillingAdmin } from './services/billing/loadIsBillingAdmin.js'
 import {
@@ -1146,7 +1146,7 @@ function App() {
         // Back from SumUp (?vk_checkout, return address #installningar): open
         // Subscriptions, where the existing check verifies the payment and shows
         // the waiting state. Home follows only after verification.
-        const folder = resolved === 'installningar' && readReturnedCheckoutId() ? 'abonnemang' : resolved
+        const folder = folderForCheckoutReturn(resolved)
         setMoreIntent({ id: Date.now(), targetId: folder || targetId })
         setActiveAppSection('more')
         return

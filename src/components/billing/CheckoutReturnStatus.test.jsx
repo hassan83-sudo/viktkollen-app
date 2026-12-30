@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
@@ -25,10 +25,10 @@ describe('Betalningsstatus efter SumUp', () => {
     expect(screen.getByRole('status').textContent).toContain('Waiting for confirmation')
     await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
     expect(screen.getByRole('status').textContent).toContain('Payment confirmed.')
-    expect(screen.getByText(/chk_1/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Copy purchase number' })).toBeTruthy()
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy purchase number' })) })
-    expect(writeText).toHaveBeenCalledWith('chk_1')
+    // The purchase number is shown once, in Current plan, not again in this status (30 Dec 2026).
+    expect(screen.queryByText(/chk_1/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Copy purchase number' })).toBeNull()
+    expect(writeText).not.toHaveBeenCalled()
     expect(onPaid).toHaveBeenCalledTimes(1)
   })
 

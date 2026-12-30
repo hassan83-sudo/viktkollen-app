@@ -282,8 +282,12 @@ describe('PlanComparison', () => {
 
     subscription.cancel_at_period_end = true
     render(<PlanComparison isAuthenticated />)
-    expect(await screen.findByText('Your plan expires automatically at the end of the paid period. No automatic renewal.')).toBeTruthy()
+    await screen.findByRole('radio', { name: /150 scans/ })
+    // The end of the plan is shown once, in Current plan (PlanUsagePanel), not again here.
+    expect(screen.queryByText('Your plan expires automatically at the end of the paid period. No automatic renewal.')).toBeNull()
     expect(screen.queryByText(/Switch to Free scheduled/)).toBeNull()
+    // Everyday view of the current plan: no purchase information box (30 Dec 2026).
+    expect(document.querySelector('.billing-country-disclosure')).toBeNull()
     // The current plan has no buy button; the plan is marked Current plan.
     expect(screen.queryByRole('button', { name: /Continue with/ })).toBeNull()
     expect(screen.getAllByText('Current plan').length).toBeGreaterThan(0)

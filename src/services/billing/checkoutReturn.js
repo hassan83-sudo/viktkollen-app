@@ -42,3 +42,10 @@ export function readReturnedCheckoutId(search = typeof window !== 'undefined' ? 
     return ''
   }
 }
+
+// Back from SumUp the return address opens Settings (#installningar). While a
+// returned purchase is being verified, Subscriptions is opened instead, where
+// the existing status check runs and shows the waiting state.
+export function folderForCheckoutReturn(folder, search = typeof window !== 'undefined' ? window.location.search : '') {
+  return folder === 'installningar' && readReturnedCheckoutId(search) ? 'abonnemang' : folder
+}

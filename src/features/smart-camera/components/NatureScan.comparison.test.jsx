@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const species = { state: 'identified', kind: 'species', category: 'produce', name: 'Blackberry', latin: 'Rubus fruticosus', detail: 'A bramble fruit.', facts: { safety: 'Unripe berries may cause mild stomach upset.' }, riskLevel: 'low' }
@@ -52,5 +52,27 @@ describe('a real nature scan keeps the customer photo for the comparison', () =>
     await scan()
     expect(document.querySelector('.nature-compare')).toBeNull()
     expect(screen.queryByAltText('Your photo')).toBeNull()
+  })
+
+  it('opens the gallery from the already loaded photos without looking up references again', async () => {
+    const photos = [1, 2, 3].map((n) => ({
+      url: `https://img.example/${n}.jpg`,
+      creator: 'A. Person',
+      licenseLabel: 'CC BY 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+      sourceUrl: `https://src.example/${n}`,
+      sourceName: 'GBIF',
+    }))
+    lookupNatureReference.mockResolvedValue({ ok: true, image: photos[0], images: photos, facts: [] })
+    analyzeNatureScanPhoto.mockResolvedValue({ ok: true, result: species })
+    await scan()
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+    const lookups = lookupNatureReference.mock.calls.length
+    expect(lookups).toBeGreaterThan(0)
+    const { getByRole } = screen
+    await act(async () => { fireEvent.click(getByRole('button', { name: 'Enlarge your photo' })) })
+    expect(lookupNatureReference.mock.calls.length).toBe(lookups)
+    expect(document.querySelector('[role="dialog"] img').getAttribute('src')).toBe('blob:customer-photo')
+    expect(document.querySelector('[role="dialog"]').textContent).toMatch(/1\/4/)
   })
 })

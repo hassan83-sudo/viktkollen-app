@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
+import { NatureGalleryViewer } from './NatureGalleryViewer.jsx'
+import { buildNatureGalleryItems, extraReferenceImages, galleryCopy, galleryIndexFor } from './natureGallery.js'
 import { natureResultCopy } from './natureResultCopy.js'
 import { natureScanProvider } from '../../../services/natureScanProvider.js'
 
@@ -70,6 +72,20 @@ function formatCount(value) {
   return new Intl.NumberFormat('en-US').format(value)
 }
 
+function useNatureGallery({ photoUrl = '', primary = null, images } = {}) {
+  const extras = extraReferenceImages(primary, images)
+  const items = buildNatureGalleryItems({ photoUrl, primary, extras })
+  const [index, setIndex] = useState(null)
+  return {
+    extras,
+    items,
+    index,
+    open: (kind, url) => setIndex(galleryIndexFor({ kind, url, photoUrl, primary, extras })),
+    close: () => setIndex(null),
+    setIndex,
+  }
+}
+
 export function NatureConsent({ busy = false, hasPendingPhoto = false, rememberConsent = false, onRememberChange, onAgree, onCancel, onOpenPrivacy }) {
   return (
     <div className="nature-consent">
@@ -114,38 +130,9 @@ export function NatureConsent({ busy = false, hasPendingPhoto = false, rememberC
   )
 }
 
-function ReferenceLightbox({ image, name, example, onClose }) {
-  const closeRef = useRef(null)
-  useEffect(() => {
-    closeRef.current?.focus()
-    function onKeyDown(event) {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [onClose])
-  return (
-    <div className="nature-lightbox" role="dialog" aria-modal="true" aria-label={`${example ? 'Example photo' : 'Reference photo'} of ${name}`} onClick={onClose}>
-      <img alt={`${example ? 'Example photo' : 'Reference photo'} of ${name}`} referrerPolicy="no-referrer" src={image.url} />
-      {example ? <p className="nature-uncertain">{natureResultCopy.exampleImage}</p> : null}
-      <p className="nature-credit" onClick={(event) => event.stopPropagation()}>
-        {`${natureResultCopy.credit}: ${image.creator}, `}
-        <a href={image.licenseUrl} rel="noopener noreferrer" target="_blank">{image.licenseLabel}</a>
-        {image.sourceUrl ? <>{' · '}<a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">Source</a></> : null}
-        {` · via ${image.sourceName || 'GBIF'}`}
-      </p>
-      <button ref={closeRef} className="nature-secondary-button" type="button" onClick={onClose}>Close</button>
-    </div>
-  )
-}
-
-function ReferenceThumb({ name, reference, large = false, emptyText = natureResultCopy.noReference }) {
+function ReferenceThumb({ name, reference, large = false, emptyText = natureResultCopy.noReference, onOpen }) {
   const sizeClass = large ? ' is-large' : ''
   const [failed, setFailed] = useState(false)
-  const [open, setOpen] = useState(false)
   // Remounted per photo (see key below), so these start fresh for each reference.
   const [src, setSrc] = useState(reference?.image?.url || '')
   if (reference?.status === 'loading') {
@@ -161,7 +148,7 @@ function ReferenceThumb({ name, reference, large = false, emptyText = natureResu
   if (!image?.url || failed) return <div className={`nature-ref-thumb nature-ref-empty${sizeClass}`} role="note"><span>{emptyText}</span></div>
   return (
     <>
-      <button className={`nature-ref-thumb${sizeClass}`} type="button" aria-label={reference.example ? `Enlarge example photo of ${name}` : natureResultCopy.enlarge(name)} onClick={() => setOpen(true)}>
+      <button className={`nature-ref-thumb${sizeClass}`} type="button" aria-label={reference.example ? `Enlarge example photo of ${name}` : natureResultCopy.enlarge(name)} onClick={() => onOpen?.({ ...image, url: src })}>
         <img
           alt=""
           decoding="async"
@@ -181,24 +168,23 @@ function ReferenceThumb({ name, reference, large = false, emptyText = natureResu
           }}
         />
       </button>
-      {open ? <ReferenceLightbox image={{ ...image, url: src }} name={name} example={reference.example} onClose={() => setOpen(false)} /> : null}
     </>
   )
 }
 
 // Extra verified photos, closed by default; nothing is downloaded until opened.
-function MoreReferenceImages({ images, name }) {
+function MoreReferenceImages({ images, name, onOpen }) {
   const [open, setOpen] = useState(false)
-  const [shown, setShown] = useState(null)
+  const copy = galleryCopy()
   if (!images?.length) return null
   return (
     <details className="nature-more-refs" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>More reference images</summary>
+      <summary>{copy.moreReferenceImages}</summary>
       {open ? (
         <ul className="nature-more-refs-list">
           {images.map((photo) => (
             <li key={photo.url}>
-              <button type="button" className="nature-more-refs-thumb" aria-label={`Enlarge reference photo of ${name}`} onClick={() => setShown(photo)}>
+              <button type="button" className="nature-more-refs-thumb" aria-label={`Enlarge reference photo of ${name}`} onClick={() => onOpen?.(photo)}>
                 <img alt="" decoding="async" loading="lazy" referrerPolicy="no-referrer" src={photo.url} width="96" height="96"
                   style={photo.shareAlike ? { objectFit: 'contain' } : undefined}
                   onError={(event) => { event.currentTarget.closest('li')?.setAttribute('hidden', '') }} />
@@ -213,50 +199,27 @@ function MoreReferenceImages({ images, name }) {
           ))}
         </ul>
       ) : null}
-      {shown ? <ReferenceLightbox image={shown} name={name} example={false} onClose={() => setShown(null)} /> : null}
     </details>
-  )
-}
-
-// The customer's own photo, enlarged on tap. Local only: nothing is uploaded or saved.
-function PhotoLightbox({ url, onClose }) {
-  const closeRef = useRef(null)
-  useEffect(() => {
-    closeRef.current?.focus()
-    function onKeyDown(event) {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [onClose])
-  return (
-    <div className="nature-lightbox" role="dialog" aria-modal="true" aria-label="Your photo" onClick={onClose}>
-      <img alt="Your photo" src={url} />
-      <button ref={closeRef} className="nature-secondary-button" type="button" onClick={onClose}>Close</button>
-    </div>
   )
 }
 
 // The customer's own photo next to the verified reference photos. The photo is
 // the local preview already on the device; it is not uploaded or stored again.
-function ImageComparison({ photoUrl, name, reference, moreImages, referenceLabel = 'Reference images' }) {
-  const [photoOpen, setPhotoOpen] = useState(false)
+function ImageComparison({ photoUrl, name, reference, moreImages, referenceLabel, onOpenPhoto, onOpenReference }) {
+  const copy = galleryCopy()
   const image = reference?.status === 'ready' ? reference.image : null
   return (
     <section className="nature-compare" aria-label="Image comparison">
       <div className="nature-compare-grid">
         <figure className="nature-compare-cell">
-          <figcaption>Your photo</figcaption>
-          <button className="nature-compare-photo-button" type="button" aria-label="Enlarge your photo" onClick={() => setPhotoOpen(true)}>
-            <img className="nature-compare-photo" alt="Your photo" src={photoUrl} width="160" height="160" />
+          <figcaption>{copy.yourPhoto}</figcaption>
+          <button className="nature-compare-photo-button" type="button" aria-label={copy.enlargePhoto} onClick={() => onOpenPhoto?.()}>
+            <img className="nature-compare-photo" alt={copy.yourPhoto} src={photoUrl} width="160" height="160" />
           </button>
         </figure>
         <figure className="nature-compare-cell">
-          <figcaption>{referenceLabel}</figcaption>
-          <ReferenceThumb key={reference?.image?.url || reference?.status || 'none'} large name={name} reference={reference} emptyText={natureResultCopy.noReferenceAvailable} />
+          <figcaption>{referenceLabel || copy.referenceImages}</figcaption>
+          <ReferenceThumb key={reference?.image?.url || reference?.status || 'none'} large name={name} reference={reference} emptyText={natureResultCopy.noReferenceAvailable} onOpen={onOpenReference} />
           {image ? (
             <p className="nature-compare-credit">
               <a href={image.sourceUrl || image.licenseUrl} rel="noopener noreferrer" target="_blank">Source</a>
@@ -267,7 +230,6 @@ function ImageComparison({ photoUrl, name, reference, moreImages, referenceLabel
         </figure>
       </div>
       {moreImages}
-      {photoOpen ? <PhotoLightbox url={photoUrl} onClose={() => setPhotoOpen(false)} /> : null}
     </section>
   )
 }
@@ -282,6 +244,10 @@ function NatureAiNotice() {
 }
 
 function FlagResult({ decision, loadingFacts, elapsedMs, resultActions, photoUrl = '' }) {
+  const flagImage = decision.flagImage
+    ? { fit: 'contain', url: decision.flagImage.url, creator: 'Wikimedia Commons', licenseLabel: decision.flagImage.license, licenseUrl: decision.flagImage.licenseUrl, sourceUrl: decision.flagImage.sourceUrl, sourceName: 'Wikimedia Commons' }
+    : null
+  const gallery = useNatureGallery({ photoUrl, primary: flagImage, images: flagImage ? [flagImage] : [] })
   const cities = (decision.cities || []).map((city) => `${city.name} ${formatCount(city.population)} (${city.year})`).join('\n')
   const rows = [
     ['Country', decision.name],
@@ -306,11 +272,20 @@ function FlagResult({ decision, loadingFacts, elapsedMs, resultActions, photoUrl
           <ImageComparison
             photoUrl={photoUrl}
             name={`Flag of ${decision.name}`}
-            referenceLabel="Reference image"
-            reference={decision.flagImage
-              ? { status: 'ready', image: { fit: 'contain', url: decision.flagImage.url, creator: 'Wikimedia Commons', licenseLabel: decision.flagImage.license, licenseUrl: decision.flagImage.licenseUrl, sourceUrl: decision.flagImage.sourceUrl, sourceName: 'Wikimedia Commons' } }
-              : { status: 'none' }}
+            referenceLabel={galleryCopy().referenceImage}
+            reference={flagImage ? { status: 'ready', image: flagImage } : { status: 'none' }}
+            onOpenPhoto={() => gallery.open('photo', photoUrl)}
+            onOpenReference={() => flagImage && gallery.open('reference', flagImage.url)}
           />
+          {gallery.index != null ? (
+            <NatureGalleryViewer
+              items={gallery.items}
+              index={gallery.index}
+              name={`Flag of ${decision.name}`}
+              onIndexChange={gallery.setIndex}
+              onClose={gallery.close}
+            />
+          ) : null}
           {resultActions}
           <NatureAiNotice />
         </>
@@ -352,6 +327,20 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
     )
   }
 
+  return (
+    <IdentifiedNatureResult
+      decision={decision}
+      reference={reference}
+      loadingFacts={loadingFacts}
+      elapsedMs={elapsedMs}
+      splitDetails={splitDetails}
+      resultActions={resultActions}
+      photoUrl={photoUrl}
+    />
+  )
+}
+
+function IdentifiedNatureResult({ decision, reference, loadingFacts, elapsedMs, splitDetails, resultActions, photoUrl }) {
   const category = FACT_ORDER[decision.category] ? decision.category : ''
   const group = decision.kind !== 'species'
   const facts = decision.facts || {}
@@ -384,12 +373,45 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
   const visibleFactKeys = splitDetails ? [] : factKeys
   const deferredFactKeys = splitDetails ? factKeys : []
 
-  const moreReferenceImages = image && !group ? <MoreReferenceImages images={(eligibleReference?.images || []).filter((photo) => photo.url !== image.url).slice(0, 4)} name={decision.name} /> : null
+  const gallery = useNatureGallery({ photoUrl, primary: image, images: eligibleReference?.images || [] })
+  const moreReferenceImages = image && !group ? (
+    <MoreReferenceImages
+      images={gallery.extras}
+      name={decision.name}
+      onOpen={(photo) => gallery.open('reference', photo.url)}
+    />
+  ) : null
   // With the customer's photo, all pictures sit together in one comparison card.
-  const comparison = photoUrl ? <ImageComparison photoUrl={photoUrl} name={decision.name} reference={headerReference} moreImages={moreReferenceImages} /> : null
+  const comparison = photoUrl ? (
+    <ImageComparison
+      photoUrl={photoUrl}
+      name={decision.name}
+      reference={headerReference}
+      moreImages={moreReferenceImages}
+      onOpenPhoto={() => gallery.open('photo', photoUrl)}
+      onOpenReference={(photo) => photo?.url && gallery.open('reference', photo.url)}
+    />
+  ) : null
   const headThumb = !photoUrl && (!group || headerReference?.status === 'loading' || image)
-    ? <ReferenceThumb key={headerReference?.image?.url || headerReference?.status || 'none'} name={decision.name} reference={headerReference} />
+    ? (
+      <ReferenceThumb
+        key={headerReference?.image?.url || headerReference?.status || 'none'}
+        name={decision.name}
+        reference={headerReference}
+        onOpen={(photo) => photo?.url && gallery.open('reference', photo.url)}
+      />
+    )
     : null
+  const galleryViewer = gallery.index != null ? (
+    <NatureGalleryViewer
+      items={gallery.items}
+      index={gallery.index}
+      name={decision.name}
+      example={Boolean(eligibleReference?.example)}
+      onIndexChange={gallery.setIndex}
+      onClose={gallery.close}
+    />
+  ) : null
 
   const resultBody = (
     <>
@@ -419,23 +441,28 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
     </>
   )
 
-  return splitDetails ? (
-    <>
-      <section className="nature-result nature-result-primary" style={{ minHeight: '42dvh' }} aria-live="polite">
-        <div className="nature-result-head">
-          {headThumb}
-          <div className="nature-result-names"><h3 className="nature-result-name">{decision.name}</h3>{decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}</div>
-        </div>
-        {comparison || moreReferenceImages}
-        {/* With the comparison card, feedback and Scan again follow it directly. */}
-        {comparison ? resultActions : null}
-        <NatureAiNotice />
-        {resultBody}
-      </section>
-      {comparison ? null : resultActions}
-      <section className="nature-result nature-result-details" aria-live="polite">{detailBody}</section>
-    </>
-  ) : (
+  if (splitDetails) {
+    return (
+      <>
+        <section className="nature-result nature-result-primary" style={{ minHeight: '42dvh' }} aria-live="polite">
+          <div className="nature-result-head">
+            {headThumb}
+            <div className="nature-result-names"><h3 className="nature-result-name">{decision.name}</h3>{decision.latin ? <p className="nature-result-latin">{decision.latin}</p> : null}</div>
+          </div>
+          {comparison || moreReferenceImages}
+          {/* With the comparison card, feedback and Scan again follow it directly. */}
+          {comparison ? resultActions : null}
+          <NatureAiNotice />
+          {resultBody}
+        </section>
+        {comparison ? null : resultActions}
+        <section className="nature-result nature-result-details" aria-live="polite">{detailBody}</section>
+        {galleryViewer}
+      </>
+    )
+  }
+
+  return (
     <section className="nature-result" aria-live="polite">
       <div className="nature-result-head">
         {headThumb}
@@ -449,21 +476,23 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
       {group ? <p className="nature-uncertain" role="note">{natureResultCopy.groupOnly}</p> : null}
       {group && image ? <p className="nature-uncertain" role="note">{natureResultCopy.exampleImage}</p> : null}
       {eligibleReference?.status === 'mismatch' ? <p className="nature-uncertain" role="note">{group ? natureResultCopy.groupMismatch : natureResultCopy.mismatch}</p> : null}
-      {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (<>
-        {decision.detail ? (
-          <div className="nature-fact">
-            <h4>About</h4>
-            <p>{decision.detail}</p>
-          </div>
-        ) : null}
-      {factKeys.map(renderFact)}
-        {conservation ? (
-          <div className="nature-fact">
-            <h4>Conservation status</h4>
-            <p>{`${conservation.value} · IUCN via GBIF`}</p>
-          </div>
-        ) : null}
-      </>)}
+      {loadingFacts ? <p className="smart-camera-note" role="status">Loading facts…</p> : (
+        <>
+          {decision.detail ? (
+            <div className="nature-fact">
+              <h4>About</h4>
+              <p>{decision.detail}</p>
+            </div>
+          ) : null}
+          {factKeys.map(renderFact)}
+          {conservation ? (
+            <div className="nature-fact">
+              <h4>Conservation status</h4>
+              <p>{`${conservation.value} · IUCN via GBIF`}</p>
+            </div>
+          ) : null}
+        </>
+      )}
       <p className="nature-warning">{natureResultCopy.neverRely}</p>
       {image ? (
         <p className="nature-source">
@@ -474,6 +503,7 @@ export function NatureResult({ decision, reference, loadingFacts = false, elapse
         </p>
       ) : null}
       {!loadingFacts && <NatureScanTime elapsedMs={elapsedMs} />}
+      {galleryViewer}
     </section>
   )
 }

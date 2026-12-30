@@ -128,6 +128,54 @@ describe('last mobile corrections', () => {
     fireEvent.click(getByRole('button', { name: 'Enlarge your photo' }))
     const dialog = container.querySelector('[role="dialog"]')
     expect(dialog.querySelector('img').getAttribute('src')).toBe('blob:x')
+    expect(dialog.textContent).toContain('1/1')
+    expect(getByRole('button', { name: '< Previous' }).disabled).toBe(true)
+    expect(getByRole('button', { name: 'Next >' }).disabled).toBe(true)
+  })
+
+  it('opens one shared gallery from any thumbnail, with swipe and credits', () => {
+    const reference = { status: 'ready', image: image(1), images: [image(1), image(2), image(3), image(4), image(5)] }
+    const { container, getByRole } = render(<NatureResult decision={plant('low')} reference={reference} photoUrl="blob:local-photo" />)
+    fireEvent.click(getByRole('button', { name: 'Enlarge your photo' }))
+    let dialog = container.querySelector('[role="dialog"]')
+    expect(dialog.textContent).toContain('1/6')
+    expect(dialog.querySelector('img').getAttribute('src')).toBe('blob:local-photo')
+    expect(getByRole('button', { name: '< Previous' }).disabled).toBe(true)
+    fireEvent.click(getByRole('button', { name: 'Next >' }))
+    expect(dialog.textContent).toContain('2/6')
+    expect(dialog.querySelector('img').getAttribute('src')).toBe(image(1).url)
+    expect(dialog.textContent).toContain('A. Person')
+    expect(dialog.textContent).toContain('CC BY 4.0')
+    fireEvent.click(getByRole('button', { name: 'Close' }))
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+
+    const details = container.querySelector('details.nature-more-refs')
+    details.open = true
+    fireEvent(details, new Event('toggle'))
+    fireEvent.click(container.querySelector(`img[src="${image(3).url}"]`).closest('button'))
+    dialog = container.querySelector('[role="dialog"]')
+    expect(dialog.textContent).toContain('4/6')
+    expect(dialog.querySelector('img').getAttribute('src')).toBe(image(3).url)
+    fireEvent.touchStart(dialog, { changedTouches: [{ clientX: 40 }] })
+    fireEvent.touchEnd(dialog, { changedTouches: [{ clientX: 200 }] })
+    expect(dialog.textContent).toContain('3/6')
+    fireEvent.touchStart(dialog, { changedTouches: [{ clientX: 240 }] })
+    fireEvent.touchEnd(dialog, { changedTouches: [{ clientX: 20 }] })
+    expect(dialog.textContent).toContain('4/6')
+  })
+
+  it('shows the gallery in Swedish when the page language is Swedish', () => {
+    const previous = document.documentElement.lang
+    document.documentElement.lang = 'sv'
+    const reference = { status: 'ready', image: image(1), images: [image(1), image(2)] }
+    const { getByRole, unmount } = render(<NatureResult decision={plant('low')} reference={reference} photoUrl="blob:local-photo" />)
+    expect(getByRole('button', { name: 'Förstora din bild' })).toBeTruthy()
+    fireEvent.click(getByRole('button', { name: 'Förstora din bild' }))
+    expect(getByRole('button', { name: 'Stäng' })).toBeTruthy()
+    expect(getByRole('button', { name: '< Föregående' })).toBeTruthy()
+    expect(getByRole('button', { name: 'Nästa >' })).toBeTruthy()
+    unmount()
+    document.documentElement.lang = previous
   })
 
   it('says that low risk is not confirmed safe', () => {

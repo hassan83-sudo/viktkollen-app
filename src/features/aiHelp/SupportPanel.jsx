@@ -32,6 +32,60 @@ function ticketTitle(ticket, chrome, language) {
   return ticket?.category === 'request_more_scans' ? chrome.request_more_scans : chrome.generalSupport
 }
 
+function ticketList(value) {
+  if (Array.isArray(value)) return value
+  if (Array.isArray(value?.tickets)) return value.tickets
+  return []
+}
+
+function mergeCustomerTickets(previous, incoming) {
+  const next = ticketList(incoming)
+  const seen = new Set(next.map((ticket) => ticket.id))
+  const extras = ticketList(previous).filter((ticket) => ticket?.id && !seen.has(ticket.id))
+  return [...next, ...extras]
+}
+
+function HeadsetIcon({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 14v-3a9 9 0 0 1 18 0v3M3 13h2a2 2 0 0 1 2 2v3H5a2 2 0 0 1-2-2v-3Zm18 0h-2a2 2 0 0 0-2 2v3h2a2 2 0 0 0 2-2v-3ZM17 18c0 3-3 3-5 3" />
+    </svg>
+  )
+}
+
+function SupportHoursCard() {
+  return (
+    <aside className="support-hours">
+      <div className="support-hours-head">
+        <div>
+          <strong>We're here to help</strong>
+          <span className="support-hours-small">Available every day</span>
+        </div>
+      </div>
+      <div className="support-hours-row">
+        <span className="support-hours-label">
+          <svg className="support-hours-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          Support hours
+        </span>
+        <strong>09:00 – 22:00</strong>
+      </div>
+      <div className="support-hours-row">
+        <span className="support-hours-label">
+          <svg className="support-hours-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a8.5 8.5 0 1 1 16.1-4Z" />
+          </svg>
+          Target reply time
+        </span>
+        <strong>30 min</strong>
+      </div>
+      <p className="support-hours-small">Replies may sometimes take up to 24 hours.</p>
+    </aside>
+  )
+}
+
 function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
   const [reply, setReply] = useState('')
   const [priority, setPriority] = useState(ticket.priority)

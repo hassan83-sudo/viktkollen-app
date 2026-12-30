@@ -218,12 +218,12 @@ export default function BugMonitorAdminEntry() {
           <AdminStat label="Öppna ärenden" state={supportStatState} value={support?.open} onClick={() => openQueue('all')} />
           <AdminStat label="Fler skanningar" note="bland inlästa" state={supportStatState} value={support?.moreScans} onClick={() => openQueue('more-scans')} />
           <AdminStat label="Nya i dag" note="bland inlästa" state={supportStatState} value={support?.newToday} onClick={() => openQueue('today')} />
-          <AdminStat label="Tekniska ärenden" note="kundrapporter, inte verifierade fel" alert={Boolean(support?.technicalHigh)} state={supportStatState} value={support?.technical} onClick={() => openQueue('technical')} />
+          <AdminStat label="Tekniska ärenden" note="kundrapporter" alert={Boolean(support?.technicalHigh)} state={supportStatState} value={support?.technical} onClick={() => openQueue('technical')} />
         </div>
         <AdminSectionName title="Kundtjänst" note="Ärendehantering" />
         <nav className="admin-v2__navlist" aria-label="Kundtjänst">
           <AdminNavRow icon="✉" title="Kundtjänst" sub="Nya, väntande, besvarade och tidigare ärenden" pill={supportStatState === 'failed' ? FAILED_PILL : support?.open !== null && support ? { text: `${support.open} öppna`, tone: 'neutral' } : null} onClick={() => openQueue('all')} />
-          <AdminNavRow icon="⚑" title="Problemrapporter" sub="Report a problem · teknisk kö efter allvarlighetsgrad, oavsett betalstatus" pill={supportStatState === 'failed' ? FAILED_PILL : support ? { text: support.technicalHigh ? `▲ ${support.technicalHigh} hög prioritet` : `${support.technical ?? 0} öppna`, tone: support.technicalHigh ? 'red' : 'neutral' } : null} onClick={() => openQueue('technical')} />
+          <AdminNavRow icon="⚑" title="Problemrapporter" sub="Report a problem · efter allvarlighetsgrad" pill={supportStatState === 'failed' ? FAILED_PILL : support ? { text: support.technicalHigh ? `▲ ${support.technicalHigh} hög` : `${support.technical ?? 0} öppna`, tone: support.technicalHigh ? 'red' : 'neutral' } : null} onClick={() => openQueue('technical')} />
           <AdminNavRow icon="+" title="Request more scans" sub="Begäran om fler skanningar · eget filter" pill={supportStatState === 'failed' ? FAILED_PILL : support ? { text: `${support.moreScans} i inlästa`, tone: support.moreScans ? 'amber' : 'neutral' } : null} onClick={() => openQueue('more-scans')} />
         </nav>
         <AdminSectionName title="Konton & affärer" />

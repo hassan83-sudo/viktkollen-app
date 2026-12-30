@@ -43,7 +43,7 @@ describe('support queue panel', () => {
 
   it('shows both queues, the real totals, and asks the server for the next page', async () => {
     render(<SupportPanel admin />)
-    expect(await screen.findByText('Väntande totalt: 61. Betalande: 60. Gratis: 1.')).toBeTruthy()
+    expect(await screen.findByText('Väntande totalt: 61. Tekniska: 0. Betalande: 60. Gratis: 1.')).toBeTruthy()
     expect(screen.getByLabelText('Betalande kunder')).toBeTruthy()
     expect(screen.getByLabelText('Gratisanvändare')).toBeTruthy()
     expect(screen.getByText('Väntande: 60. Sida 1 av 2.')).toBeTruthy()
@@ -52,7 +52,7 @@ describe('support queue panel', () => {
     screen.getByRole('button', { name: 'Nästa betalande' }).click()
     await waitFor(() => expect(requestSupport).toHaveBeenCalledWith(expect.objectContaining({
       admin: true,
-      query: { pagePaid: 2, pageFree: 1 },
+      query: { pagePaid: 2, pageFree: 1, pageTechnical: 1 },
     })))
     expect(await screen.findByText('Väntande: 60. Sida 2 av 2.')).toBeTruthy()
   })
@@ -74,10 +74,10 @@ describe('support queue panel', () => {
     render(<SupportPanel admin />)
     await waitFor(() => expect(requestSupport).toHaveBeenCalledTimes(1))
     screen.getByRole('button', { name: /Uppdatera ärenden|Refresh tickets/ }).click()
-    await screen.findByText('Väntande totalt: 61. Betalande: 60. Gratis: 1.')
+    await screen.findByText('Väntande totalt: 61. Tekniska: 0. Betalande: 60. Gratis: 1.')
     await act(async () => { finishOld({ ...await read({}), waiting: { paid: 999, free: 0, total: 999 } }) })
     expect(screen.queryByText(/Väntande totalt: 999/)).toBeNull()
-    expect(screen.getByText('Väntande totalt: 61. Betalande: 60. Gratis: 1.')).toBeTruthy()
+    expect(screen.getByText('Väntande totalt: 61. Tekniska: 0. Betalande: 60. Gratis: 1.')).toBeTruthy()
   })
 
   it('polls updated numbers and totals without a manual refresh', async () => {
@@ -90,10 +90,10 @@ describe('support queue panel', () => {
     })
     render(<SupportPanel admin />)
     await act(async () => { await vi.advanceTimersByTimeAsync(0) })
-    expect(screen.getByText('Väntande totalt: 61. Betalande: 60. Gratis: 1.')).toBeTruthy()
+    expect(screen.getByText('Väntande totalt: 61. Tekniska: 0. Betalande: 60. Gratis: 1.')).toBeTruthy()
     completed = true
     await act(async () => { await vi.advanceTimersByTimeAsync(30000) })
-    expect(screen.getByText('Väntande totalt: 60. Betalande: 59. Gratis: 1.')).toBeTruthy()
+    expect(screen.getByText('Väntande totalt: 60. Tekniska: 0. Betalande: 59. Gratis: 1.')).toBeTruthy()
     expect(screen.getByLabelText('Betalande kunder').textContent).toContain('Kö 1')
     expect(screen.getByLabelText('Betalande kunder').textContent).not.toContain('Kö 2')
   })

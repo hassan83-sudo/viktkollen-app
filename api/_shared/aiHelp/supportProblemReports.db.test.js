@@ -22,6 +22,7 @@ const migrations = [
   '20261224120000_support_customer_redesign.sql',
   '20261224153000_support_ticket_number_sequence_grants.sql',
   '20261230140000_support_problem_reports.sql',
+  '20261230143000_support_attachment_base64.sql',
 ]
 
 const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 7)]).toString('base64')

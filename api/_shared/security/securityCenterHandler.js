@@ -2,6 +2,23 @@ import { requireBillingAdmin } from '../billing/admin.js'
 import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../aiRouteErrors.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 
+// When Supabase Auth last ran the Before User Created Postgres hook. null
+// when the database has no such record (or predates Sprint 4B): the admin
+// view then never shows the protection as active.
+async function readAuthHookState(client) {
+  try {
+    const { data, error } = await client.rpc('security_center_auth_hook_state')
+    if (error) return null
+    const row = Array.isArray(data) ? data[0] : data
+    const lastVerifiedAt = typeof row?.last_verified_at === 'string' ? row.last_verified_at : ''
+    if (!lastVerifiedAt || Number.isNaN(Date.parse(lastVerifiedAt))) return null
+    const lastBlockedAt = typeof row?.last_blocked_at === 'string' && !Number.isNaN(Date.parse(row.last_blocked_at)) ? row.last_blocked_at : ''
+    return { lastBlockedAt, lastVerifiedAt }
+  } catch {
+    return null
+  }
+}
+
 export default async function handler(request, response) {
   const requestId = 'security-center-' + Date.now().toString(36)
   setNoStoreHeaders(response)
@@ -16,9 +33,12 @@ export default async function handler(request, response) {
   try {
     const client = createSupabaseAdminClient()
     if (!client || typeof client.rpc !== 'function') throw new Error('security store unavailable')
-    const { data, error } = await client.rpc('security_center_recent_events', { p_limit: 50 })
+    const [{ data, error }, authHook] = await Promise.all([
+      client.rpc('security_center_recent_events', { p_limit: 50 }),
+      readAuthHookState(client),
+    ])
     if (error) throw error
-    return response.status(200).json({ ok: true, events: Array.isArray(data) ? data : [], requestId })
+    return response.status(200).json({ ok: true, authHook, events: Array.isArray(data) ? data : [], requestId })
   } catch (error) {
     // Never log database messages, details, requests or credentials.
     const reason = error?.code === 'PGRST202' || error?.code === '42883'

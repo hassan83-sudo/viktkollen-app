@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bugOverview, natureOverview, securityOverview, supportOverview } from './adminOverviewData.js'
+import { bugOverview, natureOverview, registrationSignals, securityOverview, supportOverview } from './adminOverviewData.js'
 
 describe('admin overview data', () => {
   it('never turns a missing source into zero', () => {
@@ -35,5 +35,24 @@ describe('admin overview data', () => {
     expect(value.blockedTotal).toBe(3)
     expect(value.quotaAttempts).toBe(2)
     expect(value.withoutSource.every((item) => item.available === false)).toBe(true)
+  })
+
+  it('shows the disposable-email protection as active only after a verified Supabase call', () => {
+    const now = Date.parse('2026-12-29T22:00:00Z')
+    const events = [{ type: 'DISPOSABLE_SIGNUP_BLOCKED', event_count: 3, last_seen_at: '2026-12-29T21:30:00Z' }, { type: 'API_RATE_LIMITED' }]
+    const row = (value, id) => registrationSignals(value, now).find((signal) => signal.id === id)
+
+    const none = securityOverview(events, null)
+    expect(row(none, 'disposable').pill).toEqual({ text: 'Ej aktiv', tone: 'muted' })
+    expect(row(none, 'domains').pill.text).toBe('Ej tillgängligt')
+
+    const active = securityOverview(events, { lastBlockedAt: '', lastVerifiedAt: '2026-12-29T21:30:00Z' })
+    expect(row(active, 'disposable').pill).toEqual({ text: 'Aktiv', tone: 'teal' })
+    expect(row(active, 'domains').note).toMatch(/^3 blockerade registreringsförsök/)
+    expect(active.deniedTotal).toBe(0)
+
+    const stale = securityOverview([], { lastBlockedAt: '', lastVerifiedAt: '2026-11-01T10:00:00Z' })
+    expect(row(stale, 'disposable').pill).toEqual({ text: 'Ej bekräftad', tone: 'amber' })
+    expect(row(securityOverview([], { lastVerifiedAt: 'nonsense' }), 'disposable').pill.text).toBe('Ej aktiv')
   })
 })

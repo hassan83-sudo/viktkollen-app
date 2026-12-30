@@ -263,35 +263,6 @@ describe('AI route dispatch on /api/ai', () => {
     expect(countDeployableFunctions().some((file) => file.replaceAll('\\', '/').includes('/api/security-center/'))).toBe(false)
   })
 
-  it('serves the disposable-mail Auth hook on the existing AI function without a new Vercel rewrite', async () => {
-    process.env.AUTH_HOOK_SECRET = 'hook-secret'
-    const fetchImpl = vi.fn()
-    vi.stubGlobal('fetch', fetchImpl)
-    const allowed = createResponse()
-    await handler({
-      body: { user: { email: 'name@outlook.com' } },
-      headers: { authorization: 'Bearer hook-secret' },
-      method: 'POST',
-      query: { __vk_route: 'auth-before-user-created' },
-      url: '/api/ai?__vk_route=auth-before-user-created',
-    }, allowed)
-    expect(allowed.statusCode).toBe(200)
-    const blocked = createResponse()
-    await handler({
-      body: { user: { email: 'temp@yopmail.com' } },
-      headers: { authorization: 'Bearer hook-secret' },
-      method: 'POST',
-      query: { __vk_route: 'auth-before-user-created' },
-    }, blocked)
-    expect(blocked.statusCode).toBe(400)
-    expect(fetchImpl).not.toHaveBeenCalled()
-    const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'))
-    expect(vercel.crons).toEqual([{ path: '/api/billing/sumup-renewal', schedule: '15 3 * * *' }])
-    expect(vercel.rewrites.some((row) => String(row.source || '').includes('auth-hooks'))).toBe(false)
-    expect(countDeployableFunctions().some((file) => file.replaceAll('\\', '/').includes('/api/auth-hooks/'))).toBe(false)
-    delete process.env.AUTH_HOOK_SECRET
-  })
-
   it('fails closed for an unknown __vk_route before legacy auth and the provider', async () => {
     process.env.OPENAI_API_KEY = 'test-key'
     const fetchImpl = vi.fn()

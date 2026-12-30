@@ -12,6 +12,8 @@ on:
       - 'api/_shared/aiRouteErrors.js'
       - 'supabase/migrations/*security_center*.sql'
       - 'supabase/securityCenterMigrations.test.js'
+      - 'supabase/migrations/*.sql'
+      - 'supabase/disposableEmailHookMigrations.test.js'
       - 'src/components/billing/SecurityCenterPanel.jsx'
       - 'src/components/billing/BugMonitorAdminEntry.jsx'
       - '.github/workflows/security-center.yml'
@@ -32,6 +34,6 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Security event and bug monitor tests
-        run: npx vitest run supabase/securityCenterMigrations.test.js src/services/security/securityEvents.test.js api/_shared/security src/services/bugMonitor src/components/billing/BugMonitorPanel.test.jsx src/components/billing/BugMonitorAdminEntry.test.jsx src/components/billing/SecurityCenterPanel.test.jsx api/_shared/bugMonitor/httpHandler.test.js
+        run: npx vitest run supabase/securityCenterMigrations.test.js supabase/disposableEmailHookMigrations.test.js src/services/security/securityEvents.test.js api/_shared/security src/services/bugMonitor src/components/billing/BugMonitorPanel.test.jsx src/components/billing/BugMonitorAdminEntry.test.jsx src/components/billing/SecurityCenterPanel.test.jsx api/_shared/bugMonitor/httpHandler.test.js
       - name: Lint changed security modules
         run: npx eslint api/_shared/aiRouteErrors.js api/_shared/security src/services/security/securityEvents.js src/components/billing/BugMonitorPanel.jsx src/components/billing/SecurityCenterPanel.jsx

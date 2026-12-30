@@ -99,7 +99,7 @@ export const SECURITY_TYPES_WITHOUT_SOURCE = [
 ]
 
 export const REGISTRATION_SIGNALS = [
-  { id: 'disposable', label: 'Engångsmejlsspärr', state: 'prepared', note: 'Förberedd, inte aktiverad i Production. Visas inte som aktivt skydd.' },
+  { id: 'disposable', label: 'Engångsmejlsspärr', state: 'prepared', note: 'Förberedd, inte aktiverad. Inget verifierat anrop från Supabase Auth ännu, så skyddet visas inte som aktivt.' },
   { id: 'domains', label: 'Kända blockerade domäner och regelträffar', state: 'unavailable', note: 'Inga regelträffar registreras ännu.' },
   { id: 'multi-account', label: 'Misstänkta multipla konton', state: 'unavailable', note: 'Ingen verifierad datakälla.' },
   { id: 'trial', label: 'Misstänkt trialmissbruk', state: 'unavailable', note: 'Ingen verifierad datakälla.' },
@@ -124,7 +124,49 @@ function summarizeType(events, type) {
   }
 }
 
-export function securityOverview(events) {
+// The disposable-email hook counts as active only on evidence: a call that
+// Supabase Auth itself made to the Postgres hook (only Auth may run it),
+// recorded in the database. A configuration flag or an old record is not
+// enough; after AUTH_HOOK_STALE_DAYS without a verified
+// call the row says so instead of claiming the protection is running.
+export const AUTH_HOOK_STALE_DAYS = 14
+
+export function authHookStatus(authHook, now = Date.now()) {
+  const verified = Date.parse(authHook?.lastVerifiedAt || '')
+  if (!Number.isFinite(verified)) return { state: 'inactive', lastVerifiedAt: '' }
+  const stale = now - verified > AUTH_HOOK_STALE_DAYS * 24 * 60 * 60 * 1000
+  return { state: stale ? 'unconfirmed' : 'active', lastVerifiedAt: authHook.lastVerifiedAt }
+}
+
+// Rows for "Registreringsskydd & gratisperioder". Disposable blocks are their
+// own count and never part of "Nekad åtkomst".
+export function registrationSignals(value, now = Date.now()) {
+  const hook = authHookStatus(value?.authHook, now)
+  const disposable = value?.disposable || { count: 0, latest: '' }
+  return REGISTRATION_SIGNALS.map((signal) => {
+    if (signal.id === 'disposable') {
+      if (hook.state === 'active') {
+        return { ...signal, note: `Aktiv. Senaste verifierade anrop från Supabase Auth ${formatAdminTime(hook.lastVerifiedAt)}.`, pill: { text: 'Aktiv', tone: 'teal' } }
+      }
+      if (hook.state === 'unconfirmed') {
+        return { ...signal, note: `Inget verifierat anrop på över ${AUTH_HOOK_STALE_DAYS} dagar (senast ${formatAdminTime(hook.lastVerifiedAt)}). Kontrollera att hooken är på.`, pill: { text: 'Ej bekräftad', tone: 'amber' } }
+      }
+      return { ...signal, pill: { text: 'Ej aktiv', tone: 'muted' } }
+    }
+    if (signal.id === 'domains' && hook.state !== 'inactive') {
+      return {
+        ...signal,
+        note: disposable.count
+          ? `${disposable.count} blockerade registreringsförsök med engångsmejl bland hämtade händelser${disposable.latest ? ` · senast ${formatAdminTime(disposable.latest)}` : ''}. Inga adresser sparas.`
+          : 'Inga blockerade registreringsförsök bland hämtade händelser. Inga adresser sparas.',
+        pill: disposable.count ? { text: 'Blockerad', tone: 'red' } : { text: '0 hämtade', tone: 'neutral' },
+      }
+    }
+    return { ...signal, pill: signal.state === 'prepared' ? { text: 'Ej aktiv', tone: 'muted' } : { text: UNAVAILABLE_LABEL, tone: 'muted' } }
+  })
+}
+
+export function securityOverview(events, authHook = null) {
   if (!Array.isArray(events)) return null
   const blocked = SECURITY_BLOCKED_TYPES.map((item) => ({ ...item, ...summarizeType(events, item.type) }))
   const withoutSource = SECURITY_TYPES_WITHOUT_SOURCE.map((item) => {
@@ -136,8 +178,10 @@ export function securityOverview(events) {
   const starts = events.map((event) => String(event?.occurred_at || event?.last_seen_at || '')).filter(Boolean).sort()
   const ends = events.map(eventTime).filter(Boolean).sort()
   return {
+    authHook: authHook && typeof authHook.lastVerifiedAt === 'string' ? authHook : null,
     blocked,
     blockedTotal,
+    disposable: summarizeType(events, 'DISPOSABLE_SIGNUP_BLOCKED'),
     // Rate-limit answers (HTTP 429) are normal protection, not proof of an
     // attack. Denied access and quota attempts are counted separately.
     deniedTotal: blockedTotal - rateLimited,

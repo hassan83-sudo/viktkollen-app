@@ -47,6 +47,22 @@ describe('Betalningsstatus efter SumUp', () => {
     expect(onPaid).not.toHaveBeenCalled()
   })
 
+  it.each(['failed', 'cancelled'])('shows %s in red and says an active plan is unchanged', async (state) => {
+    await changeAppLanguage('en')
+    render(<CheckoutReturnStatus checkoutId="chk_1" currentPlanKept fetchImpl={async () => ({ state })} />)
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)) })
+    const status = screen.getByRole('status')
+    expect(status.className).toContain('checkout-return-status--error')
+    expect(status.textContent).toContain('Your current subscription is unchanged.')
+  })
+
+  it('does not mention an unchanged plan for a first purchase', async () => {
+    await changeAppLanguage('en')
+    render(<CheckoutReturnStatus checkoutId="chk_1" fetchImpl={async () => ({ state: 'failed' })} />)
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)) })
+    expect(screen.getByRole('status').textContent).not.toContain('unchanged')
+  })
+
   it('kontrollerar en lyckad betalning en gång även när föräldern skickar ny onPaid vid varje rendering', async () => {
     await changeAppLanguage('en')
     let calls = 0

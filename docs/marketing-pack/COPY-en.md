@@ -116,12 +116,24 @@ Get a clearer scan:
 - A sharp photo
 - The whole plant, animal or useful details
 
+No leaves? Try scanning the tree bark!
+
+Take a clear photo of the tree trunk and its bark. InfoOnTheGo can help identify many trees, even without leaves.
+
+For better results, try scanning the leaves, branches, buds or fruit when available.
+
+AI identification may not always be accurate. The Shagbark hickory card is an example AI result — not a confirmed identification.
+
 Keep a safe distance from wildlife. Never rely on AI to decide if something is safe to eat, touch or handle.
 
 #InfoOnTheGo
 
 ### Facebook
-Better photos give clearer identifications: even light, a steady shot, and the whole subject or the details that matter. Stay at a safe distance from animals. AI can be wrong.
+Better photos give clearer identifications: even light, a steady shot, and the whole subject or the details that matter.
+
+No leaves? Try scanning the tree bark. A clear photo of the trunk and bark can help InfoOnTheGo identify many trees even without leaves. When leaves, branches, buds or fruit are available, include those too.
+
+AI identification may not always be accurate. Example cards are not confirmed identifications. Stay at a safe distance from wildlife. Never rely on AI to decide if something is safe to eat, touch or handle.
 
 ---
 

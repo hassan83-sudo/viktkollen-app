@@ -23,5 +23,7 @@ No app functions are changed. Do not merge to `main` until approved.
 
 ```bash
 python3 docs/marketing-pack/build_how_to_scan.py
-python3 docs/marketing-pack/assemble_pack.py
+python3 docs/marketing-pack/assemble_pack.py   # full rebuild
+# or, after a pack already exists:
+python3 docs/marketing-pack/patch_sprint.py    # how-to-scan, bark, AI feedback, food EN, pricing, gallery
 ```

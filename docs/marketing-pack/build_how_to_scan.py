@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont
 
 SRC = Path('/home/ubuntu/.cursor/projects/workspace/uploads/ScreenRecording_12-29-2026_10-53-01_1__1__90e4.mp4')
 FONT_BOLD = Path('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')
@@ -123,7 +123,19 @@ def encode(frames: Path, dest: Path, size: tuple[int, int], fps: int = 30) -> No
     )
 
 
+CACHE = Path('/tmp/how-to-scan-clean')
+
+
 def extract_clean_frames(tmp: Path) -> list[Path]:
+    stamp = CACHE / 'src.stamp'
+    expected = f'{SRC}:{SRC.stat().st_mtime}'
+    if CACHE.exists() and stamp.exists() and stamp.read_text() == expected:
+        cached = sorted(CACHE.glob('f*.png'))
+        if cached:
+            return cached
+    if CACHE.exists():
+        shutil.rmtree(CACHE)
+    CACHE.mkdir(parents=True)
     raw = tmp / 'raw'
     raw.mkdir()
     subprocess.run(
@@ -132,15 +144,13 @@ def extract_clean_frames(tmp: Path) -> list[Path]:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    frames = sorted(raw.glob('f*.png'))
-    cleaned = tmp / 'clean'
-    cleaned.mkdir()
     out = []
-    for i, path in enumerate(frames, 1):
+    for i, path in enumerate(sorted(raw.glob('f*.png')), 1):
         im = clean_red_indicator(Image.open(path).convert('RGB'))
-        dest = cleaned / f'f{i:05d}.png'
+        dest = CACHE / f'f{i:05d}.png'
         im.save(dest)
         out.append(dest)
+    stamp.write_text(expected)
     return out
 
 
@@ -156,14 +166,16 @@ def build(out_dir: Path) -> dict:
         def fr(t: float) -> int:
             return max(1, min(n, int(round(t * fps)) + 1))
 
+        # ~12.5s source. Identifying stays 1×. Extra holds make ~26–28s.
+        # Cut Scan again before the recording returns to Home (~11.1s).
         beats = [
-            # hold extra copies of key frames for pauses
-            (0.00, 1.05, 'Tap Scan', *sx(400, 820), 10, 168),
-            (1.05, 2.85, 'Take the photo', *sx(256, 990), 8, 168),
-            (2.90, 4.15, 'Tap Use Photo', *sx(430, 1078), 12, 168),
-            (4.20, 7.10, 'Identifying', None, None, 8, 220),
-            (7.15, 10.15, 'Result and references', None, None, 12, 220),
-            (10.20, 11.40, 'Tap Scan again', *sx(430, 668), 10, 220),
+            # start, end, caption, tx, ty, hold_start, hold_end, cap_y
+            (0.00, 1.05, 'Tap Scan', *sx(400, 820), 48, 24, 168),
+            (1.05, 2.85, 'Take the photo', *sx(256, 938), 42, 18, 168),
+            (2.90, 4.15, 'Tap Use Photo', *sx(430, 1078), 48, 24, 168),
+            (4.20, 7.10, 'Identifying', None, None, 0, 0, 220),
+            (7.15, 10.15, 'Result and references', None, None, 90, 90, 220),
+            (10.20, 10.88, 'Tap Scan again', *sx(430, 668), 48, 36, 220),
         ]
 
         seq = tmp / 'seq'
@@ -172,7 +184,7 @@ def build(out_dir: Path) -> dict:
         stills = {}
         still_names = [
             (0.05, '01-home-scan'),
-            (1.6, '02-photograph'),
+            (2.35, '02-photograph'),
             (3.4, '03-use-photo'),
             (5.5, '04-identifying'),
             (8.4, '05-result-references'),
@@ -185,11 +197,10 @@ def build(out_dir: Path) -> dict:
         for t, name in still_names:
             stills[name] = grab(t)
 
-        for start, end, caption, tx, ty, extra, cap_y in beats:
+        for start, end, caption, tx, ty, hold_s, hold_e, cap_y in beats:
             a, b = fr(start), fr(end)
-            # pause at first frame of beat
             first = upscale(Image.open(cleaned[a - 1]).convert('RGB'))
-            for p in range(extra):
+            for p in range(hold_s):
                 k += 1
                 frame = draw_caption(first, caption, cap_y)
                 if tx is not None:
@@ -202,13 +213,12 @@ def build(out_dir: Path) -> dict:
                 if tx is not None:
                     frame = draw_tap(frame, tx, ty, i)
                 frame.save(seq / f'f{k:05d}.png')
-            # pause at last
             last = upscale(Image.open(cleaned[b - 1]).convert('RGB'))
-            for p in range(extra):
+            for p in range(hold_e):
                 k += 1
                 frame = draw_caption(last, caption, cap_y)
                 if tx is not None:
-                    frame = draw_tap(frame, tx, ty, p + extra)
+                    frame = draw_tap(frame, tx, ty, p + hold_s)
                 frame.save(seq / f'f{k:05d}.png')
 
         encode(seq, out_dir / 'how-to-scan-reels.mp4', (W, H))
@@ -233,7 +243,7 @@ def build(out_dir: Path) -> dict:
             }[name]
             taps = {
                 '01-home-scan': sx(400, 820),
-                '02-photograph': sx(256, 990),
+                '02-photograph': sx(256, 938),
                 '03-use-photo': sx(430, 1078),
                 '06-scan-again': sx(430, 668),
             }
@@ -241,6 +251,7 @@ def build(out_dir: Path) -> dict:
             if name in taps:
                 still = draw_tap(still, taps[name][0], taps[name][1], 8)
             still.save(carousel / f'{name}-reels.jpg', quality=92)
+            still.save(carousel / f'{name}-stories.jpg', quality=92)
             letterbox_feed(still).save(carousel / f'{name}-feed.jpg', quality=92)
             still.save(carousel / f'{name}-reels.webp', quality=88)
 

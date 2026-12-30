@@ -15,7 +15,7 @@ import { formatSupportTicketWhen } from './supportPresentation.js'
 import { supportChrome } from './supportChrome.js'
 import SupportMessageComposer from './SupportMessageComposer.jsx'
 import ConfirmDialog from '../../components/a11y/ConfirmDialog.jsx'
-import ReportProblem, { SupportScreenshot } from './ReportProblem.jsx'
+import ReportProblem, { SupportReportDetails, SupportScreenshot } from './ReportProblem.jsx'
 import { reportProblemCopy } from './reportProblemCopy.js'
 import './SupportCustomer.css'
 
@@ -32,84 +32,6 @@ function ticketTitle(ticket, chrome, language) {
   return ticket?.category === 'request_more_scans' ? chrome.request_more_scans : chrome.generalSupport
 }
 
-// Report details for the admin view. A report is the customer's observation,
-// not a verified technical fault.
-function ReportDetails({ report, attachment }) {
-  if (!report?.problem && !attachment) return null
-  const copy = reportProblemCopy('en')
-  const runModes = { pwa: 'Installerad app (PWA)', browser: 'Webbläsare', unknown: 'Okänt' }
-  const rows = report ? [
-    ['Problem', copy.problems[report.problem] || report.problem],
-    ['När', copy.whens[report.when] || report.when],
-    ['Mobilmodell', report.deviceModel],
-    ['Operativsystem', report.osVersion],
-    ['Appversion', report.appVersion],
-    ['Körläge', runModes[report.runMode] || report.runMode],
-    ['Webbläsare', report.browser],
-  ].filter(([, value]) => value) : []
-  return (
-    <div className="support-report-details">
-      {report ? <p><strong>Kundrapporterad observation</strong> – inte ett verifierat tekniskt fel.</p> : null}
-      {rows.length ? <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> : null}
-      <SupportScreenshot admin attachment={attachment} language="sv" />
-    </div>
-  )
-}
-
-function ticketList(value) {
-  if (Array.isArray(value)) return value
-  if (Array.isArray(value?.tickets)) return value.tickets
-  return []
-}
-
-function mergeCustomerTickets(previous, incoming) {
-  const next = ticketList(incoming)
-  const seen = new Set(next.map((ticket) => ticket.id))
-  const extras = ticketList(previous).filter((ticket) => ticket?.id && !seen.has(ticket.id))
-  return [...next, ...extras]
-}
-
-function HeadsetIcon({ className }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 14v-3a9 9 0 0 1 18 0v3M3 13h2a2 2 0 0 1 2 2v3H5a2 2 0 0 1-2-2v-3Zm18 0h-2a2 2 0 0 0-2 2v3h2a2 2 0 0 0 2-2v-3ZM17 18c0 3-3 3-5 3" />
-    </svg>
-  )
-}
-
-function SupportHoursCard() {
-  return (
-    <aside className="support-hours">
-      <div className="support-hours-head">
-        <div>
-          <strong>We're here to help</strong>
-          <span className="support-hours-small">Available every day</span>
-        </div>
-      </div>
-      <div className="support-hours-row">
-        <span className="support-hours-label">
-          <svg className="support-hours-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" />
-          </svg>
-          Support hours
-        </span>
-        <strong>09:00 – 22:00</strong>
-      </div>
-      <div className="support-hours-row">
-        <span className="support-hours-label">
-          <svg className="support-hours-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a8.5 8.5 0 1 1 16.1-4Z" />
-          </svg>
-          Target reply time
-        </span>
-        <strong>30 min</strong>
-      </div>
-      <p className="support-hours-small">Replies may sometimes take up to 24 hours.</p>
-    </aside>
-  )
-}
-
 function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
   const [reply, setReply] = useState('')
   const [priority, setPriority] = useState(ticket.priority)
@@ -118,7 +40,7 @@ function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
     <h4>{chrome[ticket.category]} · {chrome[ticket.status]} · {chrome[ticket.priority]}</h4>
     <small>{Number.isInteger(ticket.queueNumber) ? `Kö ${ticket.queueNumber} · ` : ''}{ticketPublicNumber(ticket) ? `#${ticketPublicNumber(ticket)} · ` : ''}{ticket.id} · {ticket.created_at}</small>
     {ticket.due ? <p>Gratiskön har nästa tur efter tre betalande ärenden.</p> : null}
-    {admin ? <ReportDetails report={ticket.report} attachment={ticket.attachment} /> : null}
+    {admin ? <SupportReportDetails report={ticket.report} attachment={ticket.attachment} /> : null}
     {ticket.thread.map((item, index) => <p key={index}><strong>{chrome[item.role]}:</strong> {item.message}</p>)}
     {admin && <form onSubmit={(event) => { event.preventDefault(); onCommand({ action: 'update', ticketId: ticket.id, version: ticket.version, priority, status }) }}>
       <label>{chrome.priority}<select value={priority} onChange={(e) => setPriority(e.target.value)}>{['high','normal','low'].map((value) => <option key={value} value={value}>{chrome[value]}</option>)}</select></label>

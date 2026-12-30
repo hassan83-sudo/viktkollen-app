@@ -292,3 +292,27 @@ export function SupportScreenshot({ attachment, admin = false, language }) {
     </div>
   )
 }
+
+// Report details for admins. A report is the customer's observation, not a
+// verified technical fault; verified faults are only in the AI Bug Monitor.
+export function SupportReportDetails({ report, attachment }) {
+  if (!report?.problem && !attachment) return null
+  const copy = reportProblemCopy('en')
+  const runModes = { pwa: 'Installerad app (PWA)', browser: 'Webbläsare', unknown: 'Okänt' }
+  const rows = report ? [
+    ['Problem', copy.problems[report.problem] || report.problem],
+    ['När', copy.whens[report.when] || report.when],
+    ['Mobilmodell', report.deviceModel],
+    ['Operativsystem', report.osVersion],
+    ['Appversion', report.appVersion],
+    ['Körläge', runModes[report.runMode] || report.runMode],
+    ['Webbläsare', report.browser],
+  ].filter(([, value]) => value) : []
+  return (
+    <div className="support-report-details">
+      {report ? <p><strong>Kundrapporterad observation</strong> – inte ett verifierat tekniskt fel.</p> : null}
+      {rows.length ? <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> : null}
+      <SupportScreenshot admin attachment={attachment} language="sv" />
+    </div>
+  )
+}

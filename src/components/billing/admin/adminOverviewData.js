@@ -11,14 +11,30 @@ export const SUPPORT_PAGE_SIZE = 50
 
 const OPEN_STATUSES = ['open', 'in_progress']
 
+// Technical requests (customer problem reports included) have their own
+// queue, ordered by priority and age. Each ticket is listed once, even if a
+// response ever carried it in more than one queue.
 export function ticketsWithLane(data) {
   if (data?.queues) {
+    const seen = new Set()
     return [
+      ...(data.queues.technical?.tickets || []).map((ticket) => ({ ...ticket, lane: 'technical' })),
       ...(data.queues.paid?.tickets || []).map((ticket) => ({ ...ticket, lane: 'paid' })),
       ...(data.queues.free?.tickets || []).map((ticket) => ({ ...ticket, lane: 'free' })),
-    ]
+    ].filter((ticket) => {
+      if (!ticket?.id) return true
+      if (seen.has(ticket.id)) return false
+      seen.add(ticket.id)
+      return true
+    })
   }
   return (data?.tickets || []).map((ticket) => ({ ...ticket, lane: 'all' }))
+}
+
+// A problem report from Report a problem: the customer's observation, not a
+// verified technical fault (those are only in the AI Bug Monitor).
+export function isProblemReport(ticket) {
+  return ticket?.category === 'technical' && ticket?.report?.source === 'customer_report'
 }
 
 export function isMoreScansRequest(ticket) {
@@ -38,8 +54,12 @@ export function supportOverview(supportData, { today } = {}) {
   const loadedOpen = loaded.filter((ticket) => OPEN_STATUSES.includes(ticket.status))
   const waiting = supportData.waiting || {}
   const open = count(waiting.total)
+  const technicalOpen = loadedOpen.filter((ticket) => ticket.lane === 'technical')
   return {
     free: count(waiting.free),
+    technical: count(waiting.technical),
+    technicalHigh: technicalOpen.filter((ticket) => ticket.priority === 'high').length,
+    problemReports: technicalOpen.filter(isProblemReport).length,
     loadedOpen: loadedOpen.length,
     moreScans: loadedOpen.filter(isMoreScansRequest).length,
     moreScansMayBeIncomplete: open === null || open > loadedOpen.length,

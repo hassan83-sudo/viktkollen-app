@@ -4,6 +4,8 @@ import BugMonitorPanel from './BugMonitorPanel.jsx'
 import SecurityCenterPanel from './SecurityCenterPanel.jsx'
 import SupportPanel from '../../features/aiHelp/SupportPanel.jsx'
 import { requestSupport } from '../../features/aiHelp/supportClient.js'
+import { SupportReportDetails } from '../../features/aiHelp/ReportProblem.jsx'
+import { reportProblemCopy } from '../../features/aiHelp/reportProblemCopy.js'
 import TestFeedbackAdminPanel from '../../features/testFeedback/TestFeedbackAdminPanel.jsx'
 import { listTestFeedback } from '../../features/testFeedback/testFeedbackClient.js'
 import { isNatureFeedback, natureReviewOutcomeOf } from '../../features/testFeedback/testFeedbackOptions.js'
@@ -43,6 +45,7 @@ const STATUS_LABELS = { open: 'Nytt', in_progress: 'Öppet', answered: 'Svarat',
 const QUEUE_FILTERS = [
   { id: 'all', label: 'Alla öppna' },
   { id: 'today', label: 'Nya i dag' },
+  { id: 'technical', label: 'Teknisk kö' },
   { id: 'paid', label: 'Betalande kö' },
   { id: 'free', label: 'Gratis kö' },
   { id: 'more-scans', label: 'Request more scans' },
@@ -64,6 +67,10 @@ const PANEL_TITLES = {
   users: 'Användare',
 }
 
+function ticketLabel(ticket) {
+  if (ticket?.report?.problem) return `Problemrapport · ${reportProblemCopy('en').problems[ticket.report.problem] || ticket.report.problem}`
+  return CATEGORY_LABELS[ticket.category] || ticket.category
+}
 function latestCustomerMessage(ticket) { return [...(ticket.thread || [])].reverse().find((item) => item.role === 'customer')?.message || 'Nytt supportärende' }
 
 async function adminGet(token, path) {
@@ -110,7 +117,7 @@ export default function BugMonitorAdminEntry() {
 
   const loadSupport = useCallback(async () => {
     if (!token) return
-    const [result, history] = await Promise.all([requestSupport({ admin: true, query: { pagePaid: 1, pageFree: 1 } }), requestSupport({ admin: true, query: { history: 1, historyPage: 1 } })])
+    const [result, history] = await Promise.all([requestSupport({ admin: true, query: { pagePaid: 1, pageFree: 1, pageTechnical: 1 } }), requestSupport({ admin: true, query: { history: 1, historyPage: 1 } })])
     if (result?.ok) { setSupportData(result); setSupportState('ready') } else setSupportState('failed')
     if (history?.ok) setHistoryData(history)
   }, [token])
@@ -211,10 +218,12 @@ export default function BugMonitorAdminEntry() {
           <AdminStat label="Öppna ärenden" state={supportStatState} value={support?.open} onClick={() => openQueue('all')} />
           <AdminStat label="Fler skanningar" note="bland inlästa" state={supportStatState} value={support?.moreScans} onClick={() => openQueue('more-scans')} />
           <AdminStat label="Nya i dag" note="bland inlästa" state={supportStatState} value={support?.newToday} onClick={() => openQueue('today')} />
+          <AdminStat label="Tekniska ärenden" note="kundrapporter, inte verifierade fel" alert={Boolean(support?.technicalHigh)} state={supportStatState} value={support?.technical} onClick={() => openQueue('technical')} />
         </div>
         <AdminSectionName title="Kundtjänst" note="Ärendehantering" />
         <nav className="admin-v2__navlist" aria-label="Kundtjänst">
           <AdminNavRow icon="✉" title="Kundtjänst" sub="Nya, väntande, besvarade och tidigare ärenden" pill={supportStatState === 'failed' ? FAILED_PILL : support?.open !== null && support ? { text: `${support.open} öppna`, tone: 'neutral' } : null} onClick={() => openQueue('all')} />
+          <AdminNavRow icon="⚑" title="Problemrapporter" sub="Report a problem · teknisk kö efter allvarlighetsgrad, oavsett betalstatus" pill={supportStatState === 'failed' ? FAILED_PILL : support ? { text: support.technicalHigh ? `▲ ${support.technicalHigh} hög prioritet` : `${support.technical ?? 0} öppna`, tone: support.technicalHigh ? 'red' : 'neutral' } : null} onClick={() => openQueue('technical')} />
           <AdminNavRow icon="+" title="Request more scans" sub="Begäran om fler skanningar · eget filter" pill={supportStatState === 'failed' ? FAILED_PILL : support ? { text: `${support.moreScans} i inlästa`, tone: support.moreScans ? 'amber' : 'neutral' } : null} onClick={() => openQueue('more-scans')} />
         </nav>
         <AdminSectionName title="Konton & affärer" />
@@ -224,7 +233,7 @@ export default function BugMonitorAdminEntry() {
           <AdminNavRow icon="▣" title="Abonnemang & betalningar" sub="Planer, köp och förnyelser" onClick={() => setActivePanel('subscriptions')} />
           <AdminNavRow icon="▥" title="Försäljningsstatistik" sub="Summeringar och transaktioner" onClick={() => setActivePanel('sales')} />
         </nav>
-        <p className="admin-v2__note">{`Fler skanningar och Nya i dag räknas bland de inlästa öppna ärendena (${support?.loadedOpen ?? 0} st, högst ${SUPPORT_PAGE_SIZE} per kö). Öppna ärenden är kundtjänstens totala antal.`}</p>
+        <p className="admin-v2__note">{`Fler skanningar och Nya i dag räknas bland de inlästa öppna ärendena (${support?.loadedOpen ?? 0} st, högst ${SUPPORT_PAGE_SIZE} per kö). Öppna ärenden är kundtjänstens totala antal, inklusive tekniska ärenden. Problemrapporter är kundens egna observationer och räknas inte som tekniska fel i AI Bug Monitor.`}</p>
         <TicketList title="Senaste supportärenden" tickets={recentTickets.slice(0, 3)} onReply={openTicket} />
       </section>
 
@@ -270,6 +279,7 @@ export default function BugMonitorAdminEntry() {
         <span><strong>{focusedTicket.customer?.name || 'Kund'}</strong><small>{customerDetails?.email || focusedTicket.customer?.maskedEmail || 'Ingen mejladress tillgänglig'}</small></span>
         {!customerDetails ? <button type="button" onClick={showCustomerDetails} disabled={customerLoading}>{customerLoading ? 'Hämtar…' : 'Visa kontouppgifter'}</button> : null}
       </div>
+      {focusedTicket.report || focusedTicket.attachment ? <SupportReportDetails report={focusedTicket.report} attachment={focusedTicket.attachment} /> : null}
       <div className="admin-panel__conversation">{(focusedTicket.thread || []).map((item, index) => <p key={index}><strong>{item.role === 'customer' ? 'Kund' : 'Support'}:</strong> {item.message}</p>)}</div>
       <form onSubmit={sendReply}><label htmlFor="admin-direct-reply">Meddelande</label><textarea id="admin-direct-reply" value={reply} maxLength={2000} onChange={(event) => setReply(event.target.value)} placeholder="Skriv ditt svar till kunden" autoFocus /><button type="submit" className="admin-panel__reply admin-panel__reply--large" disabled={replying || !reply.trim()}>{replying ? 'Skickar…' : 'Skicka svar'}</button></form>
       {replyNotice ? <p role="status">{replyNotice}</p> : null}
@@ -292,5 +302,5 @@ export default function BugMonitorAdminEntry() {
 }
 
 function TicketList({ title, tickets, onReply }) {
-  return <section className="admin-panel__recent" aria-label={title}><h3>{title}</h3>{tickets.length === 0 ? <p>Inga ärenden i denna kö.</p> : tickets.map((ticket) => <article className="admin-panel__ticket" key={ticket.id}><span className="admin-panel__avatar" aria-hidden="true">{CATEGORY_LABELS[ticket.category]?.slice(0, 1) || 'K'}</span><span className="admin-panel__ticket-copy"><strong>{ticket.customer?.name || 'Kund'} · {CATEGORY_LABELS[ticket.category] || ticket.category}</strong><small>{ticket.customer?.maskedEmail ? ticket.customer.maskedEmail + ' · ' : ''}{latestCustomerMessage(ticket)}</small></span><span className={`admin-panel__badge admin-panel__badge--${ticket.status}`}>{STATUS_LABELS[ticket.status] || ticket.status}</span><button type="button" className="admin-panel__reply" onClick={() => onReply(ticket)}>Svara</button></article>)}</section>
+  return <section className="admin-panel__recent" aria-label={title}><h3>{title}</h3>{tickets.length === 0 ? <p>Inga ärenden i denna kö.</p> : tickets.map((ticket) => <article className="admin-panel__ticket" key={ticket.id}><span className="admin-panel__avatar" aria-hidden="true">{CATEGORY_LABELS[ticket.category]?.slice(0, 1) || 'K'}</span><span className="admin-panel__ticket-copy"><strong>{ticket.customer?.name || 'Kund'} · {ticketLabel(ticket)}{ticket.lane === 'technical' && ticket.priority === 'high' ? ' · ▲ Hög prioritet' : ''}</strong><small>{ticket.customer?.maskedEmail ? ticket.customer.maskedEmail + ' · ' : ''}{latestCustomerMessage(ticket)}</small></span><span className={`admin-panel__badge admin-panel__badge--${ticket.status}`}>{STATUS_LABELS[ticket.status] || ticket.status}</span><button type="button" className="admin-panel__reply" onClick={() => onReply(ticket)}>Svara</button></article>)}</section>
 }

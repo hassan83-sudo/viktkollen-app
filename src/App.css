@@ -19714,9 +19714,9 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   inset: 0;
   z-index: 120;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto;
-  justify-items: center;
-  gap: 12px;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  justify-items: stretch;
+  gap: 10px;
   padding:
     calc(16px + env(safe-area-inset-top, 0px))
     16px
@@ -19728,8 +19728,79 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
   height: 100%;
   min-height: 0;
   object-fit: contain;
+  border-radius: 18px;
 }
 .nature-lightbox .nature-secondary-button { width: min(100%, 360px); }
+.nature-gallery-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.nature-gallery-title {
+  margin: 0;
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.nature-gallery-close {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nature-gallery-close:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.nature-gallery-counter {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  text-align: center;
+  font-size: 0.95rem;
+}
+.nature-gallery-meta { min-height: 2.4rem; text-align: center; }
+.nature-gallery-credit {
+  margin: 0 0 4px;
+  color: #fff;
+  font-size: 0.92rem;
+}
+.nature-gallery-credit a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.nature-gallery-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: min(100%, 420px);
+  justify-self: center;
+}
+.nature-gallery-nav-button {
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 2px solid #5eead4;
+  border-radius: 999px;
+  background: #0b1224;
+  color: #5eead4;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nature-gallery-nav-button:disabled {
+  border-color: rgba(148, 163, 184, 0.55);
+  background: rgba(30, 41, 59, 0.7);
+  color: rgba(148, 163, 184, 0.85);
+  cursor: default;
+}
+.nature-gallery-nav-button:not(:disabled):focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: 3px;
+}
 
 /* Nature scanner: keep the header in flow and every consent action reachable on mobile. */
 .smart-camera-stage:has(.smart-camera-nature) {
@@ -19838,7 +19909,29 @@ html.viktkollen-halloween-on #app-section-home.is-active .overview-live-meta .ov
 
 /* More reference images: closed by default, small thumbnails with credits. */
 .nature-more-refs { margin-top: 0.6rem; }
-.nature-more-refs > summary { cursor: pointer; font-weight: 600; padding: 0.35rem 0; }
+.nature-more-refs > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  color: #5eead4;
+  font-weight: 700;
+  padding: 0.35rem 0;
+  list-style: none;
+}
+.nature-more-refs > summary::-webkit-details-marker { display: none; }
+.nature-more-refs > summary::marker { content: ''; }
+.nature-more-refs > summary::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid #5eead4;
+  transform: rotate(-90deg);
+  transform-origin: 50% 45%;
+}
+.nature-more-refs[open] > summary::before { transform: rotate(0deg); }
 .nature-more-refs-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.6rem; }
 .nature-more-refs-list li { min-width: 0; }
 .nature-more-refs-thumb { display: block; width: 96px; height: 96px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, 0.06); cursor: zoom-in; }

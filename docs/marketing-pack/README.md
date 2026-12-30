@@ -26,4 +26,7 @@ python3 docs/marketing-pack/build_how_to_scan.py
 python3 docs/marketing-pack/assemble_pack.py   # full rebuild
 # or, after a pack already exists:
 python3 docs/marketing-pack/patch_sprint.py    # how-to-scan, bark, AI feedback, food EN, pricing, gallery
+python3 docs/marketing-pack/apply_originals.py # attached Pricing & Plans + Shagbark screenshot
 ```
+
+Attached originals live in `docs/marketing-pack/originals/` (Pricing & Plans feed/reels, Shagbark result). Use those instead of generated price/bark cards.

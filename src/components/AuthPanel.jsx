@@ -56,15 +56,22 @@ function SignUpLegalDialog({ kind, onClose }) {
   )
 }
 
-function SignUpInformation() {
+function SignUpInformation({ country }) {
   const { t } = useTranslation('settings')
   const [open, setOpen] = useState('')
   const link = (kind) => <button className="signup-legal-link" type="button" onClick={() => setOpen(kind)} />
   return (
     <div className="signup-information">
-      <p>{t('billing.signupStorage')}</p>
-      <p><Trans t={t} i18nKey="billing.signupLegal" components={{ terms: link('terms'), privacy: link('privacy') }} /></p>
-      <p>{t('billing.signupAge')}</p>
+      <p className="signup-legal-links"><Trans t={t} i18nKey="billing.signupLegalShort" components={{ terms: link('terms'), privacy: link('privacy') }} /></p>
+      <details className="signup-more-information">
+        <summary>{t('billing.signupMoreInformation')}</summary>
+        <div className="signup-information-details">
+          <p>{t('billing.signupStorage')}</p>
+          <p>{t('billing.signupMoreCountries')}</p>
+          <p>{t(country === 'SE' ? 'billing.signupCurrencyNoticeSweden' : 'billing.signupCurrencyNotice')}</p>
+          <p>{t('billing.signupAge')}</p>
+        </div>
+      </details>
       {open ? <SignUpLegalDialog kind={open} onClose={() => setOpen('')} /> : null}
     </div>
   )
@@ -134,6 +141,7 @@ function AuthPanel({
   const isSigningUp = mode === 'sign-up'
   const isChoosingNewPassword = mode === 'choose-new-password'
   const isBusy = authLoading || resetLoading
+  const isCreatingAccount = isSigningUp && resetLoading
 
   useEffect(() => {
     if (mode !== 'sign-up') return undefined
@@ -183,6 +191,7 @@ function AuthPanel({
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (isSigningUp && isBusy) return
     setFormError('')
     setFormNotice('')
 
@@ -280,14 +289,22 @@ function AuthPanel({
         return
       }
       setResetLoading(true)
-      const { data, error } = await signUpWithEmail({
-        email: normalizedEmail,
-        password,
-        languageCode: getActiveLanguageCode(),
-        country: residenceCountry,
-        region: residenceRegion,
-      })
-      setResetLoading(false)
+      let result
+      try {
+        result = await signUpWithEmail({
+          email: normalizedEmail,
+          password,
+          languageCode: getActiveLanguageCode(),
+          country: residenceCountry,
+          region: residenceRegion,
+        })
+      } catch (error) {
+        setFormError(getAuthErrorMessage(error))
+        return
+      } finally {
+        setResetLoading(false)
+      }
+      const { data, error } = result
 
       if (error) {
         setFormError(getAuthErrorMessage(error))
@@ -360,8 +377,8 @@ function AuthPanel({
   }
 
   return (
-    <main className="app-shell welcome-shell">
-      <section className="welcome-card">
+    <main className={`app-shell welcome-shell${isSigningUp ? ' welcome-shell--signup' : ''}`}>
+      <section className={`welcome-card${isSigningUp ? ' welcome-card--signup' : ''}`}>
         <BrandLockup showMark={false} />
         {(mode === 'sign-in' || isSigningUp) && (
           <div className="auth-mode-tabs" role="group" aria-label="Account options">
@@ -375,13 +392,11 @@ function AuthPanel({
             {isChoosingNewPassword ? 'Choose a new password' : 'Forgot your password?'}
           </h1>
         )}
-        {(isChoosingNewPassword || isResettingPassword || isSigningUp) && (
-          <p className={`welcome-subtitle${isSigningUp ? ' welcome-subtitle--auth-intro' : ''}`}>
+        {(isChoosingNewPassword || isResettingPassword) && (
+          <p className="welcome-subtitle">
             {isChoosingNewPassword
               ? 'Enter your new password twice and save it.'
-              : isResettingPassword
-                ? 'Enter the email address for your account and we will send you a reset link.'
-                : 'Create an InfoOnTheGo account. You must be 18 or older and live in an approved country.'}
+              : 'Enter the email address for your account and we will send you a reset link.'}
           </p>
         )}
 
@@ -394,7 +409,7 @@ function AuthPanel({
           )}
 
           {!isResettingPassword && (
-            <label className="field">
+            <label className={`field${isSigningUp ? ' signup-password-field' : ''}`}>
               <span id="auth-password-label">{isChoosingNewPassword ? 'New password' : 'Password'}</span>
               <span className="password-input">
                 <input aria-labelledby="auth-password-label" type={showPassword ? 'text' : 'password'} autoComplete={isChoosingNewPassword || isSigningUp ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" disabled={!isConfigured || isBusy} required />
@@ -404,7 +419,7 @@ function AuthPanel({
           )}
 
           {(isChoosingNewPassword || isSigningUp) && (
-            <label className="field">
+            <label className={`field${isSigningUp ? ' signup-password-field' : ''}`}>
               <span id="auth-confirm-password-label">{isChoosingNewPassword ? 'Repeat new password' : 'Confirm password'}</span>
               <span className="password-input">
                 <input aria-labelledby="auth-confirm-password-label" type={showConfirmPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter the password again" disabled={!isConfigured || isBusy} required />
@@ -415,7 +430,7 @@ function AuthPanel({
 
           {isSigningUp && (
             <>
-              <label className="field" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+              <label className="field signup-age-confirmation">
                 <input
                   type="checkbox"
                   checked={ageConfirmed}
@@ -432,26 +447,30 @@ function AuthPanel({
                 region={residenceRegion}
                 onChange={(code) => { setResidenceCountry(code); setResidenceRegion('') }}
                 onRegionChange={setResidenceRegion}
-                moreCountriesNote={t('billing.signupMoreCountries')}
-                currencyNote={t(residenceCountry === 'SE' ? 'billing.signupCurrencyNoticeSweden' : 'billing.signupCurrencyNotice')}
+                compact
+                currencyNote={t('billing.signupCurrencyNoticeSweden')}
               />
-              <SignUpInformation />
+              <SignUpInformation country={residenceCountry} />
             </>
           )}
 
-          <button type="submit" style={{ background: 'linear-gradient(100deg, #2563eb, #7c3aed)', color: '#fff' }} disabled={!isConfigured || isBusy || (isResettingPassword && resetCooldown > 0)}>
-            {isBusy
-              ? 'Checking...'
-              : isChoosingNewPassword
-                ? 'Save new password'
-                : isResettingPassword
-                  ? resetCooldown > 0
-                    ? `Send again in ${resetCooldown} s`
-                    : 'Send reset link'
-                  : isSigningUp
-                    ? 'Create account'
-                    : 'Sign in'}
+          <button type="submit" className={isSigningUp ? 'signup-submit' : undefined} aria-busy={isCreatingAccount || undefined} style={{ background: 'linear-gradient(100deg, #2563eb, #7c3aed)', color: '#fff' }} disabled={!isConfigured || isBusy || (isResettingPassword && resetCooldown > 0)}>
+            {isCreatingAccount
+              ? 'Creating account…'
+              : isBusy
+                ? 'Checking...'
+                : isChoosingNewPassword
+                  ? 'Save new password'
+                  : isResettingPassword
+                    ? resetCooldown > 0
+                      ? `Send again in ${resetCooldown} s`
+                      : 'Send reset link'
+                    : isSigningUp
+                      ? 'Create account'
+                      : 'Sign in'}
+            {isCreatingAccount && <span className="signup-submit-progress" aria-hidden="true" />}
           </button>
+          {isCreatingAccount && <span className="signup-loading-announcement" role="status">Creating account…</span>}
 
           {mode === 'sign-in' && (
             <button className="secondary-button" type="button" onClick={() => changeMode('reset-password')} disabled={!isConfigured || isBusy}>Forgot your password?</button>
@@ -465,7 +484,7 @@ function AuthPanel({
         {(mode === 'sign-in' || isSigningUp) && (
           <>
             <button
-              className="secondary-button"
+              className={`secondary-button${isSigningUp ? ' signup-withdrawal' : ''}`}
               type="button"
               aria-expanded={showWithdrawal}
               aria-controls="contract-withdrawal"

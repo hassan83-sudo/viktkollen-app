@@ -1904,6 +1904,8 @@
       "currencyShortSek": "Se te cobrará en SEK.",
       "countryOfResidence": "País de residencia",
       "stateOfResidence": "Estado de residencia",
+      "signupLegalShort": "<terms>Condiciones de compra</terms> · <privacy>Política de privacidad</privacy>",
+      "signupMoreInformation": "Más información",
       "checkoutStatus": {
         "cancelled": "La compra no se completó: el pago se canceló o caducó. No se registró ninguna suscripción.",
         "failed": "El pago ha fallado. No se registró ninguna suscripción. Puedes intentarlo de nuevo.",

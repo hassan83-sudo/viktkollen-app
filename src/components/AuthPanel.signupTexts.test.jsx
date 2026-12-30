@@ -34,14 +34,22 @@ async function openSignUp(language) {
 }
 
 describe('sign-up texts', () => {
-  it('shows the new English texts and keeps the country heading', async () => {
+  it('keeps the form compact and full signup information available on demand', async () => {
     await openSignUp('en')
     const text = container.textContent
-    expect(text).toContain('Which country do you live in?')
+    expect(text).toContain('Country of residence')
+    expect(container.querySelector('.welcome-shell--signup')).not.toBeNull()
+    expect(container.querySelector('.welcome-subtitle--auth-intro')).toBeNull()
+    const disclosure = container.querySelector('.signup-more-information')
+    expect(disclosure.open).toBe(false)
+    expect(disclosure.querySelector('summary').textContent).toBe('More information')
+    expect(container.querySelector('.plan-compare-country').textContent).toContain('Payments are made in Swedish kronor (SEK).')
+    expect(container.querySelector('.plan-compare-country').textContent).not.toContain('currency conversion fee')
+    expect(disclosure.textContent).toContain('currency conversion fee')
     expect(text).toContain("We're working to make InfoOnTheGo available in more countries.")
     expect(text).toContain("Payments are made in Swedish kronor (SEK). Your bank or card issuer may charge a currency conversion fee, typically 0–3% or more. Additional local taxes or fees may apply. Please check your bank's terms.")
     expect(text).toContain('Your account details are stored by our hosting providers in the EU and the US.')
-    expect(text).toContain('You can read our Purchase Terms and Privacy Policy under Settings after signing in.')
+    expect(container.querySelector('.signup-legal-links').textContent).toContain('Purchase Terms · Privacy Policy')
     expect(text).toContain('InfoOnTheGo is available to customers aged 18 or older in supported countries.')
   })
 

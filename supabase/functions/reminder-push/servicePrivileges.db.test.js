@@ -101,7 +101,8 @@ describe('reminder push service privileges', () => {
 
   it('uses the same conditional claim in the Edge Function', () => {
     const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
-    expect(source).toContain(".update(values).eq('id', row.id).eq('next_run_at', row.next_run_at).select('id')")
+    expect(source).toContain(".eq('next_run_at', row.next_run_at).eq('updated_at', row.updated_at)")
+    expect(source).toContain(".eq('enabled', true).eq('paused', false).eq('archived', false).select('id')")
     expect(source).toContain(".eq('id', row.id).eq('updated_at', claimedAt).select('id')")
     expect(source).toContain('return json({ ok, ...summary }, ok ? 200 : 500)')
   })

@@ -131,7 +131,8 @@ Deno.serve(async (req: Request) => {
     now,
     nextRun,
     claim: async (row, values) => {
-      const { data, error } = await schedules().update(values).eq('id', row.id).eq('next_run_at', row.next_run_at).select('id')
+      const { data, error } = await schedules().update(values).eq('id', row.id).eq('next_run_at', row.next_run_at).eq('updated_at', row.updated_at)
+        .eq('enabled', true).eq('paused', false).eq('archived', false).select('id')
       return { claimed: !error && (data?.length || 0) > 0, error }
     },
     release: async (row, claimedAt) => {
@@ -147,6 +148,7 @@ Deno.serve(async (req: Request) => {
     },
     postpone: async (row, nextRunAt) => {
       const { error } = await schedules().update({ next_run_at: nextRunAt, updated_at: now.toISOString() }).eq('id', row.id).eq('next_run_at', row.next_run_at)
+        .eq('updated_at', row.updated_at).eq('enabled', true).eq('paused', false).eq('archived', false)
       return { error }
     },
     deliver: (row) => sendPush(service, supabaseUrl, row.user_id, row.title, row.reminder_id, row.id),

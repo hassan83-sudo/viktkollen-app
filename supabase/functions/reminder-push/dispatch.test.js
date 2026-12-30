@@ -18,7 +18,8 @@ function store(rows) {
     claim: async (row, values) => {
       if (failures.claim > 0) { failures.claim -= 1; return { claimed: false, error: new Error('claim failed') } }
       const current = table.get(row.id)
-      if (!current || current.next_run_at !== row.next_run_at) return { claimed: false }
+      if (!current || current.next_run_at !== row.next_run_at || current.updated_at !== row.updated_at
+        || !current.enabled || current.paused || current.archived) return { claimed: false }
       table.set(row.id, { ...current, ...values })
       return { claimed: true }
     },
@@ -34,7 +35,9 @@ function store(rows) {
     postpone: async (row, nextRunAt) => {
       if (failures.postpone > 0) { failures.postpone -= 1; return { error: new Error('postpone failed') } }
       const current = table.get(row.id)
-      if (current && current.next_run_at === row.next_run_at) table.set(row.id, { ...current, next_run_at: nextRunAt })
+      if (current && current.next_run_at === row.next_run_at && current.updated_at === row.updated_at && current.enabled && !current.paused && !current.archived) {
+        table.set(row.id, { ...current, next_run_at: nextRunAt, updated_at: now.toISOString() })
+      }
       return {}
     },
   })
@@ -122,6 +125,19 @@ describe('reminder dispatch', () => {
     const late = await dispatchDue(stale, db2.deps(at(1), failThenOk))
     expect(calls).toBe(2)
     expect(late.skipped).toBe(1)
+  })
+
+  it('does not send a reminder the customer paused, archived, turned off or changed after the run read it', async () => {
+    for (const change of [{ paused: true }, { archived: true }, { enabled: false }, { title: 'Walk' }]) {
+      const db = store([reminder()])
+      const rows = db.due(at(0))
+      db.table.set('r1', { ...db.table.get('r1'), ...change, updated_at: 'customer-edit' })
+      let sends = 0
+      const summary = await dispatchDue(rows, db.deps(at(0), async () => { sends += 1; return { sent: 1, failed: 0 } }))
+      expect(sends, JSON.stringify(change)).toBe(0)
+      expect(summary.skipped).toBe(1)
+      expect(db.table.get('r1')).toMatchObject({ ...change, updated_at: 'customer-edit', next_run_at: t0.toISOString() })
+    }
   })
 
   it('does not undo a change the customer made while the push was being sent', async () => {

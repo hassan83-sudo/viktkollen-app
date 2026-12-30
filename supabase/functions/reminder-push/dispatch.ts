@@ -2,8 +2,10 @@
 // without the Deno server: the database and Web Push calls are passed in.
 //
 // 1. Claim: one conditional update moves the reminder to its next run, but only
-//    if next_run_at is still the value this run read. Overlapping runs cannot
-//    both claim the same occurrence, so it is never sent twice.
+//    if next_run_at and updated_at are still the values this run read and the
+//    reminder is still enabled, not paused and not archived. Overlapping runs
+//    cannot both claim the same occurrence, so it is never sent twice, and a
+//    change the customer made after the read always wins.
 // 2. Send to the user's devices.
 // 3. If nothing reached any device because of a temporary error, release the
 //    claim: the reminder gets back its previous state and is tried again on the

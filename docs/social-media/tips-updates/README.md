@@ -1,0 +1,66 @@
+# Social media review pack — Tips & Updates
+
+**Status:** for internal review only. Do not publish to Facebook or Instagram until approved. This pack does not change app behaviour.
+
+**Source commit:** current `origin/main` at pack creation. In-app copy and guide art come from Tips & Updates, Settings → Help & Information, and the PWA update card.
+
+**Not a duplicate of earlier sprints.** Previous work produced in-app guides and `public/guides*` media (install, launch, camera). There was no `docs/social` folder, no 1080 × 1350 feed crops, and no Facebook/Instagram captions. This pack adapts that material for social review.
+
+## What we reused
+
+| Topic | In-app source | Social images |
+| --- | --- | --- |
+| iPhone / iPad install | Tips → Install or open → Safari | `public/guides/iphone-ipad-safari-step-*.webp` |
+| Android install | same card → Android Chrome | `public/guides/android-chrome-step-*.webp` |
+| Samsung install | same card → Samsung Internet | `public/guides/samsung-internet-step-*.webp` |
+| Computers | Windows Chrome, Mac Safari, Use without installation | matching `public/guides/*-step-*.webp` |
+| Camera privacy indicator | Tips → Camera privacy indicator | `public/guides/camera/iphone-face-id-indicator-step-*.webp` plus branded covers |
+| Close / reopen, check indicator, restart | same card, Visual guides | Face ID reopen / indicator / restart steps |
+| App updates | Settings “Check for updates” and PWA “New version available” | branded slides only (no existing photos) |
+| Upload from computer | Settings → Help → Upload photos from your computer | branded slides + computer install stills (no upload UI screenshots exist) |
+
+Step images are **letterboxed** to **1080 × 1350** (Instagram portrait / Facebook 4:5) on the dark guide background. They are not new app screenshots. Camera stills stay **illustrations**; captions say the phone may look slightly different.
+
+## Camera wording
+
+Captions explain what the **phone’s** green (and, on iPhone, orange) indicator means. They do **not** treat a visible indicator as a defect in InfoOnTheGo. If the indicator stays on when the customer is not using the camera, the post lists the same optional checks as Tips & Updates (close/reopen, Control Center / quick panel, restart, then Customer Service). Browser use may show Safari, Chrome or a system label — not necessarily InfoOnTheGo.
+
+## Posts (8)
+
+1. Install — iPhone and iPad  
+2. Install — Android (Chrome)  
+3. Install — Samsung Internet  
+4. Install — computers (Windows, Mac; browser without install)  
+5. Camera privacy indicator (what it means)  
+6. Close and reopen, check the indicator, restart the phone  
+7. How to check for app updates  
+8. Upload your own photos from a computer  
+
+Each post has **English** and **Swedish** captions for Instagram and Facebook in `COPY-en.md` and `COPY-sv.md`. Covers exist in both languages. Shared step images are English UI, matching the in-app guides.
+
+## Carousel order (Instagram / Facebook 4:5)
+
+Use the language-specific cover first, then the shared stills.
+
+1. `01-install-iphone-ipad/` — cover → `step-1` … `step-6`  
+2. `02-install-android/` — cover → `step-1` … `step-5`  
+3. `03-install-samsung/` — cover → `step-1` … `step-6`  
+4. `04-install-computers/` — cover → `optional-browser` → `windows-1`–`3` → `mac-1`–`3`  
+5. `05-camera-privacy/` — cover → `step-1`–`3` → `02-colours-*` → `03-browser-*`  
+6. `06-close-check-restart/` — cover → `reopen-1`–`3` → `indicator-1`–`3` → `restart-1`–`3`  
+7. `07-app-updates/` — cover → `02-settings-*` → `03-banner-*`  
+8. `08-upload-computer/` — cover → `02-open` → `03-upload-*` → `04-rights-*`
+
+## How to rebuild assets
+
+```bash
+python3 docs/social-media/tips-updates/build-assets.py
+```
+
+Requires Pillow. Output: `docs/social-media/tips-updates/assets/`.
+
+## Out of scope (needs approval)
+
+- Publishing to Facebook or Instagram  
+- New in-app Tips cards, routing, or copy changes  
+- Official social profile links in Help (still none)  

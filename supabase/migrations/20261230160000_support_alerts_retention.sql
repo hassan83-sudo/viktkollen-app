@@ -6,15 +6,16 @@
 --    the same terms (priority, then age); there is no plan or lane condition.
 -- 2. Baseline: every ticket version that is pending when this migration runs
 --    is marked 'skipped', so turning alerts on does not mail old tickets.
---    The baseline and the schedule (step 4) are in this one migration, so
---    alerts start exactly where the baseline ends. There is no age limit
---    afterwards: a ticket that arrives during a mail or scheduler outage is
---    still alerted when the service is back, at most 20 per run.
+--    Run this migration before the new app version is published: tickets
+--    that arrive after it (during the publishing too) are alerted once the
+--    schedule in 20261230170000 is on. There is no age limit: a ticket that
+--    arrives during a mail or scheduler outage is still alerted when the
+--    service is back, at most 20 per run.
 -- 3. purge_closed_tickets deletes answered or resolved tickets 24 months after
 --    their last activity (attachments and alert rows cascade). Runs daily.
--- 4. Schedules /api/support-alerts every 5 minutes with the existing Vault
---    secret 'payment_monitor_cron_secret' (= CRON_SECRET), as the account
---    notices do. Skipped where pg_cron is not installed (e.g. staging).
+-- The /api/support-alerts schedule is in 20261230170000, applied after the
+-- new app version is Ready in Production. Skipped where pg_cron is not
+-- installed (e.g. staging).
 begin;
 
 alter table support.alert_deliveries drop constraint if exists alert_deliveries_state_check;
@@ -81,7 +82,7 @@ commit;
 do $outer$
 begin
   if not exists (select 1 from pg_catalog.pg_extension where extname = 'pg_cron') then
-    raise notice 'pg_cron not installed: support retention and alert schedules skipped';
+    raise notice 'pg_cron not installed: support retention schedule skipped';
     return;
   end if;
 
@@ -91,22 +92,5 @@ begin
     'select support.purge_closed_tickets();'
   );
 
-  if exists (select 1 from cron.job where jobname = 'support-alerts-every-5-min') then
-    perform cron.unschedule('support-alerts-every-5-min');
-  end if;
-  perform cron.schedule(
-    'support-alerts-every-5-min',
-    '*/5 * * * *',
-    $job$
-    select net.http_get(
-      url := 'https://infoonthego.vercel.app/api/support-alerts',
-      headers := jsonb_build_object(
-        'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'payment_monitor_cron_secret')
-      ),
-      timeout_milliseconds := 25000
-    )
-    where exists (select 1 from vault.decrypted_secrets where name = 'payment_monitor_cron_secret');
-    $job$
-  );
 end;
 $outer$;

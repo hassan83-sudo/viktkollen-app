@@ -2,17 +2,22 @@
 // Install or open InfoOnTheGo card. Files live in public/guides/. Nothing is
 // loaded until the card is opened, and the video only when Play is pressed.
 // tabletColumns: 3 when a three-column all-steps image exists for tablets.
+// steps: number of step images (<slug>-step-<n>.webp), cut from the all-steps
+// image, shown one at a time with Previous and Next.
+// sizes: pixel size of the all-steps image (wide), and of the two-column
+// (phone) and three-column (tablet) versions, so the page reserves the image's
+// height before it loads and does not jump while scrolling.
 // mediaVersion: added to the image and video address when the files change, so
 // the app does not show a copy it has cached from before.
 export const INSTALL_GUIDES = [
-  { slug: 'iphone-ipad-safari', tabletColumns: 3, title: 'iPhone / iPad – Safari', mediaVersion: '20261227' },
-  { slug: 'android-chrome', tabletColumns: 3, title: 'Android – Chrome' },
-  { slug: 'samsung-internet', tabletColumns: 3, title: 'Samsung – Samsung Internet' },
-  { slug: 'windows-chrome', title: 'Windows – Chrome' },
-  { slug: 'windows-edge', title: 'Windows – Edge' },
-  { slug: 'mac-safari', title: 'Mac – Safari' },
-  { slug: 'mac-chrome', title: 'Mac – Chrome' },
-  { slug: 'use-without-installation', title: 'Use without installation' },
+  { slug: 'iphone-ipad-safari', steps: 6, tabletColumns: 3, title: 'iPhone / iPad – Safari', mediaVersion: '20261227', sizes: { wide: [2400, 1300], phone: [812, 3054], tablet: [1205, 2156] } },
+  { slug: 'android-chrome', steps: 5, tabletColumns: 3, title: 'Android – Chrome', sizes: { wide: [2400, 1300], phone: [968, 3075], tablet: [1439, 2167] } },
+  { slug: 'samsung-internet', steps: 6, tabletColumns: 3, title: 'Samsung – Samsung Internet', sizes: { wide: [2400, 1300], phone: [812, 3068], tablet: [1205, 2175] } },
+  { slug: 'windows-chrome', steps: 6, title: 'Windows – Chrome', sizes: { wide: [2400, 1300], phone: [1592, 1771] } },
+  { slug: 'windows-edge', steps: 6, title: 'Windows – Edge', sizes: { wide: [2400, 1300], phone: [1592, 1787] } },
+  { slug: 'mac-safari', steps: 5, title: 'Mac – Safari', sizes: { wide: [2400, 1300], phone: [1592, 1765] } },
+  { slug: 'mac-chrome', steps: 6, title: 'Mac – Chrome', sizes: { wide: [2400, 1300], phone: [1592, 1770] } },
+  { slug: 'use-without-installation', steps: 4, title: 'Use without installation', sizes: { wide: [2400, 1300], phone: [1202, 2175] } },
 ]
 
 // Preselects the guide for the device in use; the person can always choose another.

@@ -107,3 +107,73 @@
 @media (prefers-reduced-motion: reduce) {
   .plan-usage-card .plan-usage-loading::before { animation: none; }
 }
+
+/* Current plan (30 Dec 2026): status, price and period, renewal, scans and the
+   purchase number in one card. Same dark card, borders and purple bar. */
+.plan-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.plan-card .plan-card-head .plan-usage-label { font-size: 1.3rem; }
+.plan-card-status {
+  flex: none;
+  padding: 4px 14px;
+  border: 1px solid #2f6b4a;
+  border-radius: 999px;
+  background: #143524;
+  color: #86efac;
+  font-weight: 800;
+}
+.plan-card .plan-card-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 6px 0 0; }
+.plan-card-amount { color: #fff; font-size: 2.4rem; font-weight: 800; line-height: 1.1; }
+.plan-card-period { color: #c3cbe0; font-size: 1.05rem; }
+.plan-card-renewal { display: grid; gap: 8px; margin-top: 4px; }
+.plan-card-renewal p { margin: 0; }
+.plan-card-renewal-on { display: flex; align-items: center; gap: 8px; color: #86efac; font-weight: 800; }
+.plan-card-renewal-on svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.plan-card-renewal-title { color: #fff; font-weight: 800; }
+.plan-card-fact { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: #c3cbe0; }
+.plan-card-fact strong { color: #fff; text-align: right; }
+.plan-card-renewal-control { display: grid; gap: 8px; margin-top: 8px; }
+.plan-card-renewal-control p { margin: 0; }
+/* Orange outline: stops future renewals, not an immediate cancellation. */
+.plan-card .plan-card-turn-off {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1.5px solid #f2a541;
+  border-radius: 14px;
+  background: #2b2420;
+  color: #f8c06a;
+  font: inherit;
+  font-weight: 800;
+}
+.plan-card .plan-card-turn-off:disabled { opacity: 0.6; }
+.plan-card-confirm { display: grid; gap: 8px; }
+.plan-card-confirm-actions { display: grid; gap: 8px; }
+.plan-card-confirm-actions .secondary-button { min-height: 44px; }
+.plan-card-divider { width: 100%; margin: 10px 0 0; border: 0; border-top: 1px solid #27324a; }
+.plan-card .plan-card-divider + .plan-usage-scans { margin-top: 0; padding-top: 4px; border-top: 0; }
+.plan-card-purchases { display: grid; gap: 10px; margin-top: 4px; }
+.purchase-number { display: grid; gap: 4px; min-width: 0; }
+.purchase-number p { margin: 0; }
+.purchase-number-date { color: #c3cbe0; font-size: 0.92rem; }
+.purchase-number-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.purchase-number-title { color: #fff; font-weight: 800; }
+.purchase-number-copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 1px solid #3b4763;
+  border-radius: 999px;
+  background: #18233a;
+  color: #fff;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.purchase-number-copy svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+/* Long references wrap inside the card; no horizontal scroll. */
+.purchase-number-value { color: #c3cbe0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92rem; overflow-wrap: anywhere; word-break: break-all; }
+.plan-card-earlier summary { color: #c3cbe0; cursor: pointer; }
+.plan-card-earlier[open] { display: grid; gap: 10px; }

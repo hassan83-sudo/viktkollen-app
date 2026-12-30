@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { isCustomerVisibleQuotaMeter } from '../../services/customerSurface.js'
 import { supabase } from '../../services/supabaseClient.js'
 import CopyablePurchaseNumber from './CopyablePurchaseNumber.jsx'
+import CancelSubscriptionSelfService from './CancelSubscriptionSelfService.jsx'
 import TrialOffer from './TrialOffer.jsx'
 import { TRIAL_PLAN_ID } from '../../services/billing/planCatalog.js'
-import { peekUsageSnapshot, readUsageSnapshot } from './subscriptionPageCache.js'
+import { peekPageSubscription, peekUsageSnapshot, readPageSubscription, readUsageSnapshot } from './subscriptionPageCache.js'
+import { currentPlanFacts, formatPlanDate, formatPlanMoney } from './currentPlanFacts.js'
 import './PlanUsagePanel.css'
 
 
@@ -88,10 +90,86 @@ function rowsWithSharedScanQuota(rows, t) {
   return rows.flatMap((row) => (row.key === 'food_scan' ? [row, nature] : [row]))
 }
 
-// Customer view of the current plan: one card with the plan, how long it is
-// valid, and the scans used and left (purple bar). A free trial shows no
-// quota reset, because it does not renew.
-function CustomerPlanCard({ accessLabel, displayName, language, planName, priceLabel, quotas, resetLabel, snapshot, state, t }) {
+function ScanUsage({ scan, percent, t }) {
+  if (!scan) return <p>{t('billing.noQuota')}</p>
+  return (
+    <div className="plan-usage-scans">
+      <div className="plan-usage-scans-head">
+        <strong>{t('billing.scansLabel')}</strong>
+        {scan.ownerUnlimited
+          ? <span>{t('billing.unlimitedFor', { name: t('billing.scansLabel').toLowerCase(), count: scan.dailyCap })}</span>
+          : <span>{t('billing.remaining', { count: scan.remaining })}</span>}
+      </div>
+      {scan.ownerUnlimited ? (
+        scan.usedLast24h !== null ? <p className="plan-usage-muted">{t('billing.last24Hours', { count: scan.usedLast24h })}</p> : null
+      ) : (
+        <>
+          <div
+            className="plan-usage-bar"
+            role="progressbar"
+            aria-label={t('billing.scansLabel')}
+            aria-valuemin={0}
+            aria-valuemax={scan.limit}
+            aria-valuenow={scan.used}
+            aria-valuetext={t('billing.usedOf', { used: scan.used, limit: scan.limit })}
+          >
+            {percent > 0 ? <span style={{ width: `${percent}%` }} /> : null}
+          </div>
+          <p className="plan-usage-muted">
+            {t('billing.usedOf', { used: scan.used, limit: scan.limit })}
+            {scan.remaining === 0 ? `. ${t('billing.quotaEmpty')}` : ''}
+          </p>
+        </>
+      )}
+    </div>
+  )
+}
+
+// Purchase date and number, shown once in the card (30 Dec 2026): the latest
+// purchase in full, earlier ones under a closed "Earlier purchases".
+function PlanPurchases({ language, purchases, t }) {
+  if (!Array.isArray(purchases) || purchases.length === 0) return null
+  const [latest, ...earlier] = purchases
+  const props = (purchase) => ({
+    checkoutId: purchase.checkout_id,
+    copiedLabel: t('billing.purchaseNumberCopied'),
+    copyLabel: t('billing.copyPurchaseNumber'),
+    copyText: t('billing.copyShort'),
+    headingLabel: t('billing.purchaseNumber'),
+    purchasedAtLabel: formatPlanDate(purchase.purchased_at, language)
+      ? t('billing.purchasedOn', { date: formatPlanDate(purchase.purchased_at, language) })
+      : '',
+    variant: 'card',
+  })
+  return (
+    <div className="plan-card-purchases">
+      <CopyablePurchaseNumber key={latest.checkout_id} {...props(latest)} />
+      {earlier.length ? (
+        <details className="plan-card-earlier">
+          <summary>{t('billing.earlierPurchases', { count: earlier.length })}</summary>
+          {earlier.map((purchase) => <CopyablePurchaseNumber key={purchase.checkout_id} {...props(purchase)} />)}
+        </details>
+      ) : null}
+    </div>
+  )
+}
+
+function PlanFact({ label, value }) {
+  if (!value) return null
+  return (
+    <div className="plan-card-fact">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  )
+}
+
+// Customer view of the current plan (Current plan, 30 Dec 2026): status, price
+// and period, renewal or access end from the server's subscription answer,
+// scans used and left, and the purchase number. Turning off auto-renewal uses
+// the existing cancellation (CancelSubscriptionSelfService). A free trial shows
+// no quota reset, because it does not renew.
+function CustomerPlanCard({ accessLabel, displayName, isAuthenticated, language, planName, priceLabel, quotas, resetLabel, snapshot, state, subscription, t }) {
   const isTrial = snapshot?.plan?.id === TRIAL_PLAN_ID
   const isFree = snapshot?.plan?.id === 'plan.free'
   const scan = quotas.find((row) => row.key === 'ai_nature') || quotas.find((row) => row.key === 'food_scan') || null
@@ -100,9 +178,20 @@ function CustomerPlanCard({ accessLabel, displayName, language, planName, priceL
   const percent = scan && !scan.ownerUnlimited && scan.limit > 0
     ? Math.min(100, Math.max(0, (scan.used / scan.limit) * 100))
     : 0
+  // Only the server's subscription answer decides renewal wording; without it
+  // the card keeps the earlier, plan-only facts.
+  const facts = !isTrial && !isFree && subscription ? currentPlanFacts(subscription) : null
+  const paidFacts = facts?.paid ? facts : null
+  const active = state === 'ready' && snapshot && !isFree
+    && (isTrial ? subscription?.status === 'TRIALING' : paidFacts?.status === 'ACTIVE')
+  const money = paidFacts ? formatPlanMoney(paidFacts.priceMinor, language) : ''
+  const period = paidFacts?.renewal === 'on' ? t('billing.everyThirtyDays') : t('billing.forThirtyDays')
   return (
-    <section className="app-information plan-usage plan-usage-card" aria-labelledby="plan-usage-title">
-      <h3 id="plan-usage-title" className="plan-usage-label">{t('billing.currentPlan')}</h3>
+    <section className="app-information plan-usage plan-usage-card plan-card" aria-labelledby="plan-usage-title">
+      <div className="plan-card-head">
+        <h3 id="plan-usage-title" className="plan-usage-label">{t('billing.planCardTitle')}</h3>
+        {active ? <span className="plan-card-status">{t('billing.statusActive')}</span> : null}
+      </div>
       {state === 'loading' ? <p className="plan-usage-loading" role="status">{t('billing.loading')}</p> : null}
       {state === 'signed-out' ? <p>{t('billing.signInUsage')}</p> : null}
       {state === 'unavailable' ? <p role="status">{t('billing.unavailable')}</p> : null}
@@ -117,7 +206,7 @@ function CustomerPlanCard({ accessLabel, displayName, language, planName, priceL
           />
         </>
       ) : null}
-      {state === 'ready' && snapshot && !isFree ? (
+      {state === 'ready' && snapshot && !isFree && (isTrial || !paidFacts) ? (
         <>
           {!isTrial && displayName ? <p className="plan-usage-muted">{planName}</p> : null}
           <p className="plan-usage-name">{isTrial ? t('billing.trialCardTitle') : priceLabel}</p>
@@ -130,48 +219,43 @@ function CustomerPlanCard({ accessLabel, displayName, language, planName, priceL
           {snapshot.subscriptionStatus === 'PAST_DUE' ? (
             <p className="form-error" role="alert">{t('billing.renewalPaymentFailed')}</p>
           ) : null}
-          {scan ? (
-            <div className="plan-usage-scans">
-              <div className="plan-usage-scans-head">
-                <strong>{t('billing.scansLabel')}</strong>
-                {scan.ownerUnlimited
-                  ? <span>{t('billing.unlimitedFor', { name: t('billing.scansLabel').toLowerCase(), count: scan.dailyCap })}</span>
-                  : <span>{t('billing.remaining', { count: scan.remaining })}</span>}
-              </div>
-              {scan.ownerUnlimited ? (
-                scan.usedLast24h !== null ? <p className="plan-usage-muted">{t('billing.last24Hours', { count: scan.usedLast24h })}</p> : null
-              ) : (
-                <>
-                  <div
-                    className="plan-usage-bar"
-                    role="progressbar"
-                    aria-label={t('billing.scansLabel')}
-                    aria-valuemin={0}
-                    aria-valuemax={scan.limit}
-                    aria-valuenow={scan.used}
-                    aria-valuetext={t('billing.usedOf', { used: scan.used, limit: scan.limit })}
-                  >
-                    {percent > 0 ? <span style={{ width: `${percent}%` }} /> : null}
-                  </div>
-                  <p className="plan-usage-muted">
-                    {t('billing.usedOf', { used: scan.used, limit: scan.limit })}
-                    {scan.remaining === 0 ? `. ${t('billing.quotaEmpty')}` : ''}
-                  </p>
-                </>
-              )}
+          <ScanUsage percent={percent} scan={scan} t={t} />
+          <PlanPurchases language={language} purchases={snapshot.purchases} t={t} />
+        </>
+      ) : null}
+      {state === 'ready' && snapshot && paidFacts ? (
+        <>
+          <p className="plan-card-price">
+            <span className="plan-card-amount">{money || priceLabel}</span>
+            {' '}
+            <span className="plan-card-period">{period}</span>
+          </p>
+          {paidFacts.renewal === 'on' ? (
+            <div className="plan-card-renewal">
+              <p className="plan-card-renewal-on">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" /></svg>
+                {t('billing.autoRenewalOn')}
+              </p>
+              {paidFacts.nextPaymentAt && Number.isInteger(paidFacts.nextPaymentMinor) ? (
+                <PlanFact
+                  label={t('billing.nextPayment')}
+                  value={`${formatPlanDate(paidFacts.nextPaymentAt, language)} · ${formatPlanMoney(paidFacts.nextPaymentMinor, language)}`}
+                />
+              ) : null}
             </div>
           ) : (
-            <p>{t('billing.noQuota')}</p>
+            <div className="plan-card-renewal">
+              {paidFacts.renewal === 'ends' ? <p className="plan-card-renewal-title">{t('billing.noAutoRenewal')}</p> : null}
+              <PlanFact label={t('billing.accessUntilLabel')} value={formatPlanDate(paidFacts.accessUntil, language)} />
+            </div>
           )}
-          {Array.isArray(snapshot.purchases) ? snapshot.purchases.map((purchase) => (
-            <CopyablePurchaseNumber
-              key={purchase.checkout_id}
-              checkoutId={purchase.checkout_id}
-              copiedLabel={t('billing.purchaseNumberCopied')}
-              copyLabel={t('billing.copyPurchaseNumber')}
-              purchasedAtLabel={`${t('billing.purchaseNumber')} · ${t('billing.purchasedOn', { date: formatQuotaReset(purchase.purchased_at, language) || purchase.purchased_at })}`}
-            />
-          )) : null}
+          {paidFacts.pastDue ? <p className="form-error" role="alert">{t('billing.renewalPaymentFailed')}</p> : null}
+          {/* Turn off auto-renewal: the existing cancellation, only while a renewal can still be stopped. */}
+          <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} variant="plan-card" />
+          <hr className="plan-card-divider" />
+          <ScanUsage percent={percent} scan={scan} t={t} />
+          {Array.isArray(snapshot.purchases) && snapshot.purchases.length ? <hr className="plan-card-divider" /> : null}
+          <PlanPurchases language={language} purchases={snapshot.purchases} t={t} />
         </>
       ) : null}
     </section>
@@ -194,6 +278,8 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
   // Reload after a confirmed purchase, trial start or plan change elsewhere on the page.
   const [reloadKey, setReloadKey] = useState(0)
   useEffect(() => onBillingChanged(() => setReloadKey((value) => value + 1)), [])
+  // The subscription answer (renewal, period end) for the Current plan card.
+  const [pageSubscription, setPageSubscription] = useState(() => ({ userId, value: peekPageSubscription(userId) }))
 
   useEffect(() => {
     if (authLoading || !isAuthenticated) return undefined
@@ -211,6 +297,11 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
         return
       }
       if (sessionUserId) {
+        if (!isAdmin) {
+          readPageSubscription({ token, userId: sessionUserId })
+            .then((value) => { if (!cancelled) setPageSubscription({ userId: sessionUserId, value }) })
+            .catch(() => { if (!cancelled) setPageSubscription({ userId: sessionUserId, value: { failed: true, subscription: null } }) })
+        }
         const snapshot = await readUsageSnapshot({
           token,
           userId: sessionUserId,
@@ -223,6 +314,7 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
         })
         return
       }
+      if (!cancelled) setPageSubscription({ userId: '', value: { failed: true, subscription: null } })
       const response = await fetch('/api/billing/usage', {
         headers: { Authorization: `Bearer ${token}` },
       })
@@ -244,7 +336,7 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
     return () => {
       cancelled = true
     }
-  }, [authLoading, isAuthenticated, reloadKey, userId])
+  }, [authLoading, isAdmin, isAuthenticated, reloadKey, userId])
 
   const snapshot = remote.authKey === authKey ? remote.snapshot : null
   const state = authLoading
@@ -270,13 +362,18 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
     : []
 
   if (!isAdmin) {
-    if (state === 'loading') {
+    // A paid plan waits for the subscription answer too, so the card does not
+    // change its renewal lines right after it appears.
+    const paidPlan = state === 'ready' && snapshot?.plan?.id && !['plan.free', TRIAL_PLAN_ID].includes(snapshot.plan.id)
+    const subscriptionPending = paidPlan && isAuthenticated && pageSubscription.value === undefined
+    if (state === 'loading' || subscriptionPending) {
       return <p className="plan-usage-loading sr-only" role="status">{t('billing.loading')}</p>
     }
     return (
       <CustomerPlanCard
         accessLabel={accessLabel}
         displayName={displayName}
+        isAuthenticated={isAuthenticated}
         language={language}
         planName={planName}
         priceLabel={priceLabel}
@@ -284,6 +381,7 @@ function PlanUsagePanel({ authLoading = false, isAdmin = false, isAuthenticated 
         resetLabel={resetLabel}
         snapshot={snapshot}
         state={state}
+        subscription={pageSubscription.userId === userId || !userId ? pageSubscription.value?.subscription || null : null}
         t={t}
       />
     )

@@ -139,6 +139,8 @@ import { syncLegacyReminderSettingsToV2 } from './services/reminders/reminderLeg
 import { applyDueNotificationPlan } from './services/notifications/notificationSchedulerBridge.js'
 import { logNavigationOrigin } from './services/navigation/navigationOriginDiagnostics.js'
 import { resolveMoreFolderFromTarget } from './services/more/moreFolders.js'
+import { readReturnedCheckoutId } from './services/billing/checkoutReturn.js'
+import { onPurchaseConfirmed } from './services/billing/purchaseConfirmation.js'
 import { loadIsBillingAdmin } from './services/billing/loadIsBillingAdmin.js'
 import {
   isCustomerVisibleAppSection,
@@ -997,6 +999,25 @@ function App() {
   const [nutritionIntent, setNutritionIntent] = useState(null)
   const [progressIntent, setProgressIntent] = useState(null)
   const [moreIntent, setMoreIntent] = useState(null)
+  // Purchase confirmation on Home (30 Dec 2026): set only after the server
+  // verified and activated a purchase (CheckoutReturnStatus 'paid'). It is
+  // temporary: leaving Home removes it, and it is shown once per purchase.
+  const [purchaseConfirmation, setPurchaseConfirmation] = useState(null)
+  useEffect(() => onPurchaseConfirmed(({ checkoutId }) => {
+    if (!checkoutId) return
+    setPurchaseConfirmation({ checkoutId })
+    setMoreIntent(null)
+    setActiveAppSection('home')
+    try {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#app-section-home`)
+      window.scrollTo({ top: 0 })
+    } catch {
+      /* Navigation still happens without the address update. */
+    }
+  }), [])
+  useEffect(() => {
+    if (activeAppSection !== 'home') setPurchaseConfirmation(null)
+  }, [activeAppSection])
   const [homeIntent, setHomeIntent] = useState(null)
   const [showInternalTools] = useState(isInternalToolsEnabled)
   const [checkIn, setCheckIn] = useState(() =>
@@ -1120,8 +1141,12 @@ function App() {
       const sectionId = targetId.replace(/^app-section-/, '')
 
       if (sectionId === 'progress' || sectionId === 'nutrition' || sectionId === 'coach' || sectionId === 'wellbeing' || sectionId === 'economy' || resolveMoreFolderFromTarget(targetId)) {
-        const folder = resolveMoreFolderFromTarget(targetId)
+        const resolved = resolveMoreFolderFromTarget(targetId)
           || (sectionId === 'nutrition' ? 'mat' : sectionId === 'coach' ? 'ai-coach' : sectionId === 'progress' ? 'mal-framsteg' : sectionId === 'wellbeing' ? 'ma-bra' : sectionId === 'economy' ? 'ekonomi' : null)
+        // Back from SumUp (?vk_checkout, return address #installningar): open
+        // Subscriptions, where the existing check verifies the payment and shows
+        // the waiting state. Home follows only after verification.
+        const folder = resolved === 'installningar' && readReturnedCheckoutId() ? 'abonnemang' : resolved
         setMoreIntent({ id: Date.now(), targetId: folder || targetId })
         setActiveAppSection('more')
         return
@@ -3489,6 +3514,8 @@ function App() {
             progressInsights={progressInsights}
             proteinGoal={dailyNutritionSummary?.proteinGoal ?? nutritionGoals?.protein}
             proteinToday={dailyNutritionSummary?.totals.protein ?? 0}
+            purchaseConfirmation={purchaseConfirmation}
+            onPurchaseConfirmationDone={() => setPurchaseConfirmation(null)}
             reminderState={reminderState}
             selectedMealDate={selectedMealDate}
             syncStatus={syncStatusSnapshot}

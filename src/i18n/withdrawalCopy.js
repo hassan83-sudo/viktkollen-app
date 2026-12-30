@@ -1,7 +1,7 @@
 export const withdrawalCopy = Object.freeze({
   sv: {
     title: 'Ångra avtalet',
-    explainer: 'Här kan du skicka ett meddelande om att du vill ångra ett köp. För att bara stoppa nästa förnyelse, välj Säg upp abonnemang.',
+    explainer: 'Här kan du skicka ett meddelande om att du vill ångra ett köp. Automatisk förnyelse hanterar du under Nuvarande plan.',
     contract: 'Avtal',
     copyContract: 'Kopiera',
     copyContractLabel: 'Kopiera avtalsnumret',
@@ -28,7 +28,7 @@ export const withdrawalCopy = Object.freeze({
   },
   en: {
     title: 'Withdraw from the contract',
-    explainer: 'Use this to submit a notice of withdrawal for a purchase. To only stop the next renewal, use Cancel subscription.',
+    explainer: 'Submit a notice of withdrawal for a purchase. Manage renewal in Current plan.',
     contract: 'Contract',
     copyContract: 'Copy',
     copyContractLabel: 'Copy the contract number',
@@ -55,7 +55,7 @@ export const withdrawalCopy = Object.freeze({
   },
   es: {
     title: 'Botón de Arrepentimiento',
-    explainer: 'Usá este formulario para enviar un aviso de arrepentimiento de una compra. Para detener solo la próxima renovación, usá Cancelar suscripción.',
+    explainer: 'Usá este formulario para enviar un aviso de arrepentimiento de una compra. La renovación automática se gestiona en Plan actual.',
     contract: 'Contrato',
     copyContract: 'Copiar',
     copyContractLabel: 'Copiar el número del contrato',

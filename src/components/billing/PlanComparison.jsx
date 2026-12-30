@@ -14,6 +14,7 @@ import BillingCountryPicker from './BillingCountryPicker.jsx'
 import { readPlanHeightTier } from './planHeightTier.js'
 import { marketTestExceptionCountry, readMarketAccessMetadata } from '../../services/marketAccess.js'
 import { emitBillingChanged, onBillingChanged } from '../../services/billing/billingChanged.js'
+import { announcePurchaseConfirmed } from '../../services/billing/purchaseConfirmation.js'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import { purchaseSummary } from './purchaseSummary.js'
 import './PlanComparison.css'
@@ -628,7 +629,17 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
   return (
     <section className={`app-information plan-compare plan-compare--${heightTier}`} aria-label={t('subscriptionTitle')}>
       {statusCheckoutId && isAuthenticated ? (
-        <CheckoutReturnStatus key={statusCheckoutId} checkoutId={statusCheckoutId} onPaid={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />
+        <CheckoutReturnStatus
+          key={statusCheckoutId}
+          checkoutId={statusCheckoutId}
+          onPaid={() => {
+            setReloadKey((value) => value + 1)
+            emitBillingChanged()
+            // Verified and activated by the server: the app opens Home with the
+            // purchase confirmation (customers only; admins stay on this page).
+            if (!isAdmin) announcePurchaseConfirmed(statusCheckoutId)
+          }}
+        />
       ) : null}
       {/* Customers get the free trial offer in the plan card above (PlanUsagePanel). */}
       {isAuthenticated && isAdmin && !paid && <TrialOffer onStarted={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />}
@@ -683,8 +694,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
             </>
           ) : (
             <>
-              {/* One-time purchase (or a cancelled renewal): the plan simply ends. */}
-              {paid && subscription?.cancel_at_period_end ? <p className="plan-compare-expiry" role="note">{t('billing.oneTimeExpires')}</p> : null}
+              {/* The end of a one-time purchase or a turned-off renewal is shown in Current plan above. */}
               {countryPicker}
               <div className="plan-compare-heading-row">
                 <h3 className="plan-compare-heading" ref={choosePlanHeadingRef}>{t('billing.choosePlanTitle')}</h3>
@@ -878,7 +888,9 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
                 </button>
               ) : null}
               </div>
-              {purchaseInfo}
+              {/* Purchase information (30 Dec 2026): only when a new purchase or plan
+                  change is chosen, before Continue; unchanged content and rules. */}
+              {selectedPlan && !subscriptionFailed && (!paid || isUpgrade || (isDowngrade && renewable)) ? purchaseInfo : null}
               <MoreScansRequest isAuthenticated={isAuthenticated} />
               {/* Cancelling lives in CancelSubscriptionSelfService below: one button. */}
               {paid && pendingPlan ? (

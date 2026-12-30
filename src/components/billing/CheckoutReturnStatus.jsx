@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppUpdateBlock } from '../../services/appUpdateGate.js'
 import { supabase } from '../../services/supabaseClient.js'
-import CopyablePurchaseNumber from './CopyablePurchaseNumber.jsx'
 
 // Visas när kunden kommer tillbaka från SumUp (?vk_checkout=<köp-id>).
 // Sidan frågar bara servern; servern hämtar och verifierar betalningen själv.
@@ -103,14 +102,7 @@ export default function CheckoutReturnStatus({ checkoutId, onPaid, fetchImpl = f
         {message}
         {status.state === 'paid' && status.currentPeriodEnd ? ` ${t('billing.checkoutStatus.planUntil', { date: formatDate(status.currentPeriodEnd, language) })}` : ''}
       </p>
-      {status.state === 'paid' ? (
-        <CopyablePurchaseNumber
-          checkoutId={checkoutId}
-          copiedLabel={t('billing.purchaseNumberCopied')}
-          copyLabel={t('billing.copyPurchaseNumber')}
-          purchasedAtLabel={t('billing.purchaseNumber')}
-        />
-      ) : null}
+      {/* The purchase number is shown once, in Current plan (30 Dec 2026). */}
       {['slow', 'unknown'].includes(status.state) ? (
         <button
           className="secondary-button"
@@ -121,7 +113,7 @@ export default function CheckoutReturnStatus({ checkoutId, onPaid, fetchImpl = f
             setRound((value) => value + 1)
           }}
         >
-          Kontrollera igen
+          {t('billing.checkoutStatus.checkAgain')}
         </button>
       ) : null}
     </div>

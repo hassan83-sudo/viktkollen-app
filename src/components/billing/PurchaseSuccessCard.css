@@ -1,0 +1,45 @@
+/* Temporary purchase confirmation on Home (30 Dec 2026), shown only after the
+   server verified the payment and activated the plan. Dark green card above
+   Home's existing Scan card; Home itself is unchanged. */
+.purchase-success-card {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 14px;
+  padding: 20px;
+  border: 1px solid #2f6b4a;
+  border-radius: 22px;
+  background: #13292a;
+  color: #fff;
+}
+.purchase-success-head { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid #2c3d52; }
+.purchase-success-check {
+  display: grid;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 50%;
+  background: #1d5a3d;
+  color: #86efac;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+.purchase-success-head h2 { margin: 0; color: #fff; font-size: 1.5rem; line-height: 1.15; }
+.purchase-success-head p { margin: 4px 0 0; color: #b8e3c8; }
+.purchase-success-facts { display: grid; gap: 10px; margin: 0; }
+.purchase-success-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.purchase-success-facts dt { color: #c3cbe0; }
+.purchase-success-facts dd { margin: 0; color: #fff; font-weight: 800; text-align: right; }
+.purchase-success-facts dd.is-on { color: #86efac; }
+.purchase-success-actions { display: grid; gap: 10px; }
+.purchase-success-primary,
+.purchase-success-secondary {
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.purchase-success-primary { border: 0; background: #0654f5; color: #fff; }
+.purchase-success-secondary { border: 1px solid #3b4763; background: #1b263b; color: #fff; }

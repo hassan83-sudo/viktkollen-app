@@ -4,7 +4,10 @@ import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 import { confirmScheduleCancel } from '../../features/aiHelp/aiHelpClient.js'
 import { emitBillingChanged, onBillingChanged } from '../../services/billing/billingChanged.js'
 
-export default function CancelSubscriptionSelfService({ isAuthenticated = false }) {
+// variant 'plan-card' (30 Dec 2026): the same cancellation, shown inside the
+// Current plan card as "Turn off auto-renewal". The request, confirmation and
+// server check are unchanged; only the placement and button text differ.
+export default function CancelSubscriptionSelfService({ isAuthenticated = false, variant = 'section' }) {
   const { t } = useTranslation('settings')
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -63,6 +66,32 @@ export default function CancelSubscriptionSelfService({ isAuthenticated = false 
   }
 
   if (!isAuthenticated) return null
+  if (variant === 'plan-card') {
+    if (status === 'scheduled') return result ? <p className="plan-card-renewal-result" role="status">{result}</p> : null
+    if (status !== 'paid') return null
+    return (
+      <div className="plan-card-renewal-control">
+        {!confirming ? (
+          <>
+            <button className="plan-card-turn-off" type="button" onClick={() => { setResult(''); setConfirming(true) }}>
+              {t('billing.turnOffAutoRenewal')}
+            </button>
+            <p className="plan-usage-muted">{t('billing.turnOffAutoRenewalNote')}</p>
+          </>
+        ) : (
+          <div className="plan-card-confirm" role="group" aria-label={t('billing.turnOffAutoRenewal')}>
+            <p>{t('billing.cancelConfirmQuestion')}</p>
+            <p className="plan-usage-muted">{t('billing.cancelUseUntil')}</p>
+            <div className="plan-card-confirm-actions">
+              <button className="plan-card-turn-off" type="button" disabled={busy} onClick={cancel}>{busy ? t('billing.processing') : t('billing.confirmCancellation')}</button>
+              <button className="secondary-button" type="button" disabled={busy} onClick={() => setConfirming(false)}>{t('billing.keepSubscription')}</button>
+            </div>
+          </div>
+        )}
+        {result ? <p role="status">{result}</p> : null}
+      </div>
+    )
+  }
   if (status === 'scheduled') {
     // Keep the confirmation just given; otherwise nothing more to offer.
     if (!result) return null

@@ -172,6 +172,18 @@ function restartSubscription(current, fetchImpl) {
   return startSubscription(current, fetchImpl)
 }
 
+// The Current plan card reads the same subscription answer as the plan list;
+// a request already on its way is shared, not sent twice.
+export async function readPageSubscription({ token, userId, fetchImpl = globalThis.fetch, now = Date.now }) {
+  if (!userId || !token) return null
+  const current = ensureEntry(userId, token, now)
+  await restartSubscription(current, fetchImpl)
+  return {
+    failed: current.subscriptionFailed === true,
+    subscription: current.subscriptionGranted || null,
+  }
+}
+
 export async function readPlansAndSubscription({ token, userId, fetchImpl = globalThis.fetch, now = Date.now }) {
   if (!userId || !token) return null
   const current = ensureEntry(userId, token, now)

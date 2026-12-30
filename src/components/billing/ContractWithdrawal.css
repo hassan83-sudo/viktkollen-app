@@ -41,3 +41,18 @@
 .withdrawal-copy-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .withdrawal-copy-status { flex-basis: 100%; color: #86efac; font-size: 0.85rem; }
 .withdrawal-copy-status.is-error { color: #fca5a5; }
+
+/* Withdraw from the contract (30 Dec 2026): red outline button, separate from
+   turning off auto-renewal in Current plan. Rules and flow are unchanged. */
+.withdrawal-open-button {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1.5px solid #e26d7f;
+  border-radius: 14px;
+  background: #2b1b2a;
+  color: #ff9aa8;
+  font: inherit;
+  font-weight: 800;
+}
+.withdrawal-open-button:disabled { opacity: 0.6; }

@@ -407,7 +407,9 @@ function MoreSection({
             {/* Order (27 Dec 2026): Cancel subscription when relevant, then Withdraw
                 from the contract. Both wait for the plans; when the plans cannot be
                 loaded they are shown, so withdrawal always stays reachable. */}
-            {plansLoading ? null : <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />}
+            {/* Customers turn off auto-renewal in Current plan (30 Dec 2026); the
+                same cancellation stays a separate section for admins. */}
+            {plansLoading || !isAdmin ? null : <CancelSubscriptionSelfService isAuthenticated={isAuthenticated} />}
             {plansLoading ? null : <ContractWithdrawal key={`withdrawal-${userId}`} isAuthenticated={isAuthenticated} />}
           </article>
         )}

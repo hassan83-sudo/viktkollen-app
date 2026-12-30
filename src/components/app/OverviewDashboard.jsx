@@ -3,6 +3,8 @@ import SubscriptionGate from '../billing/SubscriptionGate.jsx'
 import { useTranslation } from 'react-i18next'
 import AchievementPreviewCard from './AchievementPreviewCard.jsx'
 import DiscoverCard from './DiscoverCard.jsx'
+// Loaded only when a verified purchase is confirmed (30 Dec 2026).
+const PurchaseSuccessCard = lazy(() => import('../billing/PurchaseSuccessCard.jsx'))
 import { openNativeCaptureInput, releaseAllCameraStreams, resetCaptureInput } from '../../features/shared/camera/cameraLifecycle.js'
 import GlobalSearch from './GlobalSearch.jsx'
 import DailyCoachCard from './DailyCoachCard.jsx'
@@ -1136,6 +1138,8 @@ function OverviewDashboard({
   onNavigationIntentConsumed,
   onOpenAiCoach,
   onOpenWellbeing,
+  onPurchaseConfirmationDone,
+  onViewSubscription,
   onScanFood,
   onSendChatMessage,
   onStartVoiceInput,
@@ -1148,6 +1152,7 @@ function OverviewDashboard({
   profile,
   proteinGoal,
   proteinToday,
+  purchaseConfirmation = null,
   reminderState,
   selectedDate,
   // A11Y-8L: the header actions (smart notices, profile photo) are visually
@@ -1180,6 +1185,11 @@ function OverviewDashboard({
   const [smartCameraOpen, setSmartCameraOpen] = useState(Boolean(initialSmartCameraMode))
   // Photo taken from Discover; handed to Nature scan once and cleared on close.
   const [naturePhoto, setNaturePhoto] = useState(null)
+  const confirmationCaptureRef = useRef(null)
+  useEffect(() => () => {
+    confirmationCaptureRef.current?.cleanup()
+    confirmationCaptureRef.current = null
+  }, [])
   const [smartCameraInitialMode, setSmartCameraInitialMode] = useState(initialSmartCameraMode)
   const [coachOpen, setCoachOpen] = useState(false)
   const [socialOpen, setSocialOpen] = useState(false)
@@ -1275,6 +1285,14 @@ function OverviewDashboard({
     }
   }, [isAuthenticated, socialLiveEnabled, t])
 
+  // Home's scan entry, shared by the Scan card and the purchase confirmation.
+  function openNaturePhoto(file) {
+    setBodyScanOpen(false)
+    setNaturePhoto(file)
+    setSmartCameraInitialMode('nature')
+    setSmartCameraOpen(true)
+  }
+
   return (
     <div className="home-overview-shell">
       <header className="overview-app-header">
@@ -1316,14 +1334,29 @@ function OverviewDashboard({
       </header>
 
       <section className="overview-home-section" aria-label={t('home:startAria')}>
-        <DiscoverCard
-          onPhoto={(file) => {
-            setBodyScanOpen(false)
-            setNaturePhoto(file)
-            setSmartCameraInitialMode('nature')
-            setSmartCameraOpen(true)
-          }}
-        />
+        {purchaseConfirmation ? (
+          <Suspense fallback={null}>
+            <PurchaseSuccessCard
+              key={purchaseConfirmation.checkoutId}
+              onStartScanning={() => {
+                // Start scanning uses Home's existing scan entry (the Scan button's camera).
+                confirmationCaptureRef.current?.cleanup()
+                confirmationCaptureRef.current = openNativeCaptureInput({
+                  className: 'discover-camera-input',
+                  onFile: (file) => {
+                    if (file) openNaturePhoto(file)
+                  },
+                })
+                onPurchaseConfirmationDone?.()
+              }}
+              onViewSubscription={() => {
+                onPurchaseConfirmationDone?.()
+                onViewSubscription?.()
+              }}
+            />
+          </Suspense>
+        ) : null}
+        <DiscoverCard onPhoto={openNaturePhoto} />
         {isAdmin && (
         <OverviewPrimaryActions
           featureFlags={flags}

@@ -128,7 +128,7 @@ export default function ContractWithdrawal({ isAuthenticated, language: language
             : 'This withdrawal form is available without signing in.'}
         </p>
       )}
-      {!form && isAuthenticated && <button type="button" disabled={busy} onClick={open}>{t.title}</button>}
+      {!form && isAuthenticated && <button className="withdrawal-open-button" type="button" disabled={busy} onClick={open}>{t.title}</button>}
       {!isAuthenticated && !result && (
         <form onSubmit={(event) => { event.preventDefault(); if (!busy && !confirming) setConfirming(true) }}>
           <input type="email" aria-label={t.emailField} placeholder={t.emailField} value={email} onChange={(event) => setEmail(event.target.value)} required disabled={confirming || busy} autoComplete="email" />

@@ -44,6 +44,7 @@ function HomeSection({
   onNavigationIntentConsumed,
   onOpenAiCoach,
   onOpenWellbeing,
+  onPurchaseConfirmationDone,
   onScanFood,
   onSendChatMessage,
   onStartVoiceInput,
@@ -54,6 +55,7 @@ function HomeSection({
   progressInsights,
   proteinGoal,
   proteinToday,
+  purchaseConfirmation = null,
   reminderState,
   selectedMealDate,
   syncStatus,
@@ -155,8 +157,11 @@ function HomeSection({
           onNavigationIntentConsumed={onNavigationIntentConsumed}
           onOpenAiCoach={onOpenAiCoach}
           onOpenWellbeing={onOpenWellbeing}
+          onPurchaseConfirmationDone={onPurchaseConfirmationDone}
           onScanFood={onScanFood}
           onSendChatMessage={onSendChatMessage}
+          onViewSubscription={() => onNavigateSection?.('abonnemang')}
+          purchaseConfirmation={isAdmin ? null : purchaseConfirmation}
           onStartVoiceInput={onStartVoiceInput}
           onStopAiVoiceResponse={onStopAiVoiceResponse}
           onToggleVoiceMute={onToggleVoiceMute}

@@ -13,7 +13,7 @@ const HOOK = /create\s+or\s+replace\s+function\s+public\.auth_before_user_create
 const DOMAIN_CHECK = /create\s+or\s+replace\s+function\s+billing\.email_domain_disposable\s*\(/i
 const EXISTING = '20261230052907_disposable_email_hook_existing.sql'
 const CURRENT = '20261230052921_disposable_email_hook_stats.sql'
-const PRIVILEGES = '20261230101500_disposable_email_hook_privileges.sql'
+const PRIVILEGES = '20261230101356_disposable_email_hook_privileges.sql'
 
 const migrations = readdirSync(directory)
   .filter((name) => name.endsWith('.sql'))

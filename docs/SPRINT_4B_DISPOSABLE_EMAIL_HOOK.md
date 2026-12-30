@@ -33,9 +33,9 @@ Migrations (Staging versions):
 | `20261229210430_security_center_auth_hook.sql` | receipts, status, event type `DISPOSABLE_SIGNUP_BLOCKED`, `record_auth_hook` |
 | `20261230052907_disposable_email_hook_existing.sql` | the existing solution, word for word (part A below) |
 | `20261230052921_disposable_email_hook_stats.sql` | hook: VOLATILE, fail-safe, statistics; 24 `allow` overrides |
-| `20261230101500_disposable_email_hook_privileges.sql` | least privilege: only Auth runs the hook, only the hook writes statistics; the server keeps read access |
+| `20261230101356_disposable_email_hook_privileges.sql` | least privilege: only Auth runs the hook, only the hook writes statistics; the server keeps read access |
 
-Production recorded them as `20261230100716`, `20261230100752`, `20261230100806` and the privileges migration at the time it was run (Supabase records the time of the run, not the file number). All are safe to run again.
+Production recorded them as `20261230100716`, `20261230100752`, `20261230100806` and `20261230101356` (Supabase records the time of the run, not the file number; the privileges file is named after its record). All are safe to run again.
 
 ## Coordination with `claude/sumup-sandbox-test`
 

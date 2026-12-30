@@ -4,7 +4,7 @@
 // public/guides/camera/ are generated (see the sprint notes) and are in English.
 // Nothing is loaded until the customer opens Visual guides, chooses a device
 // and opens one guide.
-export const CAMERA_GUIDE_MEDIA_VERSION = '20261230b'
+export const CAMERA_GUIDE_MEDIA_VERSION = '20261230c'
 export const CAMERA_GUIDE_DEVICES = Object.freeze(['iphone-face-id', 'iphone-home-button', 'samsung-galaxy', 'android'])
 export const CAMERA_GUIDE_TOPICS = Object.freeze(['reopen', 'indicator', 'restart'])
 export const CAMERA_GUIDE_PLATFORM = Object.freeze({
@@ -89,11 +89,12 @@ export const CAMERA_INDICATOR_COPY = Object.freeze({
             },
             {
               "title": "Open Control Center",
-              "text": "Swipe down from the top-right corner. The app that is using or recently used the camera or microphone is shown at the top."
+              "text": "Swipe down from the top-right corner. A green field at the top shows that the camera or microphone is in use or was used recently.",
+              "edited": true
             },
             {
               "title": "See which app it is",
-              "text": "Tap the name at the top to see the details. It may be Safari, another app or a system label – not necessarily InfoOnTheGo."
+              "text": "Tap the green field to see which app it is. It may be Safari, another app or a system label – not necessarily InfoOnTheGo."
             }
           ],
           "restart": [
@@ -243,7 +244,8 @@ export const CAMERA_INDICATOR_COPY = Object.freeze({
             }
           ]
         }
-      }
+      },
+      "edited": "Edited illustration from a real screenshot – buttons and operator details removed. Your screen may look slightly different."
     }
   },
   "sv": {
@@ -317,11 +319,12 @@ export const CAMERA_INDICATOR_COPY = Object.freeze({
             },
             {
               "title": "Öppna Kontrollcenter",
-              "text": "Svep nedåt från det övre högra hörnet. Appen som använder eller nyligen har använt kameran eller mikrofonen visas högst upp."
+              "text": "Svep nedåt från det övre högra hörnet. Ett grönt fält högst upp visar att kameran eller mikrofonen används eller nyligen har använts.",
+              "edited": true
             },
             {
               "title": "Se vilken app det är",
-              "text": "Tryck på namnet högst upp för att se detaljerna. Det kan vara Safari, en annan app eller en systemetikett – inte nödvändigtvis InfoOnTheGo."
+              "text": "Tryck på det gröna fältet för att se vilken app det är. Det kan vara Safari, en annan app eller en systemetikett – inte nödvändigtvis InfoOnTheGo."
             }
           ],
           "restart": [
@@ -471,7 +474,8 @@ export const CAMERA_INDICATOR_COPY = Object.freeze({
             }
           ]
         }
-      }
+      },
+      "edited": "Bearbetad illustration från en riktig skärmbild – knappar och operatörsuppgifter borttagna. Din skärm kan se lite annorlunda ut."
     }
   }
 })

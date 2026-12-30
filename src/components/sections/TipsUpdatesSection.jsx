@@ -321,7 +321,7 @@ function cameraViewerImages(device, topic, copy) {
   return steps.map((step, i) => ({
     src: cameraGuideFile(`${device}-${topic}-step-${i + 1}.webp`),
     label: guideLabel(copy.visual.stepOf, i + 1, steps.length),
-    alt: `${step.title}. ${copy.visual.illustration}`,
+    alt: `${step.title}. ${step.edited ? copy.visual.edited : copy.visual.illustration}`,
   }))
 }
 
@@ -344,12 +344,14 @@ function CameraStepGuide({ device, topic, copy }) {
   const [showVideo, setShowVideo] = useState(false)
   const current = steps[step]
   const total = steps.length
+  // A step made from a real screenshot is marked as an edited illustration.
+  const caption = current.edited ? visual.edited : visual.illustration
   return (
     <div className="tips-camera-step">
       <figure className="tips-camera-step-image">
         <button aria-label={`${current.title}: ${visual.enlarge}`} className="tips-guide-image-open" onClick={() => setViewer(true)} type="button">
           <img
-            alt={`${current.title}. ${visual.illustration}`}
+            alt={`${current.title}. ${caption}`}
             decoding="async"
             height={CAMERA_GUIDE_IMAGE_SIZE.height}
             key={step}
@@ -357,7 +359,7 @@ function CameraStepGuide({ device, topic, copy }) {
             width={CAMERA_GUIDE_IMAGE_SIZE.width}
           />
         </button>
-        <figcaption>{visual.illustration}</figcaption>
+        <figcaption>{caption}</figcaption>
       </figure>
       <div className="tips-camera-step-text" aria-live="polite">
         <p className="tips-camera-step-count">{guideLabel(visual.stepOf, step + 1, total)}</p>

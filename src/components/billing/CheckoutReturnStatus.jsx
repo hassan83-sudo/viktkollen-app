@@ -98,7 +98,9 @@ export default function CheckoutReturnStatus({ checkoutId, onPaid, currentPlanKe
   }, [check, round])
 
   const message = t(`billing.checkoutStatus.${status.state}`, { defaultValue: t('billing.checkoutStatus.unknown') })
-  const tone = status.state === 'paid' ? 'form-success' : ['failed', 'review'].includes(status.state) ? 'form-error' : ''
+  // Failed, cancelled and review are shown in the red box below, so their text
+  // needs no separate error style of its own.
+  const tone = status.state === 'paid' ? 'form-success' : ''
   // A payment that did not go through is shown in red (30 Dec 2026). With an
   // active plan (for example a failed upgrade) the customer is told it is unchanged.
   const notCompleted = ['failed', 'cancelled'].includes(status.state)

@@ -69,6 +69,14 @@ describe('after the return from SumUp', () => {
     expect(screen.queryByText('Payment successful!')).toBeNull()
   })
 
+  it('keeps Subscriptions in the address when the failed status is shown', async () => {
+    serve({ ok: true, state: 'failed' })
+    render(<PlanComparison isAuthenticated userId="user-1" />)
+    await screen.findByRole('status')
+    await waitFor(() => expect(window.location.search).toBe(''))
+    expect(window.location.hash).toBe('#abonnemang')
+  })
+
   it('leaves admins on the subscription page', async () => {
     serve({ ok: true, state: 'paid', accessGranted: true, currentPeriodEnd: '2027-01-29T10:00:00.000Z' })
     render(<PlanComparison isAdmin isAuthenticated userId="user-1" />)

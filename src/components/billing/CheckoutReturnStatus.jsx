@@ -16,7 +16,10 @@ function clearReturnParam() {
   try {
     const url = new URL(window.location.href)
     url.searchParams.delete('vk_checkout')
-    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+    // SumUp returns to #installningar. Without the marker that address opens
+    // Account and app, so keep the customer on Subscriptions with the status.
+    const hash = url.hash === '#installningar' ? '#abonnemang' : url.hash
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${hash}`)
   } catch {
     /* Lämna adressen orörd. */
   }

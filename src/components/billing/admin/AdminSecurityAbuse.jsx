@@ -5,7 +5,7 @@ import { AdminPill } from './AdminParts.jsx'
 // Security & Abuse Monitoring (Sprint 3). Shows only what the existing
 // Security Center returns. Every signal without a verified source is listed
 // as not available. The disposable-email hook is shown as active only after
-// the server recorded a correctly signed call from Supabase Auth. No IP addresses or identities are shown here.
+// Supabase Auth itself ran the Postgres hook and it was recorded. No IP addresses or identities are shown here.
 
 const STATE_LEGEND = [
   { tone: 'red', text: 'Blockerat', note: 'Nekad av en verifierad serverregel' },

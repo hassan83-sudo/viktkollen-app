@@ -2,7 +2,7 @@ import { requireBillingAdmin } from '../billing/admin.js'
 import { aiRouteErrorCodes, sendSafeAiError, setNoStoreHeaders } from '../aiRouteErrors.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 
-// When Supabase last made a correctly signed Before User Created call. null
+// When Supabase Auth last ran the Before User Created Postgres hook. null
 // when the database has no such record (or predates Sprint 4B): the admin
 // view then never shows the protection as active.
 async function readAuthHookState(client) {

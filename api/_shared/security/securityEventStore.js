@@ -1,8 +1,6 @@
-import { createHash } from 'node:crypto'
-
 import { waitUntil as vercelWaitUntil } from '@vercel/functions'
 
-import { createSupabaseAdminClient, getSupabaseAdminConfig } from '../supabaseServer.js'
+import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { classifySecurityEvent } from '../../../src/services/security/securityEvents.js'
 import { sendConfirmedMonitorAlert } from '../monitor/monitorAlert.js'
 
@@ -53,54 +51,6 @@ export function queueSecurityEvent(input, options = {}) {
     (waitUntilOverride || vercelWaitUntil)(pending)
   } catch {
     // Outside a Vercel request (tests, local scripts) the promise still runs.
-  }
-  return pending
-}
-
-// Before User Created hook (Sprint 4B). Only a SHA-256 of the webhook id is
-// stored, to drop Supabase retries of the same call. No email, domain, IP,
-// secret or payload leaves the hook. Telemetry is written only when the
-// database this function talks to is the project the hook was set up for
-// (AUTH_HOOK_TELEMETRY_PROJECT_REF), so a Preview that shares another
-// database can never add statistics there.
-export function authHookTelemetryEnabled(env = process.env) {
-  const expected = String(env.AUTH_HOOK_TELEMETRY_PROJECT_REF || '').trim()
-  if (!/^[a-z0-9]{20}$/.test(expected)) return false
-  const url = getSupabaseAdminConfig(env).url
-  try {
-    return new URL(url).hostname === `${expected}.supabase.co`
-  } catch {
-    return false
-  }
-}
-
-export function authHookReceipt(webhookId) {
-  const id = String(webhookId || '')
-  return id ? createHash('sha256').update(`before-user-created:${id}`).digest('hex') : ''
-}
-
-export async function recordAuthHookOutcome({ blocked, webhookId }, { client, env = process.env } = {}) {
-  const receipt = authHookReceipt(webhookId)
-  if (!receipt || typeof blocked !== 'boolean') return false
-  if (client === undefined && !authHookTelemetryEnabled(env)) return false
-  try {
-    const store = client === undefined ? createSupabaseAdminClient(env) : client
-    if (!store || typeof store.rpc !== 'function') return false
-    const { data, error } = await store.rpc('security_center_record_auth_hook', { p_blocked: blocked, p_receipt: receipt })
-    return !error && (data === 'recorded' || data === 'duplicate')
-  } catch {
-    return false
-  }
-}
-
-// Runs after the hook has answered Supabase: handed to Vercel waitUntil so
-// the signup is never held up by the statistics write. Never throws.
-export function queueAuthHookOutcome(input, options = {}) {
-  const pending = recordAuthHookOutcome(input, options).catch(() => false)
-  try {
-    (waitUntilOverride || vercelWaitUntil)(pending)
-  } catch {
-    // Outside a Vercel request the promise still runs.
   }
   return pending
 }

@@ -1,8 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
-import { Webhook } from 'standardwebhooks'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import handler from './index.js'
 import * as billing from '../_shared/billing/aiTextLiveBilling.js'
@@ -263,48 +261,6 @@ describe('AI route dispatch on /api/ai', () => {
     const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'))
     expect(vercel.rewrites).toContainEqual({ source: '/api/security-center', destination: '/api/ai?__vk_route=security-center' })
     expect(countDeployableFunctions().some((file) => file.replaceAll('\\', '/').includes('/api/security-center/'))).toBe(false)
-  })
-
-  it('serves the disposable-mail Auth hook on the existing AI function without a new Vercel rewrite', async () => {
-    const secret = `whsec_${Buffer.alloc(32, 7).toString('base64')}`
-    process.env.AUTH_HOOK_SECRET = `v1,${secret}`
-    const fetchImpl = vi.fn()
-    vi.stubGlobal('fetch', fetchImpl)
-    const signedHookRequest = (id, email) => {
-      const payload = JSON.stringify({ metadata: { name: 'before-user-created' }, user: { email } })
-      const request = Readable.from([Buffer.from(payload)])
-      request.headers = {
-        'content-type': 'application/json',
-        'webhook-id': id,
-        'webhook-signature': new Webhook(secret).sign(id, new Date(), payload),
-        'webhook-timestamp': String(Math.floor(Date.now() / 1000)),
-      }
-      request.method = 'POST'
-      request.query = { __vk_route: 'auth-before-user-created' }
-      request.url = '/api/ai?__vk_route=auth-before-user-created'
-      return request
-    }
-    const allowed = createResponse()
-    await handler(signedHookRequest('msg_allowed', 'name@outlook.com'), allowed)
-    expect(allowed.statusCode).toBe(200)
-    const blocked = createResponse()
-    await handler(signedHookRequest('msg_blocked', 'temp@yopmail.com'), blocked)
-    expect(blocked.statusCode).toBe(400)
-    const unsigned = createResponse()
-    await handler({
-      body: { user: { email: 'temp@yopmail.com' } },
-      headers: { authorization: `Bearer ${secret}` },
-      method: 'POST',
-      query: { __vk_route: 'auth-before-user-created' },
-      url: '/api/ai?__vk_route=auth-before-user-created',
-    }, unsigned)
-    expect(unsigned.statusCode).toBe(401)
-    expect(fetchImpl).not.toHaveBeenCalled()
-    const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'))
-    expect(vercel.crons).toEqual([{ path: '/api/billing/sumup-renewal', schedule: '15 3 * * *' }])
-    expect(vercel.rewrites.some((row) => String(row.source || '').includes('auth-hooks'))).toBe(false)
-    expect(countDeployableFunctions().some((file) => file.replaceAll('\\', '/').includes('/api/auth-hooks/'))).toBe(false)
-    delete process.env.AUTH_HOOK_SECRET
   })
 
   it('fails closed for an unknown __vk_route before legacy auth and the provider', async () => {

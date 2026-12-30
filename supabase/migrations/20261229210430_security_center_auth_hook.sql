@@ -1,8 +1,8 @@
 -- Sprint 4B: statistics for the Before User Created hook (disposable email).
 -- Additive only. Stores no email, domain, IP address, secret or payload:
---  * auth_hook_receipts: SHA-256 of the webhook id, kept 7 days, so Supabase
+--  * auth_hook_receipts: SHA-256 of the hook call id, kept 7 days, so Supabase
 --    retries of one call are counted once.
---  * auth_hook_status: when Supabase last made a correctly signed call, so the
+--  * auth_hook_status: when Supabase Auth last ran the hook, so the
 --    admin view shows the protection as active only on that evidence.
 --  * events: blocked attempts as the new type DISPOSABLE_SIGNUP_BLOCKED,
 --    aggregated per 60 seconds like every other Security Center event.

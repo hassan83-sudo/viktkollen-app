@@ -124,9 +124,10 @@ function summarizeType(events, type) {
   }
 }
 
-// The disposable-email hook counts as active only on evidence: Supabase made
-// a correctly signed call that the server recorded. A configuration flag or
-// an old record is not enough; after AUTH_HOOK_STALE_DAYS without a verified
+// The disposable-email hook counts as active only on evidence: a call that
+// Supabase Auth itself made to the Postgres hook (only Auth may run it),
+// recorded in the database. A configuration flag or an old record is not
+// enough; after AUTH_HOOK_STALE_DAYS without a verified
 // call the row says so instead of claiming the protection is running.
 export const AUTH_HOOK_STALE_DAYS = 14
 

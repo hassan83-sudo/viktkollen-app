@@ -81,15 +81,15 @@ def hide_dnd_moon(im: Image.Image) -> Image.Image:
 def english_camera_labels(im: Image.Image, mode: str) -> Image.Image:
     """Replace Swedish camera chrome: BILD→PHOTO, Ta om→Retake, Använd bild→Use Photo."""
     im = im.convert('RGB')
-    d = ImageDraw.Draw(im)
     if mode == 'live':
-        box = (W // 2 - 78, 1786, W // 2 + 78, 1858)
-        d.rounded_rectangle(box, radius=22, fill=(12, 12, 12))
-        d.rounded_rectangle(box, radius=22, outline=(255, 214, 10), width=4)
-        fnt = font(FONT_BOLD, 30)
+        d = ImageDraw.Draw(im)
+        # Cover the original BILD letters on the dark pill. Yellow text only, no extra frame.
+        d.rectangle((W // 2 - 90, 1748, W // 2 + 90, 1862), fill=(0, 0, 0))
+        fnt = font(FONT_BOLD, 26)
         t = 'PHOTO'
-        d.text(((W - d.textlength(t, font=fnt)) / 2, 1804), t, fill=(255, 214, 10), font=fnt)
+        d.text(((W - d.textlength(t, font=fnt)) / 2, 1792), t, fill=(255, 214, 10), font=fnt)
     elif mode == 'preview':
+        d = ImageDraw.Draw(im)
         d.rectangle((0, 1688, W, H), fill=(0, 0, 0))
         fnt = font(FONT_REG, 38)
         d.text((52, 1788), 'Retake', fill=WHITE, font=fnt)
@@ -99,9 +99,9 @@ def english_camera_labels(im: Image.Image, mode: str) -> Image.Image:
 
 
 def camera_mode_for_frame(i: int) -> str | None:
-    if 47 <= i <= 105:
+    if 52 <= i <= 88:
         return 'live'
-    if 106 <= i <= 147:
+    if 110 <= i <= 142:
         return 'preview'
     return None
 
@@ -248,35 +248,27 @@ def build(out_dir: Path) -> dict:
             emit(im, caption, cap_y, arrow, need)
 
         scan_arrow = (*sx(400, 820), 'down')
-        photo_arrow = (*sx(256, 938), 'down')
+        # Tip toward shutter centre; shaft sits in the black just above the white button.
+        photo_arrow = (W // 2, 1578, 'down')
         use_arrow = (W - 200, 1768, 'down')  # tip just above Use Photo
         pineapple_arrow = (*sx(200, 188), 'left')
         again_arrow = (*sx(256, 640), 'down')
         close_arrow = (*sx(470, 108), 'up')
 
-        # Source map (1-based): home 1–46, camera 52–88, Use Photo from 110,
-        # Identifying 148–215, settled result 244–276 (white Close), Home 331–375.
-        # Skip shutter black 89–105 (the 5.6–6.2s gap) and result scroll 278–325.
+        # Hard cuts only. Skip camera-open 41–51, shutter 89–109, Identifying slide 143–147, result scroll 278–325.
 
         home = grab_i(20)
-        play(1, 46, 'Tap Scan', 168, scan_arrow)
-        hold_until(home, 'Tap Scan', 168, scan_arrow, 46, 3.0)
+        play(1, 40, 'Tap Scan', 168, scan_arrow)
+        hold_until(home, 'Tap Scan', 168, scan_arrow, 40, 3.0)
 
-        play(47, 51, None, 168, None)  # camera opening — no shutter arrow yet
         cam = grab_i(80)
         play(52, 88, 'Take the photo', 168, photo_arrow)
         hold_until(cam, 'Take the photo', 168, photo_arrow, 88 - 52 + 1, 2.5)
 
         preview = grab_i(120)
-        fade_n = 5
-        for s in range(1, fade_n + 1):
-            blended = Image.blend(cam, preview, s / (fade_n + 1))
-            show_arrow = s >= 3
-            emit(blended, 'Tap Use Photo' if show_arrow else None, 168, use_arrow if show_arrow else None, 1)
         play(110, 142, 'Tap Use Photo', 168, use_arrow)
-        hold_until(preview, 'Tap Use Photo', 168, use_arrow, 142 - 110 + 1 + fade_n, 2.5)
+        hold_until(preview, 'Tap Use Photo', 168, use_arrow, 142 - 110 + 1, 2.5)
 
-        play(143, 147, None, 220, None)
         play(148, 215, 'Identifying', 220, None)  # real duration, 1×
 
         result = grab_i(250)

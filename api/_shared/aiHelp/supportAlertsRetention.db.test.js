@@ -95,11 +95,20 @@ describe('support email alerts', () => {
     expect(await claim()).toEqual([again])
   })
 
-  it('never alerts tickets idle for more than three days or no longer waiting', async () => {
-    await ticket(free, { minutes: 4 * 24 * 60 })
+  it('still alerts a ticket that arrived during an outage, and never one that is no longer waiting', async () => {
+    const duringOutage = await ticket(free, { minutes: 5 * 24 * 60 })
     const handled = await ticket(paid)
     await db.query(`update support.tickets set notification_pending = false where id = $1`, [handled.id])
-    expect(await claim()).toEqual([])
+    expect((await claim()).map((r) => r.ticket_id)).toEqual([duringOutage.id])
+  })
+
+  it('sends a backlog at most 20 per run and catches up on the following runs', async () => {
+    await markSent(await claim(50))
+    for (let i = 0; i < 25; i++) await ticket(free, { minutes: 60 - i })
+    const first = await claim()
+    expect(first).toHaveLength(20)
+    await markSent(first)
+    expect(await claim()).toHaveLength(5)
   })
 })
 

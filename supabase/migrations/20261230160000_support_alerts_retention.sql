@@ -6,7 +6,10 @@
 --    the same terms (priority, then age); there is no plan or lane condition.
 -- 2. Baseline: every ticket version that is pending when this migration runs
 --    is marked 'skipped', so turning alerts on does not mail old tickets.
---    A ticket version older than 3 days is never alerted either.
+--    The baseline and the schedule (step 4) are in this one migration, so
+--    alerts start exactly where the baseline ends. There is no age limit
+--    afterwards: a ticket that arrives during a mail or scheduler outage is
+--    still alerted when the service is back, at most 20 per run.
 -- 3. purge_closed_tickets deletes answered or resolved tickets 24 months after
 --    their last activity (attachments and alert rows cascade). Runs daily.
 -- 4. Schedules /api/support-alerts every 5 minutes with the existing Vault
@@ -32,7 +35,6 @@ language sql security invoker set search_path = '' as $$
     from support.tickets t
     where t.notification_pending
       and t.status in ('open','in_progress')
-      and t.updated_at > pg_catalog.now() - interval '3 days'
       and not exists (
         select 1 from support.alert_deliveries d
         where d.ticket_id = t.id and d.ticket_version = t.version

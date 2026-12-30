@@ -33,7 +33,7 @@ describe('Tips & Updates', () => {
       'AI Accuracy & Ongoing Improvements',
       'Payment information',
       'Payment or subscription issues?',
-      'Camera indicator on iPhone',
+      'Camera privacy indicator',
       'Install or open InfoOnTheGo',
       'Create your account',
       'Scan & Get Info',
@@ -68,31 +68,28 @@ describe('Tips & Updates', () => {
     expect([...view.querySelectorAll('.tips-card-title')].map((n) => n.textContent)).toContain('Payment information')
   })
 
-  it('explains the iPhone camera indicator in Important information, after the payment cards', () => {
+  it('explains the camera privacy indicator in Important information, after the payment cards', () => {
     const onOpenSupport = vi.fn()
     const view = render({ isAuthenticated: true, onOpenSupport })
-    const card = [...view.querySelectorAll('details.tips-card')].find((c) => c.querySelector('.tips-card-title').textContent === 'Camera indicator on iPhone')
+    const card = view.querySelector('details.tips-camera-card')
+    expect(card.querySelector('.tips-card-title').textContent).toBe('Camera privacy indicator')
     expect(card.closest('section').getAttribute('aria-labelledby')).toBe('tips-important')
-    expect(card.classList.contains('tips-card-important')).toBe(true)
     expect(card.previousElementSibling.querySelector('.tips-card-title').textContent).toBe('Payment or subscription issues?')
-    expect([...card.querySelectorAll('.tips-card-body > p')].map((p) => p.textContent)).toEqual([
-      'The green indicator on your iPhone shows when the camera is being accessed.',
-    ])
+    expect(card.querySelector('.tips-card-summary').textContent).toBe('Learn what the camera indicator means on your device.')
     expect(card.querySelector('.tips-card-body > h4').textContent).toBe('If the green indicator remains visible when you are not using the camera, try the following:')
     expect([...card.querySelectorAll('.tips-card-body > ul > li')].map((li) => li.textContent)).toEqual([
       'Close and reopen InfoOnTheGo.',
-      'Check Control Center to see which app is using or has recently used the camera.',
-      'Restart your iPhone.',
+      'Check Control Center or the quick panel to see which app is using or has recently used the camera.',
+      'Restart your phone.',
       'If the issue continues, contact Customer Service.',
     ])
-    expect(card.textContent).not.toMatch(/privacy feature|necessarily mean/)
-    // Nothing of the visual guides is loaded while the card is closed.
+    // Nothing of the visual guides is rendered while the card is closed.
     expect(card.querySelectorAll('.tips-camera-guides, img, video')).toHaveLength(0)
     act(() => [...card.querySelectorAll('button')].find((b) => b.textContent === 'Contact Customer Service').click())
     expect(onOpenSupport).toHaveBeenCalledTimes(1)
   })
 
-  it('shows image and video guides for iPhone with Face ID and with a Home button, only when opened', () => {
+  it('keeps Visual guides, every device and every guide closed until chosen, one step at a time', () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve())
     const view = render({ isAuthenticated: true, onOpenSupport: vi.fn() })
     const card = view.querySelector('details.tips-camera-card')
@@ -101,48 +98,93 @@ describe('Tips & Updates', () => {
       card.dispatchEvent(new Event('toggle'))
     })
     const guides = card.querySelector('.tips-camera-guides')
-    expect(guides.querySelector('h4').textContent).toBe('Visual guides')
-    const select = guides.querySelector('select')
-    expect([...select.options].map((o) => [o.value, o.textContent])).toEqual([
-      ['face-id', 'iPhone with Face ID'], ['home-button', 'iPhone with a Home button'],
-    ])
-    for (const model of ['face-id', 'home-button']) {
-      act(() => {
-        const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set
-        setter.call(select, model)
-        select.dispatchEvent(new Event('change', { bubbles: true }))
-      })
-      expect([...guides.querySelectorAll('.tips-camera-topic h5')].map((h) => h.textContent)).toEqual([
-        'Close and reopen InfoOnTheGo', 'Check the camera indicator in Control Center', 'Restart your iPhone',
-      ])
-      const imgs = [...guides.querySelectorAll('.tips-camera-topic img')]
-      expect(imgs.map((img) => img.getAttribute('src'))).toEqual(['reopen', 'control-center', 'restart']
-        .map((topic) => `/guides/camera/${model}-${topic}-all-steps.webp?v=20261230`))
-      expect(imgs.every((img) => img.getAttribute('loading') === 'lazy')).toBe(true)
-      expect(guides.querySelector('.tips-camera-topic source[media="(max-width: 599px)"]').getAttribute('srcset'))
-        .toBe(`/guides/camera/${model}-reopen-all-steps-1col.webp?v=20261230`)
-      const video = guides.querySelector('video')
-      expect(video.getAttribute('src')).toBe(`/guides/camera/${model}-video.mp4?v=20261230`)
-      expect(video.getAttribute('poster')).toBe(`/guides/camera/${model}-poster.webp?v=20261230`)
+    const toggle = guides.querySelector('.tips-expander')
+    expect(toggle.textContent).toContain('Visual guides')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(guides.textContent).toContain('Guides are hidden until opened.')
+    expect(card.querySelectorAll('img, video, .tips-camera-device')).toHaveLength(0)
+    expect([...card.querySelectorAll('button')].some((b) => b.textContent === 'Contact Customer Service')).toBe(true)
+
+    act(() => toggle.click())
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    const devices = [...guides.querySelectorAll('.tips-camera-device')]
+    expect(devices.map((b) => b.textContent)).toEqual(['iPhone with Face ID', 'iPhone with a Home button', 'Samsung Galaxy', 'Other Android phones'])
+    expect(devices.every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true)
+    expect(card.querySelectorAll('img, video, .tips-camera-guide')).toHaveLength(0)
+
+    const expectations = {
+      'iphone-face-id': /orange dot means only the microphone/,
+      'iphone-home-button': /orange dot means only the microphone/,
+      'samsung-galaxy': /Samsung Galaxy phones, a green icon or dot/,
+      android: /Android 12 and later/,
+    }
+    Object.entries(expectations).forEach(([device, about], index) => {
+      act(() => guides.querySelectorAll('.tips-camera-device')[index].click())
+      const panel = guides.querySelector('.tips-camera-device-guides')
+      expect(panel.textContent).toMatch(about)
+      expect(panel.textContent).toContain('not necessarily InfoOnTheGo')
+      const guideButtons = [...panel.querySelectorAll('.tips-camera-guide > .tips-expander')]
+      expect(guideButtons.map((b) => b.textContent.replace(/[+−]$/, ''))).toEqual(['Close and reopen the app', 'Check the camera indicator', 'Restart your phone'])
+      expect(guideButtons.every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true)
+      expect(panel.querySelectorAll('img, video')).toHaveLength(0)
+
+      act(() => guideButtons[1].click())
+      expect(panel.querySelectorAll('img')).toHaveLength(1)
+      const img = () => panel.querySelector('.tips-camera-step img')
+      expect(img().getAttribute('src')).toBe(`/guides/camera/${device}-indicator-step-1.webp?v=20261230b`)
+      expect([img().getAttribute('width'), img().getAttribute('height')]).toEqual(['760', '1360'])
+      expect(panel.querySelector('.tips-camera-step figcaption').textContent).toContain('Illustration')
+      const press = (label) => act(() => [...panel.querySelectorAll('.tips-camera-step-nav button')].find((b) => b.textContent.includes(label)).click())
+      expect(panel.querySelector('.tips-camera-step-nav span').textContent).toBe('1 / 3')
+      press('Next')
+      expect(img().getAttribute('src')).toBe(`/guides/camera/${device}-indicator-step-2.webp?v=20261230b`)
+      press('Next')
+      expect(panel.querySelector('.tips-camera-step-nav span').textContent).toBe('3 / 3')
+      expect([...panel.querySelectorAll('.tips-camera-step-nav button')].find((b) => b.textContent.includes('Next')).disabled).toBe(true)
+      press('Previous')
+      expect(img().getAttribute('src')).toBe(`/guides/camera/${device}-indicator-step-2.webp?v=20261230b`)
+      // The video is only added when asked for, and does not play by itself.
+      expect(panel.querySelectorAll('video')).toHaveLength(0)
+      act(() => panel.querySelector('.tips-camera-video-open').click())
+      const video = panel.querySelector('video')
+      expect(video.getAttribute('src')).toBe(`/guides/camera/${device}-indicator-video.mp4?v=20261230b`)
       expect(video.getAttribute('preload')).toBe('none')
       expect(video.hasAttribute('autoplay')).toBe(false)
-    }
+    })
     expect(play).not.toHaveBeenCalled()
 
-    // Step by step with Previous and Next in the existing viewer.
-    act(() => [...guides.querySelectorAll('.tips-camera-topic')][2].querySelector('.tips-guide-steps').click())
+    // The image still opens full size, at the current step, with Previous and Next.
+    act(() => guides.querySelector('.tips-camera-step .tips-guide-image-open').click())
     const dialog = document.querySelector('.tips-viewer[role="dialog"]')
-    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/camera/home-button-restart-step-1.webp?v=20261230')
+    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/camera/android-indicator-step-2.webp?v=20261230b')
     act(() => [...dialog.querySelectorAll('button')].find((b) => b.textContent.includes('Next')).click())
-    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/camera/home-button-restart-step-2.webp?v=20261230')
-    act(() => [...dialog.querySelectorAll('button')].find((b) => b.textContent.includes('Previous')).click())
-    act(() => [...dialog.querySelectorAll('button')].find((b) => b.textContent.includes('Previous')).click())
-    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/camera/home-button-restart-all-steps.webp?v=20261230')
+    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/camera/android-indicator-step-3.webp?v=20261230b')
     act(() => dialog.querySelector('.tips-viewer-close').click())
     expect(document.querySelector('.tips-viewer')).toBeNull()
-    // Contact Customer Service stays in the card.
-    expect([...card.querySelectorAll('button')].some((b) => b.textContent === 'Contact Customer Service')).toBe(true)
     play.mockRestore()
+  })
+
+  it('reserves the height of every install guide image so the page does not jump while scrolling', () => {
+    const view = render({ isAuthenticated: true })
+    const card = view.querySelector('details.tips-install-card')
+    act(() => {
+      card.open = true
+      card.dispatchEvent(new Event('toggle'))
+    })
+    const select = card.querySelector('select')
+    for (const option of [...select.options]) {
+      act(() => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set
+        setter.call(select, option.value)
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      const img = card.querySelector('.tips-guide-image img')
+      expect([img.getAttribute('width'), img.getAttribute('height')]).toEqual(['2400', '1300'])
+      for (const source of card.querySelectorAll('.tips-guide-image source')) {
+        expect(Number(source.getAttribute('width'))).toBeGreaterThan(0)
+        expect(Number(source.getAttribute('height'))).toBeGreaterThan(0)
+      }
+    }
   })
 
   it('keeps the news about more scans and the app stores in one card', () => {

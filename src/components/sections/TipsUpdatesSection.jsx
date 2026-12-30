@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import MoreScansRequest from '../billing/MoreScansRequest.jsx'
 import { freeTrialAllowance, pricingCopy, publicPricingPlans } from '../../content/pricingPlans.js'
-import { CAMERA_GUIDE_MODELS, CAMERA_GUIDE_STEPS, CAMERA_GUIDE_TOPICS, cameraGuideFile, cameraIndicatorCopy } from '../../content/cameraIndicator.js'
+import { CAMERA_GUIDE_DEVICES, CAMERA_GUIDE_IMAGE_SIZE, CAMERA_GUIDE_PLATFORM, CAMERA_GUIDE_TOPICS, cameraGuideFile, cameraIndicatorCopy, guideLabel } from '../../content/cameraIndicator.js'
 import { INSTALL_GUIDES, suggestedInstallGuide } from '../../content/installGuides.js'
 import GuideImageViewer from './GuideImageViewer.jsx'
 import './TipsUpdatesSection.css'
@@ -187,8 +187,9 @@ function guideFile(guide, name) {
 }
 
 function installImageSources(guide) {
-  const sources = [{ media: '(max-width: 599px)', srcSet: guideFile(guide, 'all-steps-2col.webp') }]
-  if (guide.tabletColumns === 3) sources.push({ media: '(max-width: 899px)', srcSet: guideFile(guide, 'all-steps-3col.webp') })
+  const size = guide.sizes || {}
+  const sources = [{ media: '(max-width: 599px)', srcSet: guideFile(guide, 'all-steps-2col.webp'), size: size.phone }]
+  if (guide.tabletColumns === 3) sources.push({ media: '(max-width: 899px)', srcSet: guideFile(guide, 'all-steps-3col.webp'), size: size.tablet })
   return sources
 }
 
@@ -215,8 +216,10 @@ function InstallGuideMedia({ guide }) {
       <figure className="tips-guide-image">
         <button className="tips-guide-image-open" type="button" onClick={() => setViewer(0)} aria-label={`${guide.title}: open all steps in full size`}>
           <picture>
-            {sources.map((source) => <source key={source.media} media={source.media} srcSet={source.srcSet} />)}
-            <img alt={`${guide.title}: all steps`} decoding="async" loading="lazy" src={guideFile(guide, 'all-steps.webp')} />
+            {sources.map((source) => (
+              <source height={source.size?.[1]} key={source.media} media={source.media} srcSet={source.srcSet} width={source.size?.[0]} />
+            ))}
+            <img alt={`${guide.title}: all steps`} decoding="async" height={guide.sizes?.wide?.[1]} loading="lazy" src={guideFile(guide, 'all-steps.webp')} width={guide.sizes?.wide?.[0]} />
           </picture>
         </button>
         <figcaption>All steps · tap to open full size</figcaption>
@@ -312,68 +315,120 @@ function PricingPlansCard() {
   )
 }
 
-// Viewer images for one camera guide topic: all steps first, then each step.
-function cameraViewerImages(model, topic, copy) {
-  const base = `${model}-${topic}`
-  return [
-    {
-      src: cameraGuideFile(`${base}-all-steps.webp`),
-      sources: [{ media: '(max-width: 599px)', srcSet: cameraGuideFile(`${base}-all-steps-1col.webp`) }],
-      fit: 'width',
-      label: copy.visual.allSteps,
-      alt: `${copy.visual.topics[topic]}: ${copy.visual.allSteps}`,
-    },
-    ...Array.from({ length: CAMERA_GUIDE_STEPS }, (_, i) => ({
-      src: cameraGuideFile(`${base}-step-${i + 1}.webp`),
-      label: copy.visual.step(i + 1, CAMERA_GUIDE_STEPS),
-      alt: `${copy.visual.topics[topic]}: ${copy.visual.step(i + 1, CAMERA_GUIDE_STEPS)}`,
-    })),
-  ]
+// Viewer images for one camera guide: its three steps, one at a time.
+function cameraViewerImages(device, topic, copy) {
+  const steps = copy.visual.steps[device][topic]
+  return steps.map((step, i) => ({
+    src: cameraGuideFile(`${device}-${topic}-step-${i + 1}.webp`),
+    label: guideLabel(copy.visual.stepOf, i + 1, steps.length),
+    alt: `${step.title}. ${copy.visual.illustration}`,
+  }))
 }
 
-// Image and video guides for the camera indicator, for iPhone with Face ID and
-// iPhone with a Home button. Only rendered while the card is open; images load
-// lazily and the video only when Play is pressed.
-function CameraVisualGuides({ copy }) {
-  const [model, setModel] = useState(CAMERA_GUIDE_MODELS[0])
-  const [viewer, setViewer] = useState(null)
-  const visual = copy.visual
+function Expander({ expanded, onToggle, controls, children, level = 'section' }) {
   return (
-    <section className="tips-camera-guides" aria-labelledby="tips-camera-guides-title">
-      <h4 id="tips-camera-guides-title">{visual.title}</h4>
-      <label className="tips-install-picker">
-        <span className="tips-visually-hidden">{visual.model}</span>
-        <select value={model} onChange={(event) => setModel(event.target.value)}>
-          {CAMERA_GUIDE_MODELS.map((item) => <option key={item} value={item}>{visual.models[item]}</option>)}
-        </select>
-      </label>
-      {CAMERA_GUIDE_TOPICS.map((topic) => (
-        <div className="tips-guide-media tips-camera-topic" key={`${model}-${topic}`}>
-          <h5>{visual.topics[topic]}</h5>
-          <figure className="tips-guide-image">
-            <button className="tips-guide-image-open" type="button" onClick={() => setViewer({ topic, start: 0 })} aria-label={`${visual.topics[topic]}: ${visual.open}`}>
-              <picture>
-                <source media="(max-width: 599px)" srcSet={cameraGuideFile(`${model}-${topic}-all-steps-1col.webp`)} />
-                <img alt={`${visual.topics[topic]}: ${visual.allSteps}`} decoding="async" loading="lazy" src={cameraGuideFile(`${model}-${topic}-all-steps.webp`)} />
-              </picture>
-            </button>
-            <figcaption>{visual.allSteps} · {visual.open}</figcaption>
-          </figure>
-          <button className="tips-launch-all tips-guide-steps" type="button" onClick={() => setViewer({ topic, start: 1 })}>{visual.stepByStep}</button>
-        </div>
-      ))}
-      <figure className="tips-guide-video" key={`video-${model}`}>
-        <GuideVideo label={`${copy.title}: ${visual.models[model]}`} poster={cameraGuideFile(`${model}-poster.webp`)} src={cameraGuideFile(`${model}-video.mp4`)} />
-        <figcaption>{visual.video}</figcaption>
+    <button aria-controls={controls} aria-expanded={expanded} className={`tips-expander tips-expander-${level}`} onClick={onToggle} type="button">
+      <span>{children}</span>
+      <span aria-hidden="true" className="tips-expander-sign">{expanded ? '−' : '+'}</span>
+    </button>
+  )
+}
+
+// One guide, one step at a time with Previous and Next. Only the current
+// step's image is requested; the video is added only when asked for.
+function CameraStepGuide({ device, topic, copy }) {
+  const visual = copy.visual
+  const steps = visual.steps[device][topic]
+  const [step, setStep] = useState(0)
+  const [viewer, setViewer] = useState(false)
+  const [showVideo, setShowVideo] = useState(false)
+  const current = steps[step]
+  const total = steps.length
+  return (
+    <div className="tips-camera-step">
+      <figure className="tips-camera-step-image">
+        <button aria-label={`${current.title}: ${visual.enlarge}`} className="tips-guide-image-open" onClick={() => setViewer(true)} type="button">
+          <img
+            alt={`${current.title}. ${visual.illustration}`}
+            decoding="async"
+            height={CAMERA_GUIDE_IMAGE_SIZE.height}
+            key={step}
+            src={cameraGuideFile(`${device}-${topic}-step-${step + 1}.webp`)}
+            width={CAMERA_GUIDE_IMAGE_SIZE.width}
+          />
+        </button>
+        <figcaption>{visual.illustration}</figcaption>
       </figure>
+      <div className="tips-camera-step-text" aria-live="polite">
+        <p className="tips-camera-step-count">{guideLabel(visual.stepOf, step + 1, total)}</p>
+        <h6>{current.title}</h6>
+        <p>{current.text}</p>
+      </div>
+      <div className="tips-camera-step-nav">
+        <button disabled={step === 0} onClick={() => setStep((n) => Math.max(0, n - 1))} type="button">‹ {visual.previous}</button>
+        <span>{guideLabel(visual.counter, step + 1, total)}</span>
+        <button disabled={step === total - 1} onClick={() => setStep((n) => Math.min(total - 1, n + 1))} type="button">{visual.next} ›</button>
+      </div>
+      {showVideo ? (
+        <figure className="tips-guide-video tips-camera-video">
+          <GuideVideo label={`${visual.videoLabel}: ${visual.guides[topic]}`} poster={cameraGuideFile(`${device}-${topic}-step-1.webp`)} src={cameraGuideFile(`${device}-${topic}-video.mp4`)} />
+        </figure>
+      ) : (
+        <button className="tips-launch-all tips-camera-video-open" onClick={() => setShowVideo(true)} type="button">{visual.video}</button>
+      )}
       {viewer ? (
-        <GuideImageViewer
-          images={cameraViewerImages(model, viewer.topic, copy)}
-          onClose={() => setViewer(null)}
-          start={viewer.start}
-          title={visual.topics[viewer.topic]}
-        />
+        <GuideImageViewer images={cameraViewerImages(device, topic, copy)} onClose={() => setViewer(false)} start={step} title={visual.guides[topic]} />
       ) : null}
+    </div>
+  )
+}
+
+// Visual guides: closed by default. Nothing about a device is shown or loaded
+// until the customer chooses it, and each guide stays closed until opened.
+function CameraVisualGuides({ copy }) {
+  const visual = copy.visual
+  const [open, setOpen] = useState(false)
+  const [device, setDevice] = useState(null)
+  const [topic, setTopic] = useState(null)
+  const platform = device ? CAMERA_GUIDE_PLATFORM[device] : null
+  const chooseDevice = (next) => {
+    setDevice((current) => (current === next ? null : next))
+    setTopic(null)
+  }
+  return (
+    <section className="tips-camera-guides" aria-label={visual.title}>
+      <Expander controls="tips-camera-guides-body" expanded={open} onToggle={() => setOpen((value) => !value)}>{visual.title}</Expander>
+      {open ? (
+        <div className="tips-camera-guides-body" id="tips-camera-guides-body">
+          <h5>{visual.chooseDevice}</h5>
+          <ul className="tips-camera-devices">
+            {CAMERA_GUIDE_DEVICES.map((item) => (
+              <li key={item}>
+                <button aria-pressed={device === item} className="tips-camera-device" onClick={() => chooseDevice(item)} type="button">{visual.devices[item]}</button>
+              </li>
+            ))}
+          </ul>
+          {device ? (
+            <div className="tips-camera-device-guides">
+              <h5>{visual.devices[device]}</h5>
+              <p>{visual.about[platform]}</p>
+              <p>{visual.appName}</p>
+              <p className="tips-camera-note">{visual.media[platform]}</p>
+              {CAMERA_GUIDE_TOPICS.map((item) => {
+                const id = `tips-camera-guide-${item}`
+                return (
+                  <div className="tips-camera-guide" key={`${device}-${item}`}>
+                    <Expander controls={id} expanded={topic === item} level="guide" onToggle={() => setTopic((current) => (current === item ? null : item))}>
+                      {visual.guides[item]}
+                    </Expander>
+                    {topic === item ? <div id={id}><CameraStepGuide copy={copy} device={device} topic={item} /></div> : null}
+                  </div>
+                )
+              })}
+            </div>
+          ) : null}
+        </div>
+      ) : <p className="tips-camera-note">{visual.hidden}</p>}
     </section>
   )
 }

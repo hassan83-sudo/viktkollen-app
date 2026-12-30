@@ -730,24 +730,208 @@ body.tips-viewer-open .bottom-nav { display: none !important; }
   }
 }
 
-/* Camera indicator: visual guides for iPhone with Face ID or a Home button. */
+/* Camera privacy indicator: Visual guides (closed by default), four devices
+   and three guides each, one step at a time. */
 .tips-camera-guides {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   margin: 6px 0 14px;
 }
 
-.tips-camera-guides h4,
-.tips-camera-topic h5 {
-  margin: 0;
+.tips-expander {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  border-radius: 14px;
+  background: rgba(30, 41, 70, 0.75);
+  color: inherit;
+  font-weight: 800;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
 }
 
-.tips-camera-topic h5 {
+.tips-expander-guide {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.tips-expander-sign {
+  flex: none;
+  color: #93c5fd;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.tips-expander:focus-visible,
+.tips-camera-device:focus-visible,
+.tips-camera-step-nav button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.tips-camera-guides-body,
+.tips-camera-device-guides {
+  display: grid;
+  gap: 10px;
+}
+
+.tips-camera-guides h5 {
+  margin: 4px 0 0;
   font-size: 0.98rem;
 }
 
-.tips-camera-topic {
-  margin-top: 4px;
+.tips-camera-guides p {
+  margin: 0;
+}
+
+.tips-card-body .tips-camera-note {
+  color: var(--vk-text-muted, rgba(225, 233, 255, 0.7));
+  font-size: 0.85rem;
+}
+
+.tips-camera-devices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tips-camera-device {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.6);
+  color: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tips-camera-device[aria-pressed='true'] {
+  border-color: #a78bfa;
+  background: rgba(124, 58, 237, 0.28);
+}
+
+.tips-camera-guide {
+  display: grid;
+  gap: 10px;
+}
+
+/* One step: the image beside its text (stacked on very narrow screens). The
+   image keeps its size while it loads, so nothing below it moves. */
+.tips-camera-step {
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  gap: 12px 14px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 16px;
+  background: rgba(11, 18, 32, 0.7);
+}
+
+.tips-camera-step-image {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.tips-camera-step-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 760 / 1360;
+  border-radius: 12px;
+  background: #0b1220;
+}
+
+.tips-camera-step-image figcaption {
+  color: var(--vk-text-muted, rgba(225, 233, 255, 0.7));
+  font-size: 0.72rem;
+}
+
+.tips-camera-step-text {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.tips-camera-step-text h6 {
+  margin: 0;
+  font-size: 1rem;
+  color: #86efac;
+}
+
+.tips-card-body .tips-camera-step-count {
+  color: #c4b5fd;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.tips-camera-step-nav {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  border-radius: 12px;
+  background: rgba(30, 27, 75, 0.55);
+}
+
+.tips-camera-step-nav button {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tips-camera-step-nav button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tips-camera-step-nav span {
+  font-variant-numeric: tabular-nums;
+}
+
+.tips-camera-step > .tips-camera-video-open,
+.tips-camera-step > .tips-camera-video {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+@media (max-width: 339px) {
+  .tips-camera-step { grid-template-columns: minmax(0, 1fr); }
+  .tips-camera-step-image { max-width: 220px; justify-self: center; }
+}
+
+/* Smooth scrolling on iPhone (30 Dec 2026). The whole Tips & Updates panel
+   used a backdrop blur; on touch devices Safari has to redraw that blur behind
+   the tall panel while it scrolls, and together with large guide images this
+   made scrolling stop for a moment. The panel's own colour is already almost
+   opaque, so it looks the same without the blur. Only this panel changes. */
+@media (hover: none), (pointer: coarse) {
+  .panel.tips-updates {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface-strong, rgba(18, 31, 53, 0.9));
+  }
 }
 
 /* Pricing & Plans: a compact price list inside the card. */

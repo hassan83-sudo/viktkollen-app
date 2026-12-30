@@ -194,7 +194,7 @@ function installImageSources(guide) {
 
 // Viewer images for an install guide: the all-steps overview first, then each
 // step on its own, browsed with Previous and Next.
-export function installViewerImages(guide) {
+function installViewerImages(guide) {
   const sources = installImageSources(guide)
   return [
     { src: guideFile(guide, 'all-steps.webp'), sources, fit: 'width', label: 'All steps', alt: `${guide.title}: all steps` },
@@ -313,7 +313,7 @@ function PricingPlansCard() {
 }
 
 // Viewer images for one camera guide topic: all steps first, then each step.
-export function cameraViewerImages(model, topic, copy) {
+function cameraViewerImages(model, topic, copy) {
   const base = `${model}-${topic}`
   return [
     {

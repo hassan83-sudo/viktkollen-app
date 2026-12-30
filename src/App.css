@@ -20466,7 +20466,7 @@ body.nature-gallery-open .smart-camera-stage-bar > .overview-body-scan-close { v
   background: #10192d;
   color: #fff;
 }
-.nature-leave-dialog h2 { margin: 0; font-size: 1.15rem; }
+.nature-leave-dialog h2 { margin: 0; color: #fff; font-size: 1.2rem; font-weight: 800; }
 .nature-leave-actions { display: grid; gap: 10px; }
 .nature-leave-actions button {
   min-height: 48px;

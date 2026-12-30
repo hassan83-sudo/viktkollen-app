@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.110.8'
 import webpush from 'npm:web-push@3.6.7'
 import { nextRun } from './nextRun.ts'
+import { dispatchDue } from './dispatch.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -46,6 +47,7 @@ async function sendPush(service: ReturnType<typeof createClient>, supabaseUrl: s
   const { data: subscriptions, error } = await service.from('place_push_subscriptions').select('id,endpoint,p256dh,auth_key').eq('user_id', userId)
   if (error) throw error
   let sent = 0
+  let failed = 0
   for (const subscription of subscriptions || []) {
     try {
       await webpush.sendNotification({ endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth_key } }, JSON.stringify({
@@ -63,11 +65,12 @@ async function sendPush(service: ReturnType<typeof createClient>, supabaseUrl: s
       sent += 1
     } catch (pushError) {
       const statusCode = Number(pushError?.statusCode || pushError?.status || 0)
+      // An expired device is removed and not retried; anything else is temporary.
       if (statusCode === 404 || statusCode === 410) await service.from('place_push_subscriptions').delete().eq('id', subscription.id)
-      else console.error('Reminder push failed:', pushError)
+      else { failed += 1; console.error('Reminder push failed:', pushError) }
     }
   }
-  return sent
+  return { sent, failed }
 }
 
 Deno.serve(async (req: Request) => {
@@ -122,25 +125,33 @@ Deno.serve(async (req: Request) => {
 
   const now = new Date()
   const { data: due, error } = await service.from('reminder_push_schedules').select('*').eq('enabled', true).eq('paused', false).eq('archived', false).lte('next_run_at', now.toISOString()).order('next_run_at').limit(100)
-  if (error) return json({ error: error.message }, 500)
-  let sent = 0
-  for (const row of due || []) {
-    if (row.snoozed_until && new Date(row.snoozed_until) > now) {
-      await service.from('reminder_push_schedules').update({ next_run_at: row.snoozed_until, updated_at: now.toISOString() }).eq('id', row.id)
-      continue
-    }
-    // Claim this occurrence before sending: only the run whose update still
-    // sees the same next_run_at sends it, so overlapping cron runs never send
-    // the same reminder twice.
-    const { data: claimed, error: claimError } = await service.from('reminder_push_schedules').update({
-      last_sent_at: now.toISOString(),
-      snoozed_until: null,
-      next_run_at: nextRun(row, now),
-      enabled: row.schedule_type === 'once' ? false : row.enabled,
-      updated_at: now.toISOString(),
-    }).eq('id', row.id).eq('next_run_at', row.next_run_at).select('id')
-    if (claimError || !claimed?.length) continue
-    sent += await sendPush(service, supabaseUrl, row.user_id, row.title, row.reminder_id, row.id)
-  }
-  return json({ checked: due?.length || 0, sent })
+  if (error) return json({ ok: false, error: error.message }, 500)
+  const schedules = () => service.from('reminder_push_schedules')
+  const summary = await dispatchDue(due || [], {
+    now,
+    nextRun,
+    claim: async (row, values) => {
+      const { data, error } = await schedules().update(values).eq('id', row.id).eq('next_run_at', row.next_run_at).select('id')
+      return { claimed: !error && (data?.length || 0) > 0, error }
+    },
+    release: async (row, claimedAt) => {
+      const { data, error } = await schedules().update({
+        last_sent_at: row.last_sent_at,
+        snoozed_until: row.snoozed_until,
+        next_run_at: row.next_run_at,
+        enabled: row.enabled,
+        updated_at: new Date().toISOString(),
+      }).eq('id', row.id).eq('updated_at', claimedAt).select('id')
+      // No row: the customer changed or deleted the reminder after the claim; their change stands.
+      return { error, released: (data?.length || 0) > 0 }
+    },
+    postpone: async (row, nextRunAt) => {
+      const { error } = await schedules().update({ next_run_at: nextRunAt, updated_at: now.toISOString() }).eq('id', row.id).eq('next_run_at', row.next_run_at)
+      return { error }
+    },
+    deliver: (row) => sendPush(service, supabaseUrl, row.user_id, row.title, row.reminder_id, row.id),
+    log: (message, detail) => console.error(message, detail),
+  })
+  const ok = summary.dbErrors === 0
+  return json({ ok, ...summary }, ok ? 200 : 500)
 })

@@ -86,13 +86,23 @@ describe('reminder push service privileges', () => {
     expect((await asServiceRole(dueQuery)).rows).toHaveLength(0)
   })
 
-  it('claims in the Edge Function before it sends the push', () => {
+  it('gives a claimed reminder back only if nobody changed it after the claim', async () => {
+    await db.query(`update public.reminder_push_schedules set next_run_at = now() - interval '1 minute', updated_at = '2026-12-01T00:00:00Z'`)
+    const { rows: [row] } = await asServiceRole(dueQuery)
+    const claimedAt = '2026-12-30T15:00:00.000Z'
+    await asServiceRole(`update public.reminder_push_schedules set next_run_at = now() + interval '1 hour', last_sent_at = now(), updated_at = $2 where id = $1`, [row.id, claimedAt])
+    const release = `update public.reminder_push_schedules set next_run_at = $3, last_sent_at = null, updated_at = now()
+      where id = $1 and updated_at = $2 returning id`
+    expect((await asServiceRole(release, [row.id, claimedAt, row.next_run_at])).rows).toHaveLength(1)
+    expect((await asServiceRole(dueQuery)).rows).toHaveLength(1)
+    // A second release, or one after a customer edit, changes nothing.
+    expect((await asServiceRole(release, [row.id, claimedAt, row.next_run_at])).rows).toHaveLength(0)
+  })
+
+  it('uses the same conditional claim in the Edge Function', () => {
     const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
-    const loop = source.slice(source.indexOf('for (const row of due || [])'))
-    const claim = loop.indexOf(".eq('next_run_at', row.next_run_at).select('id')")
-    const send = loop.indexOf('sendPush(service')
-    expect(claim).toBeGreaterThan(0)
-    expect(claim).toBeLessThan(send)
-    expect(loop).toContain('if (claimError || !claimed?.length) continue')
+    expect(source).toContain(".update(values).eq('id', row.id).eq('next_run_at', row.next_run_at).select('id')")
+    expect(source).toContain(".eq('id', row.id).eq('updated_at', claimedAt).select('id')")
+    expect(source).toContain('return json({ ok, ...summary }, ok ? 200 : 500)')
   })
 })

@@ -1015,9 +1015,9 @@ function App() {
       /* Navigation still happens without the address update. */
     }
   }), [])
-  useEffect(() => {
-    if (activeAppSection !== 'home') setPurchaseConfirmation(null)
-  }, [activeAppSection])
+  // Leaving Home ends the confirmation, so it never comes back on normal
+  // navigation. Adjusting state while rendering avoids an extra effect pass.
+  if (purchaseConfirmation && activeAppSection !== 'home') setPurchaseConfirmation(null)
   const [homeIntent, setHomeIntent] = useState(null)
   const [showInternalTools] = useState(isInternalToolsEnabled)
   const [checkIn, setCheckIn] = useState(() =>

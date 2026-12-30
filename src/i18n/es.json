@@ -1907,7 +1907,7 @@
       "autoRenewalOn": "La renovación automática está activada",
       "autoRenewalOff": "La renovación automática está desactivada",
       "nextPayment": "Próximo pago",
-      "noAutoRenewal": "Sin renovación automática",
+      "noAutoRenewalShort": "Sin renovación automática",
       "accessUntilLabel": "Acceso hasta",
       "turnOffAutoRenewal": "Desactivar la renovación automática",
       "turnOffAutoRenewalNote": "Mantienes el acceso hasta el final del periodo pagado.",

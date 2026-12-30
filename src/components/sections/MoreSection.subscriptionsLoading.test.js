@@ -12,7 +12,8 @@ describe('Subscriptions page while the plans load', () => {
   it('shows the approved loading line and holds back Cancel and Withdraw until the plans are ready', () => {
     expect(article).toContain('onStatusChange={setPlansStatus}')
     expect(article).toContain('{plansLoading && !isAdmin ? <p className="subscriptions-loading" role="status">{t(\'billing.loading\')}</p> : null}')
-    expect(article).toContain('{plansLoading ? null : <CancelSubscriptionSelfService')
+    // Customers turn off renewal in Current plan; the separate section stays for admins only.
+    expect(article).toContain('{plansLoading || !isAdmin ? null : <CancelSubscriptionSelfService')
     expect(article).toContain('{plansLoading ? null : <ContractWithdrawal key={`withdrawal-${userId}`}')
   })
 

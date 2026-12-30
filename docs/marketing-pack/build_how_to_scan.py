@@ -65,6 +65,47 @@ def upscale(im: Image.Image) -> Image.Image:
     return im.resize((W, H), Image.Resampling.LANCZOS)
 
 
+def hide_dnd_moon(im: Image.Image) -> Image.Image:
+    """Cover the Do Not Disturb crescent. Leave clock, island and green camera dot."""
+    arr = np.array(im.convert('RGB'))
+    h, w = arr.shape[:2]
+    y0, y1 = int(h * 0.010), int(h * 0.048)
+    x0, x1 = int(w * 0.198), int(w * 0.258)
+    src = arr[y0:y1, max(0, x0 - 6):x0]
+    if src.size:
+        fill = src.mean(axis=1, keepdims=True).astype(np.uint8)
+        arr[y0:y1, x0:x1] = fill
+    return Image.fromarray(arr)
+
+
+def english_camera_labels(im: Image.Image, mode: str) -> Image.Image:
+    """Replace Swedish camera chrome: BILD→PHOTO, Ta om→Retake, Använd bild→Use Photo."""
+    im = im.convert('RGB')
+    d = ImageDraw.Draw(im)
+    if mode == 'live':
+        box = (W // 2 - 78, 1786, W // 2 + 78, 1858)
+        d.rounded_rectangle(box, radius=22, fill=(12, 12, 12))
+        d.rounded_rectangle(box, radius=22, outline=(255, 214, 10), width=4)
+        fnt = font(FONT_BOLD, 30)
+        t = 'PHOTO'
+        d.text(((W - d.textlength(t, font=fnt)) / 2, 1804), t, fill=(255, 214, 10), font=fnt)
+    elif mode == 'preview':
+        d.rectangle((0, 1688, W, H), fill=(0, 0, 0))
+        fnt = font(FONT_REG, 38)
+        d.text((52, 1788), 'Retake', fill=WHITE, font=fnt)
+        up = 'Use Photo'
+        d.text((W - 52 - d.textlength(up, font=fnt), 1788), up, fill=WHITE, font=fnt)
+    return im
+
+
+def camera_mode_for_frame(i: int) -> str | None:
+    if 47 <= i <= 105:
+        return 'live'
+    if 106 <= i <= 147:
+        return 'preview'
+    return None
+
+
 def draw_caption(base: Image.Image, text: str, y: int = 168) -> Image.Image:
     im = base.convert('RGBA')
     ov = Image.new('RGBA', im.size, (0, 0, 0, 0))
@@ -181,7 +222,11 @@ def build(out_dir: Path) -> dict:
         fps = 30
 
         def grab_i(i: int) -> Image.Image:
-            return upscale(Image.open(cleaned[max(1, min(n, i)) - 1]).convert('RGB'))
+            im = hide_dnd_moon(upscale(Image.open(cleaned[max(1, min(n, i)) - 1]).convert('RGB')))
+            mode = camera_mode_for_frame(i)
+            if mode:
+                im = english_camera_labels(im, mode)
+            return im
 
         seq = tmp / 'seq'
         seq.mkdir()
@@ -204,14 +249,14 @@ def build(out_dir: Path) -> dict:
 
         scan_arrow = (*sx(400, 820), 'down')
         photo_arrow = (*sx(256, 938), 'down')
-        use_arrow = (*sx(430, 1078), 'down')
+        use_arrow = (W - 200, 1768, 'down')  # tip just above Use Photo
         pineapple_arrow = (*sx(200, 188), 'left')
         again_arrow = (*sx(256, 640), 'down')
         close_arrow = (*sx(470, 108), 'up')
 
-        # Source map (1-based): home 1–46, camera 52–88, preview 94–142,
-        # Identifying 148–215, settled result 244–276, Close press 326, Home 331–375.
-        # Skip shutter black 89–93 and result scroll 278–325.
+        # Source map (1-based): home 1–46, camera 52–88, Use Photo from 110,
+        # Identifying 148–215, settled result 244–276 (white Close), Home 331–375.
+        # Skip shutter black 89–105 (the 5.6–6.2s gap) and result scroll 278–325.
 
         home = grab_i(20)
         play(1, 46, 'Tap Scan', 168, scan_arrow)
@@ -221,19 +266,23 @@ def build(out_dir: Path) -> dict:
         cam = grab_i(80)
         play(52, 88, 'Take the photo', 168, photo_arrow)
         hold_until(cam, 'Take the photo', 168, photo_arrow, 88 - 52 + 1, 2.5)
-        play(89, 93, None, 168, None)  # shutter — Use Photo not visible
 
         preview = grab_i(120)
-        play(94, 142, 'Tap Use Photo', 168, use_arrow)
-        hold_until(preview, 'Tap Use Photo', 168, use_arrow, 142 - 94 + 1, 2.5)
+        fade_n = 5
+        for s in range(1, fade_n + 1):
+            blended = Image.blend(cam, preview, s / (fade_n + 1))
+            show_arrow = s >= 3
+            emit(blended, 'Tap Use Photo' if show_arrow else None, 168, use_arrow if show_arrow else None, 1)
+        play(110, 142, 'Tap Use Photo', 168, use_arrow)
+        hold_until(preview, 'Tap Use Photo', 168, use_arrow, 142 - 110 + 1 + fade_n, 2.5)
 
         play(143, 147, None, 220, None)
         play(148, 215, 'Identifying', 220, None)  # real duration, 1×
 
         result = grab_i(250)
-        emit(result, 'Result and references', 200, pineapple_arrow, int(4.5 * fps))
+        emit(result, 'Result and references', 200, pineapple_arrow, int(3.0 * fps))
         emit(result, 'Tap Scan again', 200, again_arrow, int(2.0 * fps))
-        close_im = grab_i(326)
+        close_im = result  # white Close, not the light-blue pressed frame
         emit(close_im, 'Tap Close', 200, close_arrow, int(1.5 * fps))
 
         play(331, n, None, 168, None)

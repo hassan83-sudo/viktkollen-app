@@ -20,7 +20,12 @@ export function natureUiLanguage(language) {
 
 export const natureGalleryCopy = {
   en: {
+    backToHome: 'Back to Home',
+    backToResult: 'Back to result',
+    cancelScanTitle: 'Cancel scan?',
     close: 'Close',
+    continueScanning: 'Continue scanning',
+    scanTitle: 'Scan',
     counter: (index, total) => `${index}/${total}`,
     enlargePhoto: 'Enlarge your photo',
     moreReferenceImages: 'More reference images',
@@ -33,7 +38,12 @@ export const natureGalleryCopy = {
     galleryLabel: (title, index, total) => `${title}, ${index} of ${total}`,
   },
   sv: {
+    backToHome: 'Tillbaka till Hem',
+    backToResult: 'Tillbaka till resultatet',
+    cancelScanTitle: 'Avbryta skanningen?',
     close: 'Stäng',
+    continueScanning: 'Fortsätt skanna',
+    scanTitle: 'Skanna',
     counter: (index, total) => `${index}/${total}`,
     enlargePhoto: 'Förstora din bild',
     moreReferenceImages: 'Fler referensbilder',

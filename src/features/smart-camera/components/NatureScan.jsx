@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { setNatureScanBusy } from './natureScanActivity.js'
 import { prepareNativeCapture, releaseNativeCapture, subscribeNativeCaptureRetire } from '../../shared/camera/cameraLifecycle.js'
 
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
@@ -85,6 +86,11 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   }, [previewUrl])
 
   useEffect(() => () => referenceRunRef.current?.abort(), [])
+  // Tells the scan stage that an analysis is running, so Back to Home asks first.
+  useEffect(() => {
+    setNatureScanBusy(busy)
+    return () => setNatureScanBusy(false)
+  }, [busy])
 
   function recordTiming(timing, stage, ms) {
     if (!timing?.attemptId || scanTimingRef.current !== timing || Object.hasOwn(timing.marks, stage)) return

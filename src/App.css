@@ -20424,3 +20424,57 @@ body.required-update-open .bottom-nav { display: none !important; }
    follows, so Back sits about 20 px under "Delete account and data". */
 .more-hub-view:has(> .more-hub-back-bottom) > #installningar.customer-account { padding-bottom: 0; }
 .more-hub-view:has(> #installningar.customer-account) > .more-hub-back.more-hub-back-bottom { margin-top: -6px; }
+
+/* Scan header and reference gallery navigation (30 Dec 2026). The gallery has
+   its own turquoise Back to result above the image; Back to Home in the scan
+   header is hidden while the gallery is open. */
+body.nature-gallery-open .smart-camera-stage-bar > .overview-body-scan-close { visibility: hidden; }
+.nature-gallery-bar { grid-template-columns: auto minmax(0, 1fr); }
+.nature-gallery-bar .nature-gallery-title { text-align: right; font-size: 1rem; color: rgba(255, 255, 255, 0.85); }
+.nature-gallery-back {
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid #5eead4;
+  border-radius: 999px;
+  background: #0b1224;
+  color: #5eead4;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nature-gallery-back:focus-visible { outline: 3px solid #5eead4; outline-offset: 3px; }
+
+/* Cancel scan? while an analysis is running. */
+.nature-leave-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 8, 16, 0.72);
+}
+.nature-leave-dialog {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 360px);
+  padding: 20px;
+  border: 1px solid #27324a;
+  border-radius: 18px;
+  background: #10192d;
+  color: #fff;
+}
+.nature-leave-dialog h2 { margin: 0; font-size: 1.15rem; }
+.nature-leave-actions { display: grid; gap: 10px; }
+.nature-leave-actions button {
+  min-height: 48px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nature-leave-continue { border: 2px solid #5eead4; background: #5eead4; color: #04121a; }
+.nature-leave-home { border: 2px solid #CBD5E1; background: transparent; color: #fff; }
+.nature-leave-actions button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }

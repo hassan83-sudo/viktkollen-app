@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { galleryCopy } from './natureGallery.js'
 import { natureResultCopy } from './natureResultCopy.js'
@@ -52,6 +53,13 @@ export function NatureGalleryViewer({ items, index, name, example = false, langu
   const atStart = index <= 0
   const atEnd = index >= total - 1
 
+  // While the gallery is open, Back to Home in the scan header is hidden; the
+  // gallery's own Back to result returns to the same result (30 Dec 2026).
+  useEffect(() => {
+    document.body.classList.add('nature-gallery-open')
+    return () => document.body.classList.remove('nature-gallery-open')
+  }, [])
+
   useEffect(() => {
     closeRef.current?.focus()
     function onKeyDown(event) {
@@ -97,7 +105,9 @@ export function NatureGalleryViewer({ items, index, name, example = false, langu
     ? copy.galleryLabel(copy.yourPhoto, index + 1, total)
     : `${example ? 'Example photo' : 'Reference photo'} of ${name}`
 
-  return (
+  // Shown above the whole scan stage (portal), so its header is never under
+  // the scan header and the result below keeps its scroll position.
+  const viewer = (
     <div
       className="nature-lightbox nature-gallery"
       role="dialog"
@@ -107,8 +117,10 @@ export function NatureGalleryViewer({ items, index, name, example = false, langu
       onTouchEnd={onTouchEnd}
     >
       <header className="nature-gallery-bar">
+        <button ref={closeRef} className="nature-gallery-back" type="button" onClick={onClose}>
+          <span aria-hidden="true">← </span>{copy.backToResult}
+        </button>
         <h2 className="nature-gallery-title">{title}</h2>
-        <button ref={closeRef} className="nature-gallery-close" type="button" onClick={onClose}>{copy.close}</button>
       </header>
       <p className="nature-gallery-counter" aria-live="polite">{copy.counter(index + 1, total)}</p>
       <GallerySlideImage
@@ -128,4 +140,5 @@ export function NatureGalleryViewer({ items, index, name, example = false, langu
       </div>
     </div>
   )
+  return typeof document === 'undefined' ? viewer : createPortal(viewer, document.body)
 }

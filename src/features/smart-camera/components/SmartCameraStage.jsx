@@ -11,6 +11,8 @@ import SmartCameraChecklists from './SmartCameraChecklists.jsx'
 import SmartCameraModeViews from './SmartCameraModeViews.jsx'
 import SmartCameraPrivacyCard from './SmartCameraPrivacyCard.jsx'
 import SubscriptionGate from '../../../components/billing/SubscriptionGate.jsx'
+import { galleryCopy } from './natureGallery.js'
+import { isNatureScanBusy } from './natureScanActivity.js'
 
 function PaidCameraTest({ children, onBack }) {
   return <SubscriptionGate onBack={onBack}>{children}</SubscriptionGate>
@@ -34,6 +36,7 @@ export default function SmartCameraStage({
       : (isAdmin ? '' : 'nature'),
   )
   const [cameraActive, setCameraActive] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
   const mode = ['eyes', 'object-scan'].includes(modeId) ? null : getSmartCameraMode(modeId, flags)
   const selectMode = (id) => {
     if (!id || isCustomerVisibleSmartCameraMode(id, isAdmin)) setModeId(id)
@@ -45,6 +48,13 @@ export default function SmartCameraStage({
   const wardrobeMode = modeId === 'outfit'
   const compactChecklist = !isAdmin && modeId === 'checklists-bank'
   const subscriptionMode = ['outfit', 'grooming', 'items', 'pack', 'get-ready', 'carry-lists', 'last-check', 'routines'].includes(modeId)
+  const natureCopy = natureMode ? galleryCopy() : null
+  // Back to Home during a running analysis asks first (30 Dec 2026). Continue
+  // scanning only closes the question; the analysis keeps running.
+  const leave = () => {
+    if (natureMode && isNatureScanBusy()) setConfirmLeave(true)
+    else onClose?.()
+  }
 
   useEffect(() => () => {
     releaseAllCameraStreams()
@@ -77,12 +87,12 @@ export default function SmartCameraStage({
   return createPortal(
     <div className="smart-camera-stage" role="dialog" aria-labelledby="smart-camera-title" aria-modal="true">
       <div className="smart-camera-stage-bar">
-        <h1 id="smart-camera-title">{compactChecklist ? 'Checklistor' : natureMode ? 'Nature scan' : wardrobeMode ? 'Min garderob' : 'Vardagshjälp'}</h1>
+        <h1 id="smart-camera-title">{compactChecklist ? 'Checklistor' : natureMode ? natureCopy.scanTitle : wardrobeMode ? 'Min garderob' : 'Vardagshjälp'}</h1>
         <p className="smart-camera-hw-indicator" aria-live="polite">
           {cameraActive && <span className="is-camera">{natureMode ? '● Camera on' : '● Kamera aktiv'}</span>}
           {isMicrophoneActive && <span className="is-mic">● Mikrofon aktiv</span>}
         </p>
-        {!compactChecklist && <button className="overview-body-scan-close" type="button" onClick={onClose}>{natureMode ? 'Close' : 'Stäng'}</button>}
+        {!compactChecklist && <button className="overview-body-scan-close" type="button" onClick={natureMode ? leave : onClose}>{natureMode ? natureCopy.backToHome : 'Stäng'}</button>}
       </div>
       <div className="smart-camera-stage-body">
         {modeId === 'object-bank'
@@ -104,6 +114,17 @@ export default function SmartCameraStage({
           voiceToAi={isMicrophoneActive || mode?.id === 'ask-ai'}
         />}
       </div>
+      {confirmLeave ? (
+        <div className="nature-leave-backdrop">
+          <div className="nature-leave-dialog" role="alertdialog" aria-modal="true" aria-labelledby="nature-leave-title">
+            <h2 id="nature-leave-title">{natureCopy.cancelScanTitle}</h2>
+            <div className="nature-leave-actions">
+              <button className="nature-leave-continue" type="button" autoFocus onClick={() => setConfirmLeave(false)}>{natureCopy.continueScanning}</button>
+              <button className="nature-leave-home" type="button" onClick={() => { setConfirmLeave(false); onClose?.() }}>{natureCopy.backToHome}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>,
     overlay,
   )

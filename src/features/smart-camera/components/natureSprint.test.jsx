@@ -126,7 +126,7 @@ describe('last mobile corrections', () => {
   it('enlarges your photo on tap', () => {
     const { container, getByRole } = render(<NatureResult decision={plant('low')} reference={{ status: 'none' }} photoUrl="blob:x" />)
     fireEvent.click(getByRole('button', { name: 'Enlarge your photo' }))
-    const dialog = container.querySelector('[role="dialog"]')
+    const dialog = document.body.querySelector('.nature-gallery')
     expect(dialog.querySelector('img').getAttribute('src')).toBe('blob:x')
     expect(dialog.textContent).toContain('1/1')
     expect(getByRole('button', { name: '< Previous' }).disabled).toBe(true)
@@ -137,7 +137,7 @@ describe('last mobile corrections', () => {
     const reference = { status: 'ready', image: image(1), images: [image(1), image(2), image(3), image(4), image(5)] }
     const { container, getByRole } = render(<NatureResult decision={plant('low')} reference={reference} photoUrl="blob:local-photo" />)
     fireEvent.click(getByRole('button', { name: 'Enlarge your photo' }))
-    let dialog = container.querySelector('[role="dialog"]')
+    let dialog = document.body.querySelector('.nature-gallery')
     expect(dialog.textContent).toContain('1/6')
     expect(dialog.querySelector('img').getAttribute('src')).toBe('blob:local-photo')
     expect(getByRole('button', { name: '< Previous' }).disabled).toBe(true)
@@ -146,14 +146,14 @@ describe('last mobile corrections', () => {
     expect(dialog.querySelector('img').getAttribute('src')).toBe(image(1).url)
     expect(dialog.textContent).toContain('A. Person')
     expect(dialog.textContent).toContain('CC BY 4.0')
-    fireEvent.click(getByRole('button', { name: 'Close' }))
-    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    fireEvent.click(getByRole('button', { name: 'Back to result' }))
+    expect(document.body.querySelector('.nature-gallery')).toBeNull()
 
     const details = container.querySelector('details.nature-more-refs')
     details.open = true
     fireEvent(details, new Event('toggle'))
     fireEvent.click(container.querySelector(`img[src="${image(3).url}"]`).closest('button'))
-    dialog = container.querySelector('[role="dialog"]')
+    dialog = document.body.querySelector('.nature-gallery')
     expect(dialog.textContent).toContain('4/6')
     expect(dialog.querySelector('img').getAttribute('src')).toBe(image(3).url)
     fireEvent.touchStart(dialog, { changedTouches: [{ clientX: 40 }] })
@@ -172,12 +172,12 @@ describe('last mobile corrections', () => {
     fireEvent.error(container.querySelector('.nature-ref-thumb.is-large img'))
     expect(container.querySelector('.nature-ref-thumb.is-large img').getAttribute('src')).toBe(main.fallbackUrl)
     fireEvent.click(getByRole('button', { name: /Enlarge reference photo/ }))
-    const dialog = container.querySelector('[role="dialog"]')
+    const dialog = document.body.querySelector('.nature-gallery')
     expect(dialog.textContent).toContain('2/3')
     expect(dialog.querySelector('img').getAttribute('src')).toBe(main.url)
     fireEvent.error(dialog.querySelector('img'))
     expect(dialog.querySelector('img').getAttribute('src')).toBe(main.fallbackUrl)
-    fireEvent.click(getByRole('button', { name: 'Close' }))
+    fireEvent.click(getByRole('button', { name: 'Back to result' }))
 
     const details = container.querySelector('details.nature-more-refs')
     details.open = true
@@ -185,7 +185,7 @@ describe('last mobile corrections', () => {
     fireEvent.error(container.querySelector(`.nature-more-refs-thumb img`))
     expect(container.querySelector('.nature-more-refs-thumb img').getAttribute('src')).toBe(extra.fallbackUrl)
     fireEvent.click(container.querySelector('.nature-more-refs-thumb'))
-    expect(container.querySelector('[role="dialog"]').textContent).toContain('3/3')
+    expect(document.body.querySelector('.nature-gallery').textContent).toContain('3/3')
   })
 
   it('shows the gallery in Swedish when the page language is Swedish', () => {

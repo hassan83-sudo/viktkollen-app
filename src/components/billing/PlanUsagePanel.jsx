@@ -245,6 +245,13 @@ function CustomerPlanCard({ accessLabel, displayName, isAuthenticated, language,
             </div>
           ) : (
             <div className="plan-card-renewal">
+              {paidFacts.renewal === 'one_time' ? (
+                <>
+                  <p className="plan-card-renewal-title">{t('billing.oneTimePaymentTitle')}</p>
+                  <p className="plan-usage-muted">{t('billing.noAutoRenewal')}</p>
+                </>
+              ) : null}
+              {paidFacts.renewal === 'off' ? <p className="plan-card-renewal-title">{t('billing.autoRenewalOff')}</p> : null}
               {paidFacts.renewal === 'ends' ? <p className="plan-card-renewal-title">{t('billing.noAutoRenewal')}</p> : null}
               <PlanFact label={t('billing.accessUntilLabel')} value={formatPlanDate(paidFacts.accessUntil, language)} />
             </div>

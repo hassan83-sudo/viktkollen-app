@@ -35,11 +35,13 @@ function time(value) {
 
 /**
  * renewal:
- *  - 'on'      the server keeps access past the period end because a SumUp
- *              renewal is verified (access_until > current_period_end).
- *  - 'ends'    cancel_at_period_end: a one-time purchase or a renewal that was
- *              turned off. Both end at the period end with no new charge.
- *  - 'unknown' ACTIVE without a verified renewal and without an end set.
+ *  - 'on'       a verified SumUp renewal (server renewal 'on', or access kept
+ *               past the period end).
+ *  - 'off'      the customer turned renewal off (server renewal 'off').
+ *  - 'one_time' a one-time purchase (server renewal 'none').
+ *  - 'ends'     ends at the period end, but the server did not say which of
+ *               the two above it is.
+ *  - 'unknown'  ACTIVE without a verified renewal and without an end set.
  */
 export function currentPlanFacts(subscription) {
   if (!subscription || typeof subscription !== 'object') return null
@@ -48,11 +50,14 @@ export function currentPlanFacts(subscription) {
   const paid = ['ACTIVE', 'PAST_DUE'].includes(status) && planId && planId !== 'plan.free' && planId !== TRIAL_PLAN_ID
   if (!paid) return { paid: false, planId, status }
   const periodEnd = subscription.current_period_end || null
-  const renewal = subscription.cancel_at_period_end === true
-    ? 'ends'
-    : status === 'ACTIVE' && time(subscription.access_until) > time(periodEnd)
-      ? 'on'
-      : 'unknown'
+  const fromServer = { on: 'on', off: 'off', none: 'one_time' }[subscription.renewal] || ''
+  const renewal = fromServer && (fromServer === 'on') === (subscription.cancel_at_period_end !== true)
+    ? fromServer
+    : subscription.cancel_at_period_end === true
+      ? 'ends'
+      : status === 'ACTIVE' && time(subscription.access_until) > time(periodEnd)
+        ? 'on'
+        : 'unknown'
   const nextPlanId = subscription.pending_plan_id || planId
   // The renewal job charges at its first run at or after the period end (the
   // same rule the server uses, src/services/billing/paidPeriod.js).

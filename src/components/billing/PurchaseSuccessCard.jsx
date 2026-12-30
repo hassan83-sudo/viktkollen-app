@@ -28,8 +28,7 @@ async function readDetails() {
 // Shown on Home only after the server has verified the payment and activated
 // the plan (CheckoutReturnStatus 'paid' with accessGranted). The rows come from
 // the server's own subscription and usage answers; a row the server does not
-// give is left out instead of guessed. Right after a purchase, a plan that ends
-// at the period end can only be a one-time payment.
+// give is left out instead of guessed.
 export default function PurchaseSuccessCard({ onStartScanning, onViewSubscription, readDetailsImpl = readDetails }) {
   const { t, i18n } = useTranslation('settings')
   const language = i18n.resolvedLanguage || i18n.language || 'sv'
@@ -43,7 +42,9 @@ export default function PurchaseSuccessCard({ onStartScanning, onViewSubscriptio
   const money = facts ? formatPlanMoney(facts.priceMinor, language) : ''
   const renewalRow = facts?.renewal === 'on'
     ? { label: t('billing.autoRenewalTitle'), value: t('billing.autoRenewalShortOn'), tone: 'is-on' }
-    : facts?.renewal === 'ends'
+    // Right after a purchase, a plan that ends at the period end cannot have had
+    // its renewal turned off yet: the server's 'none' or the end itself means one-time.
+    : facts?.renewal === 'one_time' || facts?.renewal === 'ends'
       ? { label: t('billing.paymentTypeLabel'), value: t('billing.oneTimePaymentTitle'), tone: '' }
       : null
   return (

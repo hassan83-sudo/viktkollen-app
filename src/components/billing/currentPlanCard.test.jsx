@@ -119,6 +119,35 @@ describe('Current plan card', () => {
     expect(container.textContent).not.toContain('Next payment')
   })
 
+  it('names a one-time purchase from the server, with no automatic renewal and the access end', async () => {
+    serve({ ...ending, renewal: 'none' })
+    const { container } = render(<PlanUsagePanel isAuthenticated userId="user-1" />)
+    expect(await screen.findByText('One-time payment')).toBeTruthy()
+    expect(screen.getByText('No automatic renewal')).toBeTruthy()
+    expect(screen.getByText('for 30 days')).toBeTruthy()
+    expect(screen.getByText('January 29, 2027')).toBeTruthy()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.queryByRole('button', { name: 'Turn off auto-renewal' })).toBeNull()
+    expect(container.textContent).not.toContain('Automatic renewal is off')
+  })
+
+  it('says automatic renewal is off after the customer turned it off, with the access end and no second button', async () => {
+    serve({ ...ending, renewal: 'off' })
+    const { container } = render(<PlanUsagePanel isAuthenticated userId="user-1" />)
+    expect(await screen.findByText('Automatic renewal is off')).toBeTruthy()
+    expect(screen.getByText('Access until')).toBeTruthy()
+    expect(screen.getByText('January 29, 2027')).toBeTruthy()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.queryByRole('button', { name: 'Turn off auto-renewal' })).toBeNull()
+    expect(container.textContent).not.toContain('One-time payment')
+  })
+
+  it('never trusts a renewal field that contradicts the end of the plan', () => {
+    expect(currentPlanFacts({ ...ending, renewal: 'on' }).renewal).toBe('ends')
+    expect(currentPlanFacts({ ...recurring, renewal: 'none' }).renewal).toBe('on')
+    expect(currentPlanFacts({ ...recurring, renewal: 'on' }).renewal).toBe('on')
+  })
+
   it('turns off auto-renewal with the existing cancellation and confirmation, and shows the server result', async () => {
     serve(recurring)
     confirmScheduleCancel.mockResolvedValue({ ok: true, resolved: true, outcome: 'verified' })

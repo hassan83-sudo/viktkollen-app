@@ -1905,6 +1905,7 @@
       "everyThirtyDays": "cada 30 días",
       "forThirtyDays": "por 30 días",
       "autoRenewalOn": "La renovación automática está activada",
+      "autoRenewalOff": "La renovación automática está desactivada",
       "nextPayment": "Próximo pago",
       "noAutoRenewal": "Sin renovación automática",
       "accessUntilLabel": "Acceso hasta",

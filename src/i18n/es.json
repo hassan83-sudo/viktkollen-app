@@ -1938,7 +1938,8 @@
         "slow": "El pago aún no se ha confirmado. Puede tardar un poco. Puedes volver a comprobarlo.",
         "unknown": "No se pudo obtener el estado del pago en este momento.",
         "planUntil": "Tu plan estará activo hasta el {{date}}.",
-        "checkAgain": "Comprobar de nuevo"
+        "checkAgain": "Comprobar de nuevo",
+        "currentPlanUnchanged": "Tu suscripción actual no ha cambiado."
       }
     }
   },

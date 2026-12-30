@@ -21,6 +21,17 @@ describe('CountryPurchaseNotice', () => {
     }
   })
 
+  it('does not suggest renewal or cancelling for a one-time purchase (30 Dec 2026)', () => {
+    for (const [country, anyTime] of [['SE', /när som helst/], ['US', /at any time/], ['ES', /cualquier momento/], ['AR', /cualquier momento/]]) {
+      const { container, unmount } = render(<CountryPurchaseNotice country={country} />)
+      expect(container.textContent).not.toMatch(anyTime)
+      unmount()
+    }
+    const { container } = render(<CountryPurchaseNotice country="SE" offerAutoRenewal />)
+    // The text for a purchase that can renew keeps the cancellation terms.
+    expect(container.textContent).toMatch(/när som helst/)
+  })
+
   it('shows the price of the chosen plan, in each country\'s own text', () => {
     for (const [price, country] of [['SEK 19', 'SE'], ['SEK 29', 'ES'], ['SEK 49', 'US']]) {
       const { container, unmount } = render(<CountryPurchaseNotice country={country} price={price} />)

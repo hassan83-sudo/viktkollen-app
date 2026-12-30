@@ -51,7 +51,7 @@ function formatDate(value, language) {
   }
 }
 
-export default function CheckoutReturnStatus({ checkoutId, onPaid, fetchImpl = fetchStatus }) {
+export default function CheckoutReturnStatus({ checkoutId, onPaid, currentPlanKept = false, fetchImpl = fetchStatus }) {
   const { t, i18n } = useTranslation('settings')
   const language = i18n.resolvedLanguage || i18n.language || 'sv'
   const [status, setStatus] = useState({ state: 'pending', currentPeriodEnd: '' })
@@ -99,12 +99,17 @@ export default function CheckoutReturnStatus({ checkoutId, onPaid, fetchImpl = f
 
   const message = t(`billing.checkoutStatus.${status.state}`, { defaultValue: t('billing.checkoutStatus.unknown') })
   const tone = status.state === 'paid' ? 'form-success' : ['failed', 'review'].includes(status.state) ? 'form-error' : ''
+  // A payment that did not go through is shown in red (30 Dec 2026). With an
+  // active plan (for example a failed upgrade) the customer is told it is unchanged.
+  const notCompleted = ['failed', 'cancelled'].includes(status.state)
+  const boxTone = notCompleted || status.state === 'review' ? ' checkout-return-status--error' : ['pending', 'slow', 'unknown'].includes(status.state) ? ' checkout-return-status--waiting' : ''
   return (
-    <div className="checkout-return-status" role="status" aria-live="polite" aria-busy={status.state === 'pending'}>
+    <div className={`checkout-return-status${boxTone}`} role="status" aria-live="polite" aria-busy={status.state === 'pending'}>
       <p className={tone}>
         {message}
         {status.state === 'paid' && status.currentPeriodEnd ? ` ${t('billing.checkoutStatus.planUntil', { date: formatDate(status.currentPeriodEnd, language) })}` : ''}
       </p>
+      {notCompleted && currentPlanKept ? <p>{t('billing.checkoutStatus.currentPlanUnchanged')}</p> : null}
       {/* The purchase number is shown once, in Current plan (30 Dec 2026). */}
       {['slow', 'unknown'].includes(status.state) ? (
         <button

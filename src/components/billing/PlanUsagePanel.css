@@ -177,3 +177,28 @@
 .purchase-number-value { color: #c3cbe0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92rem; overflow-wrap: anywhere; word-break: break-all; }
 .plan-card-earlier summary { color: #c3cbe0; cursor: pointer; }
 .plan-card-earlier[open] { display: grid; gap: 10px; }
+
+/* Compact Current plan (30 Dec 2026, final tune): less empty space in the card
+   and a smaller orange Turn off auto-renewal button that only takes the width
+   of its text. The visible button is 40 px high; an invisible edge brings the
+   tap area to 44 px. All plan facts, the purchase number and Copy stay. */
+.plan-usage-card.plan-card { gap: 4px; padding: 14px 16px 12px; }
+.plan-card .plan-card-price { margin-top: 2px; }
+.plan-card-amount { font-size: 2.1rem; }
+.plan-card-renewal { gap: 4px; margin-top: 2px; }
+.plan-card-renewal-control { gap: 4px; margin-top: 6px; justify-items: start; }
+.plan-card-renewal-control p { font-size: 0.92rem; line-height: 1.35; }
+.plan-card .plan-card-turn-off {
+  position: relative;
+  width: auto;
+  min-height: 40px;
+  padding: 6px 18px;
+  border-width: 1.5px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+.plan-card .plan-card-turn-off::before { content: ''; position: absolute; inset: -2px 0; }
+.plan-card-divider { margin-top: 6px; }
+.plan-card-purchases { gap: 6px; margin-top: 2px; }
+.purchase-number { gap: 2px; }

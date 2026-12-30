@@ -1,4 +1,5 @@
 import { Component, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useAppUpdateBlock } from '../../services/appUpdateGate.js'
 import { supabase } from '../../services/supabaseClient.js'
 import CheckoutReturnStatus from './CheckoutReturnStatus.jsx'
@@ -150,7 +151,7 @@ function cachedComparisonState(authKey, userId) {
   }
 }
 
-function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin = false, onStatusChange, userId = '' }) {
+function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin = false, onStatusChange, statusSlot = null, userId = '' }) {
   const authKey = authLoading ? 'loading' : isAuthenticated ? 'in' : 'out'
   const [remote, setRemote] = useState(() => cachedComparisonState(authKey, userId))
   const [checkout, setCheckout] = useState({ pending: null, error: '' })
@@ -626,12 +627,17 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
     }
   }
 
+  const placeStatus = (node) => (statusSlot ? createPortal(node, statusSlot) : node)
+
   return (
     <section className={`app-information plan-compare plan-compare--${heightTier}`} aria-label={t('subscriptionTitle')}>
-      {statusCheckoutId && isAuthenticated ? (
+      {/* Waiting and failed payments are shown at the top of Subscriptions
+          (statusSlot, above Current plan) when the page provides that place. */}
+      {statusCheckoutId && isAuthenticated ? placeStatus(
         <CheckoutReturnStatus
           key={statusCheckoutId}
           checkoutId={statusCheckoutId}
+          currentPlanKept={paid}
           onPaid={() => {
             setReloadKey((value) => value + 1)
             emitBillingChanged()
@@ -639,7 +645,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
             // purchase confirmation (customers only; admins stay on this page).
             if (!isAdmin) announcePurchaseConfirmed(statusCheckoutId)
           }}
-        />
+        />,
       ) : null}
       {/* Customers get the free trial offer in the plan card above (PlanUsagePanel). */}
       {isAuthenticated && isAdmin && !paid && <TrialOffer onStarted={() => { setReloadKey((value) => value + 1); emitBillingChanged() }} />}

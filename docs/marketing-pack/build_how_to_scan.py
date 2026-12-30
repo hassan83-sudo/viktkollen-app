@@ -6,7 +6,6 @@ and the green camera privacy dot. English overlays. Does not change the app.
 """
 from __future__ import annotations
 
-import math
 import shutil
 import subprocess
 import tempfile
@@ -79,18 +78,28 @@ def draw_caption(base: Image.Image, text: str, y: int = 168) -> Image.Image:
     return Image.alpha_composite(im, ov).convert('RGB')
 
 
-def draw_tap(base: Image.Image, cx: int, cy: int, frame_i: int, fps: int = 30) -> Image.Image:
+def draw_arrow(base: Image.Image, tip_x: int, tip_y: int, direction: str = 'down') -> Image.Image:
+    """Single purple arrow. Tip sits on the target. No rings."""
     im = base.convert('RGBA')
     ov = Image.new('RGBA', im.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)
-    t = (frame_i % fps) / fps
-    r = 36 + int(14 * (0.5 + 0.5 * math.sin(t * math.pi * 2)))
-    a = 100 + int(100 * (0.5 + 0.5 * math.sin(t * math.pi * 2)))
-    d.ellipse((cx - r - 16, cy - r - 16, cx + r + 16, cy + r + 16), outline=(248, 248, 255, a), width=5)
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(*PURPLE, min(255, a + 50)), width=7)
-    ax, ay = cx, cy - r - 58
-    d.polygon([(ax, ay + 46), (ax - 24, ay), (ax + 24, ay)], fill=(*PURPLE, 235))
-    d.rectangle((ax - 8, ay, ax + 8, ay + 52), fill=(*PURPLE, 235))
+    fill = (*PURPLE, 240)
+    head, shaft, thick = 46, 56, 16
+    x, y = tip_x, tip_y
+    if direction == 'down':
+        d.polygon([(x, y), (x - 26, y - head), (x + 26, y - head)], fill=fill)
+        d.rectangle((x - thick // 2, y - head - shaft, x + thick // 2, y - head + 2), fill=fill)
+    elif direction == 'up':
+        d.polygon([(x, y), (x - 26, y + head), (x + 26, y + head)], fill=fill)
+        d.rectangle((x - thick // 2, y + head - 2, x + thick // 2, y + head + shaft), fill=fill)
+    elif direction == 'left':
+        d.polygon([(x, y), (x + head, y - 26), (x + head, y + 26)], fill=fill)
+        d.rectangle((x + head - 2, y - thick // 2, x + head + shaft, y + thick // 2), fill=fill)
+    elif direction == 'right':
+        d.polygon([(x, y), (x - head, y - 26), (x - head, y + 26)], fill=fill)
+        d.rectangle((x - head - shaft, y - thick // 2, x - head + 2, y + thick // 2), fill=fill)
+    else:
+        d.polygon([(x, y), (x - 26, y - head), (x + 26, y - head)], fill=fill)
     return Image.alpha_composite(im, ov).convert('RGB')
 
 
@@ -154,6 +163,15 @@ def extract_clean_frames(tmp: Path) -> list[Path]:
     return out
 
 
+def overlay(im: Image.Image, caption: str | None, cap_y: int, arrow: tuple | None) -> Image.Image:
+    frame = im
+    if caption:
+        frame = draw_caption(frame, caption, cap_y)
+    if arrow:
+        frame = draw_arrow(frame, arrow[0], arrow[1], arrow[2])
+    return frame
+
+
 def build(out_dir: Path) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
@@ -161,95 +179,88 @@ def build(out_dir: Path) -> dict:
         cleaned = extract_clean_frames(tmp)
         n = len(cleaned)
         fps = 30
-        # Source ~12.5s. Map beats (start,end inclusive frame index 1-based)
-        # 0.0-1.0 home, 1.0 tap, 1.2-3.0 camera, 3.0-4.2 preview, 4.2-7.2 id, 7.2-10.2 result, 10.2-12.5 again
-        def fr(t: float) -> int:
-            return max(1, min(n, int(round(t * fps)) + 1))
 
-        # ~12.5s source. Identifying stays 1×. Extra holds make ~26–28s.
-        # Cut Scan again before the recording returns to Home (~11.1s).
-        beats = [
-            # start, end, caption, tx, ty, hold_start, hold_end, cap_y
-            (0.00, 1.05, 'Tap Scan', *sx(400, 820), 48, 24, 168),
-            (1.05, 2.85, 'Take the photo', *sx(256, 938), 42, 18, 168),
-            (2.90, 4.15, 'Tap Use Photo', *sx(430, 1078), 48, 24, 168),
-            (4.20, 7.10, 'Identifying', None, None, 0, 0, 220),
-            (7.15, 10.15, 'Result and references', None, None, 90, 90, 220),
-            (10.20, 10.88, 'Tap Scan again', *sx(430, 668), 48, 36, 220),
-        ]
+        def grab_i(i: int) -> Image.Image:
+            return upscale(Image.open(cleaned[max(1, min(n, i)) - 1]).convert('RGB'))
 
         seq = tmp / 'seq'
         seq.mkdir()
         k = 0
-        stills = {}
-        still_names = [
-            (0.05, '01-home-scan'),
-            (2.35, '02-photograph'),
-            (3.4, '03-use-photo'),
-            (5.5, '04-identifying'),
-            (8.4, '05-result-references'),
-            (10.5, '06-scan-again'),
-        ]
 
-        def grab(t: float) -> Image.Image:
-            return upscale(Image.open(cleaned[fr(t) - 1]).convert('RGB'))
-
-        for t, name in still_names:
-            stills[name] = grab(t)
-
-        for start, end, caption, tx, ty, hold_s, hold_e, cap_y in beats:
-            a, b = fr(start), fr(end)
-            first = upscale(Image.open(cleaned[a - 1]).convert('RGB'))
-            for p in range(hold_s):
+        def emit(im: Image.Image, caption, cap_y, arrow, count=1):
+            nonlocal k
+            frame = overlay(im, caption, cap_y, arrow)
+            for _ in range(count):
                 k += 1
-                frame = draw_caption(first, caption, cap_y)
-                if tx is not None:
-                    frame = draw_tap(frame, tx, ty, p)
                 frame.save(seq / f'f{k:05d}.png')
+
+        def play(a: int, b: int, caption, cap_y, arrow):
             for i in range(a, b + 1):
-                k += 1
-                frame = upscale(Image.open(cleaned[i - 1]).convert('RGB'))
-                frame = draw_caption(frame, caption, cap_y)
-                if tx is not None:
-                    frame = draw_tap(frame, tx, ty, i)
-                frame.save(seq / f'f{k:05d}.png')
-            last = upscale(Image.open(cleaned[b - 1]).convert('RGB'))
-            for p in range(hold_e):
-                k += 1
-                frame = draw_caption(last, caption, cap_y)
-                if tx is not None:
-                    frame = draw_tap(frame, tx, ty, p + hold_s)
-                frame.save(seq / f'f{k:05d}.png')
+                emit(grab_i(i), caption, cap_y, arrow, 1)
+
+        def hold_until(im, caption, cap_y, arrow, already: int, seconds: float):
+            need = max(0, int(round(seconds * fps)) - already)
+            emit(im, caption, cap_y, arrow, need)
+
+        scan_arrow = (*sx(400, 820), 'down')
+        photo_arrow = (*sx(256, 938), 'down')
+        use_arrow = (*sx(430, 1078), 'down')
+        pineapple_arrow = (*sx(200, 188), 'left')
+        again_arrow = (*sx(256, 640), 'down')
+        close_arrow = (*sx(470, 108), 'up')
+
+        # Source map (1-based): home 1–46, camera 52–88, preview 94–142,
+        # Identifying 148–215, settled result 244–276, Close press 326, Home 331–375.
+        # Skip shutter black 89–93 and result scroll 278–325.
+
+        home = grab_i(20)
+        play(1, 46, 'Tap Scan', 168, scan_arrow)
+        hold_until(home, 'Tap Scan', 168, scan_arrow, 46, 3.0)
+
+        play(47, 51, None, 168, None)  # camera opening — no shutter arrow yet
+        cam = grab_i(80)
+        play(52, 88, 'Take the photo', 168, photo_arrow)
+        hold_until(cam, 'Take the photo', 168, photo_arrow, 88 - 52 + 1, 2.5)
+        play(89, 93, None, 168, None)  # shutter — Use Photo not visible
+
+        preview = grab_i(120)
+        play(94, 142, 'Tap Use Photo', 168, use_arrow)
+        hold_until(preview, 'Tap Use Photo', 168, use_arrow, 142 - 94 + 1, 2.5)
+
+        play(143, 147, None, 220, None)
+        play(148, 215, 'Identifying', 220, None)  # real duration, 1×
+
+        result = grab_i(250)
+        emit(result, 'Result and references', 200, pineapple_arrow, int(4.5 * fps))
+        emit(result, 'Tap Scan again', 200, again_arrow, int(2.0 * fps))
+        close_im = grab_i(326)
+        emit(close_im, 'Tap Close', 200, close_arrow, int(1.5 * fps))
+
+        play(331, n, None, 168, None)
+        hold_until(grab_i(n), None, 168, None, n - 331 + 1, 2.0)
 
         encode(seq, out_dir / 'how-to-scan-reels.mp4', (W, H))
         shutil.copy2(out_dir / 'how-to-scan-reels.mp4', out_dir / 'how-to-scan-stories.mp4')
-        # Feed: letterbox each frame
         feed = tmp / 'feed'
         feed.mkdir()
         for p in sorted(seq.glob('f*.png')):
             letterbox_feed(Image.open(p)).save(feed / p.name)
         encode(feed, out_dir / 'how-to-scan-feed.mp4', (W, FEED_H))
 
+        stills = [
+            ('01-home-scan', home, 'Tap Scan', 168, scan_arrow),
+            ('02-photograph', cam, 'Take the photo', 168, photo_arrow),
+            ('03-use-photo', preview, 'Tap Use Photo', 168, use_arrow),
+            ('04-identifying', grab_i(180), 'Identifying', 220, None),
+            ('05-result-references', result, 'Result and references', 200, pineapple_arrow),
+            ('06-scan-again', result, 'Tap Scan again', 200, again_arrow),
+            ('07-close', close_im, 'Tap Close', 200, close_arrow),
+            ('08-home', grab_i(n), None, 168, None),
+        ]
         carousel = out_dir / 'carousel'
         carousel.mkdir(exist_ok=True)
-        for name, im in stills.items():
-            cap = {
-                '01-home-scan': ('Tap Scan', 168),
-                '02-photograph': ('Take the photo', 168),
-                '03-use-photo': ('Tap Use Photo', 168),
-                '04-identifying': ('Identifying', 220),
-                '05-result-references': ('Result and references', 220),
-                '06-scan-again': ('Tap Scan again', 220),
-            }[name]
-            taps = {
-                '01-home-scan': sx(400, 820),
-                '02-photograph': sx(256, 938),
-                '03-use-photo': sx(430, 1078),
-                '06-scan-again': sx(430, 668),
-            }
-            still = draw_caption(im, cap[0], cap[1])
-            if name in taps:
-                still = draw_tap(still, taps[name][0], taps[name][1], 8)
+        for name, im, caption, cap_y, arrow in stills:
+            still = overlay(im, caption, cap_y, arrow)
             still.save(carousel / f'{name}-reels.jpg', quality=92)
             still.save(carousel / f'{name}-stories.jpg', quality=92)
             letterbox_feed(still).save(carousel / f'{name}-feed.jpg', quality=92)

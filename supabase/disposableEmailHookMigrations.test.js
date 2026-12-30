@@ -13,6 +13,7 @@ const HOOK = /create\s+or\s+replace\s+function\s+public\.auth_before_user_create
 const DOMAIN_CHECK = /create\s+or\s+replace\s+function\s+billing\.email_domain_disposable\s*\(/i
 const EXISTING = '20261230052907_disposable_email_hook_existing.sql'
 const CURRENT = '20261230052921_disposable_email_hook_stats.sql'
+const PRIVILEGES = '20261230101500_disposable_email_hook_privileges.sql'
 
 const migrations = readdirSync(directory)
   .filter((name) => name.endsWith('.sql'))
@@ -45,5 +46,24 @@ describe('Before User Created hook migrations', () => {
     expect(sql).not.toMatch(/delete\s+from\s+billing\.(disposable_email_domains|email_domain_overrides)/i)
     expect(sql).not.toMatch(/truncate/i)
     expect(sql).toMatch(/on conflict \(domain\) do nothing/)
+  })
+
+  it('leaves the hook runnable only by Auth and hook statistics writable only by the hook', () => {
+    const names = migrations.map((m) => m.name)
+    expect(names.indexOf(PRIVILEGES)).toBeGreaterThan(names.indexOf(CURRENT))
+    const sql = migrations.find((m) => m.name === PRIVILEGES).sql
+    for (const line of [
+      'revoke execute on function public.auth_before_user_created(jsonb) from service_role;',
+      'revoke execute on function public.security_center_record_auth_hook(text, boolean) from service_role;',
+      'revoke execute on function security_center.record_auth_hook(text, boolean) from service_role;',
+      'revoke all on security_center.auth_hook_receipts from service_role;',
+      'revoke insert, update, delete on security_center.auth_hook_status from service_role;',
+      'grant select on security_center.auth_hook_status to service_role;',
+      'grant execute on function public.security_center_auth_hook_state() to service_role;',
+      'grant execute on function public.auth_before_user_created(jsonb) to supabase_auth_admin;',
+    ]) expect(sql).toContain(line)
+    // No later migration may hand the write paths back to the server.
+    const later = migrations.filter((m) => m.name > PRIVILEGES).map((m) => m.sql).join('\n')
+    expect(later).not.toMatch(/grant[^;]*(record_auth_hook|auth_before_user_created|auth_hook_receipts)[^;]*to\s+service_role/i)
   })
 })

@@ -15,6 +15,8 @@ import { formatSupportTicketWhen } from './supportPresentation.js'
 import { supportChrome } from './supportChrome.js'
 import SupportMessageComposer from './SupportMessageComposer.jsx'
 import ConfirmDialog from '../../components/a11y/ConfirmDialog.jsx'
+import ReportProblem, { SupportScreenshot } from './ReportProblem.jsx'
+import { reportProblemCopy } from './reportProblemCopy.js'
 import './SupportCustomer.css'
 
 function ticketPublicNumber(ticket) {
@@ -22,8 +24,36 @@ function ticketPublicNumber(ticket) {
   return Number.isInteger(value) && value > 0 ? value : null
 }
 
-function ticketTitle(ticket, chrome) {
+function ticketTitle(ticket, chrome, language) {
+  if (ticket?.report?.problem) {
+    const copy = reportProblemCopy(language)
+    return `${copy.ticketTitle} · ${copy.problems[ticket.report.problem] || copy.problems.other}`
+  }
   return ticket?.category === 'request_more_scans' ? chrome.request_more_scans : chrome.generalSupport
+}
+
+// Report details for the admin view. A report is the customer's observation,
+// not a verified technical fault.
+function ReportDetails({ report, attachment }) {
+  if (!report?.problem && !attachment) return null
+  const copy = reportProblemCopy('en')
+  const runModes = { pwa: 'Installerad app (PWA)', browser: 'Webbläsare', unknown: 'Okänt' }
+  const rows = report ? [
+    ['Problem', copy.problems[report.problem] || report.problem],
+    ['När', copy.whens[report.when] || report.when],
+    ['Mobilmodell', report.deviceModel],
+    ['Operativsystem', report.osVersion],
+    ['Appversion', report.appVersion],
+    ['Körläge', runModes[report.runMode] || report.runMode],
+    ['Webbläsare', report.browser],
+  ].filter(([, value]) => value) : []
+  return (
+    <div className="support-report-details">
+      {report ? <p><strong>Kundrapporterad observation</strong> – inte ett verifierat tekniskt fel.</p> : null}
+      {rows.length ? <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> : null}
+      <SupportScreenshot admin attachment={attachment} language="sv" />
+    </div>
+  )
 }
 
 function ticketList(value) {
@@ -88,6 +118,7 @@ function Ticket({ ticket, admin, chrome, onCommand, busy, eligible }) {
     <h4>{chrome[ticket.category]} · {chrome[ticket.status]} · {chrome[ticket.priority]}</h4>
     <small>{Number.isInteger(ticket.queueNumber) ? `Kö ${ticket.queueNumber} · ` : ''}{ticketPublicNumber(ticket) ? `#${ticketPublicNumber(ticket)} · ` : ''}{ticket.id} · {ticket.created_at}</small>
     {ticket.due ? <p>Gratiskön har nästa tur efter tre betalande ärenden.</p> : null}
+    {admin ? <ReportDetails report={ticket.report} attachment={ticket.attachment} /> : null}
     {ticket.thread.map((item, index) => <p key={index}><strong>{chrome[item.role]}:</strong> {item.message}</p>)}
     {admin && <form onSubmit={(event) => { event.preventDefault(); onCommand({ action: 'update', ticketId: ticket.id, version: ticket.version, priority, status }) }}>
       <label>{chrome.priority}<select value={priority} onChange={(e) => setPriority(e.target.value)}>{['high','normal','low'].map((value) => <option key={value} value={value}>{chrome[value]}</option>)}</select></label>
@@ -116,7 +147,7 @@ function CustomerTicket({ ticket, userId, chrome, language, onCommand, busy, eli
       <summary>
         <span className="support-ticket-number">{number ? `#${number}` : '#'}</span>
         <span className="support-ticket-copy">
-          <strong>{ticketTitle(ticket, chrome)}</strong>
+          <strong>{ticketTitle(ticket, chrome, language)}</strong>
           <time dateTime={ticket.created_at || undefined}>{formatSupportTicketWhen(ticket.updated_at || ticket.created_at, language)}</time>
         </span>
         {unread > 0 ? <span className="support-badge support-badge-green">{unread}</span> : null}
@@ -133,6 +164,7 @@ function CustomerTicket({ ticket, userId, chrome, language, onCommand, busy, eli
             </div>
           )
         })}
+        {ticket.attachment ? <SupportScreenshot attachment={ticket.attachment} language={language} /> : null}
         {waiting ? <div className="support-waiting-note">{chrome.waitingForReply}</div> : null}
         {eligible ? (
           <SupportMessageComposer
@@ -195,6 +227,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const [bulkConfirm, setBulkConfirm] = useState(false)
   const [pagePaid, setPagePaid] = useState(1)
   const [pageFree, setPageFree] = useState(1)
+  const [pageTechnical, setPageTechnical] = useState(1)
   const requestId = useRef(null)
   const seen = useRef(new Set())
   const active = useRef(true)
@@ -213,7 +246,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
     inFlight.current = true
     setLoading(true)
     try {
-      const result = await requestSupport({ admin, query: admin ? { pagePaid, pageFree } : null })
+      const result = await requestSupport({ admin, query: admin ? { pagePaid, pageFree, pageTechnical } : null })
       if (!active.current || sequence !== loadSequence.current) return
       if (!result.ok) { setData(null); setLoadFailed(true); return }
       if (admin) for (const ticket of result.tickets || []) {
@@ -234,6 +267,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
       if (admin && result.queues) {
         setPagePaid(result.queues.paid.page)
         setPageFree(result.queues.free.page)
+        if (result.queues.technical) setPageTechnical(result.queues.technical.page)
       }
       if (!admin) {
         setLoadedPage(1)
@@ -243,7 +277,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
     } finally {
       if (sequence === loadSequence.current) { inFlight.current = false; if (active.current) setLoading(false) }
     }
-  }, [admin, pagePaid, pageFree])
+  }, [admin, pagePaid, pageFree, pageTechnical])
   useEffect(() => {
     if (!opened || !admin) return undefined
     const poll = () => {
@@ -306,7 +340,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
 
   const queueView = admin && data?.queues?.paid && data?.queues?.free
   const visibleTickets = queueView
-    ? [...(data.queues.paid.tickets || []), ...(data.queues.free.tickets || [])]
+    ? [...(data.queues.technical?.tickets || []), ...(data.queues.paid.tickets || []), ...(data.queues.free.tickets || [])]
     : (data?.tickets || [])
   const customerTickets = [...(data?.tickets || [])].sort((a, b) => compareCustomerTickets(userId, a, b))
 
@@ -335,7 +369,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
     const sent = await command({
       action: extra.ticketId ? 'reply' : 'create',
       requestId: extra.ticketId ? undefined : requestId.current,
-      category: extra.ticketId ? undefined : (data?.eligible ? 'other' : 'billing'),
+      category: extra.ticketId ? undefined : 'other',
       message: text,
       ...extra,
     })
@@ -366,9 +400,8 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
   const repliedCount = repliedTickets.length
   const unreadTotal = customerTickets.reduce((sum, ticket) => sum + unreadSupportReplies(userId, ticket), 0)
   const visibleCustomerTickets = customerTab === 'waiting' ? waitingTickets : repliedTickets
-  const canCreate = Boolean(data) && (data.eligible === true)
-  const canCreateBilling = Boolean(data)
-  const showComposer = canCreate || canCreateBilling
+  // Every registered customer can contact customer support, whatever their plan.
+  const showComposer = Boolean(data)
 
   return <section className={admin ? 'app-information support-panel' : 'support-shell'} aria-label={admin ? chrome.adminTitle : chrome.customerTitle} dir={getLanguageDefinition(language).direction} lang={language}>
     {admin ? <h3>{chrome.adminTitle}</h3> : null}
@@ -415,16 +448,23 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
       }}>{chrome.enableNotifications}</button>
       {(loadFailed || notice) && <p role="status">{loadFailed ? chrome.error : notice}</p>}
       {queueView ? <>
-        <p>Väntande totalt: {data.waiting?.total ?? 0}. Betalande: {data.waiting?.paid ?? 0}. Gratis: {data.waiting?.free ?? 0}.</p>
+        <p>Väntande totalt: {data.waiting?.total ?? 0}. Tekniska: {data.waiting?.technical ?? 0}. Betalande: {data.waiting?.paid ?? 0}. Gratis: {data.waiting?.free ?? 0}.</p>
         {data.next?.queueNumber ? <>
-          <p>Nästa ärende är könummer {data.next.queueNumber} i {data.next.lane === 'paid' ? 'betalande kön' : 'gratiskön'}.</p>
+          <p>Nästa ärende är könummer {data.next.queueNumber} i {data.next.lane === 'technical' ? 'den tekniska kön' : data.next.lane === 'paid' ? 'betalande kön' : 'gratiskön'}.</p>
           <button type="button" className="secondary-button" disabled={busy || loading} onClick={() => {
-            if (pagePaid === 1 && pageFree === 1) void load()
-            else { setPagePaid(1); setPageFree(1) }
+            if (pagePaid === 1 && pageFree === 1 && pageTechnical === 1) void load()
+            else { setPagePaid(1); setPageFree(1); setPageTechnical(1) }
           }}>Visa nästa ärende</button>
         </> : null}
-        <p>Betalande har förtur. När båda köerna väntar får gratiskön minst var fjärde tur.</p>
-        {['paid', 'free'].sort((a, b) => Number(b === data.next?.lane) - Number(a === data.next?.lane)).map(lane => <QueueSection key={lane} title={lane === 'paid' ? 'Betalande kunder' : 'Gratisanvändare'} queue={data.queues[lane]} emptyLabel="Inga väntande ärenden." previousLabel={lane === 'paid' ? 'Föregående betalande' : 'Föregående gratis'} nextLabel={lane === 'paid' ? 'Nästa betalande' : 'Nästa gratis'} onPage={lane === 'paid' ? setPagePaid : setPageFree} admin={admin} chrome={chrome} busy={busy || loading} eligible={data?.eligible === true} onCommand={command} />)}
+        <p>Tekniska ärenden sorteras efter allvarlighetsgrad och sedan ålder, oavsett betalstatus. Ett tekniskt ärende med hög prioritet tas alltid först. För övriga ärenden har betalande förtur, och när båda köerna väntar får gratiskön minst var fjärde tur.</p>
+        {(data.queues.technical ? ['technical', 'paid', 'free'] : ['paid', 'free']).sort((a, b) => Number(b === data.next?.lane) - Number(a === data.next?.lane)).map(lane => {
+          const labels = {
+            technical: ['Tekniska ärenden (efter allvarlighetsgrad)', 'Föregående tekniska', 'Nästa tekniska', setPageTechnical],
+            paid: ['Betalande kunder', 'Föregående betalande', 'Nästa betalande', setPagePaid],
+            free: ['Gratisanvändare', 'Föregående gratis', 'Nästa gratis', setPageFree],
+          }[lane]
+          return <QueueSection key={lane} title={labels[0]} queue={data.queues[lane]} emptyLabel="Inga väntande ärenden." previousLabel={labels[1]} nextLabel={labels[2]} onPage={labels[3]} admin={admin} chrome={chrome} busy={busy || loading} eligible onCommand={command} />
+        })}
       </> : <>
         {data?.tickets?.length === 0 && <p>{chrome.empty}</p>}
         {(data?.tickets || []).map((ticket) => <Ticket key={`${ticket.id}:${ticket.version}`} ticket={ticket} admin={admin} chrome={chrome} busy={busy} eligible={data?.eligible === true || ticket.category === 'billing' || ticket.category === 'request_more_scans'} onCommand={command} />)}
@@ -437,6 +477,9 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
       </header>
       {/* Order: support hours at the top, requests in the middle, new message at the bottom. */}
       <SupportHoursCard />
+      {/* Report a problem: closed until the customer opens it. A report becomes
+          an ordinary request under My messages. */}
+      <ReportProblem language={language} onSent={() => { setCustomerTab('waiting'); void refreshCustomerSupportTickets() }} />
       {/* My messages: Waiting and Replied in one card, closed by default, so the
           message field stays in the same place however many requests there are. */}
       <details className="support-history" open={historyOpen} onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
@@ -468,7 +511,7 @@ export default function SupportPanel({ admin = false, userId = null, initiallyOp
                 chrome={chrome}
                 language={language}
                 busy={busy}
-                eligible={data?.eligible === true || ticket.category === 'billing' || ticket.category === 'request_more_scans'}
+                eligible
                 onCommand={async (body) => {
                   const sent = await command(body)
                   if (sent && body.action === 'reply') setCustomerTab('waiting')

@@ -62,7 +62,7 @@ const translatedSupportFaq = {
     ],
     [
       "Can free users contact support?",
-      "Free users can use AI Help and human support for billing issues. Paid subscribers can also receive human support for other issues."
+      "Yes. All registered customers can contact Customer Service and report technical problems, whatever their plan. Open Customer Service and choose Report a problem for technical issues."
     ],
     [
       "Can I close the app while waiting?",

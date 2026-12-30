@@ -1,16 +1,17 @@
 import { getCurrentAiAuthorization, hasSameAiAuthUser } from '../../services/ai/aiAuthTransport.js'
 import { getAccountAbortSignal } from '../../services/accountSession.js'
 
-function supportSignal() {
+function supportSignal(timeoutMs = 15000) {
   const timeout = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-    ? AbortSignal.timeout(15000)
+    ? AbortSignal.timeout(timeoutMs)
     : undefined
   const account = getAccountAbortSignal()
   if (timeout && account && typeof AbortSignal.any === 'function') return AbortSignal.any([timeout, account])
   return account || timeout
 }
 
-export async function requestSupport({ admin = false, command = null, query = null } = {}) {
+// timeoutMs: a problem report with a screenshot may take longer on a slow connection.
+export async function requestSupport({ admin = false, command = null, query = null, timeoutMs = 15000 } = {}) {
   try {
     const auth = await getCurrentAiAuthorization()
     if (!auth.ok) return { ok: false, code: auth.errorCode || 'AUTH_REQUIRED' }
@@ -24,7 +25,7 @@ export async function requestSupport({ admin = false, command = null, query = nu
       method: command ? 'POST' : 'GET',
       headers: { Authorization: auth.authorizationHeader, ...(command ? { 'Content-Type': 'application/json' } : {}) },
       ...(command ? { body: JSON.stringify(command) } : {}),
-      signal: supportSignal(),
+      signal: supportSignal(timeoutMs),
     })
     const payload = await response.json().catch(() => null)
     if (!await hasSameAiAuthUser(auth.userScope)) return { ok: false, code: 'AUTH_STALE' }

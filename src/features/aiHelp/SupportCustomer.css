@@ -568,3 +568,169 @@ button.support-tab[aria-pressed='true']:focus {
 .support-history .support-ticket-copy strong { font-size: 15px; }
 .support-history .support-ticket-copy time { font-size: 13px; }
 .support-history .support-empty { margin: 4px 2px; }
+
+/* Report a problem: a closed card in Customer Service, same look as My
+   messages (dark blue, silver-grey borders). Fields use 16px text so iPhone
+   does not zoom in, and nothing here scrolls on its own. */
+.report-problem {
+  margin: 0 0 16px;
+  border: 1px solid #5b6681;
+  border-radius: 16px;
+  background: #141c2c;
+  overflow: hidden;
+}
+.report-problem-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+.report-problem-head::-webkit-details-marker { display: none; }
+.report-problem-copy { display: grid; gap: 2px; flex: 1; min-width: 0; text-align: left; }
+.report-problem-copy strong { color: #fff; font-size: 17px; font-weight: 750; line-height: 1.25; }
+.report-problem-copy span { color: #b6c1d6; font-size: 14px; line-height: 1.3; }
+.report-problem[open] > .report-problem-head .support-chevron { transform: rotate(180deg); }
+.report-problem-body {
+  display: grid;
+  gap: 14px;
+  padding: 0 16px 16px;
+  text-align: left;
+}
+.report-problem-body p { margin: 0; }
+.report-problem-intro { color: #d6dcea; font-size: 15px; line-height: 1.45; }
+.report-problem-disclaimer { color: #a8b3c9; font-size: 13px; line-height: 1.45; }
+.report-field { display: grid; gap: 6px; min-width: 0; }
+.report-field > label,
+.report-label,
+.report-fieldset legend { color: #fff; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.report-optional { color: #a8b3c9; font-size: 13px; font-weight: 500; }
+.report-fieldset { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.report-fieldset legend { padding: 0; margin-bottom: 2px; }
+.report-field select,
+.report-field input[type='text'],
+.report-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  border: 1px solid #8a94ab;
+  border-radius: 13px;
+  background: #0d1423;
+  color: #f0f3f9;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.report-field textarea { min-height: 112px; resize: vertical; }
+.report-field select { appearance: none; -webkit-appearance: none; padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c7cfdf' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 18px; }
+.report-field select:invalid { color: #a8b3c9; }
+.report-field textarea::placeholder,
+.report-field input::placeholder { color: #8f9ab0; }
+.report-field select:focus-visible,
+.report-field input:focus-visible,
+.report-field textarea:focus-visible,
+.report-add-shot:focus-visible,
+.report-shot-remove:focus-visible,
+.report-send:focus-visible,
+.report-problem-head:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.report-field [aria-invalid='true'] { border-color: #ff8a8a; }
+.report-error { color: #ffb4b4; font-size: 14px; }
+.report-included { color: #a8b3c9; font-size: 13px; line-height: 1.4; }
+.report-add-shot {
+  min-height: 48px;
+  border: 1px solid #8a94ab;
+  border-radius: 13px;
+  background: #1d2944;
+  color: #e6ecff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.report-add-shot:disabled { opacity: 0.7; cursor: progress; }
+.report-shot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.report-shot img { width: 96px; height: auto; max-height: 180px; object-fit: contain; border-radius: 10px; border: 1px solid #5b6681; background: #0d1423; }
+.report-shot-remove {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #8a94ab;
+  border-radius: 12px;
+  background: transparent;
+  color: #f0f3f9;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.report-privacy { color: #b6c1d6; font-size: 13px; line-height: 1.4; }
+.report-info {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid #a582b5;
+  border-radius: 13px;
+  background: #372c48;
+}
+.report-info strong { color: #ffd98a; font-size: 15px; }
+.report-info p { color: #f3eefa; font-size: 14px; line-height: 1.45; }
+.report-failure {
+  padding: 10px 12px;
+  border: 1px solid #ff8a8a;
+  border-radius: 12px;
+  background: rgba(127, 29, 29, 0.35);
+  color: #ffd6d6;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.report-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: #0654f5;
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.report-send:disabled { cursor: progress; opacity: 0.9; }
+.report-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: report-spin 0.8s linear infinite;
+}
+@keyframes report-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .report-spinner { animation-duration: 2.4s; } }
+.report-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.support-screenshot { display: grid; gap: 8px; justify-items: start; }
+.support-screenshot img { max-width: min(100%, 360px); height: auto; border-radius: 10px; border: 1px solid #5b6681; }
+.support-report-details dl { display: grid; gap: 4px; margin: 6px 0; }
+.support-report-details dl div { display: flex; gap: 8px; flex-wrap: wrap; }
+.support-report-details dt { font-weight: 700; }
+.support-report-details dd { margin: 0; }

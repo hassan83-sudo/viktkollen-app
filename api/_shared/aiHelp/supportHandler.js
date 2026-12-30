@@ -4,6 +4,7 @@ import { verifySupabaseUser } from '../verifySupabaseUser.js'
 import { requireBillingAdmin } from '../billing/admin.js'
 import { createSupabaseAdminClient } from '../supabaseServer.js'
 import { SUPPORT_MESSAGE_MAX_CHARS, SUPPORT_REQUEST_MAX_CHARS, supportMessageLength } from './supportLimits.js'
+import { SUPPORT_REPORT_REQUEST_MAX_CHARS, validateProblemReport } from './problemReport.js'
 
 function requestParam(request, key) {
   if (request.query && Object.prototype.hasOwnProperty.call(request.query, key)) return request.query[key]
@@ -42,6 +43,7 @@ async function enrichAdminTickets(client, payload) {
     payload?.tickets,
     payload?.queues?.paid?.tickets,
     payload?.queues?.free?.tickets,
+    payload?.queues?.technical?.tickets,
   ].filter(Array.isArray)
   const tickets = groups.flat()
   const ids = [...new Set(tickets.map(ticket => ticket.user_id).filter(Boolean))]
@@ -67,16 +69,55 @@ export default async function supportHandler(request, response) {
   try {
     if (request.method === 'POST') {
       const raw = typeof request.body === 'string' ? request.body : JSON.stringify(request.body || {})
-      if (raw.length > SUPPORT_REQUEST_MAX_CHARS) return fail(413, 'REQUEST_TOO_LARGE')
+      // A problem report may carry one screenshot; every other request keeps the small limit.
+      if (raw.length > SUPPORT_REPORT_REQUEST_MAX_CHARS) return fail(413, 'REQUEST_TOO_LARGE')
       body = JSON.parse(raw)
       if (!body || Array.isArray(body) || typeof body !== 'object') return fail(400, 'INVALID_REQUEST')
+      if (raw.length > SUPPORT_REQUEST_MAX_CHARS && (isAdmin || body.action !== 'report')) return fail(413, 'REQUEST_TOO_LARGE')
     }
   } catch { return fail(400, 'INVALID_REQUEST') }
-  const action = request.method === 'GET' ? 'list' : body.action
-  if (!(isAdmin ? ['list', 'update', 'reply', 'bulk_delay'] : ['list', 'create', 'reply']).includes(action)) return fail(400, 'INVALID_REQUEST')
-  const message = typeof body.message === 'string' ? body.message.trim() : ''
-  if (['create', 'reply'].includes(action) && (!message || supportMessageLength(message) > SUPPORT_MESSAGE_MAX_CHARS)) return fail(400, 'INVALID_REQUEST')
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  // A screenshot is only sent when the owner or an admin opens it; ticket
+  // lists carry its id, type and size only. Nothing about it is logged.
+  const attachmentId = request.method === 'GET' ? requestParam(request, 'attachment') : null
+  if (attachmentId !== null && attachmentId !== undefined) {
+    if (!uuid.test(attachmentId)) return fail(400, 'INVALID_REQUEST')
+    try {
+      const client = createSupabaseAdminClient()
+      if (!client) return fail(503, 'SUPPORT_UNAVAILABLE')
+      const { data, error } = await client.schema('support').rpc(isAdmin ? 'admin_attachment' : 'customer_attachment', {
+        p_actor: auth.user.id, p_attachment: attachmentId,
+      })
+      if (error || !data) return fail(503, 'SUPPORT_UNAVAILABLE')
+      if (!data.ok) return fail(data.code === 'FORBIDDEN' ? 403 : 404, data.code || 'NOT_FOUND')
+      return response.status(200).json({ ok: true, contentType: data.contentType, data: data.data })
+    } catch { return fail(503, 'SUPPORT_UNAVAILABLE') }
+  }
+  const action = request.method === 'GET' ? 'list' : body.action
+  if (!(isAdmin ? ['list', 'update', 'reply', 'bulk_delay'] : ['list', 'create', 'reply', 'report']).includes(action)) return fail(400, 'INVALID_REQUEST')
+  const message = typeof body.message === 'string' ? body.message.trim() : ''
+  if (['create', 'reply', 'report'].includes(action) && (!message || supportMessageLength(message) > SUPPORT_MESSAGE_MAX_CHARS)) return fail(400, 'INVALID_REQUEST')
+  if (action === 'report') {
+    if (!uuid.test(body.requestId || '')) return fail(400, 'INVALID_REQUEST')
+    const checked = validateProblemReport(body)
+    if (!checked.ok) return fail(checked.code === 'SCREENSHOT_TOO_LARGE' ? 413 : 400, checked.code || 'INVALID_REQUEST')
+    try {
+      const client = createSupabaseAdminClient()
+      if (!client) return fail(503, 'SUPPORT_UNAVAILABLE')
+      const { data, error } = await client.schema('support').rpc('customer_report', {
+        p_actor: auth.user.id,
+        p_body: { requestId: body.requestId, message, ...checked.report },
+        p_image: checked.screenshot?.data ?? null,
+        p_image_type: checked.screenshot?.type ?? null,
+      })
+      if (error || !data) {
+        console.error('support_rpc_failed', { action, code: error?.code || null })
+        return fail(503, 'SUPPORT_UNAVAILABLE')
+      }
+      if (!data.ok) return fail(({ FORBIDDEN: 403, RATE_LIMITED: 429 })[data.code] || 400, data.code || 'INVALID_REQUEST')
+      return response.status(201).json(data)
+    } catch { return fail(503, 'SUPPORT_UNAVAILABLE') }
+  }
   if (['update', 'reply'].includes(action) && !uuid.test(body.ticketId || '')) return fail(400, 'INVALID_REQUEST')
   if (['update', 'reply'].includes(action) && (!Number.isInteger(body.version) || body.version < 1)) return fail(400, 'INVALID_REQUEST')
   if (action === 'create' && !uuid.test(body.requestId || '')) return fail(400, 'INVALID_REQUEST')
@@ -113,9 +154,11 @@ export default async function supportHandler(request, response) {
   if (isAdmin && action === 'list') {
     const pagePaid = supportPage(requestParam(request, 'pagePaid') ?? body.pagePaid)
     const pageFree = supportPage(requestParam(request, 'pageFree') ?? body.pageFree)
-    if (pagePaid === null || pageFree === null) return fail(400, 'INVALID_REQUEST')
+    const pageTechnical = supportPage(requestParam(request, 'pageTechnical') ?? body.pageTechnical)
+    if (pagePaid === null || pageFree === null || pageTechnical === null) return fail(400, 'INVALID_REQUEST')
     command.pagePaid = pagePaid
     command.pageFree = pageFree
+    command.pageTechnical = pageTechnical
   }
   if (!isAdmin && action === 'list') {
     const page = supportPage(requestParam(request, 'page') ?? body.page)

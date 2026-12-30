@@ -31,7 +31,7 @@ export default async function handler(request, response) {
         body: JSON.stringify({
           from, to: [to],
           subject: 'InfoOnTheGo: nytt kundtjänstärende',
-          text: 'Ett betalande kundtjänstärende väntar i adminpanelen. Logga in i InfoOnTheGo för att hantera ärendet.',
+          text: 'Ett nytt eller uppdaterat kundtjänstärende väntar i adminpanelen. Logga in i InfoOnTheGo för att hantera ärendet.',
           // Provider-side idempotency reduces duplicate sends on transient failures.
         }),
         signal: AbortSignal.timeout(10000),

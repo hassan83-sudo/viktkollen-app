@@ -81,4 +81,69 @@ describe('support API', () => {
     await handler({ method: 'POST', body: { action: 'create', requestId: '10000000-0000-4000-8000-000000000001', category: 'billing', message: 'help' } }, denied)
     expect(denied.statusCode).toBe(503)
   })
+
+  it('sends a problem report through the existing support API, with the screenshot only as data', async () => {
+    rpc.mockResolvedValueOnce({ data: { ok: true, ticket: { id: 't1', category: 'technical', priority: 'high' } } })
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40, 1)]).toString('base64')
+    const res = response()
+    await handler({ method: 'POST', body: {
+      action: 'report', requestId: '10000000-0000-4000-8000-000000000009', message: 'Green dot stayed on',
+      problem: 'green_indicator_stays_on', when: 'after_scanning', deviceModel: 'iPhone 17 Pro', osVersion: 'iOS 26',
+      appVersion: '2026.12.30', runMode: 'pwa', browser: 'Safari 26.2', priority: 'low', user_id: 'victim',
+      screenshot: { type: 'image/png', data: png },
+    } }, res)
+    expect(res.statusCode).toBe(201)
+    const [name, args] = rpc.mock.calls[0]
+    expect(name).toBe('customer_report')
+    expect(args.p_actor).toBe('real-user')
+    expect(args.p_image_type).toBe('image/png')
+    expect(args.p_image).toBe(png)
+    // The customer cannot set the priority or the owner; the image is not in the report body.
+    expect(JSON.stringify(args.p_body)).not.toMatch(/victim|priority|iVBOR|screenshot/)
+    expect(args.p_body).toMatchObject({ problem: 'green_indicator_stays_on', when: 'after_scanning', runMode: 'pwa' })
+  })
+
+  it('rejects a report without a problem or time, or with a forged or oversized screenshot', async () => {
+    const base = { action: 'report', requestId: '10000000-0000-4000-8000-000000000009', message: 'x', problem: 'other', when: 'normal_usage' }
+    for (const body of [
+      { ...base, problem: '' },
+      { ...base, when: undefined },
+      { ...base, message: '' },
+      { ...base, screenshot: { type: 'image/png', data: Buffer.from('not an image at all').toString('base64') } },
+    ]) {
+      const res = response()
+      await handler({ method: 'POST', body }, res)
+      expect(res.statusCode).toBe(400)
+    }
+    const huge = response()
+    await handler({ method: 'POST', body: JSON.stringify({ ...base, screenshot: { type: 'image/png', data: 'A'.repeat(3_100_000) } }) }, huge)
+    expect(huge.statusCode).toBe(413)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('keeps the small request limit for everything except a problem report', async () => {
+    const res = response()
+    await handler({ method: 'POST', body: JSON.stringify({ action: 'create', requestId: '10000000-0000-4000-8000-000000000001', category: 'other', message: 'hi', padding: 'x'.repeat(50_000) }) }, res)
+    expect(res.statusCode).toBe(413)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('returns a screenshot only through the owner or admin check, never in lists', async () => {
+    rpc.mockResolvedValueOnce({ data: { ok: true, contentType: 'image/jpeg', data: 'AAAA' } })
+    const own = response()
+    await handler({ method: 'GET', query: { attachment: '20000000-0000-4000-8000-000000000001' } }, own)
+    expect(rpc).toHaveBeenCalledWith('customer_attachment', { p_actor: 'real-user', p_attachment: '20000000-0000-4000-8000-000000000001' })
+    expect(own.body).toEqual({ ok: true, contentType: 'image/jpeg', data: 'AAAA' })
+    rpc.mockResolvedValueOnce({ data: { ok: false, code: 'NOT_FOUND' } })
+    const other = response()
+    await handler({ method: 'GET', query: { attachment: '20000000-0000-4000-8000-000000000002' } }, other)
+    expect(other.statusCode).toBe(404)
+    const bad = response()
+    await handler({ method: 'GET', query: { attachment: '../etc' } }, bad)
+    expect(bad.statusCode).toBe(400)
+    const nonAdmin = response()
+    await handler({ method: 'GET', url: '/api/ai?__vk_route=support&resource=admin&attachment=20000000-0000-4000-8000-000000000001' }, nonAdmin)
+    expect(nonAdmin.statusCode).toBe(403)
+    expect(rpc).toHaveBeenCalledTimes(2)
+  })
 })

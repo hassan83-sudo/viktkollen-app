@@ -26,4 +26,21 @@ describe('Swedish privacy policy matches the English one', () => {
     // Languages without their own policy show the English text.
     expect(translationResources.de.settings.legal.supportText).toBe(en.supportText)
   })
+
+  it('gives Arabic and Spanish the same providers, places, periods and date as English and Swedish', () => {
+    const es = translationResources.es.settings.legal
+    const ar = translationResources.ar.settings.legal
+    for (const legal of [es, ar]) {
+      for (const term of ['Supabase', 'Vercel', 'SumUp', 'Resend', 'Nature scan']) expect(legal.dataText).toContain(term)
+      for (const term of ['Google', 'OpenAI', 'Vercel AI Gateway', 'GBIF', 'iNaturalist', 'Wikidata', 'Wikimedia Commons', 'Amazon Web Services', 'CC0', 'CC BY-SA', '30']) expect(legal.aiText).toContain(term)
+      expect(legal.choicesText).toContain('support@appsonthego.se')
+      expect(legal.choicesText).toContain('Do Not Track')
+      for (const term of ['Report a problem', 'Supabase', 'Resend', '24']) expect(legal.supportText).toContain(term)
+    }
+    for (const term of ['Supabase (UE)', 'Vercel (EE. UU.)', 'séptimo año', 'diez años']) expect(es.dataText).toContain(term)
+    expect(es.choicesText).toContain('30 de diciembre de 2026')
+    for (const term of ['السنة السابعة', 'عشر سنوات']) expect(ar.dataText).toContain(term)
+    expect(ar.choicesText).toContain('30 ديسمبر 2026')
+  })
 })
+

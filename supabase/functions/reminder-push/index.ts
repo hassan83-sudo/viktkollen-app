@@ -129,14 +129,18 @@ Deno.serve(async (req: Request) => {
       await service.from('reminder_push_schedules').update({ next_run_at: row.snoozed_until, updated_at: now.toISOString() }).eq('id', row.id)
       continue
     }
-    sent += await sendPush(service, supabaseUrl, row.user_id, row.title, row.reminder_id, row.id)
-    await service.from('reminder_push_schedules').update({
+    // Claim this occurrence before sending: only the run whose update still
+    // sees the same next_run_at sends it, so overlapping cron runs never send
+    // the same reminder twice.
+    const { data: claimed, error: claimError } = await service.from('reminder_push_schedules').update({
       last_sent_at: now.toISOString(),
       snoozed_until: null,
       next_run_at: nextRun(row, now),
       enabled: row.schedule_type === 'once' ? false : row.enabled,
       updated_at: now.toISOString(),
-    }).eq('id', row.id)
+    }).eq('id', row.id).eq('next_run_at', row.next_run_at).select('id')
+    if (claimError || !claimed?.length) continue
+    sent += await sendPush(service, supabaseUrl, row.user_id, row.title, row.reminder_id, row.id)
   }
   return json({ checked: due?.length || 0, sent })
 })

@@ -1,0 +1,12 @@
+-- Reminder push: the reminder-push Edge Function (called by the pg_cron job
+-- viktkollen-reminder-push-every-minute) reads due schedules and updates their
+-- next run with the service_role key. 20260924110000 revoked every privilege
+-- from service_role on this table and granted only `authenticated`, so every
+-- dispatch since 24 Sep 2026 failed with "permission denied for table
+-- reminder_push_schedules" (HTTP 500), and the push Done/Snooze actions too.
+--
+-- Restores only what the function uses: SELECT and UPDATE. No INSERT, DELETE,
+-- TRUNCATE, REFERENCES or TRIGGER; anon gets nothing; authenticated, RLS and
+-- the four owner-only policies are unchanged. Account deletion is unaffected
+-- (purge_exclusive_user_data is SECURITY DEFINER, owned by postgres).
+grant select, update on table public.reminder_push_schedules to service_role;

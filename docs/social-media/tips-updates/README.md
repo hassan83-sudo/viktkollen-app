@@ -18,14 +18,17 @@
 | Close / reopen, check indicator, restart | same card, Visual guides | Face ID reopen / indicator / restart steps |
 | App updates | Settings “Check for updates” and PWA “New version available” | branded slides only (no existing photos) |
 | Upload from computer | Settings → Help → Upload photos from your computer | branded slides + computer install stills (no upload UI screenshots exist) |
+| How to scan | Tips → Scan & Get Info video and steps | stills + Use Photo / Identifying illustrations + Reels/feed video |
+| Try for free | Tips → Start your free trial | trial steps + Settings activation slide |
+| Discover | Home food card, Scan & Get Info, better-scan stills | current nature + food art (not the “Coming soon” nature SVG) |
 
 Step images are **letterboxed** to **1080 × 1350** (Instagram portrait / Facebook 4:5) on the dark guide background. They are not new app screenshots. Camera stills stay **illustrations**; captions say the phone may look slightly different.
 
 ## Camera wording
 
-Captions explain what the **phone’s** green (and, on iPhone, orange) indicator means. They do **not** treat a visible indicator as a defect in InfoOnTheGo. If the indicator stays on when the customer is not using the camera, the post lists the same optional checks as Tips & Updates (close/reopen, Control Center / quick panel, restart, then Customer Service). Browser use may show Safari, Chrome or a system label — not necessarily InfoOnTheGo.
+Captions explain what the **phone’s** green (and, on iPhone, orange) indicator means, and the recommended checks. They do **not** treat a visible indicator as a typical product defect, and they do **not** say the cause can never be in InfoOnTheGo. If the indicator stays on when the customer is not using the camera, the post lists the same checks as Tips & Updates (close/reopen, Control Center / quick panel, restart, then Customer Service). Browser use may show Safari, Chrome or a system label.
 
-## Posts (8)
+## Posts (11)
 
 1. Install — iPhone and iPad  
 2. Install — Android (Chrome)  
@@ -35,6 +38,9 @@ Captions explain what the **phone’s** green (and, on iPhone, orange) indicator
 6. Close and reopen, check the indicator, restart the phone  
 7. How to check for app updates  
 8. Upload your own photos from a computer  
+9. How to scan (carousel + Reels/feed video)  
+10. Try InfoOnTheGo for free (5 scans / 30 days)  
+11. Discover InfoOnTheGo (nature and food)  
 
 Each post has **English** and **Swedish** captions for Instagram and Facebook in `COPY-en.md` and `COPY-sv.md`. Covers exist in both languages. Shared step images are English UI, matching the in-app guides.
 
@@ -49,7 +55,10 @@ Use the language-specific cover first, then the shared stills.
 5. `05-camera-privacy/` — cover → `step-1`–`3` → `02-colours-*` → `03-browser-*`  
 6. `06-close-check-restart/` — cover → `reopen-1`–`3` → `indicator-1`–`3` → `restart-1`–`3`  
 7. `07-app-updates/` — cover → `02-settings-*` → `03-banner-*`  
-8. `08-upload-computer/` — cover → `02-open` → `03-upload-*` → `04-rights-*`
+8. `08-upload-computer/` — cover → `02-open` → `03-upload-*` → `04-rights-*`  
+9. `09-how-to-scan/` — cover → home → tap Scan → point → photograph → Use Photo → Identifying → result → Scan again. Videos: `how-to-scan-{en,sv}-reels.mp4` (1080×1920) and `how-to-scan-{en,sv}-feed.mp4` (1080×1350). Source recording: `public/guides/launch/scan-get-info-video.mp4` (no extra attachment was in this chat).  
+10. `10-try-free/` — cover → activate (`07-activate-*`) → free-trial steps 1–5  
+11. `11-discover/` — cover → nature home/result/detail → food Home card → food scan art
 
 ## How to rebuild assets
 
@@ -58,6 +67,12 @@ python3 docs/social-media/tips-updates/build-assets.py
 ```
 
 Requires Pillow. Output: `docs/social-media/tips-updates/assets/`.
+
+```bash
+python3 docs/social-media/tips-updates/build-scan-video.py
+```
+
+Requires ffmpeg. Writes Reels (9:16) and feed (4:5) how-to-scan videos with animated tap markers.
 
 ## Out of scope (needs approval)
 

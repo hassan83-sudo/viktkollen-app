@@ -126,15 +126,17 @@ Sign in with your existing account. More device guides: Tips & Updates.
 **Assets:** `01-cover-en.webp`, `step-1.webp`–`step-3.webp`, `02-colours-en.webp`, `03-browser-en.webp`  
 **Source:** Tips & Updates → Camera privacy indicator (illustrations; your screen may look slightly different)
 
-Tone: the indicator is a **phone** privacy feature, not a fault in InfoOnTheGo.
+Tone: explain what the indicator **means** and the usual checks. Do not say the cause is never in InfoOnTheGo, and do not treat a visible indicator as a typical product defect.
 
 ### Instagram
 
-Phones show a small privacy indicator when the camera or microphone is in use. That is how the system works.
+Phones show a small privacy indicator when the camera or microphone is in use.
 
-On iPhone, a green dot means the camera is in use (or camera and microphone together). An orange dot means only the microphone is in use. Control Center names the app.
+On iPhone, a green dot means the camera is in use (or camera and microphone together). An orange dot means only the microphone is in use. Control Center names the app that used them.
 
-If you use InfoOnTheGo in a browser, the phone may show Safari, Chrome or a system label — not necessarily InfoOnTheGo.
+If you use InfoOnTheGo in a browser, the name shown may be Safari, Chrome or a system label.
+
+If the indicator stays on when you are not using the camera, try the checks in the next post — then contact Customer Service if you still need help.
 
 Illustrations — your screen may look slightly different.
 
@@ -142,13 +144,15 @@ Illustrations — your screen may look slightly different.
 
 ### Facebook
 
-The green camera indicator on your phone is a system privacy signal. It shows when some app is using the camera. It is not, by itself, a problem with InfoOnTheGo.
+The green (or orange) indicator is the phone’s privacy signal. It means the camera or microphone is in use, or was used recently.
 
 - iPhone: green = camera (or camera + microphone); orange = microphone only. Control Center shows which app.  
 - Samsung Galaxy: green icon or dot at the top right; open the quick panel and tap it.  
 - Android 12 and later: green icon, then a small green dot; open Quick Settings. Older Android versions may not show an indicator.
 
-If you browse InfoOnTheGo in Safari or Chrome, the name you see may be the browser. Full guides: Tips & Updates → Camera privacy indicator.
+The name shown is what the phone reports. In a browser that may be Safari or Chrome.
+
+If the indicator stays visible when you are not using the camera, use the close / check / restart steps, then contact Customer Service if it continues. Full guides: Tips & Updates → Camera privacy indicator.
 
 ---
 
@@ -157,17 +161,18 @@ If you browse InfoOnTheGo in Safari or Chrome, the name you see may be the brows
 **Assets:** `01-cover-en.webp`, then Face ID reopen 1–3, indicator 1–3, restart 1–3 (10 slides including cover)  
 **Source:** same Tips card, Visual guides (iPhone with Face ID shown; other devices in the app)
 
-These are ordinary device steps. Use them if you want to see which app the phone reports, or if the indicator stays on when you are not using the camera.
+These are ordinary device steps. Use them to see which app the phone reports, or if the indicator stays on when you are not using the camera.
 
 ### Instagram
 
-How to close InfoOnTheGo, read the camera indicator, and restart your phone — using the phone’s own controls.
+How to close InfoOnTheGo, read the camera indicator, and restart your phone.
 
 1. Close and reopen the app (or Safari, if you use the browser)  
 2. Open Control Center / the quick panel and tap the indicator to see the app name  
-3. Restart the phone if you still want a fresh start  
+3. Restart the phone if you still need a fresh start  
+4. If it continues, contact Customer Service  
 
-The name shown is the app the phone reports. In a browser it may be Safari or Chrome.
+The name shown is what the phone reports. In a browser it may be Safari or Chrome.
 
 Other devices: Tips & Updates → Visual guides.
 
@@ -182,7 +187,7 @@ If the green indicator stays visible when you are not using the camera, you can 
 3. Restart the phone.  
 4. If it continues, contact Customer Service.
 
-This does not mean InfoOnTheGo is expected to leave the camera on. The indicator is the phone’s own status. This carousel shows iPhone with Face ID; Samsung and other Android phones have matching guides in the app.
+These steps help you see what the phone reports. They do not assume a cause. This carousel shows iPhone with Face ID; Samsung and other Android phones have matching guides in the app.
 
 ---
 
@@ -237,3 +242,87 @@ You can use InfoOnTheGo on a computer in the browser, with the same account as o
 Upload photos of plants, animals, insects and other supported subjects to identify them. Please upload your own photos, or images you have permission to use for analysis.
 
 Help text: Settings → Help & Information → Upload photos from your computer.
+
+---
+
+## 9. How to scan
+
+**Assets (carousel, 1080 × 1350):** `01-cover-en.webp`, `02-home.webp`, `03-tap-scan.webp`, `04-point.webp`, `05-photograph.webp`, `06-use-photo-en.webp`, `07-identifying-en.webp`, `08-result.webp`, `09-scan-again.webp`  
+**Video:** `how-to-scan-en-reels.mp4` (1080 × 1920, Instagram/Facebook Reels) and `how-to-scan-en-feed.mp4` (1080 × 1350, feed).  
+**Source:** Tips & Updates → Scan & Get Info recording (`public/guides/launch/scan-get-info-video.mp4`) plus illustrated Use Photo and Identifying steps. No separate attachment was present in this chat; that in-app recording is the source.
+
+The result in the guide is an illustrated example, not a live AI analysis.
+
+### Instagram
+
+How to scan with InfoOnTheGo.
+
+1. Open Home and tap Scan  
+2. Point the camera and take the photo  
+3. Tap Use Photo (other phones may say OK or Done)  
+4. Wait for Identifying — this usually takes a few seconds  
+5. Read the result, then tap Scan again for another photo  
+
+Open https://infoonthego.vercel.app/
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+Scan & Get Info on Home: tap Scan, take a clear photo, confirm with Use Photo (or OK / Done), wait for Identifying, then read the result.
+
+Tap Scan again when you want another photo. The images in this post include an illustrated example result.
+
+Video (Reels) and a photo carousel are in the review pack.
+
+---
+
+## 10. Try InfoOnTheGo for free
+
+**Assets:** `01-cover-en.webp`, `07-activate-en.webp`, `step-1.webp`–`step-5.webp`  
+**Source:** Tips & Updates → Start your free trial, plus Settings → Subscription (Start 30 days free).
+
+### Instagram
+
+Try InfoOnTheGo for free: 5 scans within 30 days.
+
+- No payment details required  
+- No automatic renewal  
+- One free period per account  
+
+How to start it: sign in → Settings → Subscription → Start 30 days free.
+
+https://infoonthego.vercel.app/
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+You can try InfoOnTheGo without entering a card: 5 scans, available for 30 days from the day you start the period. There is no automatic renewal and no automatic charge when it ends.
+
+Sign in, open Settings → Subscription, and tap Start 30 days free. Check remaining scans in the same place.
+
+---
+
+## 11. Discover InfoOnTheGo
+
+**Assets:** `01-cover-en.webp`, `02-nature-home.webp`, `03-nature-result.webp`, `04-nature-detail.webp`, `05-food-home.webp`, `06-food-scan.webp`  
+**Source:** current Home cards (food scan) and Tips → Scan & Get Info / better scan results (nature). The older “Coming soon” nature Home SVG is not used.
+
+### Instagram
+
+Discover InfoOnTheGo — scan nature and food from Home.
+
+Nature: plants, animals, insects and other supported subjects. Food: photograph a meal to estimate nutrition.
+
+The nature result shown here is an illustrated example.
+
+https://infoonthego.vercel.app/
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+InfoOnTheGo helps you identify nature and scan meals from the same Home screen.
+
+Use Scan & Get Info for plants, animals, fruit and more. Use food scanning for meals you photograph. Open https://infoonthego.vercel.app/ in your browser — install is optional.

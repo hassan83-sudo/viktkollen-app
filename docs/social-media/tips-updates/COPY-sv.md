@@ -123,15 +123,17 @@ Logga in med befintligt konto. Fler enheter: Tips & Updates.
 **Bilder:** `01-cover-sv.webp`, `step-1.webp`–`step-3.webp`, `02-colours-sv.webp`, `03-browser-sv.webp`  
 **Källa:** Tips & Updates → Kamerans integritetsindikator (illustrationer; din skärm kan se lite annorlunda ut)
 
-Tonen: indikatorn är telefonens integritetssignal, inte ett fel i InfoOnTheGo.
+Tonen: beskriv vad indikatorn **betyder** och vilka kontroller som är rimliga. Säg inte att orsaken aldrig kan ligga i appen, och framställ inte en synlig indikator som ett typiskt produktfel.
 
 ### Instagram
 
-Mobiler visar en liten integritetsindikator när kamera eller mikrofon används. Så fungerar systemet.
+Mobiler visar en liten integritetsindikator när kamera eller mikrofon används.
 
-På iPhone betyder en grön prick att kameran används (eller kamera och mikrofon tillsammans). En orange prick betyder att bara mikrofonen används. Kontrollcenter visar vilken app.
+På iPhone betyder en grön prick att kameran används (eller kamera och mikrofon tillsammans). En orange prick betyder att bara mikrofonen används. Kontrollcenter visar vilken app som använt dem.
 
-Om du använder InfoOnTheGo i en webbläsare kan mobilen visa Safari, Chrome eller en systemetikett — inte nödvändigtvis InfoOnTheGo.
+Om du använder InfoOnTheGo i en webbläsare kan namnet som visas vara Safari, Chrome eller en systemetikett.
+
+Om indikatorn syns när du inte använder kameran: prova kontrollerna i nästa inlägg — kontakta sedan kundtjänst om du fortfarande behöver hjälp.
 
 Illustrationer — din skärm kan se lite annorlunda ut.
 
@@ -139,13 +141,15 @@ Illustrationer — din skärm kan se lite annorlunda ut.
 
 ### Facebook
 
-Den gröna kameraindikatorn är telefonens egen integritetssignal. Den visar när någon app använder kameran. Den är inte i sig ett problem med InfoOnTheGo.
+Den gröna (eller orange) indikatorn är telefonens integritetssignal. Den betyder att kamera eller mikrofon används, eller nyligen har använts.
 
 - iPhone: grön = kamera (eller kamera + mikrofon); orange = bara mikrofon. Kontrollcenter visar appen.  
 - Samsung Galaxy: grön symbol eller prick uppe till höger; öppna snabbpanelen och tryck.  
 - Android 12 och senare: grön symbol, sedan en liten grön prick. Äldre Android kanske inte visar någon indikator.
 
-I Safari eller Chrome kan namnet som visas vara webbläsaren. Guider: Tips & Updates → Kamerans integritetsindikator.
+Namnet som visas är det telefonen rapporterar. I webbläsare kan det vara Safari eller Chrome.
+
+Om indikatorn fortsätter att synas när du inte använder kameran: stäng/öppna, kontrollera, starta om — och kontakta kundtjänst om det fortsätter. Guider: Tips & Updates → Kamerans integritetsindikator.
 
 ---
 
@@ -154,15 +158,16 @@ I Safari eller Chrome kan namnet som visas vara webbläsaren. Guider: Tips & Upd
 **Bilder:** `01-cover-sv.webp`, sedan Face ID stäng/öppna 1–3, indikator 1–3, omstart 1–3  
 **Källa:** samma kort, bildguider (iPhone med Face ID i karusellen; andra enheter i appen)
 
-Vanliga telefonsteg. Använd dem om du vill se vilken app telefonen rapporterar, eller om indikatorn syns när du inte använder kameran.
+Vanliga telefonsteg. Använd dem för att se vilken app telefonen rapporterar, eller om indikatorn syns när du inte använder kameran.
 
 ### Instagram
 
-Så stänger du InfoOnTheGo, läser kameraindikatorn och startar om mobilen — med telefonens egna kontroller.
+Så stänger du InfoOnTheGo, läser kameraindikatorn och startar om mobilen.
 
 1. Stäng och öppna appen igen (eller Safari, om du använder webbläsaren)  
 2. Öppna Kontrollcenter / snabbpanelen och tryck på indikatorn för att se appnamnet  
-3. Starta om mobilen om du vill börja om  
+3. Starta om mobilen om du fortfarande behöver börja om  
+4. Om det fortsätter, kontakta kundtjänst  
 
 Namnet som visas är det telefonen rapporterar. I webbläsare kan det vara Safari eller Chrome.
 
@@ -179,7 +184,7 @@ Om den gröna indikatorn fortsätter att synas när du inte använder kameran ka
 3. Starta om mobilen.  
 4. Om det fortsätter, kontakta kundtjänst.
 
-Det betyder inte att InfoOnTheGo förväntas lämna kameran på. Indikatorn är telefonens egen status. Karusellen visar iPhone med Face ID; Samsung och andra Android-mobiler har motsvarande guider i appen.
+Stegen hjälper dig att se vad telefonen rapporterar. De utgår inte från en given orsak. Karusellen visar iPhone med Face ID; Samsung och andra Android-mobiler har motsvarande guider i appen.
 
 ---
 
@@ -234,3 +239,87 @@ Du kan använda InfoOnTheGo på datorn i webbläsaren, med samma konto som i mob
 Ladda upp foton av växter, djur, insekter och andra stödda motiv för identifiering. Ladda upp egna bilder, eller bilder du har tillstånd att använda för analys.
 
 Hjälptext: Inställningar → Help & Information → Upload photos from your computer.
+
+---
+
+## 9. Så skannar du
+
+**Bilder:** `01-cover-sv.webp`, `02-home.webp`, `03-tap-scan.webp`, `04-point.webp`, `05-photograph.webp`, `06-use-photo-sv.webp`, `07-identifying-sv.webp`, `08-result.webp`, `09-scan-again.webp`  
+**Video:** `how-to-scan-sv-reels.mp4` (1080 × 1920) och `how-to-scan-sv-feed.mp4` (1080 × 1350).  
+**Källa:** Tips & Updates → Scan & Get Info (`public/guides/launch/scan-get-info-video.mp4`) plus illustrationer för Use Photo och Identifierar. Ingen separat bilaga fanns i chatten; den in-app-inspelningen är källan.
+
+Resultatet i guiden är ett illustrerat exempel, inte en live-AI-analys.
+
+### Instagram
+
+Så skannar du med InfoOnTheGo.
+
+1. Öppna Hem och tryck på Scan  
+2. Rikta kameran och ta fotot  
+3. Tryck på Use Photo (andra telefoner kan visa OK eller Klar)  
+4. Vänta på Identifierar — det tar oftast några sekunder  
+5. Läs resultatet och tryck på Scan again för ett nytt foto  
+
+Öppna https://infoonthego.vercel.app/
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+Scan & Get Info på Hem: tryck på Scan, ta ett tydligt foto, bekräfta med Use Photo (eller OK / Klar), vänta på Identifierar och läs sedan resultatet.
+
+Tryck på Scan again när du vill ta ett nytt foto. Bilderna i inlägget innehåller ett illustrerat exempelresultat.
+
+Video (Reels) och bildkarusell finns i granskningspaketet.
+
+---
+
+## 10. Prova InfoOnTheGo gratis
+
+**Bilder:** `01-cover-sv.webp`, `07-activate-sv.webp`, `step-1.webp`–`step-5.webp`  
+**Källa:** Tips & Updates → Start your free trial, plus Inställningar → Abonnemang (Starta 30 dagar gratis).
+
+### Instagram
+
+Prova InfoOnTheGo gratis: 5 skanningar inom 30 dagar.
+
+- Inga betaluppgifter krävs  
+- Ingen automatisk förnyelse  
+- En gratisperiod per konto  
+
+Så startar du: logga in → Inställningar → Abonnemang → Starta 30 dagar gratis.
+
+https://infoonthego.vercel.app/
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+Du kan prova InfoOnTheGo utan att ange kort: 5 skanningar, tillgängliga i 30 dagar från den dag du startar perioden. Ingen automatisk förnyelse och ingen automatisk debitering när den tar slut.
+
+Logga in, öppna Inställningar → Abonnemang och tryck på Starta 30 dagar gratis. Kvarvarande skanningar syns på samma ställe.
+
+---
+
+## 11. Upptäck InfoOnTheGo
+
+**Bilder:** `01-cover-sv.webp`, `02-nature-home.webp`, `03-nature-result.webp`, `04-nature-detail.webp`, `05-food-home.webp`, `06-food-scan.webp`  
+**Källa:** aktuella Hem-kort (matskanning) och Tips → Scan & Get Info / bättre skanningsresultat (natur). Den äldre natur-SVG:n med ”Kommer snart” används inte.
+
+### Instagram
+
+Upptäck InfoOnTheGo — skanna natur och mat från Hem.
+
+Natur: växter, djur, insekter och andra stödda motiv. Mat: fotografera en måltid för att uppskatta näring.
+
+Naturresultatet här är ett illustrerat exempel.
+
+https://infoonthego.vercel.app/
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+InfoOnTheGo hjälper dig att identifiera natur och skanna måltider från samma hemskärm.
+
+Använd Scan & Get Info för växter, djur, frukt med mera. Använd matskanning för måltider du fotograferar. Öppna https://infoonthego.vercel.app/ i webbläsaren — installation är valfritt.

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import MoreScansRequest from '../billing/MoreScansRequest.jsx'
 import { freeTrialAllowance, pricingCopy, publicPricingPlans } from '../../content/pricingPlans.js'
-import { cameraIndicatorCopy } from '../../content/cameraIndicator.js'
+import { CAMERA_GUIDE_MODELS, CAMERA_GUIDE_STEPS, CAMERA_GUIDE_TOPICS, cameraGuideFile, cameraIndicatorCopy } from '../../content/cameraIndicator.js'
 import { INSTALL_GUIDES, suggestedInstallGuide } from '../../content/installGuides.js'
 import GuideImageViewer from './GuideImageViewer.jsx'
 import './TipsUpdatesSection.css'
@@ -192,14 +192,28 @@ function installImageSources(guide) {
   return sources
 }
 
+// Viewer images for an install guide: the all-steps overview first, then each
+// step on its own, browsed with Previous and Next.
+export function installViewerImages(guide) {
+  const sources = installImageSources(guide)
+  return [
+    { src: guideFile(guide, 'all-steps.webp'), sources, fit: 'width', label: 'All steps', alt: `${guide.title}: all steps` },
+    ...Array.from({ length: guide.steps || 0 }, (_, i) => ({
+      src: guideFile(guide, `step-${i + 1}.webp`),
+      label: `Step ${i + 1} of ${guide.steps}`,
+      alt: `${guide.title}: step ${i + 1}`,
+    })),
+  ]
+}
+
 function InstallGuideMedia({ guide }) {
   const base = `/guides/${guide.slug}`
-  const [viewerOpen, setViewerOpen] = useState(false)
+  const [viewer, setViewer] = useState(null)
   const sources = installImageSources(guide)
   return (
     <div className="tips-guide-media">
       <figure className="tips-guide-image">
-        <button className="tips-guide-image-open" type="button" onClick={() => setViewerOpen(true)} aria-label={`${guide.title}: open all steps in full size`}>
+        <button className="tips-guide-image-open" type="button" onClick={() => setViewer(0)} aria-label={`${guide.title}: open all steps in full size`}>
           <picture>
             {sources.map((source) => <source key={source.media} media={source.media} srcSet={source.srcSet} />)}
             <img alt={`${guide.title}: all steps`} decoding="async" loading="lazy" src={guideFile(guide, 'all-steps.webp')} />
@@ -207,16 +221,15 @@ function InstallGuideMedia({ guide }) {
         </button>
         <figcaption>All steps · tap to open full size</figcaption>
       </figure>
+      {guide.steps ? (
+        <button className="tips-launch-all tips-guide-steps" type="button" onClick={() => setViewer(1)}>View step by step</button>
+      ) : null}
       <figure className="tips-guide-video">
         <GuideVideo label={`${guide.title}: video guide`} poster={`${base}-poster.webp`} src={guideFile(guide, 'video.mp4')} />
         <figcaption>Video guide · about 20 seconds</figcaption>
       </figure>
-      {viewerOpen ? (
-        <GuideImageViewer
-          images={[{ src: guideFile(guide, 'all-steps.webp'), sources, fit: 'width', label: 'All steps', alt: `${guide.title}: all steps` }]}
-          onClose={() => setViewerOpen(false)}
-          title={guide.title}
-        />
+      {viewer !== null ? (
+        <GuideImageViewer images={installViewerImages(guide)} onClose={() => setViewer(null)} start={viewer} title={guide.title} />
       ) : null}
     </div>
   )
@@ -246,11 +259,6 @@ function InstallOrOpenCard() {
           </select>
         </label>
         <p className="tips-install-note">No installation required – you can also use InfoOnTheGo directly in your browser.</p>
-        <section className="tips-lightweight" aria-labelledby="tips-lightweight-title">
-          <h4 id="tips-lightweight-title">Lightweight by design</h4>
-          <p>InfoOnTheGo is a lightweight web app that takes up very little storage space.</p>
-          <p>No App Store or Google Play download is required.</p>
-        </section>
         {open ? <InstallGuideMedia guide={guide} key={guide.slug} /> : null}
       </div>
     </details>
@@ -304,18 +312,96 @@ function PricingPlansCard() {
   )
 }
 
+// Viewer images for one camera guide topic: all steps first, then each step.
+export function cameraViewerImages(model, topic, copy) {
+  const base = `${model}-${topic}`
+  return [
+    {
+      src: cameraGuideFile(`${base}-all-steps.webp`),
+      sources: [{ media: '(max-width: 599px)', srcSet: cameraGuideFile(`${base}-all-steps-1col.webp`) }],
+      fit: 'width',
+      label: copy.visual.allSteps,
+      alt: `${copy.visual.topics[topic]}: ${copy.visual.allSteps}`,
+    },
+    ...Array.from({ length: CAMERA_GUIDE_STEPS }, (_, i) => ({
+      src: cameraGuideFile(`${base}-step-${i + 1}.webp`),
+      label: copy.visual.step(i + 1, CAMERA_GUIDE_STEPS),
+      alt: `${copy.visual.topics[topic]}: ${copy.visual.step(i + 1, CAMERA_GUIDE_STEPS)}`,
+    })),
+  ]
+}
+
+// Image and video guides for the camera indicator, for iPhone with Face ID and
+// iPhone with a Home button. Only rendered while the card is open; images load
+// lazily and the video only when Play is pressed.
+function CameraVisualGuides({ copy }) {
+  const [model, setModel] = useState(CAMERA_GUIDE_MODELS[0])
+  const [viewer, setViewer] = useState(null)
+  const visual = copy.visual
+  return (
+    <section className="tips-camera-guides" aria-labelledby="tips-camera-guides-title">
+      <h4 id="tips-camera-guides-title">{visual.title}</h4>
+      <label className="tips-install-picker">
+        <span className="tips-visually-hidden">{visual.model}</span>
+        <select value={model} onChange={(event) => setModel(event.target.value)}>
+          {CAMERA_GUIDE_MODELS.map((item) => <option key={item} value={item}>{visual.models[item]}</option>)}
+        </select>
+      </label>
+      {CAMERA_GUIDE_TOPICS.map((topic) => (
+        <div className="tips-guide-media tips-camera-topic" key={`${model}-${topic}`}>
+          <h5>{visual.topics[topic]}</h5>
+          <figure className="tips-guide-image">
+            <button className="tips-guide-image-open" type="button" onClick={() => setViewer({ topic, start: 0 })} aria-label={`${visual.topics[topic]}: ${visual.open}`}>
+              <picture>
+                <source media="(max-width: 599px)" srcSet={cameraGuideFile(`${model}-${topic}-all-steps-1col.webp`)} />
+                <img alt={`${visual.topics[topic]}: ${visual.allSteps}`} decoding="async" loading="lazy" src={cameraGuideFile(`${model}-${topic}-all-steps.webp`)} />
+              </picture>
+            </button>
+            <figcaption>{visual.allSteps} · {visual.open}</figcaption>
+          </figure>
+          <button className="tips-launch-all tips-guide-steps" type="button" onClick={() => setViewer({ topic, start: 1 })}>{visual.stepByStep}</button>
+        </div>
+      ))}
+      <figure className="tips-guide-video" key={`video-${model}`}>
+        <GuideVideo label={`${copy.title}: ${visual.models[model]}`} poster={cameraGuideFile(`${model}-poster.webp`)} src={cameraGuideFile(`${model}-video.mp4`)} />
+        <figcaption>{visual.video}</figcaption>
+      </figure>
+      {viewer ? (
+        <GuideImageViewer
+          images={cameraViewerImages(model, viewer.topic, copy)}
+          onClose={() => setViewer(null)}
+          start={viewer.start}
+          title={visual.topics[viewer.topic]}
+        />
+      ) : null}
+    </section>
+  )
+}
+
 function CameraIndicatorCard({ onOpenSupport }) {
   const { i18n } = useTranslation()
   const copy = cameraIndicatorCopy(i18n?.resolvedLanguage || i18n?.language)
+  const [open, setOpen] = useState(false)
   return (
-    <TipCard icon="camera" title={copy.title} summary={copy.summary} tone="guide">
-      {copy.intro.map((text) => <p key={text}>{text}</p>)}
-      <h4>{copy.stepsTitle}</h4>
-      <ul>
-        {copy.steps.map((step) => <li key={step}>{step}</li>)}
-      </ul>
-      {onOpenSupport ? <button className="secondary-button" type="button" onClick={onOpenSupport}>{copy.contact}</button> : null}
-    </TipCard>
+    <details className="tips-card tips-card-important tips-camera-card" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        <span className="tips-card-icon"><Icon name="camera" /></span>
+        <span className="tips-card-heading">
+          <span className="tips-card-title">{copy.title}</span>
+          <span className="tips-card-summary">{copy.summary}</span>
+        </span>
+        <span className="tips-card-chevron" aria-hidden="true" />
+      </summary>
+      <div className="tips-card-body">
+        {copy.intro.map((text) => <p key={text}>{text}</p>)}
+        <h4>{copy.stepsTitle}</h4>
+        <ul>
+          {copy.steps.map((step) => <li key={step}>{step}</li>)}
+        </ul>
+        {open ? <CameraVisualGuides copy={copy} /> : null}
+        {onOpenSupport ? <button className="secondary-button" type="button" onClick={onOpenSupport}>{copy.contact}</button> : null}
+      </div>
+    </details>
   )
 }
 
@@ -354,6 +440,7 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
           <p>If you experience any problems with payments, automatic renewals or plan changes, please contact Customer Service. We will investigate and help resolve the issue as soon as possible.</p>
           {onOpenSupport ? <button className="secondary-button" type="button" onClick={onOpenSupport}>Contact Customer Service</button> : null}
         </TipCard>
+        <CameraIndicatorCard onOpenSupport={onOpenSupport} />
       </TipGroup>
 
       <TipGroup id="tips-getting-started" title="Getting started" tone="guide">
@@ -362,7 +449,6 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
         <LaunchGuideCard slug="scan-get-info" />
         <LaunchGuideCard slug="better-scan-results" />
         <LaunchGuideCard slug="ai-feedback" />
-        <CameraIndicatorCard onOpenSupport={onOpenSupport} />
       </TipGroup>
 
       <TipGroup id="tips-subscriptions" title="Subscriptions & scans" tone="subscription">

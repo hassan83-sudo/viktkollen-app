@@ -40,7 +40,7 @@ export const HELP_INFORMATION_ITEMS = [
     body: (
       <>
         <p>You can upload photos of plants, animals, insects and other supported subjects directly from your computer to identify them and get more information.</p>
-        <p>Only use images that you own or are legally permitted to use.</p>
+        <p>Please upload your own photos or images that you have permission to upload and use for analysis. If you are unsure about image usage rights, use your own photos.</p>
       </>
     ),
   },
@@ -60,7 +60,7 @@ export const HELP_INFORMATION_ITEMS = [
     title: 'Share InfoOnTheGo',
     body: (
       <>
-        <p>Feel free to share InfoOnTheGo with friends and family.</p>
+        <p>Feel free to share InfoOnTheGo.</p>
         <p><a className="help-link" href={SHARE_URL} rel="noopener noreferrer" target="_blank">{SHARE_URL}</a></p>
       </>
     ),

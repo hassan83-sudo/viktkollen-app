@@ -273,6 +273,11 @@
   margin: 0;
 }
 
+/* "View step by step" in an install guide: centred under the all-steps image. */
+.tips-guide-media .tips-guide-steps {
+  justify-self: center;
+}
+
 .tips-guide-media figcaption {
   color: var(--vk-text-muted, rgba(225, 233, 255, 0.7));
   font-size: 0.82rem;
@@ -725,18 +730,24 @@ body.tips-viewer-open .bottom-nav { display: none !important; }
   }
 }
 
-/* Lightweight by design, inside Install or open InfoOnTheGo. */
-.tips-lightweight {
+/* Camera indicator: visual guides for iPhone with Face ID or a Home button. */
+.tips-camera-guides {
   display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border: 1px solid var(--tips-border);
-  border-radius: 12px;
-  background: rgba(93, 211, 158, 0.06);
+  gap: 12px;
+  margin: 6px 0 14px;
 }
 
-.tips-lightweight h4 {
+.tips-camera-guides h4,
+.tips-camera-topic h5 {
   margin: 0;
+}
+
+.tips-camera-topic h5 {
+  font-size: 0.98rem;
+}
+
+.tips-camera-topic {
+  margin-top: 4px;
 }
 
 /* Pricing & Plans: a compact price list inside the card. */

@@ -164,6 +164,30 @@ describe('last mobile corrections', () => {
     expect(dialog.textContent).toContain('4/6')
   })
 
+  it('opens the same reference after the thumbnail falls back, and the gallery can show the fallback', () => {
+    const main = { ...image(1), fallbackUrl: 'https://img.example/1-large.jpg' }
+    const extra = { ...image(2), fallbackUrl: 'https://img.example/2-large.jpg' }
+    const reference = { status: 'ready', image: main, images: [main, extra] }
+    const { container, getByRole } = render(<NatureResult decision={plant('low')} reference={reference} photoUrl="blob:local-photo" />)
+    fireEvent.error(container.querySelector('.nature-ref-thumb.is-large img'))
+    expect(container.querySelector('.nature-ref-thumb.is-large img').getAttribute('src')).toBe(main.fallbackUrl)
+    fireEvent.click(getByRole('button', { name: /Enlarge reference photo/ }))
+    const dialog = container.querySelector('[role="dialog"]')
+    expect(dialog.textContent).toContain('2/3')
+    expect(dialog.querySelector('img').getAttribute('src')).toBe(main.url)
+    fireEvent.error(dialog.querySelector('img'))
+    expect(dialog.querySelector('img').getAttribute('src')).toBe(main.fallbackUrl)
+    fireEvent.click(getByRole('button', { name: 'Close' }))
+
+    const details = container.querySelector('details.nature-more-refs')
+    details.open = true
+    fireEvent(details, new Event('toggle'))
+    fireEvent.error(container.querySelector(`.nature-more-refs-thumb img`))
+    expect(container.querySelector('.nature-more-refs-thumb img').getAttribute('src')).toBe(extra.fallbackUrl)
+    fireEvent.click(container.querySelector('.nature-more-refs-thumb'))
+    expect(container.querySelector('[role="dialog"]').textContent).toContain('3/3')
+  })
+
   it('shows the gallery in Swedish when the page language is Swedish', () => {
     const previous = document.documentElement.lang
     document.documentElement.lang = 'sv'

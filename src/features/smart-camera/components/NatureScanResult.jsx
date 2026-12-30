@@ -172,6 +172,28 @@ function ReferenceThumb({ name, reference, large = false, emptyText = natureResu
   )
 }
 
+function MoreReferenceThumb({ name, photo, onOpen }) {
+  const [src, setSrc] = useState(photo.url)
+  return (
+    <button type="button" className="nature-more-refs-thumb" aria-label={`Enlarge reference photo of ${name}`} onClick={() => onOpen?.({ ...photo, url: src })}>
+      <img
+        alt=""
+        decoding="async"
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        src={src}
+        width="96"
+        height="96"
+        style={photo.shareAlike ? { objectFit: 'contain' } : undefined}
+        onError={(event) => {
+          if (photo.fallbackUrl && src !== photo.fallbackUrl) setSrc(photo.fallbackUrl)
+          else event.currentTarget.closest('li')?.setAttribute('hidden', '')
+        }}
+      />
+    </button>
+  )
+}
+
 // Extra verified photos, closed by default; nothing is downloaded until opened.
 function MoreReferenceImages({ images, name, onOpen }) {
   const [open, setOpen] = useState(false)
@@ -184,11 +206,7 @@ function MoreReferenceImages({ images, name, onOpen }) {
         <ul className="nature-more-refs-list">
           {images.map((photo) => (
             <li key={photo.url}>
-              <button type="button" className="nature-more-refs-thumb" aria-label={`Enlarge reference photo of ${name}`} onClick={() => onOpen?.(photo)}>
-                <img alt="" decoding="async" loading="lazy" referrerPolicy="no-referrer" src={photo.url} width="96" height="96"
-                  style={photo.shareAlike ? { objectFit: 'contain' } : undefined}
-                  onError={(event) => { event.currentTarget.closest('li')?.setAttribute('hidden', '') }} />
-              </button>
+              <MoreReferenceThumb name={name} photo={photo} onOpen={onOpen} />
               <p className="nature-source">
                 {`${photo.creator}, `}
                 <a href={photo.licenseUrl} rel="noopener noreferrer" target="_blank">{photo.licenseLabel}</a>

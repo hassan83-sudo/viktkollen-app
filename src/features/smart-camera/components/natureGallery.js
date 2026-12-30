@@ -51,6 +51,10 @@ export function galleryCopy(language) {
   return natureGalleryCopy[natureUiLanguage(language)]
 }
 
+export function photoUrls(photo) {
+  return [photo?.url, photo?.fallbackUrl].filter(Boolean)
+}
+
 export function extraReferenceImages(primary, images) {
   const mainUrl = primary?.url
   return (images || []).filter((photo) => photo?.url && photo.url !== mainUrl).slice(0, 4)
@@ -67,8 +71,14 @@ export function buildNatureGalleryItems({ photoUrl = '', primary = null, extras 
   return items
 }
 
+export function itemMatchesUrl(item, url) {
+  if (!item || !url) return false
+  if (item.url === url) return true
+  return photoUrls(item.image).includes(url)
+}
+
 export function galleryIndexFor({ kind, url, photoUrl, primary, extras }) {
   const items = buildNatureGalleryItems({ photoUrl, primary, extras })
-  const match = items.findIndex((item) => item.kind === kind && item.url === url)
+  const match = items.findIndex((item) => item.kind === kind && itemMatchesUrl(item, url))
   return match >= 0 ? match : 0
 }

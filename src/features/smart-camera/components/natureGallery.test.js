@@ -35,6 +35,14 @@ describe('nature gallery items', () => {
     expect(galleryIndexFor({ kind: 'reference', url: photo(1).url, photoUrl: 'blob:local', primary, extras })).toBe(1)
     expect(galleryIndexFor({ kind: 'reference', url: photo(4).url, photoUrl: 'blob:local', primary, extras })).toBe(4)
   })
+
+  it('opens the same reference when the thumbnail is showing fallbackUrl', () => {
+    const primary = { ...photo(1), fallbackUrl: 'https://img.example/1-large.jpg' }
+    const extra = { ...photo(2), fallbackUrl: 'https://img.example/2-large.jpg' }
+    const extras = extraReferenceImages(primary, [primary, extra])
+    expect(galleryIndexFor({ kind: 'reference', url: primary.fallbackUrl, photoUrl: 'blob:local', primary, extras })).toBe(1)
+    expect(galleryIndexFor({ kind: 'reference', url: extra.fallbackUrl, photoUrl: 'blob:local', primary, extras })).toBe(2)
+  })
 })
 
 describe('nature gallery language', () => {

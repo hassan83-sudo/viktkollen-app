@@ -1,9 +1,26 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { galleryCopy } from './natureGallery.js'
 import { natureResultCopy } from './natureResultCopy.js'
 
 const SWIPE_PX = 48
+
+function GallerySlideImage({ item, alt }) {
+  const [src, setSrc] = useState(item.url)
+  return (
+    <img
+      alt={alt}
+      decoding="async"
+      referrerPolicy={item.kind === 'reference' ? 'no-referrer' : undefined}
+      src={src}
+      style={item.image?.shareAlike || item.image?.fit === 'contain' ? { objectFit: 'contain' } : undefined}
+      onError={() => {
+        const fallback = item.image?.fallbackUrl
+        if (fallback && src !== fallback) setSrc(fallback)
+      }}
+    />
+  )
+}
 
 function ReferenceCredit({ image, copy }) {
   if (!image) return null
@@ -94,12 +111,10 @@ export function NatureGalleryViewer({ items, index, name, example = false, langu
         <button ref={closeRef} className="nature-gallery-close" type="button" onClick={onClose}>{copy.close}</button>
       </header>
       <p className="nature-gallery-counter" aria-live="polite">{copy.counter(index + 1, total)}</p>
-      <img
+      <GallerySlideImage
+        key={item.url}
+        item={item}
         alt={item.kind === 'photo' ? copy.yourPhoto : `${example ? 'Example photo' : 'Reference photo'} of ${name}`}
-        decoding="async"
-        referrerPolicy={item.kind === 'reference' ? 'no-referrer' : undefined}
-        src={item.url}
-        style={item.image?.shareAlike || item.image?.fit === 'contain' ? { objectFit: 'contain' } : undefined}
       />
       {example && item.kind === 'reference' ? <p className="nature-uncertain">{natureResultCopy.exampleImage}</p> : null}
       {item.kind === 'reference' ? <ReferenceCredit image={item.image} copy={copy} /> : <div className="nature-gallery-meta" />}

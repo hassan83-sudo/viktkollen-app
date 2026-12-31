@@ -102,6 +102,7 @@ describe('explicit trial offer while installed web app mode is blocked', () => {
 
   it('adds the Home Screen shortcut line on iPhone', async () => {
     webAppBlock.enabled = true
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile Safari/604.1', maxTouchPoints: 0 })
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ trial: { eligible: true } }) })))
     render(<TrialOffer />)
     expect(await screen.findByRole('button', { name: 'Start 30 days free' })).toBeTruthy()

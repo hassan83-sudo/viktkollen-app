@@ -41,87 +41,72 @@ The same account works on phone and computer. Picture and video guides: Tips & U
 
 ---
 
-## 2. Install — Android (Chrome)
+## 2. Use in the browser — Android (Chrome)
 
-**Assets:** `01-cover-en.webp`, `step-1.webp` … `step-5.webp`  
-**Source:** Install or open InfoOnTheGo → Android – Chrome
+**Assets:** `01-cover-en.webp`, `step-1.webp` … `step-4.webp` (English only)  
+**Source:** Tips & Updates → Open InfoOnTheGo → Use without installation
 
 ### Instagram
 
-Add InfoOnTheGo to your Android Home screen in Chrome — or use the site in the browser.
+On Android, use InfoOnTheGo directly in Chrome. No installation needed.
 
 1. Open https://infoonthego.vercel.app/ in Chrome  
-2. Tap ⋮ at the top right  
-3. Tap Install app or Add to Home screen, then Install  
+2. Sign in and use InfoOnTheGo in the browser  
 
-Installation is optional.
+Installed web app mode is temporarily unavailable.
 
 #InfoOnTheGo #TipsAndUpdates
 
 ### Facebook
 
-On Android, open InfoOnTheGo in Chrome. You can install it as an app from the browser menu, or keep using the website.
+On Android, open https://infoonthego.vercel.app/ in Chrome and use InfoOnTheGo directly in the browser.
 
-Open https://infoonthego.vercel.app/ → ⋮ → Install app or Add to Home screen.
-
-If you opened the link inside Facebook or Instagram, choose Open in Chrome first, then follow the same steps.
+Installed web app mode is temporarily unavailable, so please don't install InfoOnTheGo as a web app for now. If you opened the link inside Facebook or Instagram, choose Open in Chrome first.
 
 ---
 
-## 3. Install — Samsung Internet
+## 3. Use in the browser — Samsung Internet
 
-**Assets:** `01-cover-en.webp`, `step-1.webp` … `step-6.webp`  
-**Source:** Install or open InfoOnTheGo → Samsung – Samsung Internet
+**Assets:** `01-cover-en.webp`, `step-1.webp` … `step-4.webp` (English only)  
+**Source:** Tips & Updates → Open InfoOnTheGo → Use without installation
 
 ### Instagram
 
-On Samsung phones, add InfoOnTheGo from Samsung Internet — or use it in the browser.
+On Samsung phones, use InfoOnTheGo directly in Samsung Internet. No installation needed.
 
 1. Open https://infoonthego.vercel.app/ in Samsung Internet  
-2. Tap Menu ≡  
-3. Add page to → Home screen, then Add  
+2. Sign in and use InfoOnTheGo in the browser  
 
-No installation is required.
+Installed web app mode is temporarily unavailable.
 
 #InfoOnTheGo #TipsAndUpdates
 
 ### Facebook
 
-Samsung Internet can add InfoOnTheGo to the Home screen: Menu → Add page to → Home screen.
+On Samsung phones, open https://infoonthego.vercel.app/ in Samsung Internet and use InfoOnTheGo directly in the browser.
 
-You can also stay in the browser. If the link opened inside another app, choose Open in Samsung Internet first.
-
-Guide: Tips & Updates → Install or open InfoOnTheGo.
+Installed web app mode is temporarily unavailable. If the link opened inside another app, choose Open in Samsung Internet first.
 
 ---
 
-## 4. Install — computers (Windows, Mac)
+## 4. Use in the browser — computers (Windows, Mac)
 
-**Assets:** `01-cover-en.webp`, `optional-browser.webp`, `windows-1.webp`–`windows-3.webp`, `mac-1.webp`–`mac-3.webp`  
-**Source:** Windows – Chrome, Mac – Safari, Use without installation
+**Assets:** `01-cover-en.webp`, `optional-browser.webp`, `windows-1.webp`, `mac-1.webp` (English only)  
+**Source:** Use without installation, Windows – Chrome step 1, Mac – Safari step 1
 
 ### Instagram
 
-Use InfoOnTheGo on your computer in the browser — install is optional.
+On a Windows or Mac computer, open https://infoonthego.vercel.app/ in your browser and use InfoOnTheGo there. No installation needed.
 
-Windows (Chrome): ⋮ → Cast, save and share → Install page as app  
-Mac (Safari): File → Add to Dock  
-
-Or just keep the tab open at https://infoonthego.vercel.app/ and sign in with the same account as on your phone.
+Installed web app mode is temporarily unavailable.
 
 #InfoOnTheGo #TipsAndUpdates
 
 ### Facebook
 
-InfoOnTheGo works in the web browser on Windows and Mac. You do not have to install it.
+Use InfoOnTheGo on your computer directly in Chrome, Edge, Safari or another browser: open https://infoonthego.vercel.app/ and sign in.
 
-If you want an app window:
-
-- Chrome (Windows or Mac): menu → Cast, save and share → Install page as app  
-- Safari on Mac: File → Add to Dock  
-- Edge: More tools → Apps → Install this site as an app  
-
-Sign in with your existing account. More device guides: Tips & Updates.
+Installed web app mode is temporarily unavailable, so please don't install InfoOnTheGo as an app on your computer for now.
 
 ---
 

@@ -320,17 +320,16 @@ def main() -> None:
             'en': ('Tips & Updates', 'Install on iPhone and iPad', 'Safari · Home Screen or browser'),
             'sv': ('Tips & Updates', 'Installera på iPhone och iPad', 'Safari · hemskärm eller webbläsare'),
         },
+        # Installed web app mode is temporarily unavailable: posts 2-4 show
+        # browser use only, and their images are in English only.
         '02-install-android': {
-            'en': ('Tips & Updates', 'Install on Android', 'Chrome · Home screen or browser'),
-            'sv': ('Tips & Updates', 'Installera på Android', 'Chrome · startskärm eller webbläsare'),
+            'en': ('Tips & Updates', 'Use InfoOnTheGo on Android', 'Chrome · in your browser, no installation'),
         },
         '03-install-samsung': {
-            'en': ('Tips & Updates', 'Install on Samsung', 'Samsung Internet · optional install'),
-            'sv': ('Tips & Updates', 'Installera på Samsung', 'Samsung Internet · valfri installation'),
+            'en': ('Tips & Updates', 'Use InfoOnTheGo on Samsung', 'Samsung Internet · in your browser, no installation'),
         },
         '04-install-computers': {
-            'en': ('Tips & Updates', 'Use InfoOnTheGo on a computer', 'Windows and Mac · install is optional'),
-            'sv': ('Tips & Updates', 'InfoOnTheGo på datorn', 'Windows och Mac · installation är valfritt'),
+            'en': ('Tips & Updates', 'Use InfoOnTheGo on a computer', 'Windows and Mac · in your browser'),
         },
         '05-camera-privacy': {
             'en': ('Phone privacy', 'What the camera indicator means', 'A status signal on the phone — and what you can check next'),
@@ -368,14 +367,13 @@ def main() -> None:
             cover(folder / f'01-cover-{lang}.webp', kicker, title, subtitle)
 
     steps(OUT / '01-install-iphone-ipad', 'iphone-ipad-safari', 6)
-    steps(OUT / '02-install-android', 'android-chrome', 5)
-    steps(OUT / '03-install-samsung', 'samsung-internet', 6)
+    steps(OUT / '02-install-android', 'use-without-installation', 4)
+    steps(OUT / '03-install-samsung', 'use-without-installation', 4)
 
     computers = OUT / '04-install-computers'
     fit(ROOT / 'public/guides/use-without-installation-step-1.webp', computers / 'optional-browser.webp')
-    for i in range(1, 4):
-        fit(ROOT / 'public/guides' / f'windows-chrome-step-{i}.webp', computers / f'windows-{i}.webp')
-        fit(ROOT / 'public/guides' / f'mac-safari-step-{i}.webp', computers / f'mac-{i}.webp')
+    fit(ROOT / 'public/guides/windows-chrome-step-1.webp', computers / 'windows-1.webp')
+    fit(ROOT / 'public/guides/mac-safari-step-1.webp', computers / 'mac-1.webp')
 
     camera = OUT / '05-camera-privacy'
     camera_steps(camera, 'iphone-face-id', 'indicator', 'step')

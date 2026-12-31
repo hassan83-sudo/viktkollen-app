@@ -4,6 +4,8 @@
 
 **Source commit:** current `origin/main` at pack creation. In-app copy and guide art come from Tips & Updates, Settings → Help & Information, and the PWA update card.
 
+**Installed web app mode is temporarily unavailable on all devices.** Posts 2–4 therefore show browser use only; their images are in English only. The iPhone / iPad post shows a Home Screen shortcut with Open as Web App turned off.
+
 **Not a duplicate of earlier sprints.** Previous work produced in-app guides and `public/guides*` media (install, launch, camera). There was no `docs/social` folder, no 1080 × 1350 feed crops, and no Facebook/Instagram captions. This pack adapts that material for social review.
 
 ## What we reused
@@ -11,9 +13,9 @@
 | Topic | In-app source | Social images |
 | --- | --- | --- |
 | iPhone / iPad install | Tips → Install or open → Safari | `public/guides/iphone-ipad-safari-step-*.webp` |
-| Android install | same card → Android Chrome | `public/guides/android-chrome-step-*.webp` |
-| Samsung install | same card → Samsung Internet | `public/guides/samsung-internet-step-*.webp` |
-| Computers | Windows Chrome, Mac Safari, Use without installation | matching `public/guides/*-step-*.webp` |
+| Android, in the browser | Tips → Open InfoOnTheGo → Use without installation | `public/guides/use-without-installation-step-*.webp` |
+| Samsung, in the browser | Tips → Open InfoOnTheGo → Use without installation | `public/guides/use-without-installation-step-*.webp` |
+| Computers, in the browser | Use without installation, Windows Chrome step 1, Mac Safari step 1 | matching `public/guides/*-step-1.webp` |
 | Camera privacy indicator | Tips → Camera privacy indicator | `public/guides/camera/iphone-face-id-indicator-step-*.webp` plus branded covers |
 | Close / reopen, check indicator, restart | same card, Visual guides | Face ID reopen / indicator / restart steps |
 | App updates | Settings “Check for updates” and PWA “New version available” | branded slides only (no existing photos) |
@@ -31,9 +33,9 @@ Captions explain what the **phone’s** green (and, on iPhone, orange) indicator
 ## Posts (12)
 
 1. Install — iPhone and iPad  
-2. Install — Android (Chrome)  
-3. Install — Samsung Internet  
-4. Install — computers (Windows, Mac; browser without install)  
+2. Use in the browser — Android (Chrome)  
+3. Use in the browser — Samsung Internet  
+4. Use in the browser — computers (Windows, Mac)  
 5. Camera privacy indicator (what it means)  
 6. Close and reopen, check the indicator, restart the phone  
 7. How to check for app updates  
@@ -50,9 +52,9 @@ Each post has **English** and **Swedish** captions for Instagram and Facebook in
 Use the language-specific cover first, then the shared stills.
 
 1. `01-install-iphone-ipad/` — cover → `step-1` … `step-6`  
-2. `02-install-android/` — cover → `step-1` … `step-5`  
-3. `03-install-samsung/` — cover → `step-1` … `step-6`  
-4. `04-install-computers/` — cover → `optional-browser` → `windows-1`–`3` → `mac-1`–`3`  
+2. `02-install-android/` — English cover → `step-1` … `step-4` (browser use, no installation)  
+3. `03-install-samsung/` — English cover → `step-1` … `step-4` (browser use, no installation)  
+4. `04-install-computers/` — English cover → `optional-browser` → `windows-1` → `mac-1`  
 5. `05-camera-privacy/` — cover → `step-1`–`3` → `02-colours-*` → `03-browser-*`  
 6. `06-close-check-restart/` — cover → `reopen-1`–`3` → `indicator-1`–`3` → `restart-1`–`3`  
 7. `07-app-updates/` — cover → `02-settings-*` → `03-banner-*`  

@@ -60,7 +60,7 @@ Use the language-specific cover first, then the shared stills.
 9. `09-how-to-scan/` — cover → home → tap Scan → point → photograph → Use Photo → Identifying → result → Scan again. Videos: `how-to-scan-{en,sv}-reels.mp4` (1080×1920) and `how-to-scan-{en,sv}-feed.mp4` (1080×1350). Source recording: `public/guides/launch/scan-get-info-video.mp4` (no extra attachment was in this chat).  
 10. `10-try-free/` — cover → activate (`07-activate-*`) → free-trial steps 1–5  
 11. `11-discover/` — cover → nature home/result/detail → food Home card → food scan art  
-12. `12-safari-hide-toolbar/` — cover → `step-1` … `step-5`; Reels `reel-*`; feed video `feed-*`
+12. `12-safari-hide-toolbar/` — cover → `step-1` … `step-8`; Reels `reel-*`; feed video `feed-*`. Stills and videos are English, including Safari menus.
 
 ## How to rebuild assets
 

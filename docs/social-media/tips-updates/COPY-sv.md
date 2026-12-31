@@ -337,7 +337,7 @@ Använd Scan & Get Info för växter, djur, frukt med mera. Använd matskanning 
 
 ## 12. Safari — Dölj verktygsfältet
 
-**Bilder (karusell, 1080 × 1350):** `01-cover-sv.webp` och `step-1.webp` … `step-5.webp`  
+**Bilder (karusell, 1080 × 1350):** `01-cover-sv.webp` och `step-1.webp` … `step-8.webp`  
 **Reels / Stories (1080 × 1920):** `reel-sv.webp`  
 **Feed-video (1080 × 1350):** `feed-sv.mp4`  
 **Källa:** Tips & Updates → Install or open InfoOnTheGo → Safari – Hide Toolbar
@@ -348,11 +348,14 @@ Hide Toolbar är valfritt. Safari styr funktionen. Det är inte ett permanent he
 
 Vill du se mer av skärmen i Safari? Hide Toolbar är valfritt.
 
-1. Öppna Safaris sidmeny (tryck på adressfältet)  
-2. I den vanliga Safari-menyn, tryck på Göm verktygsfältet  
-3. Öppna Anpassa meny längst ner i samma meny  
-4. I Anpassa meny, tryck på det gröna pluset vid Göm verktygsfältet — pluset finns inte på varje rad i den vanliga menyn  
-5. När verktygsfältet är dolt, tryck på den lilla webbadressen längst ner för att visa det igen  
+1. Open the Page Menu — tryck på de tre strecken till vänster om adressen  
+2. Open Customize Menu längst ner (bara om Hide Toolbar inte redan finns bland Favorites; scrolla vid behov)  
+3. Add Hide Toolbar — tryck på det gröna pluset  
+4. Save your changes — tryck på den blå bocken  
+5. Open the Page Menu again  
+6. Tap Hide Toolbar bland Favorites  
+7. Toolbar hidden — den lilla webbadressen syns längst ner  
+8. Restore the toolbar — tryck på den lilla webbadressen längst ner  
 
 Safari styr detta. Det är inte ett permanent helskärmsläge.
 
@@ -362,6 +365,6 @@ Safari styr detta. Det är inte ett permanent helskärmsläge.
 
 På iPhone kan Safari dölja verktygsfältet så att du ser mer av InfoOnTheGo. Funktionen är valfri och styrs av Safari — det är inte ett permanent helskärmsläge.
 
-Öppna den vanliga Safari-sidmenyn och tryck på Göm verktygsfältet. Om du använder funktionen ofta, öppna Anpassa meny och lägg till den med det gröna pluset. När verktygsfältet är dolt, tryck på den lilla webbadressen längst ner för att visa det igen.
+Öppna sidmenyn (tre streck till vänster om adressen). Customize Menu behövs bara om Hide Toolbar inte redan finns bland Favorites — lägg till den med det gröna pluset och tryck på den blå bocken. Öppna sidmenyn igen och tryck på Hide Toolbar. När verktygsfältet är dolt, tryck på den lilla webbadressen längst ner för att visa det igen. Det är inte ett permanent helskärmsläge.
 
 Bild- och videoguide: Tips & Updates → Safari – Hide Toolbar.

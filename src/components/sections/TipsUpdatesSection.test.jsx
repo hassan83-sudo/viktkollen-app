@@ -269,7 +269,7 @@ describe('Tips & Updates', () => {
       expect(card.querySelectorAll('.tips-guide-media')).toHaveLength(1)
       const img = card.querySelector('.tips-guide-image img')
       const video = card.querySelector('.tips-guide-video video')
-      const v = slug === 'iphone-ipad-safari' ? '?v=20261231' : slug === 'safari-hide-toolbar' ? '?v=20261231d' : ''
+      const v = slug === 'iphone-ipad-safari' ? '?v=20261231' : slug === 'safari-hide-toolbar' ? '?v=20261231e' : ''
       expect(img.getAttribute('src')).toBe(`/guides/${slug}-all-steps.webp${v}`)
       expect(img.getAttribute('loading')).toBe('lazy')
       // Two columns on phones; the image opens in the dark viewer, not a new tab.
@@ -415,14 +415,14 @@ describe('Tips & Updates', () => {
       card.dispatchEvent(new Event('toggle'))
     })
     const select = card.querySelector('select')
-    const counts = { 'iphone-ipad-safari': 6, 'android-chrome': 5, 'samsung-internet': 6, 'windows-chrome': 6, 'windows-edge': 6, 'mac-safari': 5, 'mac-chrome': 6, 'use-without-installation': 4, 'safari-hide-toolbar': 5 }
+    const counts = { 'iphone-ipad-safari': 6, 'android-chrome': 5, 'samsung-internet': 6, 'windows-chrome': 6, 'windows-edge': 6, 'mac-safari': 5, 'mac-chrome': 6, 'use-without-installation': 4, 'safari-hide-toolbar': 8 }
     for (const [slug, steps] of Object.entries(counts)) {
       act(() => {
         const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set
         setter.call(select, slug)
         select.dispatchEvent(new Event('change', { bubbles: true }))
       })
-      const v = slug === 'iphone-ipad-safari' ? '?v=20261231' : slug === 'safari-hide-toolbar' ? '?v=20261231d' : ''
+      const v = slug === 'iphone-ipad-safari' ? '?v=20261231' : slug === 'safari-hide-toolbar' ? '?v=20261231e' : ''
       act(() => card.querySelector('.tips-guide-steps').click())
       const dialog = document.querySelector('.tips-viewer[role="dialog"]')
       const src = () => dialog.querySelector('img').getAttribute('src')

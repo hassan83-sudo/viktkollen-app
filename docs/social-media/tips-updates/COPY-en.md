@@ -340,7 +340,7 @@ Use Scan & Get Info for plants, animals, fruit and more. Use food scanning for m
 
 ## 12. Safari — Hide Toolbar
 
-**Assets (carousel, 1080 × 1350):** `01-cover-en.webp` then `step-1.webp` … `step-5.webp`  
+**Assets (carousel, 1080 × 1350):** `01-cover-en.webp` then `step-1.webp` … `step-8.webp`  
 **Reels / Stories (1080 × 1920):** `reel-en.webp`  
 **Feed video (1080 × 1350):** `feed-en.mp4`  
 **Source:** Tips & Updates → Install or open InfoOnTheGo → Safari – Hide Toolbar
@@ -351,11 +351,14 @@ Hide Toolbar is optional. Safari controls it. It is not a permanent full-screen 
 
 Want a little more screen in Safari? Hide Toolbar is optional.
 
-1. Open Safari’s page menu (tap the address bar)  
-2. In the regular Safari menu, tap Hide Toolbar (Göm verktygsfältet)  
-3. Open Customize Menu (Anpassa meny) at the bottom of that same menu  
-4. In Customize Menu, tap the green + next to Hide Toolbar — the plus is not on every row of the ordinary menu  
-5. When the toolbar is hidden, tap the small website name at the bottom to restore it  
+1. Open the Page Menu — tap the three lines to the left of the address  
+2. Open Customize Menu at the bottom (only if Hide Toolbar is not already in Favorites; scroll if needed)  
+3. Add Hide Toolbar — tap the green + next to Hide Toolbar  
+4. Save your changes — tap the blue check  
+5. Open the Page Menu again  
+6. Tap Hide Toolbar in Favorites  
+7. Toolbar hidden — the small website name stays at the bottom  
+8. Restore the toolbar — tap the small website name at the bottom  
 
 Safari controls this. It is not a permanent full-screen mode.
 
@@ -365,6 +368,6 @@ Safari controls this. It is not a permanent full-screen mode.
 
 On iPhone, Safari can hide its toolbar so you see more of InfoOnTheGo. This is optional and controlled by Safari — it is not a permanent full-screen mode.
 
-Open the regular Safari page menu and tap Hide Toolbar. If you use it often, open Customize Menu (Anpassa meny) and add it with the green +. When the toolbar is hidden, tap the small website name at the bottom to bring it back.
+Open the page menu (three lines left of the address). Customize Menu is only needed if Hide Toolbar is not already in Favorites — add it with the green +, then tap the blue check. Open the page menu again and tap Hide Toolbar. When the toolbar is hidden, tap the small website name at the bottom to bring it back. This is not a permanent full-screen mode.
 
 Picture and video guide: Tips & Updates → Safari – Hide Toolbar.

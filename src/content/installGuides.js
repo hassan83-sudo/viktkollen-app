@@ -18,7 +18,7 @@ export const INSTALL_GUIDES = [
   { slug: 'mac-safari', steps: 5, title: 'Mac – Safari', sizes: { wide: [2400, 1300], phone: [1592, 1765] } },
   { slug: 'mac-chrome', steps: 6, title: 'Mac – Chrome', sizes: { wide: [2400, 1300], phone: [1592, 1770] } },
   { slug: 'use-without-installation', steps: 4, title: 'Use without installation', sizes: { wide: [2400, 1300], phone: [1202, 2175] } },
-  { slug: 'safari-hide-toolbar', steps: 5, tabletColumns: 3, title: 'Safari – Hide Toolbar', mediaVersion: '20261231c', sizes: { wide: [2400, 1300], phone: [820, 2876], tablet: [1226, 1920] } },
+  { slug: 'safari-hide-toolbar', steps: 5, tabletColumns: 3, title: 'Safari – Hide Toolbar', mediaVersion: '20261231d', sizes: { wide: [2400, 1300], phone: [820, 2876], tablet: [1226, 1920] } },
 ]
 
 // Preselects the guide for the device in use; the person can always choose another.

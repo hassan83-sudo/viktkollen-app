@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import {
   isAppleTouchDevice,
   WEB_APP_MODE_ADDRESS,
@@ -27,9 +26,17 @@ function WarningIcon() {
   )
 }
 
+function deviceLanguage() {
+  if (typeof navigator === 'undefined') return 'en'
+  const list = Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language]
+  return String(list[0] || 'en')
+}
+
 export default function WebAppModeBlock({ ios = isAppleTouchDevice() }) {
-  const { i18n } = useTranslation()
-  const copy = webAppModeBlockCopy(i18n?.resolvedLanguage || i18n?.language)
+  // The app itself runs in English only; the block screen follows the
+  // device language so Swedish devices get the Swedish text.
+  const language = deviceLanguage().toLowerCase().startsWith('sv') ? 'sv' : 'en'
+  const copy = webAppModeBlockCopy(language)
   const [guideOpen, setGuideOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const guide = ios ? GUIDES.ios : GUIDES.other
@@ -45,7 +52,7 @@ export default function WebAppModeBlock({ ios = isAppleTouchDevice() }) {
   }
 
   return (
-    <main className="web-app-block" aria-labelledby="web-app-block-title">
+    <main className="web-app-block" lang={language} aria-labelledby="web-app-block-title">
       <p className="web-app-block-brand">InfoOnTheGo</p>
       <section className="web-app-block-card">
         <WarningIcon />

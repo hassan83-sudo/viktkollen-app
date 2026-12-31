@@ -269,7 +269,7 @@ describe('Tips & Updates', () => {
       expect(card.querySelectorAll('.tips-guide-media')).toHaveLength(1)
       const img = card.querySelector('.tips-guide-image img')
       const video = card.querySelector('.tips-guide-video video')
-      const v = slug === 'iphone-ipad-safari' ? '?v=20261231' : slug === 'safari-hide-toolbar' ? '?v=20261231b' : ''
+      const v = slug === 'iphone-ipad-safari' ? '?v=20261231' : slug === 'safari-hide-toolbar' ? '?v=20261231c' : ''
       expect(img.getAttribute('src')).toBe(`/guides/${slug}-all-steps.webp${v}`)
       expect(img.getAttribute('loading')).toBe('lazy')
       // Two columns on phones; the image opens in the dark viewer, not a new tab.
@@ -422,7 +422,7 @@ describe('Tips & Updates', () => {
         setter.call(select, slug)
         select.dispatchEvent(new Event('change', { bubbles: true }))
       })
-      const v = slug === 'iphone-ipad-safari' ? '?v=20261231' : slug === 'safari-hide-toolbar' ? '?v=20261231b' : ''
+      const v = slug === 'iphone-ipad-safari' ? '?v=20261231' : slug === 'safari-hide-toolbar' ? '?v=20261231c' : ''
       act(() => card.querySelector('.tips-guide-steps').click())
       const dialog = document.querySelector('.tips-viewer[role="dialog"]')
       const src = () => dialog.querySelector('img').getAttribute('src')

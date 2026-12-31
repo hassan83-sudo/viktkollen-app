@@ -348,10 +348,10 @@ Hide Toolbar är valfritt. Safari styr funktionen. Det är inte ett permanent he
 
 Vill du se mer av skärmen i Safari? Hide Toolbar är valfritt.
 
-1. Öppna Safaris sidmeny  
-2. Hitta Hide Toolbar  
-3. Dölj verktygsfältet  
-4. Lägg till Hide Toolbar bland favoriterna i sidmenyn med det gröna pluset  
+1. Öppna Safaris sidmeny (tryck på adressfältet)  
+2. I den vanliga Safari-menyn, tryck på Göm verktygsfältet  
+3. Öppna Anpassa meny längst ner i samma meny  
+4. I Anpassa meny, tryck på det gröna pluset vid Göm verktygsfältet — pluset finns inte på varje rad i den vanliga menyn  
 5. Tryck längst ner på skärmen för att återställa verktygsfältet  
 
 Safari styr detta. Det är inte ett permanent helskärmsläge.
@@ -362,6 +362,6 @@ Safari styr detta. Det är inte ett permanent helskärmsläge.
 
 På iPhone kan Safari dölja verktygsfältet så att du ser mer av InfoOnTheGo. Funktionen är valfri och styrs av Safari — det är inte ett permanent helskärmsläge.
 
-Öppna sidmenyn, välj Hide Toolbar och lägg till den bland sidmenyns favoriter om du använder den ofta. Tryck längst ner på skärmen för att visa verktygsfältet igen.
+Öppna den vanliga Safari-sidmenyn och tryck på Göm verktygsfältet. Om du använder funktionen ofta, öppna Anpassa meny och lägg till den med det gröna pluset. Tryck längst ner på skärmen för att visa verktygsfältet igen.
 
 Bild- och videoguide: Tips & Updates → Safari – Hide Toolbar.

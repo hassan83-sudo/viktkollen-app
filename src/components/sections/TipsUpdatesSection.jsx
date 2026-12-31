@@ -285,7 +285,7 @@ function InstallOrOpenCard() {
         </label>
         <p className="tips-install-note">No installation required – you can also use InfoOnTheGo directly in your browser.</p>
         {guide.slug === 'safari-hide-toolbar' ? (
-          <p className="tips-install-note">Hide Toolbar is optional. Safari controls it, and it is not a permanent full-screen mode. Tap the bottom of the screen to restore the toolbar.</p>
+          <p className="tips-install-note">Hide Toolbar is optional. Safari controls it, and it is not a permanent full-screen mode. Tap Hide Toolbar in the regular Safari page menu. To pin it, open Customize Menu (Anpassa meny) and use the green + — the plus is not on every row of the ordinary menu. Tap the bottom of the screen to restore the toolbar.</p>
         ) : null}
         {open ? <InstallGuideMedia guide={guide} key={guide.slug} /> : null}
       </div>

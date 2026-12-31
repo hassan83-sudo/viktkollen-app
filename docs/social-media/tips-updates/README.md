@@ -43,7 +43,7 @@ Captions explain what the **phone’s** green (and, on iPhone, orange) indicator
 11. Discover InfoOnTheGo (nature and food)  
 12. Safari — Hide Toolbar (new)  
 
-Each post has **English** and **Swedish** captions for Instagram and Facebook in `COPY-en.md` and `COPY-sv.md`. Covers exist in both languages. Shared step images are English UI, matching the in-app guides.
+Each post has **English** and **Swedish** captions for Instagram and Facebook in `COPY-en.md` and `COPY-sv.md`. Covers exist in both languages. Most shared step images are English UI, matching the in-app guides. Post 12 uses real Swedish Safari screenshots; EN and SV slides differ in overlay titles.
 
 ## Carousel order (Instagram / Facebook 4:5)
 

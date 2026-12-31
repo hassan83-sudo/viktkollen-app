@@ -351,10 +351,10 @@ Hide Toolbar is optional. Safari controls it. It is not a permanent full-screen 
 
 Want a little more screen in Safari? Hide Toolbar is optional.
 
-1. Open Safari’s page menu  
-2. Find Hide Toolbar  
-3. Hide the toolbar  
-4. Add Hide Toolbar to the page-menu favourites with the green +  
+1. Open Safari’s page menu (tap the address bar)  
+2. In the regular Safari menu, tap Hide Toolbar (Göm verktygsfältet)  
+3. Open Customize Menu (Anpassa meny) at the bottom of that same menu  
+4. In Customize Menu, tap the green + next to Hide Toolbar — the plus is not on every row of the ordinary menu  
 5. Tap the bottom of the screen to restore the toolbar  
 
 Safari controls this. It is not a permanent full-screen mode.
@@ -365,6 +365,6 @@ Safari controls this. It is not a permanent full-screen mode.
 
 On iPhone, Safari can hide its toolbar so you see more of InfoOnTheGo. This is optional and controlled by Safari — it is not a permanent full-screen mode.
 
-Open the page menu, choose Hide Toolbar, and add it to your page-menu favourites if you use it often. Tap the bottom of the screen to bring the toolbar back.
+Open the regular Safari page menu and tap Hide Toolbar. If you use it often, open Customize Menu (Anpassa meny) and add it with the green +. Tap the bottom of the screen to bring the toolbar back.
 
 Picture and video guide: Tips & Updates → Safari – Hide Toolbar.

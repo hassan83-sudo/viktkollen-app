@@ -42,7 +42,6 @@ export default function SmartCameraStage({
     if (!id || isCustomerVisibleSmartCameraMode(id, isAdmin)) setModeId(id)
   }
   const backToHub = () => setModeId('')
-  const modeView = mode && <SmartCameraModeViews adapters={adapters} mode={mode} voiceBar={voiceBar} onBack={backToHub} onCameraActive={setCameraActive} />
   // Min garderob (#227) has its own simplified header and no privacy cards.
   const natureMode = modeId === 'nature'
   const wardrobeMode = modeId === 'outfit'
@@ -55,6 +54,8 @@ export default function SmartCameraStage({
     if (natureMode && isNatureScanBusy()) setConfirmLeave(true)
     else onClose?.()
   }
+  // Home on the scan result reuses Back to Home in the header (31 Dec 2026).
+  const modeView = mode && <SmartCameraModeViews adapters={adapters} mode={mode} voiceBar={voiceBar} onBack={backToHub} onCameraActive={setCameraActive} onHome={leave} />
 
   useEffect(() => () => {
     releaseAllCameraStreams()

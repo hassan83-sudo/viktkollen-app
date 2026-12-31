@@ -3,6 +3,7 @@ import { getSafeErrorMessage, isChunkLoadError, logAppError, normalizeAppError }
 import { getAccessibilityScrollBehavior } from '../services/accessibilityDocumentScope.js'
 import { waitForPendingHomeFoodScanSave } from '../services/nutritionScanHomeCapture.js'
 import { releaseLabel } from '../services/bugMonitor/releaseLabel.js'
+import { noteReloadReason } from '../services/startupDiagnostics.js'
 
 const chunkRecoveryPrefix = 'viktkollen.chunkRecovery'
 
@@ -58,6 +59,7 @@ class AppErrorBoundary extends Component {
 
   reload = () => {
     if (typeof window !== 'undefined') {
+      noteReloadReason('error-retry')
       window.location.reload()
     }
   }
@@ -76,7 +78,10 @@ class AppErrorBoundary extends Component {
       // En matbild från Hem-kameran ska hinna sparas, så att matscannern kan
       // öppnas med den efter omladdningen.
       waitForPendingHomeFoodScanSave().then(() => {
-        window.setTimeout(() => window.location.reload(), 50)
+        window.setTimeout(() => {
+          noteReloadReason('chunk')
+          window.location.reload()
+        }, 50)
       })
     } catch {
       // If sessionStorage is unavailable, keep the safe fallback visible.

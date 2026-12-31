@@ -12,6 +12,7 @@ import {
   subscribeLocationRequests,
 } from '../../features/place/placeLocationRequestService.js'
 import { syncPlaceLocationSharing } from '../../features/place/placeLocationSharingService.js'
+import { noteReloadReason } from '../../services/startupDiagnostics.js'
 
 function PlaceLocationRequestPanel({ familyMembers, userId, sharingEnabled }) {
   const [requests, setRequests] = useState([])
@@ -136,7 +137,10 @@ function PlaceLocationRequestPanel({ familyMembers, userId, sharingEnabled }) {
     setJoinCode('')
     setNotice('Familjen är ansluten. InfoOnTheGo uppdateras nu.')
     setFamilyBusy(false)
-    window.setTimeout(() => window.location.reload(), 500)
+    window.setTimeout(() => {
+      noteReloadReason('family')
+      window.location.reload()
+    }, 500)
   }
 
   async function handleSend(member) {

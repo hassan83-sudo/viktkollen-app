@@ -62,6 +62,34 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy()
   })
 
+  it.each([
+    ['an uncertain result', { state: 'uncertain', detail: 'Not sure' }],
+    ['an identified result', { state: 'identified', kind: 'species', category: 'animal', name: 'European robin', latin: 'Erithacus rubecula' }],
+  ])('shows Home beside Scan again on %s and reuses Back to Home', async (_label, result) => {
+    window.localStorage.setItem('viktkollen:nature-scan-consent', 'google')
+    analyzeNatureScanPhoto.mockImplementationOnce(async () => ({ ok: true, result }))
+    const onHome = vi.fn()
+    const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
+    await act(async () => { render(<NatureScan initialPhoto={photo} onHome={onHome} />) })
+    await act(async () => { await Promise.resolve() })
+    const again = await screen.findByRole('button', { name: 'Scan again' })
+    const home = screen.getByRole('button', { name: 'Home' })
+    expect(again.parentElement).toBe(home.parentElement)
+    expect(again.parentElement.className).toContain('nature-actions--home')
+    expect(home.querySelector('svg')).toBeTruthy()
+    fireEvent.click(home)
+    expect(onHome).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows no Home button when no Back to Home action is given', async () => {
+    window.localStorage.setItem('viktkollen:nature-scan-consent', 'google')
+    const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
+    await act(async () => { render(<NatureScan initialPhoto={photo} />) })
+    await act(async () => { await Promise.resolve() })
+    await screen.findByRole('button', { name: 'Scan again' })
+    expect(screen.queryByRole('button', { name: 'Home' })).toBeNull()
+  })
+
   it('analyses a Home photo straight away when "Don\'t show again" was saved for the current AI provider', async () => {
     window.localStorage.setItem('viktkollen:nature-scan-consent', 'google')
     const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })

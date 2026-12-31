@@ -513,6 +513,7 @@ export default function SmartCameraModeViews({
   mode,
   onBack,
   onCameraActive,
+  onHome,
   voiceBar,
 }) {
   const [memory, setMemory] = useState(() => loadMemoryStateOrDefaults())
@@ -553,7 +554,7 @@ export default function SmartCameraModeViews({
     <div className="smart-camera-mode">
       {/* Min garderob (#227) hides Hubb and the Kläder & outfit heading; Escape still returns to the hub. */}
       {selected.id !== 'outfit' && selected.id !== 'nature' && <ModeHeader mode={selected} onBack={onBack} />}
-      {selected.id === 'nature' && <NatureScan initialPhoto={adapters?.initialNaturePhoto || null} onCameraActive={onCameraActive} onOpenPrivacyPolicy={adapters?.onOpenPrivacyPolicy} />}
+      {selected.id === 'nature' && <NatureScan initialPhoto={adapters?.initialNaturePhoto || null} onCameraActive={onCameraActive} onHome={onHome} onOpenPrivacyPolicy={adapters?.onOpenPrivacyPolicy} />}
       {selected.id === 'check-me' && <CheckMeMode />}
       {selected.id === 'grooming' && (
         <ul>

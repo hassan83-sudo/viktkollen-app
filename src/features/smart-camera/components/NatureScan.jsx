@@ -6,6 +6,7 @@ import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../
 import { analyzeNatureScanPhoto, logNatureScanTiming, reportNatureScanTiming } from '../../../services/natureScanAnalysis.js'
 import { lookupNatureReference, referenceOutcomeCode } from '../../../services/natureScanReference.js'
 import NatureScanFeedback from './NatureScanFeedback.jsx'
+import { galleryCopy } from './natureGallery.js'
 import { NatureConsent, NatureResult, NatureScanTime } from './NatureScanResult.jsx'
 import { NATURE_CONSENT_STORAGE_KEY, natureScanProvider, savedNatureConsentIsValid } from '../../../services/natureScanProvider.js'
 
@@ -47,7 +48,23 @@ function loadPhotoToCanvas(file) {
   })
 }
 
-export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } = {}) {
+// Home beside Scan again on every scan result (31 Dec 2026): the same action as
+// Back to Home at the top of the page.
+function HomeButton({ onHome }) {
+  if (!onHome) return null
+  return (
+    <button className="nature-home-button" type="button" onClick={onHome}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V21h14V9.5" />
+        <path d="M10 21v-6h4v6" />
+      </svg>
+      <span>{galleryCopy().home}</span>
+    </button>
+  )
+}
+
+export default function NatureScan({ initialPhoto = null, onHome, onOpenPrivacyPolicy } = {}) {
   const fileInputRef = useRef(null)
   const [captureKey, setCaptureKey] = useState(0)
   // A photo taken from Discover on Home waits here until consent is given.
@@ -367,8 +384,9 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
   const middleActions = decision?.state === 'identified' && !busy && !askingConsent && !earlyIdentity ? (
     <>
       {feedbackContext ? <NatureScanFeedback context={feedbackContext} reference={reference} /> : null}
-      <div className="nature-actions">
+      <div className={`nature-actions${onHome ? ' nature-actions--home' : ''}`}>
         <button className="nature-secondary-button nature-scan-again" type="button" onClick={startPhotograph}>{copy.again}</button>
+        <HomeButton onHome={onHome} />
       </div>
     </>
   ) : null
@@ -408,9 +426,12 @@ export default function NatureScan({ initialPhoto = null, onOpenPrivacyPolicy } 
       {askingConsent ? (
         <NatureConsent busy={busy} hasPendingPhoto={hasPendingPhoto} rememberConsent={rememberConsent} onRememberChange={setRememberConsent} onAgree={agreeAndOpenCamera} onCancel={cancelConsent} onOpenPrivacy={onOpenPrivacyPolicy} />
       ) : !busy && !earlyIdentity && !middleActions ? (
-        <div className="nature-actions">
+        <div className={`nature-actions${decision && onHome ? ' nature-actions--home' : ''}`}>
           {decision ? (
-            <button className="nature-secondary-button nature-scan-again" type="button" onClick={startPhotograph}>{copy.again}</button>
+            <>
+              <button className="nature-secondary-button nature-scan-again" type="button" onClick={startPhotograph}>{copy.again}</button>
+              <HomeButton onHome={onHome} />
+            </>
           ) : (
             <button className="nature-primary-button" type="button" onClick={startPhotograph}>
               {copy.capture}

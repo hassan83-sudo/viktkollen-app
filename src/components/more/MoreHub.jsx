@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getOpenDialogCount } from '../../services/accessibilityDialog.js'
 import { focusViewHeading, setDocumentSectionDetail } from '../../services/accessibilityNavigation.js'
+import { useStillTap } from '../app/useStillTap.js'
 
 const FOLDER_I18N_KEYS = {
   'ai-coach': 'coach',
@@ -47,14 +48,28 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = f
   const viewRef = useRef(null)
   // Long sub-pages get a second Back button at the end of the content, so nobody
   // has to scroll up to leave the page. Subscriptions always has it.
-  const [longPage, setLongPage] = useState(false)
+  //
+  // Once a page is long it stays long until another folder opens (31 Dec 2026).
+  // On iPhone the window height changes while scrolling (Safari's toolbar
+  // folds away), and the bottom Back itself changes the page height (the
+  // padding rule under it). Measured both ways, a page near the limit added
+  // and removed the button up to 60 times a second: the page shook and the
+  // Back under the finger kept disappearing.
+  const [longFolder, setLongFolder] = useState(null)
+  const longPage = Boolean(activeFolder) && longFolder === activeFolder
   useEffect(() => {
     const view = viewRef.current
-    if (!activeFolder || !view || typeof window === 'undefined') {
-      setLongPage(false)
-      return undefined
+    if (!activeFolder || !view || typeof window === 'undefined') return undefined
+    let tallestWindow = 0
+    let long = false
+    const measure = () => {
+      if (long) return
+      tallestWindow = Math.max(tallestWindow, window.innerHeight || 0)
+      if (view.scrollHeight > tallestWindow * 1.15) {
+        long = true
+        setLongFolder(activeFolder)
+      }
     }
-    const measure = () => setLongPage(view.scrollHeight > window.innerHeight * 1.15)
     measure()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
     observer?.observe(view)
@@ -64,6 +79,9 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = f
       window.removeEventListener('resize', measure)
     }
   }, [activeFolder])
+  // The bottom Back is reached by scrolling, so it is often tapped while the
+  // page still glides: same immediate tap as the bottom menu.
+  const backTap = useStillTap(onBack)
   const folderButtonRefs = useRef({})
   const previousFolderRef = useRef(activeFolder)
 
@@ -92,7 +110,7 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = f
     return (
       <div className="more-hub-view" ref={viewRef} style={!isAdmin && folder.id === 'mat' ? { gap: 4 } : undefined}>
         {(isAdmin || folder.id !== 'mat') && (
-        <button className="more-hub-back" type="button" onClick={onBack}>
+        <button className="more-hub-back" type="button" {...backTap}>
           ← {t('more.back')}
         </button>
         )}
@@ -112,7 +130,7 @@ function MoreHub({ activeFolder, children, folders = moreHubFolders, isAdmin = f
           <DebtCaseSection type="kronofogden" />
         ) : children}
         {(isAdmin || folder.id !== 'mat') && (longPage || folder.id === 'abonnemang') ? (
-          <button className="more-hub-back more-hub-back-bottom" type="button" onClick={onBack}>
+          <button className="more-hub-back more-hub-back-bottom" type="button" {...backTap}>
             ← {t('more.back')}
           </button>
         ) : null}

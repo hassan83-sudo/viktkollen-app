@@ -16,6 +16,7 @@ import { readPlanHeightTier } from './planHeightTier.js'
 import { marketTestExceptionCountry, readMarketAccessMetadata } from '../../services/marketAccess.js'
 import { emitBillingChanged, onBillingChanged } from '../../services/billing/billingChanged.js'
 import { announcePurchaseConfirmed } from '../../services/billing/purchaseConfirmation.js'
+import IphoneLaunchNotice from '../IphoneLaunchNotice.jsx'
 import CountryPurchaseNotice from './CountryPurchaseNotice.jsx'
 import { purchaseSummary } from './purchaseSummary.js'
 import './PlanComparison.css'
@@ -760,6 +761,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               </ul>
               {isUpgrade && selectedPlan ? (
                 <div className="app-information plan-upgrade-info" role="region" aria-label={t('billing.upgradeTitle')}>
+                  <IphoneLaunchNotice compact />
                   <h4>{t('billing.upgradeTitle')}</h4>
                   <p>{t('billing.upgradeSummary', { price: displayMoney(selectedPlan, language) })}</p>
                   <p>
@@ -868,6 +870,7 @@ function PlanComparison({ authLoading = false, isAuthenticated = false, isAdmin 
               {subscriptionFailed ? <p role="status">{t('billing.subscriptionUnavailable')}</p> : null}
               {/* Summary directly above Continue, purchase information below it. */}
               <div className="plan-compare-checkout-bar">
+              {selectedPlan && !subscriptionFailed && !paid ? <IphoneLaunchNotice compact /> : null}
               {selectedPlan && !subscriptionFailed && (!paid || isUpgrade) && summaryText ? (
                 <p className="plan-compare-summary">{summaryText}</p>
               ) : null}

@@ -1,5 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import IphoneLaunchNotice from '../IphoneLaunchNotice.jsx'
+import { iphoneLaunchNoticeCopy, isIosDevice } from '../../content/iphoneLaunchNotice.js'
 import MoreScansRequest from '../billing/MoreScansRequest.jsx'
 import { freeTrialAllowance, pricingCopy, publicPricingPlans } from '../../content/pricingPlans.js'
 import { CAMERA_GUIDE_DEVICES, CAMERA_GUIDE_IMAGE_SIZE, CAMERA_GUIDE_PLATFORM, CAMERA_GUIDE_TOPICS, cameraGuideFile, cameraIndicatorCopy, guideLabel } from '../../content/cameraIndicator.js'
@@ -238,23 +240,43 @@ function InstallGuideMedia({ guide }) {
   )
 }
 
-// All eight install guides in one card: a menu picks the device and browser,
+// Install guides in one card: a menu picks the device and browser,
 // and only the chosen guide is shown and loaded.
+function hashOpensInstallGuide() {
+  return typeof window !== 'undefined' && window.location.hash === '#tips-install-guide'
+}
+
 function InstallOrOpenCard() {
-  const [open, setOpen] = useState(false)
+  const { i18n } = useTranslation()
+  const notice = iphoneLaunchNoticeCopy(i18n?.resolvedLanguage || i18n?.language)
+  const ios = isIosDevice()
+  const [open, setOpen] = useState(() => hashOpensInstallGuide())
   const [slug, setSlug] = useState(() => suggestedInstallGuide())
   const guide = INSTALL_GUIDES.find((item) => item.slug === slug) || INSTALL_GUIDES[0]
+  useEffect(() => {
+    function sync() {
+      if (hashOpensInstallGuide()) setOpen(true)
+    }
+    window.addEventListener('hashchange', sync)
+    sync()
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
+  useEffect(() => {
+    if (!open || !hashOpensInstallGuide()) return undefined
+    document.getElementById('tips-install-guide')?.scrollIntoView?.({ block: 'start' })
+  }, [open])
   return (
-    <details className="tips-card tips-card-guide tips-install-card" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="tips-card tips-card-guide tips-install-card" id="tips-install-guide" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
         <span className="tips-card-icon"><Icon name="phone" /></span>
         <span className="tips-card-heading">
           <span className="tips-card-title">Install or open InfoOnTheGo</span>
-          <span className="tips-card-summary">Choose your device and browser</span>
+          <span className="tips-card-summary">{ios ? `${notice.optionBrowser} · ${notice.optionShortcut}` : 'Choose your device and browser'}</span>
         </span>
         <span className="tips-card-chevron" aria-hidden="true" />
       </summary>
       <div className="tips-card-body">
+        <IphoneLaunchNotice showOptions />
         <label className="tips-install-picker">
           <span className="tips-visually-hidden">Device and browser</span>
           <select value={guide.slug} onChange={(event) => setSlug(event.target.value)}>
@@ -262,6 +284,9 @@ function InstallOrOpenCard() {
           </select>
         </label>
         <p className="tips-install-note">No installation required – you can also use InfoOnTheGo directly in your browser.</p>
+        {guide.slug === 'safari-hide-toolbar' ? (
+          <p className="tips-install-note">Hide Toolbar is optional. Safari controls it, and it is not a permanent full-screen mode. Customize Menu is only needed if Hide Toolbar is not already in your page-menu Favorites. Open the page menu (the three lines to the left of the address), add Hide Toolbar with the green +, tap the blue check, then open the page menu again and tap Hide Toolbar. When the toolbar is hidden, tap the small website name at the bottom to restore it.</p>
+        ) : null}
         {open ? <InstallGuideMedia guide={guide} key={guide.slug} /> : null}
       </div>
     </details>
@@ -483,6 +508,11 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
       </header>
 
       <TipGroup id="tips-important" title="Important information" tone="important">
+        {isIosDevice() ? (
+          <article className="tips-card tips-card-important tips-iphone-notice-card">
+            <IphoneLaunchNotice showOptions />
+          </article>
+        ) : null}
         <TipCard icon="info" title="AI Accuracy & Ongoing Improvements" summary="AI may make mistakes. Do not rely on AI for safety." tone="important">
           <p>InfoOnTheGo is a newly developed AI-powered application that is continuously being tested and improved.</p>
           <p>Testing under different outdoor conditions is still ongoing. Identification accuracy may vary depending on image quality, lighting, camera angle and subject.</p>

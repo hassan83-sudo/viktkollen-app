@@ -4,6 +4,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import TrialOffer from './TrialOffer.jsx'
 
 vi.mock('../../services/ai/aiAuthTransport.js', () => ({ getCurrentAiAuthorization: async () => ({ ok: true, authorizationHeader: 'Bearer verified', userScope: 'account' }) }))
+
+function stubIphone() {
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile Safari/604.1', maxTouchPoints: 0 })
+}
+
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('explicit trial offer', () => {
@@ -11,10 +16,15 @@ describe('explicit trial offer', () => {
     const onStarted = vi.fn()
     const fetcher = vi.fn(async (_url, init = {}) => ({ ok: true, json: async () => init.method === 'POST' ? { ok: true } : { trial: { eligible: true } } }))
     vi.stubGlobal('fetch', fetcher)
+    stubIphone()
     render(<TrialOffer onStarted={onStarted} />)
     const button = await screen.findByRole('button', { name: 'Start 30 days free' })
     expect(fetcher.mock.calls.every(([, init]) => init.method !== 'POST')).toBe(true)
     expect(screen.getByText(/No payment details/)).toBeTruthy()
+    expect(screen.getByText('Important information for iPhone users')).toBeTruthy()
+    expect(screen.getByText(/turn off Open as Web App/)).toBeTruthy()
+    expect(screen.getByText(/close InfoOnTheGo and contact Customer Service/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Full picture and video guide' }).getAttribute('href')).toBe('#tips-install-guide')
     fireEvent.click(button)
     await waitFor(() => expect(onStarted).toHaveBeenCalledOnce())
     const post = fetcher.mock.calls.find(([, init]) => init.method === 'POST')
@@ -54,5 +64,12 @@ describe('explicit trial offer', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Start 30 days free' }))
     expect(await screen.findByText('This account has already used its trial.')).toBeTruthy()
     expect(onStarted).not.toHaveBeenCalled()
+  })
+  it('does not show the iPhone notice on Android', async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131.0 Mobile Safari/537.36', maxTouchPoints: 5 })
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ trial: { eligible: true } }) })))
+    render(<TrialOffer />)
+    expect(await screen.findByRole('button', { name: 'Start 30 days free' })).toBeTruthy()
+    expect(screen.queryByText('Important information for iPhone users')).toBeNull()
   })
 })

@@ -6,6 +6,11 @@ import { InstallGuide, SocialInstallGuide } from './PwaExperience.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
+Object.defineProperty(window.navigator, 'userAgent', {
+  configurable: true,
+  get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile Safari/604.1',
+})
+
 let container
 let root
 
@@ -90,11 +95,17 @@ describe('install guide in ordinary browsers', () => {
   it.each(['iphone', 'ipad'])('shows Menu, More and Share for Safari on %s, as in the design', (device) => {
     const view = render({ device }, InstallGuide)
     const items = [...view.querySelectorAll('ol.pwa-social-install-steps > li')]
-    expect(items).toHaveLength(4)
+    expect(items).toHaveLength(5)
     expect(items[0].querySelector('strong').textContent).toBe('Find one of these icons in Safari:')
     expect([...items[0].querySelectorAll('.pwa-safari-icons li')].map((li) => li.textContent)).toEqual(['Menu', 'More', 'Share'])
     expect(items[0].querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(3)
-    expect(items.slice(1).map((li) => li.textContent)).toEqual(['Tap Share if the menu opens.', 'Tap Add to Home Screen.', 'Tap Add.'])
+    expect(items.slice(1).map((li) => li.textContent)).toEqual([
+      'Tap Share if the menu opens.',
+      'Tap Add to Home Screen.',
+      'Turn off Open as Web App, then tap Add.',
+      'If Open as Web App is not shown, use InfoOnTheGo in the browser.',
+    ])
+    expect(view.textContent).toContain('Important information for iPhone users')
     expect(items[2].querySelector('strong')).not.toBeNull()
     expect(items[3].querySelector('strong')).not.toBeNull()
     expect(view.querySelector('.pwa-social-install-optional strong').textContent).toBe('Installation is optional.')

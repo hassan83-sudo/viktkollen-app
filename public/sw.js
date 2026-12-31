@@ -1,7 +1,6 @@
 // v8: the final InfoOnTheGo app icon (handwritten I with offset white dot, 2026-12-23).
 const CACHE_VERSION = 'v8'
-// Version of this file (31 Dec 2026). Change it whenever this file changes
-// (docs/SERVICE_WORKER_VERSION.md).
+// Version of this file (31 Dec 2026). Change it whenever this file changes.
 // The page asks for it and reloads only when a worker with a new version
 // takes over: Chrome on iPhone reinstalls an unchanged worker again and again,
 // and each take-over used to reload the page.

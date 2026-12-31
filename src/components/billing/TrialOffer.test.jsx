@@ -81,6 +81,7 @@ describe('explicit trial offer', () => {
     expect(await screen.findByRole('button', { name: 'Start 30 days free' })).toBeTruthy()
     expect(screen.queryByText('Important information for iPhone users')).toBeNull()
   })
+})
 
 describe('explicit trial offer while installed web app mode is blocked', () => {
   afterEach(() => { webAppBlock.enabled = false })

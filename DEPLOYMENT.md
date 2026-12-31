@@ -119,3 +119,7 @@ npm run validate:staging
 ```
 
 `npm run verify:release` får användas i CI eller lokal releasekörning där det är okej att skriva releaseartefakter.
+
+## 7. Service worker (`public/sw.js`)
+
+Varje ändring av `public/sw.js` kräver att `SW_VERSION` i samma fil också ändras (datum och löpnummer, t.ex. `2027-01-15.1`). Appen laddar bara om sidan automatiskt när en service worker med ny version tar över. Se [docs/SERVICE_WORKER_VERSION.md](docs/SERVICE_WORKER_VERSION.md).

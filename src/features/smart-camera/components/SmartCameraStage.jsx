@@ -42,7 +42,8 @@ export default function SmartCameraStage({
     if (!id || isCustomerVisibleSmartCameraMode(id, isAdmin)) setModeId(id)
   }
   const backToHub = () => setModeId('')
-  const modeView = mode && <SmartCameraModeViews adapters={adapters} mode={mode} voiceBar={voiceBar} onBack={backToHub} onCameraActive={setCameraActive} />
+  // onHome reuses Back to Home in the header (leave, defined below; called later).
+  const modeView = mode && <SmartCameraModeViews adapters={adapters} mode={mode} voiceBar={voiceBar} onBack={backToHub} onCameraActive={setCameraActive} onHome={() => leave()} />
   // Min garderob (#227) has its own simplified header and no privacy cards.
   const natureMode = modeId === 'nature'
   const wardrobeMode = modeId === 'outfit'

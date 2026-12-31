@@ -20478,3 +20478,30 @@ body.nature-gallery-open .smart-camera-stage-bar > .overview-body-scan-close { v
 .nature-leave-continue { border: 2px solid #5eead4; background: #5eead4; color: #04121a; }
 .nature-leave-home { border: 2px solid #CBD5E1; background: transparent; color: #fff; }
 .nature-leave-actions button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* Home beside Scan again on every scan result (31 Dec 2026): Scan again about
+   90 % of the row, Home about 10 % on the right but never under 44 px, same
+   height, dark with a thin silver-grey border. */
+.nature-actions.nature-actions--home { grid-template-columns: minmax(0, 9fr) minmax(44px, 1fr); align-items: stretch; gap: 8px; }
+.nature-home-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 54px;
+  padding: 4px 2px;
+  border: 1px solid #CBD5E1;
+  border-radius: 14px;
+  background: #1c1b33;
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.nature-home-button svg { flex: 0 0 auto; }
+.nature-home-button span { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.nature-home-button:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }

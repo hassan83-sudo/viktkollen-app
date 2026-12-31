@@ -10,7 +10,7 @@
 // mediaVersion: added to the image and video address when the files change, so
 // the app does not show a copy it has cached from before.
 export const INSTALL_GUIDES = [
-  { slug: 'iphone-ipad-safari', steps: 6, tabletColumns: 3, title: 'iPhone / iPad – Safari', mediaVersion: '20261227', sizes: { wide: [2400, 1300], phone: [812, 3054], tablet: [1205, 2156] } },
+  { slug: 'iphone-ipad-safari', steps: 6, tabletColumns: 3, title: 'iPhone / iPad – Safari', mediaVersion: '20261231', sizes: { wide: [2400, 1300], phone: [812, 3054], tablet: [1205, 2156] } },
   { slug: 'android-chrome', steps: 5, tabletColumns: 3, title: 'Android – Chrome', sizes: { wide: [2400, 1300], phone: [968, 3075], tablet: [1439, 2167] } },
   { slug: 'samsung-internet', steps: 6, tabletColumns: 3, title: 'Samsung – Samsung Internet', sizes: { wide: [2400, 1300], phone: [812, 3068], tablet: [1205, 2175] } },
   { slug: 'windows-chrome', steps: 6, title: 'Windows – Chrome', sizes: { wide: [2400, 1300], phone: [1592, 1771] } },
@@ -18,6 +18,7 @@ export const INSTALL_GUIDES = [
   { slug: 'mac-safari', steps: 5, title: 'Mac – Safari', sizes: { wide: [2400, 1300], phone: [1592, 1765] } },
   { slug: 'mac-chrome', steps: 6, title: 'Mac – Chrome', sizes: { wide: [2400, 1300], phone: [1592, 1770] } },
   { slug: 'use-without-installation', steps: 4, title: 'Use without installation', sizes: { wide: [2400, 1300], phone: [1202, 2175] } },
+  { slug: 'safari-hide-toolbar', steps: 5, tabletColumns: 3, title: 'Safari – Hide Toolbar', mediaVersion: '20261231', sizes: { wide: [2400, 1300], phone: [820, 2876], tablet: [1226, 1920] } },
 ]
 
 // Preselects the guide for the device in use; the person can always choose another.

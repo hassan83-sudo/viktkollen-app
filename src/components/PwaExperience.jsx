@@ -13,6 +13,7 @@ import {
   requestServiceWorkerUpdate,
   trackNativeCapture,
 } from '../registerServiceWorker.js'
+import IphoneLaunchNotice from './IphoneLaunchNotice.jsx'
 import { getBrowserInstallDevice, getSocialInstallDevice } from './socialBrowserInstallGuide.js'
 import { isAppUpdateBlocked, subscribeAppUpdateGate } from '../services/appUpdateGate.js'
 import { APP_UPDATE_REQUEST, checkAppRelease, postponeAppReleaseUpdate, setAppReleaseMessage, useAppRelease } from '../services/appRelease.js'
@@ -100,7 +101,8 @@ function SafariSteps({ inApp }) {
       </li>
       <li>Tap Share if the menu opens.</li>
       <li><strong>Tap Add to Home Screen.</strong></li>
-      <li><strong>Tap Add.</strong></li>
+      <li><strong>Turn off Open as Web App, then tap Add.</strong></li>
+      <li>If Open as Web App is not shown, use InfoOnTheGo in the browser.</li>
     </ol>
   )
 }
@@ -117,6 +119,7 @@ export function InstallGuide({ device = null, inApp = false, canInstall = false,
       <div className="pwa-social-install-text">
         <strong className="pwa-social-install-title">Install InfoOnTheGo</strong>
         <p className="pwa-social-install-optional"><strong>Installation is optional.</strong> {NO_INSTALLATION_REQUIRED}</p>
+        {safari ? <IphoneLaunchNotice compact showOptions /> : null}
         {canInstall && !inApp ? (
           <button className="pwa-social-install-action" type="button" onClick={onInstall}>Install app</button>
         ) : null}

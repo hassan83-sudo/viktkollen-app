@@ -23,7 +23,7 @@ describe('pricing plans content', () => {
   it('has a Swedish camera indicator text when Swedish is chosen', () => {
     const sv = cameraIndicatorCopy('sv')
     expect(sv.title).toBe('Kamerans integritetsindikator')
-    expect(sv.steps).toHaveLength(4)
+    expect(sv.steps).toHaveLength(5)
     expect(cameraIndicatorCopy('en-GB').title).toBe('Camera privacy indicator')
     // Every device has three guides of three steps, in both languages.
     for (const copy of [sv, cameraIndicatorCopy('en')]) {

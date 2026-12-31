@@ -78,9 +78,10 @@ describe('Tips & Updates', () => {
     expect(card.querySelector('.tips-card-summary').textContent).toBe('Learn what the camera indicator means on your device.')
     expect(card.querySelector('.tips-card-body > h4').textContent).toBe('If the green indicator remains visible when you are not using the camera, try the following:')
     expect([...card.querySelectorAll('.tips-card-body > ul > li')].map((li) => li.textContent)).toEqual([
-      'Close and reopen InfoOnTheGo.',
+      'Close InfoOnTheGo completely (from the app switcher), then open it again in your browser.',
       'Check Control Center or the quick panel to see which app is using or has recently used the camera.',
       'Restart your phone.',
+      'Use InfoOnTheGo in your browser instead of installed web app mode.',
       'If the issue continues, contact Customer Service.',
     ])
     // Nothing of the visual guides is rendered while the card is closed.
@@ -131,23 +132,23 @@ describe('Tips & Updates', () => {
       act(() => guideButtons[1].click())
       expect(panel.querySelectorAll('img')).toHaveLength(1)
       const img = () => panel.querySelector('.tips-camera-step img')
-      expect(img().getAttribute('src')).toBe(`/guides/camera/${device}-indicator-step-1.webp?v=20261230c`)
+      expect(img().getAttribute('src')).toBe(`/guides/camera/${device}-indicator-step-1.webp?v=20261231`)
       expect([img().getAttribute('width'), img().getAttribute('height')]).toEqual(['760', '1360'])
       expect(panel.querySelector('.tips-camera-step figcaption').textContent).toContain('Illustration')
       const press = (label) => act(() => [...panel.querySelectorAll('.tips-camera-step-nav button')].find((b) => b.textContent.includes(label)).click())
       expect(panel.querySelector('.tips-camera-step-nav span').textContent).toBe('1 / 3')
       press('Next')
-      expect(img().getAttribute('src')).toBe(`/guides/camera/${device}-indicator-step-2.webp?v=20261230c`)
+      expect(img().getAttribute('src')).toBe(`/guides/camera/${device}-indicator-step-2.webp?v=20261231`)
       press('Next')
       expect(panel.querySelector('.tips-camera-step-nav span').textContent).toBe('3 / 3')
       expect([...panel.querySelectorAll('.tips-camera-step-nav button')].find((b) => b.textContent.includes('Next')).disabled).toBe(true)
       press('Previous')
-      expect(img().getAttribute('src')).toBe(`/guides/camera/${device}-indicator-step-2.webp?v=20261230c`)
+      expect(img().getAttribute('src')).toBe(`/guides/camera/${device}-indicator-step-2.webp?v=20261231`)
       // The video is only added when asked for, and does not play by itself.
       expect(panel.querySelectorAll('video')).toHaveLength(0)
       act(() => panel.querySelector('.tips-camera-video-open').click())
       const video = panel.querySelector('video')
-      expect(video.getAttribute('src')).toBe(`/guides/camera/${device}-indicator-video.mp4?v=20261230c`)
+      expect(video.getAttribute('src')).toBe(`/guides/camera/${device}-indicator-video.mp4?v=20261231`)
       expect(video.getAttribute('preload')).toBe('none')
       expect(video.hasAttribute('autoplay')).toBe(false)
     })
@@ -159,7 +160,7 @@ describe('Tips & Updates', () => {
     const caption = () => guides.querySelector('.tips-camera-step figcaption').textContent
     expect(caption()).toBe('Illustration – your screen may look slightly different.')
     act(() => [...guides.querySelectorAll('.tips-camera-step-nav button')].find((b) => b.textContent.includes('Next')).click())
-    expect(guides.querySelector('.tips-camera-step img').getAttribute('src')).toBe('/guides/camera/iphone-face-id-indicator-step-2.webp?v=20261230c')
+    expect(guides.querySelector('.tips-camera-step img').getAttribute('src')).toBe('/guides/camera/iphone-face-id-indicator-step-2.webp?v=20261231')
     expect(caption()).toMatch(/^Edited illustration from a real screenshot/)
     expect(guides.querySelector('.tips-camera-step img').getAttribute('alt')).toContain('Edited illustration')
     act(() => [...guides.querySelectorAll('.tips-camera-step-nav button')].find((b) => b.textContent.includes('Next')).click())
@@ -171,9 +172,9 @@ describe('Tips & Updates', () => {
     // The image still opens full size, at the current step, with Previous and Next.
     act(() => guides.querySelector('.tips-camera-step .tips-guide-image-open').click())
     const dialog = document.querySelector('.tips-viewer[role="dialog"]')
-    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/camera/android-indicator-step-2.webp?v=20261230c')
+    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/camera/android-indicator-step-2.webp?v=20261231')
     act(() => [...dialog.querySelectorAll('button')].find((b) => b.textContent.includes('Next')).click())
-    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/camera/android-indicator-step-3.webp?v=20261230c')
+    expect(dialog.querySelector('img').getAttribute('src')).toBe('/guides/camera/android-indicator-step-3.webp?v=20261231')
     act(() => dialog.querySelector('.tips-viewer-close').click())
     expect(document.querySelector('.tips-viewer')).toBeNull()
     play.mockRestore()
@@ -230,16 +231,17 @@ describe('Tips & Updates', () => {
     expect(view.textContent).not.toMatch(/Supabase|Vercel|Google AI|Technology & AI/)
   })
 
-  it('collects the eight install guides in one card and loads only the chosen guide', () => {
+  it('collects the install guides in one card and loads only the chosen guide', () => {
     const view = render({ isAuthenticated: true })
     const cards = [...view.querySelectorAll('details.tips-install-card')]
     expect(cards).toHaveLength(1)
     const card = cards[0]
-    expect(card.querySelector('.tips-card-summary').textContent).toBe('Choose your device and browser')
+    expect(card.querySelector('.tips-card-summary').textContent).toContain('Use directly in your browser')
+    expect(view.textContent).toContain('Important information for iPhone users')
     const select = card.querySelector('select')
     expect([...select.options].map((option) => option.textContent)).toEqual([
       'iPhone / iPad – Safari', 'Android – Chrome', 'Samsung – Samsung Internet', 'Windows – Chrome',
-      'Windows – Edge', 'Mac – Safari', 'Mac – Chrome', 'Use without installation',
+      'Windows – Edge', 'Mac – Safari', 'Mac – Chrome', 'Use without installation', 'Safari – Hide Toolbar',
     ])
     expect(card.textContent).toContain('No installation required – you can also use InfoOnTheGo directly in your browser.')
     expect(view.querySelectorAll('.tips-guide-media img, .tips-guide-media video')).toHaveLength(0)
@@ -248,7 +250,7 @@ describe('Tips & Updates', () => {
       card.open = true
       card.dispatchEvent(new Event('toggle'))
     })
-    for (const slug of ['iphone-ipad-safari', 'android-chrome', 'samsung-internet', 'windows-chrome', 'windows-edge', 'mac-safari', 'mac-chrome', 'use-without-installation']) {
+    for (const slug of ['iphone-ipad-safari', 'android-chrome', 'samsung-internet', 'windows-chrome', 'windows-edge', 'mac-safari', 'mac-chrome', 'use-without-installation', 'safari-hide-toolbar']) {
       act(() => {
         const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set
         setter.call(select, slug)
@@ -257,7 +259,7 @@ describe('Tips & Updates', () => {
       expect(card.querySelectorAll('.tips-guide-media')).toHaveLength(1)
       const img = card.querySelector('.tips-guide-image img')
       const video = card.querySelector('.tips-guide-video video')
-      const v = slug === 'iphone-ipad-safari' ? '?v=20261227' : ''
+      const v = slug === 'iphone-ipad-safari' || slug === 'safari-hide-toolbar' ? '?v=20261231' : ''
       expect(img.getAttribute('src')).toBe(`/guides/${slug}-all-steps.webp${v}`)
       expect(img.getAttribute('loading')).toBe('lazy')
       // Two columns on phones; the image opens in the dark viewer, not a new tab.
@@ -388,14 +390,14 @@ describe('Tips & Updates', () => {
       card.dispatchEvent(new Event('toggle'))
     })
     const select = card.querySelector('select')
-    const counts = { 'iphone-ipad-safari': 6, 'android-chrome': 5, 'samsung-internet': 6, 'windows-chrome': 6, 'windows-edge': 6, 'mac-safari': 5, 'mac-chrome': 6, 'use-without-installation': 4 }
+    const counts = { 'iphone-ipad-safari': 6, 'android-chrome': 5, 'samsung-internet': 6, 'windows-chrome': 6, 'windows-edge': 6, 'mac-safari': 5, 'mac-chrome': 6, 'use-without-installation': 4, 'safari-hide-toolbar': 5 }
     for (const [slug, steps] of Object.entries(counts)) {
       act(() => {
         const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set
         setter.call(select, slug)
         select.dispatchEvent(new Event('change', { bubbles: true }))
       })
-      const v = slug === 'iphone-ipad-safari' ? '?v=20261227' : ''
+      const v = slug === 'iphone-ipad-safari' || slug === 'safari-hide-toolbar' ? '?v=20261231' : ''
       act(() => card.querySelector('.tips-guide-steps').click())
       const dialog = document.querySelector('.tips-viewer[role="dialog"]')
       const src = () => dialog.querySelector('img').getAttribute('src')

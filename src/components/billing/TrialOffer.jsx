@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import IphoneLaunchNotice from '../IphoneLaunchNotice.jsx'
 import './StartPlan.css'
 import { getCurrentAiAuthorization } from '../../services/ai/aiAuthTransport.js'
 
@@ -66,6 +67,7 @@ export default function TrialOffer({ heading = null, onStarted, initialTrial }) 
   return <>
     {['eligible', 'starting'].includes(state) && <div className="trial-offer">
       {heading}
+      <IphoneLaunchNotice compact />
       <button type="button" className="trial-start-button" disabled={state === 'starting'} onClick={start}>
         {state === 'starting' ? t('billing.trialStarting') : t('billing.trialStart')}
       </button>

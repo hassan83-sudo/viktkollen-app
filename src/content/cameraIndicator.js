@@ -4,7 +4,7 @@
 // public/guides/camera/ are generated (see the sprint notes) and are in English.
 // Nothing is loaded until the customer opens Visual guides, chooses a device
 // and opens one guide.
-export const CAMERA_GUIDE_MEDIA_VERSION = '20261230c'
+export const CAMERA_GUIDE_MEDIA_VERSION = '20261231'
 export const CAMERA_GUIDE_DEVICES = Object.freeze(['iphone-face-id', 'iphone-home-button', 'samsung-galaxy', 'android'])
 export const CAMERA_GUIDE_TOPICS = Object.freeze(['reopen', 'indicator', 'restart'])
 export const CAMERA_GUIDE_PLATFORM = Object.freeze({
@@ -22,13 +22,15 @@ export const CAMERA_INDICATOR_COPY = Object.freeze({
     "title": "Camera privacy indicator",
     "summary": "Learn what the camera indicator means on your device.",
     "intro": [
-      "The green indicator on your phone shows when the camera is being accessed."
+      "The green indicator on your phone shows when the camera is being accessed.",
+      "On iPhone, we recommend using InfoOnTheGo in Safari or through a Home Screen shortcut with Open as Web App turned off, instead of installed web app mode."
     ],
     "stepsTitle": "If the green indicator remains visible when you are not using the camera, try the following:",
     "steps": [
-      "Close and reopen InfoOnTheGo.",
+      "Close InfoOnTheGo completely (from the app switcher), then open it again in your browser.",
       "Check Control Center or the quick panel to see which app is using or has recently used the camera.",
       "Restart your phone.",
+      "Use InfoOnTheGo in your browser instead of installed web app mode.",
       "If the issue continues, contact Customer Service."
     ],
     "contact": "Contact Customer Service",
@@ -48,7 +50,7 @@ export const CAMERA_INDICATOR_COPY = Object.freeze({
         "restart": "Restart your phone"
       },
       "about": {
-        "ios": "On iPhone, a green dot means the camera is in use (or the camera and microphone together). An orange dot means only the microphone is in use. Control Center shows which app is using them, or used them recently.",
+        "ios": "On iPhone, a green dot means the camera is in use (or the camera and microphone together). An orange dot means only the microphone is in use. Control Center shows which app is using them, or used them recently. If you added InfoOnTheGo to the Home Screen, turn off Open as Web App, or open the site in Safari instead of standalone web app mode.",
         "samsung": "On Samsung Galaxy phones, a green icon or dot at the top right shows that the camera or microphone is in use. Open the quick panel and tap the indicator to see which app.",
         "android": "On Android 12 and later, a green icon at the top right shows that the camera or microphone is in use. Open Quick Settings and tap it to see which app. Older Android versions may not show an indicator."
       },
@@ -252,13 +254,15 @@ export const CAMERA_INDICATOR_COPY = Object.freeze({
     "title": "Kamerans integritetsindikator",
     "summary": "Läs vad kameraindikatorn betyder på din enhet.",
     "intro": [
-      "Den gröna indikatorn på din mobil visar när kameran används."
+      "Den gröna indikatorn på din mobil visar när kameran används.",
+      "På iPhone rekommenderar vi att du använder InfoOnTheGo i Safari eller via en genväg på hemskärmen med Open as Web App avstängt, i stället för installerat webbappsläge."
     ],
     "stepsTitle": "Om den gröna indikatorn fortsätter att synas när du inte använder kameran, prova följande:",
     "steps": [
-      "Stäng och öppna InfoOnTheGo igen.",
+      "Stäng InfoOnTheGo helt (från appväxlaren) och öppna den igen i webbläsaren.",
       "Öppna Kontrollcenter eller snabbpanelen och se vilken app som använder eller nyligen har använt kameran.",
       "Starta om mobilen.",
+      "Använd InfoOnTheGo i webbläsaren i stället för installerat webbappsläge.",
       "Om problemet kvarstår, kontakta kundtjänst."
     ],
     "contact": "Kontakta kundtjänst",
@@ -278,7 +282,7 @@ export const CAMERA_INDICATOR_COPY = Object.freeze({
         "restart": "Starta om mobilen"
       },
       "about": {
-        "ios": "På iPhone betyder en grön prick att kameran används (eller kameran och mikrofonen samtidigt). En orange prick betyder att bara mikrofonen används. Kontrollcenter visar vilken app som använder dem eller nyligen har använt dem.",
+        "ios": "På iPhone betyder en grön prick att kameran används (eller kameran och mikrofonen samtidigt). En orange prick betyder att bara mikrofonen används. Kontrollcenter visar vilken app som använder dem eller nyligen har använt dem. Om du har lagt till InfoOnTheGo på hemskärmen, stäng av Open as Web App, eller öppna sajten i Safari i stället för fristående webbappsläge.",
         "samsung": "På Samsung Galaxy visar en grön symbol eller prick uppe till höger att kameran eller mikrofonen används. Öppna snabbpanelen och tryck på indikatorn för att se vilken app.",
         "android": "På Android 12 och senare visar en grön symbol uppe till höger att kameran eller mikrofonen används. Öppna snabbinställningarna och tryck på den för att se vilken app. Äldre Android-versioner visar kanske ingen indikator."
       },

@@ -15,6 +15,8 @@ describe('explicit trial offer', () => {
     const button = await screen.findByRole('button', { name: 'Start 30 days free' })
     expect(fetcher.mock.calls.every(([, init]) => init.method !== 'POST')).toBe(true)
     expect(screen.getByText(/No payment details/)).toBeTruthy()
+    expect(screen.getByText('Important information for iPhone users')).toBeTruthy()
+    expect(screen.getByText(/turn off Open as Web App/)).toBeTruthy()
     fireEvent.click(button)
     await waitFor(() => expect(onStarted).toHaveBeenCalledOnce())
     const post = fetcher.mock.calls.find(([, init]) => init.method === 'POST')

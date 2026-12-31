@@ -91,6 +91,52 @@
   background: var(--tips-surface);
 }
 
+.tips-iphone-notice-card {
+  padding: 14px 16px 16px;
+}
+
+.iphone-launch-notice {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(245, 176, 76, 0.4);
+  border-radius: 12px;
+  background: rgba(245, 176, 76, 0.08);
+  color: inherit;
+  text-align: left;
+}
+
+.iphone-launch-notice.is-compact {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+}
+
+.iphone-launch-notice-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.iphone-launch-notice p,
+.iphone-launch-notice-options-title {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.iphone-launch-notice-options {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.iphone-launch-notice-link {
+  font-weight: 700;
+  color: #f5d48a;
+  text-decoration: underline;
+}
+
 .tips-card > summary {
   display: flex;
   align-items: center;

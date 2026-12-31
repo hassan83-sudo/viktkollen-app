@@ -12,6 +12,7 @@
 .start-plan-card h2 { margin: 0; font-size: 1.6rem; }
 .start-plan-card .start-plan-lead { margin: 0; color: #f5f7ff; font-size: 1.05rem; font-weight: 800; line-height: 1.35; }
 .trial-offer { display: grid; gap: 14px; }
+.trial-offer .iphone-launch-notice { text-align: left; }
 .trial-offer .trial-description { margin: 0; color: #c9d2ea; line-height: 1.5; text-align: center; }
 button.trial-start-button,
 button.start-plan-paid {

@@ -1,5 +1,6 @@
 /* global __VK_APP_RELEASE__ */
 import { isAppUpdateBlocked } from './services/appUpdateGate.js'
+import { noteReloadReason } from './services/startupDiagnostics.js'
 
 export const PWA_CACHE_VERSION = 'v8'
 export const PWA_APP_VERSION = (typeof __VK_APP_RELEASE__ !== 'undefined' && __VK_APP_RELEASE__.version) || import.meta.env.VITE_APP_VERSION || '0.0.0'
@@ -153,7 +154,9 @@ export function trackNativeCapture(doc = typeof document !== 'undefined' ? docum
   }
 }
 
-export function reloadPage() {
+// reason: a start-diagnostics code only (31 Dec 2026); the reload is unchanged.
+export function reloadPage(reason = '') {
+  noteReloadReason(reason)
   window.location.reload()
 }
 

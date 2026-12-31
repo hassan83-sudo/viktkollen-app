@@ -359,7 +359,7 @@ function PwaExperience({ showDiagnostics = false, showInstallGuide = false, show
         && !isAppUpdateBlocked()
       ) {
         deferredReload = false
-        reloadPage()
+        reloadPage('sw-update-deferred')
         return
       }
       if (document.visibilityState === 'visible') {
@@ -389,7 +389,7 @@ function PwaExperience({ showDiagnostics = false, showInstallGuide = false, show
         captureActive: isNativeCaptureActive(),
         hadControllerAtStart,
       })
-      if (action === 'now') reloadPage()
+      if (action === 'now') reloadPage('sw-update')
       else if (action === 'defer') deferredReload = true
     }
 
@@ -479,7 +479,7 @@ function PwaExperience({ showDiagnostics = false, showInstallGuide = false, show
       updateInProgressRef.current = false
       setAppReleaseMessage('Update failed. Please try again.')
     }, 12000)
-    try { reloadPage() } catch {
+    try { reloadPage('manual-update') } catch {
       window.clearTimeout(updateTimeoutRef.current)
       updateInProgressRef.current = false
       setAppReleaseMessage('Update failed. Please try again.')

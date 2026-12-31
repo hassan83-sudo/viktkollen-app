@@ -28,6 +28,10 @@ import './features/social/SocialRoom.mobile.css'
 // top of the base theme and component styles.
 import './styles/accessibility.css'
 import { installFocusVisibility } from './services/accessibilityFocusVisibility.js'
+import { noteStartupBoot } from './services/startupDiagnostics.js'
+// Start diagnostics: notes this page load before the app renders (no change
+// to the start itself, a few bytes in sessionStorage).
+noteStartupBoot()
 // Ingen kamera får starta innan användaren har tryckt någonstans (t.ex. vid uppstart på Hem).
 installCameraStartGuard()
 installCameraForegroundRelease()

@@ -7,6 +7,7 @@ import {
   validateCloudBackupPayload,
 } from '../services/cloudBackupSchema.js'
 import { getSafeErrorMessage } from '../services/appErrorService.js'
+import { noteReloadReason } from '../services/startupDiagnostics.js'
 
 function formatBackupDate(value) {
   if (!value) {
@@ -368,6 +369,7 @@ function CloudBackupPanel({ isAuthenticated, onDataRestored, variant = 'security
     if (restoreResult.ok) {
       onDataRestored?.()
       window.setTimeout(() => {
+        noteReloadReason('backup')
         window.location.reload()
       }, 900)
     }
@@ -495,6 +497,7 @@ function CloudBackupPanel({ isAuthenticated, onDataRestored, variant = 'security
       if (restoreResult.ok) {
         onDataRestored?.()
         window.setTimeout(() => {
+          noteReloadReason('backup')
           window.location.reload()
         }, 900)
       }
@@ -541,6 +544,7 @@ function CloudBackupPanel({ isAuthenticated, onDataRestored, variant = 'security
     if (result.ok) {
       onDataRestored?.()
       window.setTimeout(() => {
+        noteReloadReason('backup')
         window.location.reload()
       }, 900)
     }

@@ -1,3 +1,5 @@
+import { noteReloadReason } from './startupDiagnostics.js'
+
 // Mobile pull-and-hold refresh. Only triggers when pulling from the top of the page.
 export function installPullHoldRefresh() {
   if (typeof window === 'undefined' || !('ontouchstart' in window)) return () => {}
@@ -85,6 +87,7 @@ export function installPullHoldRefresh() {
         timer = null
         if (tracking && armed) {
           show('Uppdaterar…')
+          noteReloadReason('pull')
           window.location.reload()
         }
       }, holdMs)

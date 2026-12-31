@@ -5,6 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TipsUpdatesSection from './TipsUpdatesSection.jsx'
 import { suggestedInstallGuide } from '../../content/installGuides.js'
 
+// Installed web app mode block (src/services/webAppModeBlock.js): these tests
+// cover the behaviour with the block switched off; tests that switch it on
+// set webAppBlock.enabled = true.
+const webAppBlock = vi.hoisted(() => ({ enabled: false }))
+vi.mock('../../services/webAppModeBlock.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  isWebAppModeBlockEnabled: () => webAppBlock.enabled,
+}))
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let container
@@ -452,5 +461,38 @@ describe('Tips & Updates', () => {
     expect(view.textContent).toContain('How many scans do you need?')
     act(() => [...view.querySelectorAll('button')].find((button) => button.textContent === 'Contact Customer Service').click())
     expect(onOpenSupport).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Tips & Updates while installed web app mode is blocked', () => {
+  beforeEach(() => { webAppBlock.enabled = true })
+  afterEach(() => { webAppBlock.enabled = false })
+
+  it('offers only browser guides and no web app installation', () => {
+    stubUserAgent(ANDROID_UA)
+    const view = render({ isAuthenticated: true })
+    const card = view.querySelector('.tips-install-card')
+    expect(card.querySelector('.tips-card-title').textContent).toBe('Open InfoOnTheGo')
+    const options = [...card.querySelectorAll('select option')].map((o) => o.value)
+    expect(options).toEqual(['iphone-ipad-safari', 'use-without-installation', 'safari-hide-toolbar'])
+    expect(card.querySelector('select').value).toBe('use-without-installation')
+    expect(card.textContent).toContain('Installed web app mode is temporarily unavailable.')
+  })
+
+  it('shows the general notice on Android', () => {
+    stubUserAgent(ANDROID_UA)
+    const android = render({ isAuthenticated: true })
+    expect(android.textContent).toContain('Important information about web app mode')
+  })
+
+  it('keeps the iPhone guide preselected on iPhone', () => {
+    const iphone = render({ isAuthenticated: true })
+    expect(iphone.querySelector('.tips-install-card select').value).toBe('iphone-ipad-safari')
+  })
+
+  it('suggests browser use for every non-Apple device', () => {
+    for (const ua of [ANDROID_UA, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Version/18.0 Safari/605.1.15', 'Mozilla/5.0 (X11; CrOS x86_64) Chrome/131.0']) {
+      expect(suggestedInstallGuide({ userAgent: ua, maxTouchPoints: 0 }, true)).toBe('use-without-installation')
+    }
   })
 })

@@ -4,6 +4,15 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { InstallGuide, SocialInstallGuide } from './PwaExperience.jsx'
 
+// Installed web app mode block (src/services/webAppModeBlock.js): these tests
+// cover the behaviour with the block switched off; tests that switch it on
+// set webAppBlock.enabled = true.
+const webAppBlock = vi.hoisted(() => ({ enabled: false }))
+vi.mock('../services/webAppModeBlock.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  isWebAppModeBlockEnabled: () => webAppBlock.enabled,
+}))
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 Object.defineProperty(window.navigator, 'userAgent', {
@@ -144,3 +153,22 @@ describe('install guide in ordinary browsers', () => {
   })
 })
 
+describe('install guide while installed web app mode is blocked', () => {
+  afterEach(() => { webAppBlock.enabled = false })
+
+  it('shows no install button and no install steps in ordinary browsers', () => {
+    webAppBlock.enabled = true
+    const onInstall = vi.fn()
+    const view = render({ device: 'android', canInstall: true, onInstall }, InstallGuide)
+    expect(view.querySelector('.pwa-social-install-title').textContent).toBe('Open InfoOnTheGo in your browser')
+    expect(view.textContent).toContain('Installed web app mode is temporarily unavailable.')
+    expect(view.textContent).not.toContain('Install app')
+    expect(steps(view)).toEqual([])
+  })
+
+  it('keeps only the step that opens a real browser in in-app browsers', () => {
+    webAppBlock.enabled = true
+    const view = render({ device: 'android', inApp: true }, InstallGuide)
+    expect(steps(view)).toHaveLength(1)
+  })
+})

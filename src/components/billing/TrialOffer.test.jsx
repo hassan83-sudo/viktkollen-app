@@ -3,6 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import TrialOffer from './TrialOffer.jsx'
 
+// Installed web app mode block (src/services/webAppModeBlock.js): these tests
+// cover the behaviour with the block switched off; tests that switch it on
+// set webAppBlock.enabled = true.
+const webAppBlock = vi.hoisted(() => ({ enabled: false }))
+vi.mock('../../services/webAppModeBlock.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  isWebAppModeBlockEnabled: () => webAppBlock.enabled,
+}))
+
 vi.mock('../../services/ai/aiAuthTransport.js', () => ({ getCurrentAiAuthorization: async () => ({ ok: true, authorizationHeader: 'Bearer verified', userScope: 'account' }) }))
 
 function stubIphone() {
@@ -72,4 +81,30 @@ describe('explicit trial offer', () => {
     expect(await screen.findByRole('button', { name: 'Start 30 days free' })).toBeTruthy()
     expect(screen.queryByText('Important information for iPhone users')).toBeNull()
   })
+
+describe('explicit trial offer while installed web app mode is blocked', () => {
+  afterEach(() => { webAppBlock.enabled = false })
+
+  it('shows the general web app notice on Android without claiming camera issues there', async () => {
+    webAppBlock.enabled = true
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131.0 Mobile Safari/537.36', maxTouchPoints: 5 })
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ trial: { eligible: true } }) })))
+    render(<TrialOffer />)
+    expect(await screen.findByRole('button', { name: 'Start 30 days free' })).toBeTruthy()
+    expect(screen.getByText('Important information about web app mode')).toBeTruthy()
+    const notice = document.querySelector('.web-app-block-notice').textContent
+    expect(notice).toContain('temporarily unavailable on all devices')
+    expect(notice).toContain('During testing on iPhone')
+    expect(notice).toContain('It is not a guarantee against all camera issues.')
+    expect(notice).not.toContain('Open as Web App turned off')
+  })
+
+  it('adds the Home Screen shortcut line on iPhone', async () => {
+    webAppBlock.enabled = true
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ trial: { eligible: true } }) })))
+    render(<TrialOffer />)
+    expect(await screen.findByRole('button', { name: 'Start 30 days free' })).toBeTruthy()
+    expect(document.querySelector('.web-app-block-notice').textContent).toContain('Open as Web App turned off')
+  })
 })
+

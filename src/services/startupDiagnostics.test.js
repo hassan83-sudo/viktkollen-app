@@ -28,7 +28,6 @@ function load(storage, options = {}) {
   const finding = noteStartupBoot({
     hasController: true,
     nav: 'navigate',
-    report,
     schedule: (task) => scheduled.push(task),
     standalone: true,
     storage,

@@ -13,9 +13,9 @@
 //   pagehide only   → a reload the app did not ask for (browser or user)
 //
 // Only when loads repeat quickly is one anonymous code sent with the existing
-// bug monitor (error type "startup": suspected, no alert mail). No account,
-// address, URL or device details: just the cause, whether it repeated, and whether
-// the app runs from the Home Screen. All work is a few bytes in sessionStorage;
+// bug monitor (error type "unknown": suspected, no alert mail). No account,
+// address, URL or device details: just the cause, whether it repeated, whether
+// the app runs from the Home Screen, and the browser family. All work is a few bytes in sessionStorage;
 // the report waits until the page has been idle.
 
 // Loaded only when a report is actually sent, so the start loads nothing extra.
@@ -87,11 +87,49 @@ export function detectReloadLoop(entries, now) {
   return { cause, loads: recent.length }
 }
 
-export function startupFingerprint({ cause, standalone, loop }) {
+// The bug monitor database accepts a fixed list of error types and stores any
+// other type, "startup" included, as "unknown-startup", which dropped the
+// cause (31 Dec 2026). Reports therefore use the accepted type "unknown" (no
+// alert mail) with the whole code in the fingerprint.
+export const STARTUP_ERROR_TYPE = 'unknown'
+const CAUSE_CODES = Object.freeze({
+  'error-retry': 'retry',
+  'manual-update': 'manual',
+  'sw-update': 'swupdate',
+  'sw-update-deferred': 'swdefer',
+  unexplained: 'unexpl',
+})
+
+// Browser family only (no version, no device): Chrome, Edge and Firefox on
+// iPhone all use Safari's engine, but each app runs it its own way.
+export function browserCode(userAgent = '', maxTouchPoints = 0) {
+  const ua = String(userAgent || '')
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && Number(maxTouchPoints) > 1)
+  if (ios) {
+    if (/CriOS/i.test(ua)) return 'ioschrome'
+    if (/EdgiOS/i.test(ua)) return 'iosedge'
+    if (/FxiOS/i.test(ua)) return 'iosfirefox'
+    if (/Version\/[\d.]+.*Safari/i.test(ua) || /Mobile\/\w+$/i.test(ua)) return 'iossafari'
+    return 'iosother'
+  }
+  if (/Android/i.test(ua)) return /SamsungBrowser/i.test(ua) ? 'andsamsung' : /Chrome\//i.test(ua) ? 'andchrome' : 'andother'
+  return 'desktop'
+}
+
+function currentBrowserCode() {
+  try {
+    return browserCode(globalThis.navigator?.userAgent, globalThis.navigator?.maxTouchPoints)
+  } catch {
+    return 'unknown'
+  }
+}
+
+export function startupFingerprint({ cause, standalone, loop, browser = 'unknown' }) {
   const kind = loop ? 'loop' : 'quick'
   const where = standalone ? 'app' : 'web'
+  const code = CAUSE_CODES[cause] || cause
   // Bug monitor rule: starts with the error type, [A-Za-z0-9-], max 48.
-  return `startup-${kind}-${cause}-${where}`.slice(0, 48)
+  return `${STARTUP_ERROR_TYPE}-startup-${kind}-${code}-${where}-${browser}`.slice(0, 48)
 }
 
 function isStandalone() {
@@ -127,6 +165,7 @@ export function noteStartupBoot({
   hasController = Boolean(globalThis.navigator?.serviceWorker?.controller),
   schedule = whenIdle,
   target = globalThis,
+  browser = currentBrowserCode(),
 } = {}) {
   if (!storage || current) return null
   storageRef = storage
@@ -170,11 +209,11 @@ export function noteStartupBoot({
     const reportedKey = `${STARTUP_DIAGNOSTICS_KEY}.reported`
     let reported = ''
     try { reported = storage.getItem(reportedKey) || '' } catch { /* best effort */ }
-    const fingerprint = startupFingerprint({ ...finding, standalone })
+    const fingerprint = startupFingerprint({ ...finding, standalone, browser })
     if (reported !== fingerprint) {
       try { storage.setItem(reportedKey, fingerprint) } catch { /* best effort */ }
       schedule(() => {
-        void report({ errorType: 'startup', feature: 'app', fingerprint, severity: 'low' })
+        void report({ errorType: STARTUP_ERROR_TYPE, feature: 'app', fingerprint, severity: 'low' })
       })
     }
     finding.fingerprint = fingerprint

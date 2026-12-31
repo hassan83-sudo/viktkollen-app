@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   STARTUP_DIAGNOSTICS_KEY,
+  browserCode,
   endCause,
   noteReloadReason,
   noteStartupBoot,
@@ -30,6 +31,7 @@ function load(storage, options = {}) {
     nav: 'navigate',
     schedule: (task) => scheduled.push(task),
     standalone: true,
+    browser: 'iossafari',
     storage,
     target,
     ...options,
@@ -63,9 +65,9 @@ describe('start diagnostics', () => {
     load(storage, { now: 10_000, report })
     load(storage, { now: 11_200, nav: 'reload', report })
     const third = load(storage, { now: 12_400, nav: 'reload', report })
-    expect(third.finding).toMatchObject({ loop: true, cause: 'nopagehide', fingerprint: 'startup-loop-nopagehide-app' })
+    expect(third.finding).toMatchObject({ loop: true, cause: 'nopagehide', fingerprint: 'unknown-startup-loop-nopagehide-app-iossafari' })
     third.runScheduled()
-    expect(report).toHaveBeenCalledWith({ errorType: 'startup', feature: 'app', fingerprint: 'startup-loop-nopagehide-app', severity: 'low' })
+    expect(report).toHaveBeenCalledWith({ errorType: 'unknown', feature: 'app', fingerprint: 'unknown-startup-loop-nopagehide-app-iossafari', severity: 'low' })
     // The fourth load of the same loop is not reported again.
     const fourth = load(storage, { now: 13_600, nav: 'reload', report })
     fourth.runScheduled()
@@ -80,7 +82,7 @@ describe('start diagnostics', () => {
       page.leave()
     }
     const third = load(storage, { now: 22_000, nav: 'reload', standalone: false })
-    expect(third.finding.fingerprint).toBe('startup-loop-sw-update-web')
+    expect(third.finding.fingerprint).toBe('unknown-startup-loop-swupdate-web-iossafari')
   })
 
   it('reports a single quick reload only when the app did not ask for it', () => {
@@ -92,7 +94,7 @@ describe('start diagnostics', () => {
 
     const notAsked = memoryStorage()
     load(notAsked, { now: 40_000 }).leave()
-    expect(load(notAsked, { now: 41_000, nav: 'reload', standalone: false }).finding.fingerprint).toBe('startup-quick-unexplained-web')
+    expect(load(notAsked, { now: 41_000, nav: 'reload', standalone: false }).finding.fingerprint).toBe('unknown-startup-quick-unexpl-web-iossafari')
   })
 
   it('ignores unknown reason codes and keeps every code within the bug monitor rule', () => {
@@ -104,12 +106,29 @@ describe('start diagnostics', () => {
     for (const cause of ['backup', 'chunk', 'error-retry', 'family', 'manual-update', 'nopagehide', 'pull', 'sw-update', 'sw-update-deferred', 'unexplained']) {
       for (const loop of [true, false]) {
         for (const standalone of [true, false]) {
-          const code = startupFingerprint({ cause, loop, standalone })
-          expect(code).toMatch(/^startup[A-Za-z0-9-]{3,40}$/)
-          expect(code.length).toBeLessThanOrEqual(48)
+          for (const browser of ['ioschrome', 'iossafari', 'iosedge', 'iosfirefox', 'iosother', 'andsamsung', 'andchrome', 'andother', 'desktop', 'unknown']) {
+            const code = startupFingerprint({ cause, loop, standalone, browser })
+            // The bug monitor's own rule, and the full code survives the 48 limit.
+            expect(code).toMatch(/^unknown-startup-[A-Za-z0-9-]+$/)
+            expect(code.length).toBeLessThanOrEqual(48)
+            expect(code.endsWith(`-${browser}`)).toBe(true)
+          }
         }
       }
     }
+  })
+
+  it('names the browser family only', () => {
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'
+    expect(browserCode(`${iphone} CriOS/143.0.7499.92 Mobile/15E148 Safari/604.1`)).toBe('ioschrome')
+    expect(browserCode(`${iphone} EdgiOS/143.0.3650.70 Version/19.0 Mobile/15E148 Safari/604.1`)).toBe('iosedge')
+    expect(browserCode(`${iphone} FxiOS/146.0 Mobile/15E148 Safari/605.1.15`)).toBe('iosfirefox')
+    expect(browserCode(`${iphone} Version/19.2 Mobile/15E148 Safari/604.1`)).toBe('iossafari')
+    expect(browserCode(`${iphone} Mobile/15E148`)).toBe('iossafari')
+    expect(browserCode('Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36')).toBe('andchrome')
+    expect(browserCode('Mozilla/5.0 (Linux; Android 16; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/29.0 Chrome/138.0.0.0 Mobile Safari/537.36')).toBe('andsamsung')
+    expect(browserCode('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36')).toBe('desktop')
+    expect(browserCode('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.2 Safari/605.1.15', 5)).toBe('iossafari')
   })
 
   it('never throws when storage is unavailable', () => {

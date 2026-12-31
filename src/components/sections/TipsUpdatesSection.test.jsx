@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TipsUpdatesSection from './TipsUpdatesSection.jsx'
 import { suggestedInstallGuide } from '../../content/installGuides.js'
 
@@ -21,7 +21,17 @@ function render(props) {
 afterEach(() => {
   act(() => root.unmount())
   container.remove()
+  window.location.hash = ''
 })
+
+const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile Safari/604.1'
+const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131.0 Mobile Safari/537.36'
+
+function stubUserAgent(value) {
+  Object.defineProperty(window.navigator, 'userAgent', { configurable: true, get: () => value })
+}
+
+beforeEach(() => stubUserAgent(IPHONE_UA))
 
 describe('Tips & Updates', () => {
   it('shows the four coloured groups with every card closed and nothing loaded', () => {
@@ -259,7 +269,7 @@ describe('Tips & Updates', () => {
       expect(card.querySelectorAll('.tips-guide-media')).toHaveLength(1)
       const img = card.querySelector('.tips-guide-image img')
       const video = card.querySelector('.tips-guide-video video')
-      const v = slug === 'iphone-ipad-safari' || slug === 'safari-hide-toolbar' ? '?v=20261231' : ''
+      const v = slug === 'iphone-ipad-safari' ? '?v=20261231' : slug === 'safari-hide-toolbar' ? '?v=20261231b' : ''
       expect(img.getAttribute('src')).toBe(`/guides/${slug}-all-steps.webp${v}`)
       expect(img.getAttribute('loading')).toBe('lazy')
       // Two columns on phones; the image opens in the dark viewer, not a new tab.
@@ -271,6 +281,21 @@ describe('Tips & Updates', () => {
       expect(video.hasAttribute('autoplay')).toBe(false)
       expect(video.hasAttribute('controls')).toBe(true)
     }
+  })
+
+  it('hides the iPhone notice on Android', () => {
+    stubUserAgent(ANDROID_UA)
+    const view = render({ isAuthenticated: true })
+    expect(view.textContent).not.toContain('Important information for iPhone users')
+    expect(view.querySelector('.tips-install-card .tips-card-summary').textContent).toBe('Choose your device and browser')
+  })
+
+  it('opens the install guide from the purchase hash', () => {
+    window.location.hash = '#tips-install-guide'
+    const view = render({ isAuthenticated: true })
+    const card = view.querySelector('details.tips-install-card')
+    expect(card.open).toBe(true)
+    expect(card.id).toBe('tips-install-guide')
   })
 
   it('no longer shows Lightweight by design in the install card, on any device', () => {
@@ -397,7 +422,7 @@ describe('Tips & Updates', () => {
         setter.call(select, slug)
         select.dispatchEvent(new Event('change', { bubbles: true }))
       })
-      const v = slug === 'iphone-ipad-safari' || slug === 'safari-hide-toolbar' ? '?v=20261231' : ''
+      const v = slug === 'iphone-ipad-safari' ? '?v=20261231' : slug === 'safari-hide-toolbar' ? '?v=20261231b' : ''
       act(() => card.querySelector('.tips-guide-steps').click())
       const dialog = document.querySelector('.tips-viewer[role="dialog"]')
       const src = () => dialog.querySelector('img').getAttribute('src')

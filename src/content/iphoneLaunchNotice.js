@@ -40,3 +40,9 @@ export function iphoneLaunchNoticeCopy(language) {
   const code = String(language || '').toLowerCase()
   return IPHONE_LAUNCH_NOTICE[code.startsWith('sv') ? 'sv' : 'en']
 }
+
+export function isIosDevice(nav = typeof navigator === 'undefined' ? null : navigator) {
+  const ua = String(nav?.userAgent || '')
+  const touchMac = /Macintosh/.test(ua) && Number(nav?.maxTouchPoints) > 1
+  return /iPhone|iPad|iPod/.test(ua) || touchMac
+}

@@ -6,6 +6,11 @@ import { InstallGuide, SocialInstallGuide } from './PwaExperience.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
+Object.defineProperty(window.navigator, 'userAgent', {
+  configurable: true,
+  get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile Safari/604.1',
+})
+
 let container
 let root
 

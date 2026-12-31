@@ -351,7 +351,7 @@ Vill du se mer av skärmen i Safari? Hide Toolbar är valfritt.
 1. Öppna Safaris sidmeny  
 2. Hitta Hide Toolbar  
 3. Dölj verktygsfältet  
-4. Lägg till Hide Toolbar bland favoriterna i sidmenyn  
+4. Lägg till Hide Toolbar bland favoriterna i sidmenyn med det gröna pluset  
 5. Tryck längst ner på skärmen för att återställa verktygsfältet  
 
 Safari styr detta. Det är inte ett permanent helskärmsläge.

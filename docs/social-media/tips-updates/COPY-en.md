@@ -354,7 +354,7 @@ Want a little more screen in Safari? Hide Toolbar is optional.
 1. Open Safari’s page menu  
 2. Find Hide Toolbar  
 3. Hide the toolbar  
-4. Add Hide Toolbar to the page-menu favourites  
+4. Add Hide Toolbar to the page-menu favourites with the green +  
 5. Tap the bottom of the screen to restore the toolbar  
 
 Safari controls this. It is not a permanent full-screen mode.

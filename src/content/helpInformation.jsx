@@ -19,7 +19,7 @@ export const HELP_INFORMATION_ITEMS = [
     title: 'Updated app icon',
     body: (
       <>
-        <p>If your iPhone still displays the old app icon, remove the old Home Screen shortcut. Then open InfoOnTheGo in Safari and add it to your Home Screen again.</p>
+        <p>If your iPhone still displays the old app icon, remove the old Home Screen shortcut. Then open InfoOnTheGo in Safari and add it to your Home Screen again with Open as Web App turned off.</p>
         <p>You do not need to create a new account. Your subscription and account details will remain unchanged.</p>
       </>
     ),
@@ -29,7 +29,7 @@ export const HELP_INFORMATION_ITEMS = [
     title: 'Use InfoOnTheGo on your computer',
     body: (
       <>
-        <p>You can use InfoOnTheGo directly in your web browser or install it as an app on your computer where supported.</p>
+        <p>Use InfoOnTheGo directly in your web browser. Installed web app mode is temporarily unavailable.</p>
         <p>Simply sign in with your existing account.</p>
       </>
     ),

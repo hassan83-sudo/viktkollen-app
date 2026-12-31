@@ -5,7 +5,8 @@ import { iphoneLaunchNoticeCopy, isIosDevice } from '../../content/iphoneLaunchN
 import MoreScansRequest from '../billing/MoreScansRequest.jsx'
 import { freeTrialAllowance, pricingCopy, publicPricingPlans } from '../../content/pricingPlans.js'
 import { CAMERA_GUIDE_DEVICES, CAMERA_GUIDE_IMAGE_SIZE, CAMERA_GUIDE_PLATFORM, CAMERA_GUIDE_TOPICS, cameraGuideFile, cameraIndicatorCopy, guideLabel } from '../../content/cameraIndicator.js'
-import { INSTALL_GUIDES, suggestedInstallGuide } from '../../content/installGuides.js'
+import { suggestedInstallGuide, visibleInstallGuides } from '../../content/installGuides.js'
+import { isWebAppModeBlockEnabled } from '../../services/webAppModeBlock.js'
 import GuideImageViewer from './GuideImageViewer.jsx'
 import './TipsUpdatesSection.css'
 
@@ -251,8 +252,10 @@ function InstallOrOpenCard() {
   const notice = iphoneLaunchNoticeCopy(i18n?.resolvedLanguage || i18n?.language)
   const ios = isIosDevice()
   const [open, setOpen] = useState(() => hashOpensInstallGuide())
+  const blocked = isWebAppModeBlockEnabled()
+  const guides = visibleInstallGuides(blocked)
   const [slug, setSlug] = useState(() => suggestedInstallGuide())
-  const guide = INSTALL_GUIDES.find((item) => item.slug === slug) || INSTALL_GUIDES[0]
+  const guide = guides.find((item) => item.slug === slug) || guides[0]
   useEffect(() => {
     function sync() {
       if (hashOpensInstallGuide()) setOpen(true)
@@ -270,8 +273,8 @@ function InstallOrOpenCard() {
       <summary>
         <span className="tips-card-icon"><Icon name="phone" /></span>
         <span className="tips-card-heading">
-          <span className="tips-card-title">Install or open InfoOnTheGo</span>
-          <span className="tips-card-summary">{ios ? `${notice.optionBrowser} · ${notice.optionShortcut}` : 'Choose your device and browser'}</span>
+          <span className="tips-card-title">{blocked ? 'Open InfoOnTheGo' : 'Install or open InfoOnTheGo'}</span>
+          <span className="tips-card-summary">{ios ? `${notice.optionBrowser} · ${notice.optionShortcut}` : blocked ? 'Use InfoOnTheGo in your browser' : 'Choose your device and browser'}</span>
         </span>
         <span className="tips-card-chevron" aria-hidden="true" />
       </summary>
@@ -280,10 +283,12 @@ function InstallOrOpenCard() {
         <label className="tips-install-picker">
           <span className="tips-visually-hidden">Device and browser</span>
           <select value={guide.slug} onChange={(event) => setSlug(event.target.value)}>
-            {INSTALL_GUIDES.map((item) => <option key={item.slug} value={item.slug}>{item.title}</option>)}
+            {guides.map((item) => <option key={item.slug} value={item.slug}>{item.title}</option>)}
           </select>
         </label>
-        <p className="tips-install-note">No installation required – you can also use InfoOnTheGo directly in your browser.</p>
+        <p className="tips-install-note">{blocked
+          ? 'Installed web app mode is temporarily unavailable. Use InfoOnTheGo directly in your browser.'
+          : 'No installation required – you can also use InfoOnTheGo directly in your browser.'}</p>
         {guide.slug === 'safari-hide-toolbar' ? (
           <p className="tips-install-note">Hide Toolbar is optional. Safari controls it, and it is not a permanent full-screen mode. Customize Menu is only needed if Hide Toolbar is not already in your page-menu Favorites. Open the page menu (the three lines to the left of the address), add Hide Toolbar with the green +, tap the blue check, then open the page menu again and tap Hide Toolbar. When the toolbar is hidden, tap the small website name at the bottom to restore it.</p>
         ) : null}
@@ -508,7 +513,7 @@ function TipsUpdatesSection({ isAuthenticated = false, onOpenSupport }) {
       </header>
 
       <TipGroup id="tips-important" title="Important information" tone="important">
-        {isIosDevice() ? (
+        {isIosDevice() || isWebAppModeBlockEnabled() ? (
           <article className="tips-card tips-card-important tips-iphone-notice-card">
             <IphoneLaunchNotice showOptions />
           </article>

@@ -18,6 +18,7 @@ import {
   trackNativeCapture,
 } from '../registerServiceWorker.js'
 import IphoneLaunchNotice from './IphoneLaunchNotice.jsx'
+import { isWebAppModeBlockEnabled } from '../services/webAppModeBlock.js'
 import { getBrowserInstallDevice, getSocialInstallDevice } from './socialBrowserInstallGuide.js'
 import { isAppUpdateBlocked, subscribeAppUpdateGate } from '../services/appUpdateGate.js'
 import { APP_UPDATE_REQUEST, checkAppRelease, postponeAppReleaseUpdate, setAppReleaseMessage, useAppRelease } from '../services/appRelease.js'
@@ -115,16 +116,26 @@ function SafariSteps({ inApp }) {
 // browser offers installation. It sits in the normal page flow, so it never covers
 // the logo, buttons or fields, and installation is always optional.
 export function InstallGuide({ device = null, inApp = false, canInstall = false, compact = false, onInstall, onDismiss }) {
+  // Installed web app mode is temporarily blocked (src/services/webAppModeBlock.js):
+  // no install button and no install steps; in-app browsers only get the step
+  // that opens a real browser. iPhone and iPad keep the Home Screen shortcut
+  // with Open as Web App off.
+  const blocked = isWebAppModeBlockEnabled()
   const inAppGuide = inApp ? (IN_APP_STEPS[device] || IN_APP_STEPS.iphone) : null
   const safari = !compact && SAFARI_DEVICES.has(inApp ? (IN_APP_STEPS[device] ? device : 'iphone') : device)
-  const steps = compact || safari ? [] : ((inAppGuide ? inAppGuide.steps : BROWSER_STEPS[device]) || [])
+  const allSteps = compact || safari ? [] : ((inAppGuide ? inAppGuide.steps : BROWSER_STEPS[device]) || [])
+  const steps = blocked ? (inAppGuide ? allSteps.slice(0, 1) : []) : allSteps
   return (
-    <div className={`pwa-social-install${compact ? ' is-compact' : ''}${safari ? ' is-safari' : ''}`} role="region" aria-label="Install InfoOnTheGo">
+    <div className={`pwa-social-install${compact ? ' is-compact' : ''}${safari ? ' is-safari' : ''}`} role="region" aria-label={blocked ? 'Open InfoOnTheGo in your browser' : 'Install InfoOnTheGo'}>
       <div className="pwa-social-install-text">
-        <strong className="pwa-social-install-title">Install InfoOnTheGo</strong>
-        <p className="pwa-social-install-optional"><strong>Installation is optional.</strong> {NO_INSTALLATION_REQUIRED}</p>
+        <strong className="pwa-social-install-title">{blocked ? 'Open InfoOnTheGo in your browser' : 'Install InfoOnTheGo'}</strong>
+        {blocked ? (
+          <p className="pwa-social-install-optional"><strong>Installed web app mode is temporarily unavailable.</strong> Use InfoOnTheGo directly in your browser.</p>
+        ) : (
+          <p className="pwa-social-install-optional"><strong>Installation is optional.</strong> {NO_INSTALLATION_REQUIRED}</p>
+        )}
         {safari ? <IphoneLaunchNotice compact showOptions /> : null}
-        {canInstall && !inApp ? (
+        {canInstall && !inApp && !blocked ? (
           <button className="pwa-social-install-action" type="button" onClick={onInstall}>Install app</button>
         ) : null}
         {safari ? <SafariSteps inApp={inApp} /> : null}

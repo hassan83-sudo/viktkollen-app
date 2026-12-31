@@ -1,0 +1,325 @@
+# Svenska texter — endast granskning, publicera inte
+
+Länk i alla inlägg: https://infoonthego.vercel.app/
+
+Hashtaggar (Instagram; kortare eller utan på Facebook): `#InfoOnTheGo` `#TipsAndUpdates`
+
+Bilder: `docs/social-media/tips-updates/assets/<post-id>/`
+
+---
+
+## 1. Installation — iPhone och iPad
+
+**Bilder:** `01-cover-sv.webp` och `step-1.webp` … `step-6.webp`  
+**Källa:** Tips & Updates → Install or open InfoOnTheGo → iPhone / iPad – Safari
+
+### Instagram
+
+Lägg till InfoOnTheGo på hemskärmen på iPhone eller iPad — eller använd appen i Safari utan att installera.
+
+1. Öppna https://infoonthego.vercel.app/ i Safari  
+2. Hitta Meny, Mer eller Dela  
+3. Tryck på Lägg till på hemskärmen och sedan Lägg till  
+
+Installation krävs inte.
+
+Alla steg finns under Tips & Updates.
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+Du kan lägga till InfoOnTheGo på hemskärmen på iPhone och iPad, eller fortsätta i Safari utan installation.
+
+Öppna https://infoonthego.vercel.app/ i Safari. Använd Meny, Mer eller Dela och sedan Lägg till på hemskärmen.
+
+Samma konto fungerar på mobil och dator. Bildstegen ligger under Tips & Updates → Install or open InfoOnTheGo.
+
+---
+
+## 2. Installation — Android (Chrome)
+
+**Bilder:** `01-cover-sv.webp`, `step-1.webp` … `step-5.webp`
+
+### Instagram
+
+Lägg till InfoOnTheGo på startskärmen i Chrome — eller använd webbplatsen i webbläsaren.
+
+1. Öppna https://infoonthego.vercel.app/ i Chrome  
+2. Tryck på ⋮ uppe till höger  
+3. Tryck på Installera app eller Lägg till på startskärmen och sedan Installera  
+
+Installation är valfritt.
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+På Android öppnar du InfoOnTheGo i Chrome. Du kan installera den från webbläsarmenyn eller fortsätta på webbplatsen.
+
+Öppna https://infoonthego.vercel.app/ → ⋮ → Installera app eller Lägg till på startskärmen.
+
+Om länken öppnades i Facebook eller Instagram: välj Öppna i Chrome först och följ sedan samma steg.
+
+---
+
+## 3. Installation — Samsung Internet
+
+**Bilder:** `01-cover-sv.webp`, `step-1.webp` … `step-6.webp`
+
+### Instagram
+
+På Samsung-mobiler kan du lägga till InfoOnTheGo från Samsung Internet — eller använda webbläsaren.
+
+1. Öppna https://infoonthego.vercel.app/ i Samsung Internet  
+2. Tryck på Meny ≡  
+3. Lägg till sida på → Startskärmen, sedan Lägg till  
+
+Installation krävs inte.
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+I Samsung Internet: Meny → Lägg till sida på → Startskärmen.
+
+Du kan också stanna i webbläsaren. Om länken öppnades i en annan app: välj Öppna i Samsung Internet först.
+
+Guide: Tips & Updates → Install or open InfoOnTheGo.
+
+---
+
+## 4. Installation — datorer (Windows, Mac)
+
+**Bilder:** `01-cover-sv.webp`, `optional-browser.webp`, `windows-1.webp`–`windows-3.webp`, `mac-1.webp`–`mac-3.webp`
+
+### Instagram
+
+Använd InfoOnTheGo på datorn i webbläsaren — installation är valfritt.
+
+Windows (Chrome): ⋮ → Cast, save and share → Install page as app  
+Mac (Safari): Arkiv → Lägg till i Dock  
+
+Eller behåll fliken på https://infoonthego.vercel.app/ och logga in med samma konto som i mobilen.
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+InfoOnTheGo fungerar i webbläsaren på Windows och Mac. Du behöver inte installera.
+
+Om du vill ha ett appfönster:
+
+- Chrome (Windows eller Mac): meny → Cast, save and share → Install page as app  
+- Safari på Mac: Arkiv → Lägg till i Dock  
+- Edge: Fler verktyg → Appar → Installera den här webbplatsen som en app  
+
+Logga in med befintligt konto. Fler enheter: Tips & Updates.
+
+---
+
+## 5. Kamerans integritetsindikator (vad den betyder)
+
+**Bilder:** `01-cover-sv.webp`, `step-1.webp`–`step-3.webp`, `02-colours-sv.webp`, `03-browser-sv.webp`  
+**Källa:** Tips & Updates → Kamerans integritetsindikator (illustrationer; din skärm kan se lite annorlunda ut)
+
+Tonen: beskriv vad indikatorn **betyder** och vilka kontroller som är rimliga. Säg inte att orsaken aldrig kan ligga i appen, och framställ inte en synlig indikator som ett typiskt produktfel.
+
+### Instagram
+
+Mobiler visar en liten integritetsindikator när kamera eller mikrofon används.
+
+På iPhone betyder en grön prick att kameran används (eller kamera och mikrofon tillsammans). En orange prick betyder att bara mikrofonen används. Kontrollcenter visar vilken app som använt dem.
+
+Om du använder InfoOnTheGo i en webbläsare kan namnet som visas vara Safari, Chrome eller en systemetikett.
+
+Om indikatorn syns när du inte använder kameran: prova kontrollerna i nästa inlägg — kontakta sedan kundtjänst om du fortfarande behöver hjälp.
+
+Illustrationer — din skärm kan se lite annorlunda ut.
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+Den gröna (eller orange) indikatorn är telefonens integritetssignal. Den betyder att kamera eller mikrofon används, eller nyligen har använts.
+
+- iPhone: grön = kamera (eller kamera + mikrofon); orange = bara mikrofon. Kontrollcenter visar appen.  
+- Samsung Galaxy: grön symbol eller prick uppe till höger; öppna snabbpanelen och tryck.  
+- Android 12 och senare: grön symbol, sedan en liten grön prick. Äldre Android kanske inte visar någon indikator.
+
+Namnet som visas är det telefonen rapporterar. I webbläsare kan det vara Safari eller Chrome.
+
+Om indikatorn fortsätter att synas när du inte använder kameran: stäng/öppna, kontrollera, starta om — och kontakta kundtjänst om det fortsätter. Guider: Tips & Updates → Kamerans integritetsindikator.
+
+---
+
+## 6. Stäng och öppna, kontrollera indikatorn, starta om
+
+**Bilder:** `01-cover-sv.webp`, sedan Face ID stäng/öppna 1–3, indikator 1–3, omstart 1–3  
+**Källa:** samma kort, bildguider (iPhone med Face ID i karusellen; andra enheter i appen)
+
+Vanliga telefonsteg. Använd dem för att se vilken app telefonen rapporterar, eller om indikatorn syns när du inte använder kameran.
+
+### Instagram
+
+Så stänger du InfoOnTheGo, läser kameraindikatorn och startar om mobilen.
+
+1. Stäng och öppna appen igen (eller Safari, om du använder webbläsaren)  
+2. Öppna Kontrollcenter / snabbpanelen och tryck på indikatorn för att se appnamnet  
+3. Starta om mobilen om du fortfarande behöver börja om  
+4. Om det fortsätter, kontakta kundtjänst  
+
+Namnet som visas är det telefonen rapporterar. I webbläsare kan det vara Safari eller Chrome.
+
+Andra enheter: Tips & Updates → Bild- och videoguider.
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+Om den gröna indikatorn fortsätter att synas när du inte använder kameran kan du prova samma kontroller som i Tips & Updates:
+
+1. Stäng och öppna InfoOnTheGo (eller webbläsarfliken).  
+2. Öppna Kontrollcenter eller snabbpanelen och se vilken app som använt kameran.  
+3. Starta om mobilen.  
+4. Om det fortsätter, kontakta kundtjänst.
+
+Stegen hjälper dig att se vad telefonen rapporterar. De utgår inte från en given orsak. Karusellen visar iPhone med Face ID; Samsung och andra Android-mobiler har motsvarande guider i appen.
+
+---
+
+## 7. Så kontrollerar du appuppdateringar
+
+**Bilder:** `01-cover-sv.webp`, `02-settings-sv.webp`, `03-banner-sv.webp`  
+**Källa:** Inställningar → Check for updates; kortet ”Ny version tillgänglig”. Inga foton fanns; detta är textbilder.
+
+### Instagram
+
+Håll InfoOnTheGo uppdaterad inne i appen.
+
+1. Öppna Inställningar  
+2. Tryck på Sök efter uppdateringar  
+3. Om en version är klar: tryck på Uppdatera nu  
+
+Uppdateringen tar oftast några sekunder. Väljer du Senare uppdateras appen nästa gång du startar om den.
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+InfoOnTheGo kan söka efter en ny version under Inställningar: Sök efter uppdateringar.
+
+När en version är klar visas Ny version tillgänglig, med Uppdatera nu eller Senare. Obligatoriska uppdateringar startar när du har avslutat en betalning eller skanning.
+
+Webbappen behöver ingen appbutik. Öppna https://infoonthego.vercel.app/ och kontrollera under Inställningar.
+
+---
+
+## 8. Ladda upp egna bilder från datorn
+
+**Bilder:** `01-cover-sv.webp`, `02-open.webp` (datorbild), `03-upload-sv.webp`, `04-rights-sv.webp`  
+**Källa:** Inställningar → Help & Information → Upload photos from your computer. Det finns ingen skärmbild av filväljaren; bild 3–4 är text.
+
+### Instagram
+
+Identifiera växter, djur och andra stödda motiv från bilder du redan har på datorn.
+
+1. Öppna https://infoonthego.vercel.app/ i datorns webbläsare  
+2. Logga in med ditt konto  
+3. Ladda upp en bild du äger eller har rätt att använda  
+
+Om du är osäker på bildrättigheter: använd egna foton.
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+Du kan använda InfoOnTheGo på datorn i webbläsaren, med samma konto som i mobilen.
+
+Ladda upp foton av växter, djur, insekter och andra stödda motiv för identifiering. Ladda upp egna bilder, eller bilder du har tillstånd att använda för analys.
+
+Hjälptext: Inställningar → Help & Information → Upload photos from your computer.
+
+---
+
+## 9. Så skannar du
+
+**Bilder:** `01-cover-sv.webp`, `02-home.webp`, `03-tap-scan.webp`, `04-point.webp`, `05-photograph.webp`, `06-use-photo-sv.webp`, `07-identifying-sv.webp`, `08-result.webp`, `09-scan-again.webp`  
+**Video:** `how-to-scan-sv-reels.mp4` (1080 × 1920) och `how-to-scan-sv-feed.mp4` (1080 × 1350).  
+**Källa:** Tips & Updates → Scan & Get Info (`public/guides/launch/scan-get-info-video.mp4`) plus illustrationer för Use Photo och Identifierar. Ingen separat bilaga fanns i chatten; den in-app-inspelningen är källan.
+
+Resultatet i guiden är ett illustrerat exempel, inte en live-AI-analys.
+
+### Instagram
+
+Så skannar du med InfoOnTheGo.
+
+1. Öppna Hem och tryck på Scan  
+2. Rikta kameran och ta fotot  
+3. Tryck på Use Photo (andra telefoner kan visa OK eller Klar)  
+4. Vänta på Identifierar — det tar oftast några sekunder  
+5. Läs resultatet och tryck på Scan again för ett nytt foto  
+
+Öppna https://infoonthego.vercel.app/
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+Scan & Get Info på Hem: tryck på Scan, ta ett tydligt foto, bekräfta med Use Photo (eller OK / Klar), vänta på Identifierar och läs sedan resultatet.
+
+Tryck på Scan again när du vill ta ett nytt foto. Bilderna i inlägget innehåller ett illustrerat exempelresultat.
+
+Video (Reels) och bildkarusell finns i granskningspaketet.
+
+---
+
+## 10. Prova InfoOnTheGo gratis
+
+**Bilder:** `01-cover-sv.webp`, `07-activate-sv.webp`, `step-1.webp`–`step-5.webp`  
+**Källa:** Tips & Updates → Start your free trial, plus Inställningar → Abonnemang (Starta 30 dagar gratis).
+
+### Instagram
+
+Prova InfoOnTheGo gratis: 5 skanningar inom 30 dagar.
+
+- Inga betaluppgifter krävs  
+- Ingen automatisk förnyelse  
+- En gratisperiod per konto  
+
+Så startar du: logga in → Inställningar → Abonnemang → Starta 30 dagar gratis.
+
+https://infoonthego.vercel.app/
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+Du kan prova InfoOnTheGo utan att ange kort: 5 skanningar, tillgängliga i 30 dagar från den dag du startar perioden. Ingen automatisk förnyelse och ingen automatisk debitering när den tar slut.
+
+Logga in, öppna Inställningar → Abonnemang och tryck på Starta 30 dagar gratis. Kvarvarande skanningar syns på samma ställe.
+
+---
+
+## 11. Upptäck InfoOnTheGo
+
+**Bilder:** `01-cover-sv.webp`, `02-nature-home.webp`, `03-nature-result.webp`, `04-nature-detail.webp`, `05-food-home.webp`, `06-food-scan.webp`  
+**Källa:** aktuella Hem-kort (matskanning) och Tips → Scan & Get Info / bättre skanningsresultat (natur). Den äldre natur-SVG:n med ”Kommer snart” används inte.
+
+### Instagram
+
+Upptäck InfoOnTheGo — skanna natur och mat från Hem.
+
+Natur: växter, djur, insekter och andra stödda motiv. Mat: fotografera en måltid för att uppskatta näring.
+
+Naturresultatet här är ett illustrerat exempel.
+
+https://infoonthego.vercel.app/
+
+#InfoOnTheGo #TipsAndUpdates
+
+### Facebook
+
+InfoOnTheGo hjälper dig att identifiera natur och skanna måltider från samma hemskärm.
+
+Använd Scan & Get Info för växter, djur, frukt med mera. Använd matskanning för måltider du fotograferar. Öppna https://infoonthego.vercel.app/ i webbläsaren — installation är valfritt.

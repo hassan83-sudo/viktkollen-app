@@ -211,9 +211,17 @@ export function noteStartupBoot({
     try { reported = storage.getItem(reportedKey) || '' } catch { /* best effort */ }
     const fingerprint = startupFingerprint({ ...finding, standalone, browser })
     if (reported !== fingerprint) {
-      try { storage.setItem(reportedKey, fingerprint) } catch { /* best effort */ }
+      // Marked as sent only after it was sent (31 Dec 2026). In a fast loop
+      // the page reloads before the report goes out; marking it at once made
+      // every later load skip it, so nothing arrived.
       schedule(() => {
-        void report({ errorType: STARTUP_ERROR_TYPE, feature: 'app', fingerprint, severity: 'low' })
+        Promise.resolve(report({ errorType: STARTUP_ERROR_TYPE, feature: 'app', fingerprint, severity: 'low' }))
+          .then((result) => {
+            if (result?.ok) {
+              try { storage.setItem(reportedKey, fingerprint) } catch { /* best effort */ }
+            }
+          })
+          .catch(() => {})
       })
     }
     finding.fingerprint = fingerprint

@@ -1,5 +1,10 @@
 // v8: the final InfoOnTheGo app icon (handwritten I with offset white dot, 2026-12-23).
 const CACHE_VERSION = 'v8'
+// Version of this file (31 Dec 2026). Change it whenever this file changes.
+// The page asks for it and reloads only when a worker with a new version
+// takes over: Chrome on iPhone reinstalls an unchanged worker again and again,
+// and each take-over used to reload the page.
+const SW_VERSION = '2026-12-31.1'
 const APP_SHELL_CACHE = `viktkollen-app-shell-${CACHE_VERSION}`
 const ASSET_CACHE = `viktkollen-assets-${CACHE_VERSION}`
 const IMAGE_CACHE = `viktkollen-images-${CACHE_VERSION}`
@@ -169,6 +174,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting()
+  if (event.data?.type === 'GET_SW_VERSION') event.ports?.[0]?.postMessage({ type: 'SW_VERSION', version: SW_VERSION })
 })
 
 self.addEventListener('fetch', (event) => {

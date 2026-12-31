@@ -59,19 +59,48 @@ describe('start diagnostics', () => {
     expect(Object.keys(entry).sort()).toEqual(['app', 'at', 'ctl', 'home', 'id', 'left', 'life', 'nav', 'why'])
   })
 
-  it('finds loads that keep restarting without leaving normally and reports one anonymous code once', () => {
+  it('finds loads that keep restarting without leaving normally and reports one anonymous code once', async () => {
     const storage = memoryStorage()
-    const report = vi.fn()
+    const report = vi.fn(async () => ({ ok: true }))
     load(storage, { now: 10_000, report })
     load(storage, { now: 11_200, nav: 'reload', report })
     const third = load(storage, { now: 12_400, nav: 'reload', report })
     expect(third.finding).toMatchObject({ loop: true, cause: 'nopagehide', fingerprint: 'unknown-startup-loop-nopagehide-app-iossafari' })
     third.runScheduled()
     expect(report).toHaveBeenCalledWith({ errorType: 'unknown', feature: 'app', fingerprint: 'unknown-startup-loop-nopagehide-app-iossafari', severity: 'low' })
-    // The fourth load of the same loop is not reported again.
+    await Promise.resolve(); await Promise.resolve()
+    // The fourth load of the same loop is not reported again once it was sent.
     const fourth = load(storage, { now: 13_600, nav: 'reload', report })
     fourth.runScheduled()
     expect(report).toHaveBeenCalledTimes(1)
+  })
+
+  it('still reports from a later load when the page reloaded before the report went out', async () => {
+    const storage = memoryStorage()
+    const sent = vi.fn(async () => ({ ok: true }))
+    load(storage, { now: 70_000, report: sent })
+    load(storage, { now: 71_000, nav: 'reload', report: sent })
+    // Load 3 finds the loop but reloads before its report runs.
+    const third = load(storage, { now: 72_000, nav: 'reload', report: sent })
+    expect(third.finding.loop).toBe(true)
+    // Load 4 is the page that stays: it sends the report.
+    const fourth = load(storage, { now: 73_000, nav: 'reload', report: sent })
+    fourth.runScheduled()
+    await Promise.resolve(); await Promise.resolve()
+    expect(sent).toHaveBeenCalledTimes(1)
+    expect(sent.mock.calls[0][0].fingerprint).toBe('unknown-startup-loop-nopagehide-app-iossafari')
+  })
+
+  it('tries again on the next load when sending failed', async () => {
+    const storage = memoryStorage()
+    const failing = vi.fn(async () => ({ ok: false }))
+    load(storage, { now: 80_000, report: failing })
+    load(storage, { now: 81_000, nav: 'reload', report: failing })
+    load(storage, { now: 82_000, nav: 'reload', report: failing }).runScheduled()
+    await Promise.resolve(); await Promise.resolve()
+    load(storage, { now: 83_000, nav: 'reload', report: failing }).runScheduled()
+    await Promise.resolve(); await Promise.resolve()
+    expect(failing).toHaveBeenCalledTimes(2)
   })
 
   it('names the app\'s own reload reason when the loop comes from it', () => {

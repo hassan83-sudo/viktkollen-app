@@ -5,11 +5,15 @@ import {
   canApplyAppUpdate,
   controllerChangeReloadAction,
   isNativeCaptureActive,
+  isSameServiceWorkerVersion,
   isStandaloneDisplayMode,
   PWA_APP_VERSION,
   PWA_CACHE_VERSION,
   registerServiceWorker,
+  readServiceWorkerVersion,
+  recallServiceWorkerVersion,
   reloadPage,
+  rememberServiceWorkerVersion,
   requestServiceWorkerUpdate,
   trackNativeCapture,
 } from '../registerServiceWorker.js'
@@ -250,6 +254,9 @@ function PwaExperience({ showDiagnostics = false, showInstallGuide = false, show
   const registrationRef = useRef(null)
   const controllerChangeHandledRef = useRef(false)
   const updateInProgressRef = useRef(false)
+  // Update now asked for this take-over: it always reloads, also when the new
+  // worker has the same version.
+  const userUpdateRequestedRef = useRef(false)
   const updateTimeoutRef = useRef(null)
   const release = useAppRelease()
   const { i18n } = useTranslation()
@@ -305,6 +312,16 @@ function PwaExperience({ showDiagnostics = false, showInstallGuide = false, show
     let updateInterval = null
     const hadControllerAtStart = typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller)
     let deferredReload = false
+    // The version of the worker that controlled this page at start ('' when
+    // unknown, for example an older worker without the answer).
+    let startVersion = ''
+    if (hadControllerAtStart) {
+      readServiceWorkerVersion(navigator.serviceWorker.controller).then((version) => {
+        if (!version || disposed) return
+        startVersion = version
+        rememberServiceWorkerVersion(version)
+      })
+    }
 
     // Keep the existing automatic worker lifecycle for worker/cache fixes.
     // Ordinary application releases are detected separately by build ID and
@@ -383,14 +400,38 @@ function PwaExperience({ showDiagnostics = false, showInstallGuide = false, show
       // the page is hidden.
       if (controllerChangeHandledRef.current) return
       controllerChangeHandledRef.current = true
-      const action = controllerChangeReloadAction({
-        activeElement: document.activeElement,
-        blocked: isAppUpdateBlocked(),
-        captureActive: isNativeCaptureActive(),
-        hadControllerAtStart,
+      // Only a worker with a new version reloads the page (31 Dec 2026).
+      // The version before is this page's start version, or the last known
+      // one when the start answer had not arrived yet.
+      const userRequested = userUpdateRequestedRef.current
+      const versionBefore = startVersion || recallServiceWorkerVersion()
+      const decide = () => {
+        const action = controllerChangeReloadAction({
+          activeElement: document.activeElement,
+          blocked: isAppUpdateBlocked(),
+          captureActive: isNativeCaptureActive(),
+          hadControllerAtStart: hadControllerAtStart || userRequested,
+        })
+        if (action === 'now') reloadPage('sw-update')
+        else if (action === 'defer') deferredReload = true
+      }
+      const versionAfterRead = readServiceWorkerVersion(navigator.serviceWorker?.controller)
+      versionAfterRead.then((versionAfter) => { if (versionAfter) rememberServiceWorkerVersion(versionAfter) })
+      // No known version before (older worker), or Update now: decide at once,
+      // exactly as before.
+      if (userRequested || !versionBefore) {
+        decide()
+        return
+      }
+      versionAfterRead.then((versionAfter) => {
+        if (disposed) return
+        if (isSameServiceWorkerVersion(versionBefore, versionAfter)) {
+          // Nothing new: a later real update in this session may still reload.
+          controllerChangeHandledRef.current = false
+          return
+        }
+        decide()
       })
-      if (action === 'now') reloadPage('sw-update')
-      else if (action === 'defer') deferredReload = true
     }
 
     document.addEventListener('visibilitychange', handleVisibilityChange)
@@ -460,6 +501,7 @@ function PwaExperience({ showDiagnostics = false, showInstallGuide = false, show
       try {
         setServiceWorkerStatus('updating')
         setAppReleaseMessage('Updating…')
+        userUpdateRequestedRef.current = true
         if (applyServiceWorkerUpdate(registration)) {
           updateTimeoutRef.current = window.setTimeout(() => {
             updateInProgressRef.current = false

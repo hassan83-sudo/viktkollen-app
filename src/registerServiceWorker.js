@@ -107,14 +107,63 @@ export function canApplyAppUpdate({
   return !blocked && !captureActive && !isEditingElement(activeElement)
 }
 
+// - Same version (31 Dec 2026): a worker with the same version took over, as
+//   when Chrome on iPhone reinstalls an unchanged worker. Nothing changed for
+//   the page, so no reload. A reload the customer asked for (Update now) still
+//   happens.
 export function controllerChangeReloadAction({
   activeElement = null,
   blocked = isAppUpdateBlocked(),
   captureActive = false,
   hadControllerAtStart = false,
+  sameVersion = false,
 } = {}) {
   if (!hadControllerAtStart) return 'none'
+  if (sameVersion) return 'none'
   return canApplyAppUpdate({ activeElement, blocked, captureActive }) ? 'now' : 'defer'
+}
+
+// Service worker version (31 Dec 2026). The worker answers GET_SW_VERSION;
+// an older worker without the answer gives '' (unknown), which keeps the
+// earlier behaviour (reload once when it is replaced).
+export const SW_VERSION_STORAGE_KEY = 'infoonthego.serviceWorkerVersion'
+const SW_VERSION_TIMEOUT_MS = 1500
+
+export function readServiceWorkerVersion(worker, { timeoutMs = SW_VERSION_TIMEOUT_MS, Channel = globalThis.MessageChannel } = {}) {
+  if (!worker?.postMessage || typeof Channel !== 'function') return Promise.resolve('')
+  return new Promise((resolve) => {
+    let done = false
+    const finish = (value) => {
+      if (done) return
+      done = true
+      resolve(typeof value === 'string' && /^[0-9A-Za-z._-]{1,40}$/.test(value) ? value : '')
+    }
+    const timer = setTimeout(() => finish(''), timeoutMs)
+    try {
+      const channel = new Channel()
+      channel.port1.onmessage = (event) => {
+        clearTimeout(timer)
+        finish(event.data?.type === 'SW_VERSION' ? event.data.version : '')
+      }
+      worker.postMessage({ type: 'GET_SW_VERSION' }, [channel.port2])
+    } catch {
+      clearTimeout(timer)
+      finish('')
+    }
+  })
+}
+
+export function rememberServiceWorkerVersion(version, storage = globalThis.localStorage) {
+  if (!version) return
+  try { storage?.setItem(SW_VERSION_STORAGE_KEY, version) } catch { /* best effort */ }
+}
+
+export function recallServiceWorkerVersion(storage = globalThis.localStorage) {
+  try { return storage?.getItem(SW_VERSION_STORAGE_KEY) || '' } catch { return '' }
+}
+
+export function isSameServiceWorkerVersion(before, after) {
+  return Boolean(before) && Boolean(after) && before === after
 }
 
 // Telefonens kamera eller bildväljare lämnar sidan. En omladdning medan den är

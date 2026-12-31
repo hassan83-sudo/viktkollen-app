@@ -1140,6 +1140,11 @@ function App() {
       if (!targetId) return
       const sectionId = targetId.replace(/^app-section-/, '')
 
+      if (targetId === 'tips-install-guide' || sectionId === 'tips') {
+        setActiveAppSection('tips')
+        return
+      }
+
       if (sectionId === 'progress' || sectionId === 'nutrition' || sectionId === 'coach' || sectionId === 'wellbeing' || sectionId === 'economy' || resolveMoreFolderFromTarget(targetId)) {
         const resolved = resolveMoreFolderFromTarget(targetId)
           || (sectionId === 'nutrition' ? 'mat' : sectionId === 'coach' ? 'ai-coach' : sectionId === 'progress' ? 'mal-framsteg' : sectionId === 'wellbeing' ? 'ma-bra' : sectionId === 'economy' ? 'ekonomi' : null)

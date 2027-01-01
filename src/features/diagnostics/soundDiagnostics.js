@@ -16,7 +16,7 @@
 
 export const DIAG_FLAG_KEY = 'infoonthego:sound-diagnostics'
 export const DIAG_LOG_KEY = 'infoonthego:sound-diagnostics-log'
-export const SOUND_DIAGNOSTICS_VERSION = 'v5'
+export const SOUND_DIAGNOSTICS_VERSION = 'v6'
 const PENDING_CAMERA_KEY = 'infoonthego:sound-diagnostics-camera-open'
 const SLOW_REQUEST_MS = 8000
 const MAX_ENTRIES = 600
@@ -76,6 +76,12 @@ const state = {
   listenerRegistry: new WeakMap(),
   pendingSystemCamera: false,
   systemCameraOpenedAt: 0,
+  // v6 (file picker lock): how the previous picker session ended, and whether
+  // Safari showed anything (blur or hidden) after the latest open.
+  lastCameraEnd: '',
+  cameraOpenSeq: 0,
+  cameraShownSeq: 0,
+  cameraNotShownSeq: 0,
   lastScale: 1,
   last: '',
   native: {},
@@ -354,6 +360,12 @@ function setPendingCamera(open) {
   } catch { /* ignore */ }
 }
 
+// An answer after a not-shown verdict means the verdict was wrong for that
+// tap (Safari showed the picker without blurring the page).
+function afterNotShown() {
+  return state.cameraNotShownSeq && state.cameraNotShownSeq === state.cameraOpenSeq ? ' (after not-shown)' : ''
+}
+
 function cameraOpenFor() {
   return state.systemCameraOpenedAt ? ` after ${((Date.now() - state.systemCameraOpenedAt) / 1000).toFixed(1)} s` : ''
 }
@@ -405,6 +417,7 @@ function installLifecycle(startReason) {
   record(startReason, `${nav?.type || 'navigate'} ${standalone ? 'installed-app' : 'browser'}${ios ? ` iOS ${ios}` : ''} diag-${SOUND_DIAGNOSTICS_VERSION}`)
   const on = (target, type, fn) => target.addEventListener(type, fn, { capture: true })
   on(document, 'visibilitychange', () => {
+    if (document.visibilityState === 'hidden') state.cameraShownSeq = state.cameraOpenSeq
     record(document.visibilityState === 'hidden' ? 'app.hidden' : 'app.visible')
     snapshot('visibility', true)
     if (document.visibilityState === 'hidden') persistNow()
@@ -421,25 +434,38 @@ function installLifecycle(startReason) {
     if (state.pendingSystemCamera) {
       const st = state.native.setTimeout || window.setTimeout
       st.call(window, () => {
-        if (state.pendingSystemCamera) { const t = cameraOpenFor(); setPendingCamera(false); record('system-camera.closed', `no photo returned${t}`) }
+        if (state.pendingSystemCamera) { const t = cameraOpenFor(); setPendingCamera(false); state.lastCameraEnd = 'no-answer'; record('system-camera.closed', `no photo returned${t}${afterNotShown()}`) }
       }, 1500)
     }
   })
-  on(window, 'blur', (e) => { if (e.target === window) record('app.blur') })
+  on(window, 'blur', (e) => { if (e.target === window) { state.cameraShownSeq = state.cameraOpenSeq; record('app.blur') } })
   // System camera via file input (Scan): log the open and whether a photo came back.
   on(document, 'click', (e) => {
     const input = e.target?.closest?.('input[type="file"]')
     if (input) {
+      // A previous session that never got change, cancel or the focus fallback
+      // is still waiting for Safari's answer.
+      const previous = state.pendingSystemCamera ? 'unanswered' : (state.lastCameraEnd || 'none')
       setPendingCamera(true)
-      record('system-camera.open', input.getAttribute('capture') ? `capture=${input.getAttribute('capture')}` : 'file-picker', true)
+      const seq = state.cameraOpenSeq + 1
+      state.cameraOpenSeq = seq
+      record('system-camera.open', `${input.getAttribute('capture') ? `capture=${input.getAttribute('capture')}` : 'file-picker'} prev=${previous}`, true)
+      // Safari blurs or hides the page when its picker or camera appears.
+      // Neither within 2 s: Safari did not show the picker for this tap.
+      const st = state.native.setTimeout || window.setTimeout
+      st.call(window, () => {
+        if (state.cameraOpenSeq !== seq || state.cameraShownSeq === seq || !state.pendingSystemCamera) return
+        state.cameraNotShownSeq = seq
+        record('system-camera.not-shown', `no blur or hidden within 2 s; visibility ${document.visibilityState}`)
+      }, 2000)
     }
   })
   on(document, 'cancel', (e) => {
-    if (e.target?.type === 'file') { const t = cameraOpenFor(); setPendingCamera(false); record('system-camera.closed', `cancelled${t}`) }
+    if (e.target?.type === 'file') { const t = cameraOpenFor(); setPendingCamera(false); state.lastCameraEnd = 'cancel'; record('system-camera.closed', `cancelled${t}${afterNotShown()}`) }
   })
   on(document, 'change', (e) => {
     const input = e.target
-    if (input?.type === 'file') { const t = cameraOpenFor(); setPendingCamera(false); record('system-camera.result', `${input.files?.length ? 'photo' : 'cancelled'}${t}`) }
+    if (input?.type === 'file') { const t = cameraOpenFor(); setPendingCamera(false); state.lastCameraEnd = input.files?.length ? 'photo' : 'empty'; record('system-camera.result', `${input.files?.length ? 'photo' : 'cancelled'}${t}${afterNotShown()}`) }
   })
   on(document, 'play', (e) => { if (e.target?.tagName) record('media.playing', e.target.tagName.toLowerCase()) })
   on(document, 'ended', (e) => { if (e.target?.tagName) record('media.ended', e.target.tagName.toLowerCase()) })

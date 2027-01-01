@@ -119,5 +119,42 @@ describe('sound diagnostics (admin-only, passive)', () => {
     expect(snap.scale).toBe(1)
     expect(typeof snap.layoutWidth).toBe('number')
   })
-})
 
+  it('records how the previous picker session ended and when Safari shows nothing after an open', async () => {
+    window.localStorage.clear()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const diag = await freshModule()
+      window.localStorage.setItem(diag.DIAG_FLAG_KEY, '1')
+      diag.installSoundDiagnosticsIfEnabled()
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.setAttribute('capture', 'environment')
+      document.body.appendChild(input)
+      input.addEventListener('click', (e) => e.preventDefault())
+      const log = (kind) => diag.getSoundDiagnosticsLog().filter((e) => e.k === kind).map((e) => e.d)
+
+      // Safari shows the camera: the page blurs, then a photo comes back.
+      input.click()
+      window.dispatchEvent(new Event('blur'))
+      vi.advanceTimersByTime(2100)
+      expect(log('system-camera.not-shown')).toHaveLength(0)
+      Object.defineProperty(input, 'files', { configurable: true, value: [new File(['x'], 'a.jpg')] })
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+
+      // Next tap: nothing appears and Safari never answers.
+      input.click()
+      expect(log('system-camera.open').at(-1)).toBe('capture=environment prev=photo')
+      vi.advanceTimersByTime(2100)
+      expect(log('system-camera.not-shown')).toHaveLength(1)
+
+      // A further tap while the last one is still unanswered.
+      input.click()
+      expect(log('system-camera.open').at(-1)).toBe('capture=environment prev=unanswered')
+      input.dispatchEvent(new Event('cancel', { bubbles: true }))
+      input.remove()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

@@ -46,7 +46,7 @@ describe('sound diagnostics (admin-only, passive)', () => {
     await new Promise((resolve) => setTimeout(resolve, 450))
     expect(JSON.parse(window.localStorage.getItem(diag.DIAG_LOG_KEY)).length).toBeGreaterThan(0)
     expect(diag.formatSoundDiagnosticsLog()).toMatch(/camera\/mic\.request video/)
-    expect(diag.getSoundDiagnosticsLog().find((e) => e.k === 'app.start')?.d).toMatch(/diag-v5/)
+    expect(diag.getSoundDiagnosticsLog().find((e) => e.k === 'app.start')?.d).toMatch(/diag-v6/)
 
     diag.disableSoundDiagnostics()
     const before = diag.getSoundDiagnosticsLog().length
@@ -134,9 +134,12 @@ describe('sound diagnostics (admin-only, passive)', () => {
       input.addEventListener('click', (e) => e.preventDefault())
       const log = (kind) => diag.getSoundDiagnosticsLog().filter((e) => e.k === kind).map((e) => e.d)
 
-      // Safari shows the camera: the page blurs, then a photo comes back.
+      // Safari shows the camera: the page is hidden, then a photo comes back.
       input.click()
-      window.dispatchEvent(new Event('blur'))
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+      document.dispatchEvent(new Event('visibilitychange'))
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+      document.dispatchEvent(new Event('visibilitychange'))
       vi.advanceTimersByTime(2100)
       expect(log('system-camera.not-shown')).toHaveLength(0)
       Object.defineProperty(input, 'files', { configurable: true, value: [new File(['x'], 'a.jpg')] })
@@ -154,6 +157,7 @@ describe('sound diagnostics (admin-only, passive)', () => {
       input.dispatchEvent(new Event('cancel', { bubbles: true }))
       input.remove()
     } finally {
+      delete document.visibilityState
       vi.useRealTimers()
     }
   })

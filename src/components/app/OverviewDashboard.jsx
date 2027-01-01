@@ -5,7 +5,7 @@ import AchievementPreviewCard from './AchievementPreviewCard.jsx'
 import DiscoverCard from './DiscoverCard.jsx'
 // Loaded only when a verified purchase is confirmed (30 Dec 2026).
 const PurchaseSuccessCard = lazy(() => import('../billing/PurchaseSuccessCard.jsx'))
-import { openNativeCaptureInput, releaseAllCameraStreams, resetCaptureInput } from '../../features/shared/camera/cameraLifecycle.js'
+import { isNativeCaptureInputBusy, openNativeCaptureInput, releaseAllCameraStreams, resetCaptureInput } from '../../features/shared/camera/cameraLifecycle.js'
 import GlobalSearch from './GlobalSearch.jsx'
 import DailyCoachCard from './DailyCoachCard.jsx'
 import DailyMealPlannerCard from './DailyMealPlannerCard.jsx'
@@ -682,9 +682,9 @@ function OverviewPrimaryActions({
   }
 
   const openFood = () => {
+    if (isNativeCaptureInputBusy()) return
     markHomeFoodCameraOpened(userId)
     preloadFoodScanner()
-    foodCaptureSessionRef.current?.cleanup()
     foodCaptureSessionRef.current = openNativeCaptureInput({
       className: 'home-system-camera-input home-food-camera-input',
       onFile: (file) => handleFoodCameraFile(file),
@@ -1340,7 +1340,7 @@ function OverviewDashboard({
               key={purchaseConfirmation.checkoutId}
               onStartScanning={() => {
                 // Start scanning uses Home's existing scan entry (the Scan button's camera).
-                confirmationCaptureRef.current?.cleanup()
+                if (isNativeCaptureInputBusy()) return
                 confirmationCaptureRef.current = openNativeCaptureInput({
                   className: 'discover-camera-input',
                   onFile: (file) => {

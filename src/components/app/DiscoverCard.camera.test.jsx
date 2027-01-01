@@ -17,6 +17,7 @@ describe('DiscoverCard capture input', () => {
     container?.remove()
     resetCameraLifecycleForTests()
     releaseAllCameraStreams()
+    vi.restoreAllMocks()
   })
 
   function mount(onPhoto = () => {}) {
@@ -50,6 +51,23 @@ describe('DiscoverCard capture input', () => {
     expect(liveCameraStreamCount()).toBe(0)
     expect(click).toHaveBeenCalled()
     expect(cameraInput()?.getAttribute('capture')).toBe('environment')
+  })
+
+  it('keeps the original picker during rapid repeated Scan taps and permits the next tap after cancel', () => {
+    mount()
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    const button = container.querySelector('.discover-scan-button')
+    act(() => button.click())
+    const original = cameraInput()
+    act(() => {
+      for (let i = 0; i < 13; i++) button.click()
+    })
+    expect(click).toHaveBeenCalledTimes(1)
+    expect(cameraInput()).toBe(original)
+    act(() => original.dispatchEvent(new Event('cancel')))
+    act(() => button.click())
+    expect(cameraInput()).not.toBe(original)
+    expect(click).toHaveBeenCalledTimes(2)
   })
 
   it('removes the capture input after a photo so Home cannot keep the rear camera', () => {

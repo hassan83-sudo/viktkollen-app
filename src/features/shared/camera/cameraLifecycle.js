@@ -3,6 +3,16 @@ let cameraEpoch = 0
 let hideReleaseBound = false
 let nativeCaptureArmed = false
 const nativeCaptureRetireListeners = new Set()
+let activeNativeCapture = null
+// Never keep the Scan button blocked forever if the OS sends no response.
+// A retry is only allowed on a new foreground user tap, not a timer.
+const NATIVE_CAPTURE_RETRY_MS = 5000
+
+export function isNativeCaptureInputBusy() {
+  if (!activeNativeCapture) return false
+  return activeNativeCapture.documentRef.visibilityState === 'hidden'
+    || Date.now() - activeNativeCapture.startedAt < NATIVE_CAPTURE_RETRY_MS
+}
 
 function stopTracks(stream) {
   stream?.getTracks?.().forEach((track) => {
@@ -169,7 +179,9 @@ export function openNativeCaptureInput({
   documentRef = typeof document === 'undefined' ? undefined : document,
   onFile,
 } = {}) {
-  if (!documentRef?.createElement) return null
+  if (!documentRef?.createElement || isNativeCaptureInputBusy()) return null
+  // Only a new explicit tap may replace an unanswered, stale capture.
+  activeNativeCapture?.cleanup()
   const input = documentRef.createElement('input')
   input.type = 'file'
   input.accept = accept
@@ -179,9 +191,11 @@ export function openNativeCaptureInput({
   input.tabIndex = -1
   let retired = false
   let unsubscribe = () => {}
+  const session = { cleanup, input, documentRef, startedAt: Date.now() }
   function cleanup() {
     if (retired) return
     retired = true
+    if (activeNativeCapture === session) activeNativeCapture = null
     unsubscribe()
     input.removeEventListener('change', onChange)
     input.removeEventListener('cancel', cleanup)
@@ -196,9 +210,15 @@ export function openNativeCaptureInput({
   input.addEventListener('change', onChange)
   input.addEventListener('cancel', cleanup)
   unsubscribe = subscribeNativeCaptureRetire(cleanup)
-  documentRef.body.append(input)
-  prepareNativeCapture(input)
-  input.click()
+  activeNativeCapture = session
+  try {
+    documentRef.body.append(input)
+    prepareNativeCapture(input)
+    input.click()
+  } catch (error) {
+    cleanup()
+    throw error
+  }
   return { cleanup, input }
 }
 

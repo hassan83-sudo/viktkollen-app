@@ -7,6 +7,7 @@ import {
   installCameraForegroundRelease,
   isCameraSurfaceVisible,
   isNativeCaptureArmed,
+  isNativeCaptureInputBusy,
   liveCameraStreamCount,
   openNativeCaptureInput,
   prepareNativeCapture,
@@ -27,6 +28,8 @@ function createStream() {
 describe('cameraLifecycle', () => {
   afterEach(() => {
     resetCameraLifecycleForTests()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
   })
 
@@ -147,6 +150,61 @@ describe('cameraLifecycle', () => {
     session.input.dispatchEvent(new Event('change'))
     expect(onFile).toHaveBeenCalledTimes(1)
     expect(document.querySelector('input.test-native-capture')).toBeNull()
+  })
+
+  it('ignores repeated taps across Home capture buttons until cancel, then allows a new tap', () => {
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    const first = openNativeCaptureInput({ className: 'test-native-capture' })
+    expect(isNativeCaptureInputBusy()).toBe(true)
+    for (let i = 0; i < 13; i++) {
+      expect(openNativeCaptureInput({ className: 'another-capture' })).toBeNull()
+    }
+    expect(click).toHaveBeenCalledTimes(1)
+    expect(first.input.isConnected).toBe(true)
+    first.input.dispatchEvent(new Event('cancel'))
+    expect(isNativeCaptureInputBusy()).toBe(false)
+    const second = openNativeCaptureInput({ className: 'another-capture' })
+    expect(second.input.isConnected).toBe(true)
+    expect(click).toHaveBeenCalledTimes(2)
+  })
+
+  it('allows one deliberate retry after an unanswered request, never starts a camera on a timer or while hidden', () => {
+    vi.useFakeTimers()
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    const onFile = vi.fn()
+    const first = openNativeCaptureInput({ className: 'test-native-capture', onFile })
+    vi.advanceTimersByTime(4999)
+    expect(openNativeCaptureInput()).toBeNull()
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+    vi.advanceTimersByTime(1000)
+    expect(openNativeCaptureInput()).toBeNull()
+    expect(click).toHaveBeenCalledTimes(1)
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
+    const second = openNativeCaptureInput({ className: 'test-native-capture' })
+    expect(first.input.isConnected).toBe(false)
+    expect(second.input.isConnected).toBe(true)
+    expect(click).toHaveBeenCalledTimes(2)
+    first.input.dispatchEvent(new Event('change'))
+    expect(onFile).not.toHaveBeenCalled()
+    expect(isNativeCaptureInputBusy()).toBe(true)
+    second.cleanup()
+    expect(isNativeCaptureInputBusy()).toBe(false)
+  })
+
+  it('releases the retry guard immediately on photo or a synchronous opening error', () => {
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    const session = openNativeCaptureInput()
+    Object.defineProperty(session.input, 'files', {
+      configurable: true,
+      value: [new File(['x'], 'leaf.jpg', { type: 'image/jpeg' })],
+    })
+    session.input.dispatchEvent(new Event('change'))
+    expect(isNativeCaptureInputBusy()).toBe(false)
+    click.mockImplementationOnce(() => { throw new Error('picker failed') })
+    expect(() => openNativeCaptureInput()).toThrow('picker failed')
+    expect(isNativeCaptureInputBusy()).toBe(false)
+    expect(isNativeCaptureArmed()).toBe(false)
+    expect(openNativeCaptureInput()).not.toBeNull()
   })
 
   it('removes an idle native capture input on pageshow after another camera app', () => {

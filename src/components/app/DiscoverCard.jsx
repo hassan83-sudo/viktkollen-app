@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { openNativeCaptureInput } from '../../features/shared/camera/cameraLifecycle.js'
+import { isNativeCaptureInputBusy, openNativeCaptureInput } from '../../features/shared/camera/cameraLifecycle.js'
 
 const CATEGORIES = [
   { icon: 'ladybug', label: 'Animals, birds, fish & insects' },
@@ -78,7 +78,7 @@ export default function DiscoverCard({ onPhoto }) {
   }, [])
 
   function openCamera() {
-    captureSessionRef.current?.cleanup()
+    if (isNativeCaptureInputBusy()) return
     captureSessionRef.current = openNativeCaptureInput({
       className: 'discover-camera-input',
       onFile: (file) => {

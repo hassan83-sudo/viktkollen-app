@@ -23,6 +23,9 @@ vi.mock('./security/analysisConsentProof.js', async (importOriginal) => {
   }
 })
 
+vi.mock('./imageSafety/localPersonDetection.js', () => ({ assertNoPersonInImage: vi.fn(async () => {}) }))
+
+import { assertNoPersonInImage } from './imageSafety/localPersonDetection.js'
 import { analyzeNatureScanPhoto } from './natureScanAnalysis.js'
 import { getCurrentAiAuthorization, hasSameAiAuthUser } from './ai/aiAuthTransport.js'
 import { analysisConsentPurposes, analysisConsentTokenHeaderName, requestAnalysisConsentToken } from './security/analysisConsentProof.js'
@@ -36,6 +39,8 @@ function createCanvas({ blob = new Blob(['frame'], { type: 'image/jpeg' }) } = {
 describe('natureScanAnalysis (client)', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+    vi.clearAllMocks()
+    assertNoPersonInImage.mockResolvedValue(undefined)
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true })
     getCurrentAiAuthorization.mockResolvedValue({
       authorizationHeader: 'Bearer nature-scan-access-token',
@@ -62,6 +67,29 @@ describe('natureScanAnalysis (client)', () => {
     expect(outcome).toEqual({ ok: false, reason: 'consent_not_approved' })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(requestAnalysisConsentToken).not.toHaveBeenCalled()
+    expect(assertNoPersonInImage).not.toHaveBeenCalled()
+  })
+
+  it.each(['person-detected', 'check-unavailable', 'unexpected-error'])('fails closed on local person check: %s', async (code) => {
+    assertNoPersonInImage.mockRejectedValueOnce(Object.assign(new Error('check failed'), { code }))
+    vi.stubGlobal('fetch', vi.fn())
+    const blob = new Blob(['frame'], { type: 'image/jpeg' })
+    expect(await analyzeNatureScanPhoto({ canvas: createCanvas({ blob }), consentApproved: true }))
+      .toEqual({ ok: false, reason: code === 'person-detected' ? code : 'check-unavailable' })
+    expect(assertNoPersonInImage).toHaveBeenCalledWith(blob, expect.any(Object))
+    expect(getCurrentAiAuthorization).not.toHaveBeenCalled()
+    expect(requestAnalysisConsentToken).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('does not upload if the check completes after cancellation', async () => {
+    const controller = new AbortController()
+    assertNoPersonInImage.mockImplementationOnce(async () => controller.abort())
+    vi.stubGlobal('fetch', vi.fn())
+    expect(await analyzeNatureScanPhoto({ canvas: createCanvas(), consentApproved: true, signal: controller.signal }))
+      .toEqual({ ok: false, reason: 'aborted' })
+    expect(requestAnalysisConsentToken).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('requests a nature-scan-analysis token then posts the image with the token as a header', async () => {
@@ -75,6 +103,9 @@ describe('natureScanAnalysis (client)', () => {
     expect(outcome.ok).toBe(true)
     expect(outcome.result.name).toBe('red fox')
     expect(outcome.analysisModel).toBeUndefined()
+    expect(assertNoPersonInImage).toHaveBeenCalledTimes(1)
+    expect(assertNoPersonInImage.mock.invocationCallOrder[0]).toBeLessThan(requestAnalysisConsentToken.mock.invocationCallOrder[0])
+    expect(requestAnalysisConsentToken.mock.calls[0][0].images).toBe(assertNoPersonInImage.mock.calls[0][0])
     expect(requestAnalysisConsentToken).toHaveBeenCalledWith(expect.objectContaining({
       consentApproved: true,
       purpose: analysisConsentPurposes.natureScanAnalysis,

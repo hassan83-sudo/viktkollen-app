@@ -264,6 +264,18 @@ describe('Nature scan with a photo from Discover', () => {
     expect(screen.queryByText('The photo could not be identified. Please try again.')).toBeNull()
   })
 
+  it.each([
+    ['person-detected', 'This photo contains a person. Please choose a photo without people.'],
+    ['check-unavailable', 'The photo could not be checked for people and was not sent. Please try again or use another browser.'],
+  ])('shows the local protection message for %s', async (reason, message) => {
+    analyzeNatureScanPhoto.mockImplementationOnce(async () => ({ ok: false, reason }))
+    const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' })
+    await act(async () => { render(<NatureScan initialPhoto={photo} />) })
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Agree and identify' })) })
+    expect(await screen.findByText(message)).toBeTruthy()
+    expect(screen.queryByAltText('Your photo')).toBeNull()
+  })
+
   it('discards the photo without analysis when the user cancels', async () => {
     const photo = new File(['x'], 'robin.jpg', { type: 'image/jpeg' })
     await act(async () => { render(<NatureScan initialPhoto={photo} />) })

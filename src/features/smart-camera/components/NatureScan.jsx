@@ -17,6 +17,8 @@ const copy = {
   capturing: 'Preparing photo…',
   failed: 'The photo could not be identified. Please try again.',
   rateLimited: 'Scanning limit reached. Please try again in a few minutes.',
+  personDetected: 'This photo contains a person. Please choose a photo without people.',
+  personCheckUnavailable: 'The photo could not be checked for people and was not sent. Please try again or use another browser.',
   identifying: 'Identifying',
   photoUnavailable: 'The photo could not be read. Please try again.',
   preview: 'Your photo',
@@ -293,7 +295,9 @@ export default function NatureScan({ initialPhoto = null, onHome, onOpenPrivacyP
     if (!outcome.ok) {
       stopReference()
       setDecision(null)
-      setNotice(outcome.reason === 'RATE_LIMITED' ? copy.rateLimited : copy.failed)
+      if (outcome.reason === 'person-detected') setNotice(copy.personDetected)
+      else if (outcome.reason === 'check-unavailable') setNotice(copy.personCheckUnavailable)
+      else setNotice(outcome.reason === 'RATE_LIMITED' ? copy.rateLimited : copy.failed)
       finishScanTime(timing)
       return
     }

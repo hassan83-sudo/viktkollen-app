@@ -7,6 +7,7 @@ import {
   getCurrentAiAuthorization,
   hasSameAiAuthUser,
 } from './ai/aiAuthTransport.js'
+import { assertNoPersonInImage } from './imageSafety/localPersonDetection.js'
 
 // Longer answers (identification and facts in one call) need a little more time.
 export const natureScanAnalysisTimeoutMs = 20000
@@ -206,6 +207,16 @@ export async function analyzeNatureScanPhoto({ canvas, consentApproved, signal, 
     mark('image_encoded')
   } catch {
     return { ok: false, reason: 'capture_failed' }
+  }
+
+  // Inspect the exact encoded photo that would be uploaded, using the existing
+  // on-device person detector. Never issue a consent token or upload on failure.
+  if (signal?.aborted) return { ok: false, reason: 'aborted' }
+  try {
+    await assertNoPersonInImage(blob, { signal })
+    if (signal?.aborted) return { ok: false, reason: 'aborted' }
+  } catch (error) {
+    return { ok: false, reason: signal?.aborted ? 'aborted' : error?.code === 'person-detected' ? 'person-detected' : 'check-unavailable' }
   }
 
   const auth = await getCurrentAiAuthorization()

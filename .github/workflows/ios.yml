@@ -1,0 +1,287 @@
+# iOS app (Capacitor) on a GitHub macOS runner. docs/IOS_APP.md, docs/IOS_CI.md
+#
+# verify   Every push to the iOS branch, and manually. Builds the web app,
+#          copies it into the iOS project and compiles it with Xcode for the
+#          simulator and for iPhone, without signing. Uses no secrets.
+# sign     Manual only. Also archives and signs the app through Apple's cloud
+#          signing with an App Store Connect API key, then stops: nothing is
+#          uploaded.
+# testflight
+#          Manual only. As sign, then uploads the build to App Store Connect
+#          for TestFlight.
+#
+# sign and testflight run in the GitHub environment "testflight", which holds
+# the Apple secrets and must require an approval before the job starts. This
+# repository is public, so its build logs are public: secrets are only ever
+# read from environment variables, never printed, and the key file is written
+# to the runner's temporary folder and deleted at the end, also on failure.
+
+name: iOS
+
+on:
+  push:
+    branches:
+      - feature/native-ios-capacitor
+    paths:
+      - 'ios/**'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - 'vite.config.js'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'verify = build without signing; sign = also sign, no upload; testflight = sign and upload to TestFlight'
+        type: choice
+        default: verify
+        options:
+          - verify
+          - sign
+          - testflight
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  XCODE_VERSION: '26.6'
+  NODE_VERSION: '24'
+  CAPACITOR_CLI: '@capacitor/cli@9.2.1'
+  PROJECT: ios/App/App.xcodeproj
+  SCHEME: App
+
+jobs:
+  verify:
+    name: Build and verify (no signing)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          app="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [ ! -d "$app" ]; then
+            app="$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)"
+            echo "::warning::Xcode ${XCODE_VERSION} not found, using ${app}"
+          fi
+          sudo xcode-select -s "$app/Contents/Developer"
+          xcodebuild -version
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web app
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VITE_SUPABASE_URL}" ] || [ -z "${VITE_SUPABASE_ANON_KEY}" ]; then
+            echo "::warning::Repository variables VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are not set: the app compiles, but sign-in will not work in this build."
+          fi
+          npm run build
+
+      - name: Copy the web app into the iOS project
+        run: npx --yes "${CAPACITOR_CLI}" sync ios
+
+      - name: Resolve Swift packages
+        run: xcodebuild -project "$PROJECT" -scheme "$SCHEME" -resolvePackageDependencies
+
+      - name: Build for the iOS simulator
+        run: |
+          set -euo pipefail
+          xcodebuild build -quiet \
+            -project "$PROJECT" -scheme "$SCHEME" -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd-sim" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build for iPhone (Release, unsigned)
+        run: |
+          set -euo pipefail
+          xcodebuild archive -quiet \
+            -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App-unsigned.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/dd-device" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+
+      - name: Check the built app
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/App-unsigned.xcarchive/Products/Applications/App.app"
+          plist="$app/Info.plist"
+          test -f "$plist"
+          for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion NSCameraUsageDescription NSPhotoLibraryUsageDescription NSPhotoLibraryAddUsageDescription NSMicrophoneUsageDescription ITSAppUsesNonExemptEncryption; do
+            value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$plist")"
+            echo "$key = $value"
+          done
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = "se.appsonthego.infoonthego"
+          test -f "$app/public/index.html"
+          test -f "$app/capacitor.config.json"
+          du -sh "$app"
+
+  testflight:
+    name: Sign${{ inputs.action == 'testflight' && ' and upload to TestFlight' || ' (no upload)' }}
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.action != 'verify' && github.ref == 'refs/heads/feature/native-ios-capacitor'
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: testflight
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          app="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [ ! -d "$app" ]; then
+            app="$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)"
+            echo "::warning::Xcode ${XCODE_VERSION} not found, using ${app}"
+          fi
+          sudo xcode-select -s "$app/Contents/Developer"
+          xcodebuild -version
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web app
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VITE_SUPABASE_URL}" ] || [ -z "${VITE_SUPABASE_ANON_KEY}" ]; then
+            echo "::error::Set the repository variables VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY before signing a build for testers."
+            exit 1
+          fi
+          npm run build
+
+      - name: Copy the web app into the iOS project
+        run: npx --yes "${CAPACITOR_CLI}" sync ios
+
+      - name: Check the Apple settings
+        env:
+          ASC_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "${ASC_KEY_BASE64}" ] || missing="$missing APP_STORE_CONNECT_API_KEY_BASE64"
+          [ -n "${ASC_KEY_ID}" ] || missing="$missing APP_STORE_CONNECT_KEY_ID"
+          [ -n "${ASC_ISSUER_ID}" ] || missing="$missing APP_STORE_CONNECT_ISSUER_ID"
+          [ -n "${APPLE_TEAM_ID}" ] || missing="$missing APPLE_TEAM_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secrets in the testflight environment:$missing"
+            exit 1
+          fi
+          echo "All four Apple settings are present (values are not shown)."
+
+      - name: Write the App Store Connect key to a temporary file
+        env:
+          ASC_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keydir="$RUNNER_TEMP/asc-keys"
+          mkdir -p "$keydir"
+          printf '%s' "${ASC_KEY_BASE64}" | base64 --decode > "$keydir/AuthKey_${ASC_KEY_ID}.p8"
+          if ! grep -q 'BEGIN PRIVATE KEY' "$keydir/AuthKey_${ASC_KEY_ID}.p8"; then
+            echo "::error::APP_STORE_CONNECT_API_KEY_BASE64 does not decode to a .p8 private key."
+            exit 1
+          fi
+          echo "ASC_KEY_DIR=$keydir" >> "$GITHUB_ENV"
+
+      - name: Archive for iPhone
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          # The archive is built unsigned; the export step below signs it with
+          # Apple's cloud-managed distribution certificate, so no certificate or
+          # private signing key is ever stored in GitHub or on the runner.
+          xcodebuild archive -quiet \
+            -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CURRENT_PROJECT_VERSION="${BUILD_NUMBER}" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          echo "Build number ${BUILD_NUMBER}"
+
+      - name: Sign (cloud signing)
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          options="$RUNNER_TEMP/ExportOptions.plist"
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" \
+            -c "Add :destination string export" \
+            -c "Add :signingStyle string automatic" \
+            -c "Add :teamID string ${APPLE_TEAM_ID}" \
+            -c "Add :uploadSymbols bool true" \
+            -c "Add :manageAppVersionAndBuildNumber bool false" \
+            "$options" >/dev/null
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$options" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${ASC_KEY_DIR}/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "${ASC_KEY_ID}" \
+            -authenticationKeyIssuerID "${ASC_ISSUER_ID}"
+          ipa="$(ls "$RUNNER_TEMP"/export/*.ipa)"
+          echo "IPA_PATH=$ipa" >> "$GITHUB_ENV"
+          # Show who signed it (bundle id, team, authority); prints no secret.
+          mkdir -p "$RUNNER_TEMP/export/check"
+          unzip -q "$ipa" -d "$RUNNER_TEMP/export/check"
+          codesign --verify --deep --strict "$RUNNER_TEMP/export/check/Payload/App.app"
+          codesign -dv --verbose=2 "$RUNNER_TEMP/export/check/Payload/App.app" 2>&1 | grep -E '^(Identifier|TeamIdentifier|Authority)=' || true
+          ls -la "$RUNNER_TEMP/export"
+
+      - name: Upload to TestFlight
+        if: inputs.action == 'testflight'
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          # altool looks for AuthKey_<id>.p8 in API_PRIVATE_KEYS_DIR.
+          API_PRIVATE_KEYS_DIR="${ASC_KEY_DIR}" xcrun altool --upload-app \
+            --type ios --file "${IPA_PATH}" \
+            --apiKey "${ASC_KEY_ID}" --apiIssuer "${ASC_ISSUER_ID}" \
+            --output-format normal
+
+      - name: Remove the key and build products
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/asc-keys" "$RUNNER_TEMP/App.xcarchive" "$RUNNER_TEMP/export" "$RUNNER_TEMP/ExportOptions.plist" "$RUNNER_TEMP/dd"
+          echo "Temporary Apple key and build products removed."

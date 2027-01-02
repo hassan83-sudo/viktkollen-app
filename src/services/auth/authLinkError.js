@@ -1,3 +1,4 @@
+import { appLinkOrigin } from '../../native/platform.js'
 // Email links (sign-up confirmation) come back to the app with the result in the
 // address. On failure Supabase adds error / error_code / error_description to the
 // query or the hash and keeps whatever session the browser already had, so the
@@ -39,7 +40,7 @@ export function clearAuthLinkErrorFromUrl(win = typeof window === 'undefined' ? 
 // Where confirmation emails send people back to: the public address for the live
 // app (including the old address, which stays an alias), otherwise this origin
 // (local development and Preview). Supabase only uses it if it is allow-listed.
-export function getConfirmationRedirectUrl(origin = typeof window === 'undefined' ? '' : window.location.origin) {
+export function getConfirmationRedirectUrl(origin = appLinkOrigin()) {
   try {
     const host = new URL(origin).host
     return PUBLIC_HOSTS.has(host) ? PUBLIC_APP_URL : `${origin.replace(/\/$/, '')}/`

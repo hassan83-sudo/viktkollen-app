@@ -1,3 +1,5 @@
+import { openNativeCamera, usesNativeCamera } from '../../../native/nativeCamera.js'
+
 const openCameraStreams = new Set()
 let cameraEpoch = 0
 let hideReleaseBound = false
@@ -168,7 +170,11 @@ export function openNativeCaptureInput({
   className = '',
   documentRef = typeof document === 'undefined' ? undefined : document,
   onFile,
+  nativeCamera = usesNativeCamera(),
 } = {}) {
+  // Installed iOS app: the native camera (src/native/nativeCamera.js) takes the
+  // photo; the browser file input below stays as it is for the web.
+  if (nativeCamera) return openNativeCamera({ onFile })
   if (!documentRef?.createElement) return null
   const input = documentRef.createElement('input')
   input.type = 'file'

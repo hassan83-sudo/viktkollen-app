@@ -1,6 +1,7 @@
 import { resolveConfirmationEmailLocale } from './auth/confirmationEmail.js'
 import { marketAccessUserData } from './marketAccess.js'
 import { getConfirmationRedirectUrl } from './auth/authLinkError.js'
+import { appLinkOrigin } from '../native/platform.js'
 import {
   getSupabaseStatus,
   isSupabaseConfigured,
@@ -230,7 +231,7 @@ export async function requestPasswordReset(email) {
 
   const redirectTo =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/?passwordRecovery=1`
+      ? `${appLinkOrigin()}/?passwordRecovery=1`
       : undefined
 
   return supabase.auth.resetPasswordForEmail(email, {

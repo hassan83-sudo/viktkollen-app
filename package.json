@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/wardrobe-assets.mjs",
+    "ios:sync": "npm run build && npx --yes @capacitor/cli@9.2.1 sync ios",
+    "ios:open": "npx --yes @capacitor/cli@9.2.1 open ios",
     "i18n:check": "node scripts/check-i18n.mjs",
     "i18n:hardcoded": "node scripts/check-hardcoded-ui.mjs",
     "lint": "eslint .",
@@ -34,6 +36,9 @@
     "supabase:security-check": "node scripts/publicTableMigrationGuard.mjs"
   },
   "dependencies": {
+    "@capacitor/camera": "9.0.2",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/ios": "9.2.1",
     "@mediapipe/tasks-vision": "0.10.35",
     "@supabase/supabase-js": "^2.110.8",
     "@vercel/functions": "3.9.10",

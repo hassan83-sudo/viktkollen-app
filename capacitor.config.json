@@ -1,0 +1,13 @@
+{
+  "appId": "se.appsonthego.infoonthego",
+  "appName": "InfoOnTheGo",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}

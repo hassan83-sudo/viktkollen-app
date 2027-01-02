@@ -29,6 +29,11 @@ import './features/social/SocialRoom.mobile.css'
 import './styles/accessibility.css'
 import { installFocusVisibility } from './services/accessibilityFocusVisibility.js'
 import { noteStartupBoot } from './services/startupDiagnostics.js'
+import { installNativeApiRouting } from './native/nativeApi.js'
+
+// Installed iOS app only: send /api requests to the deployed site
+// (src/native/nativeApi.js). Does nothing in a browser.
+installNativeApiRouting()
 // Start diagnostics: notes this page load before the app renders (no change
 // to the start itself, a few bytes in sessionStorage).
 noteStartupBoot()

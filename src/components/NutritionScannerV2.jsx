@@ -2,6 +2,7 @@ import './NutritionScannerAnalysisStatus.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppUpdateBlock } from '../services/appUpdateGate.js'
 import { currentCameraEpoch, isCameraSurfaceVisible, prepareNativeCapture, releaseCameraStream, releaseVideoElement, retainCameraStream } from '../features/shared/camera/cameraLifecycle.js'
+import { openNativeCamera, usesNativeCamera } from '../native/nativeCamera.js'
 import { createPortal } from 'react-dom'
 import { getFoodEmoji } from '../services/nutrition/foodEmoji.js'
 import { useTranslation } from 'react-i18next'
@@ -674,10 +675,35 @@ function NutritionScannerV2({
 
   function handleCameraInputClick(event) {
     const input = event.currentTarget
+    if (usesNativeCamera()) {
+      // Installed iOS app: the native camera (src/native/nativeCamera.js)
+      // takes the photo instead of the WebKit file picker.
+      event.preventDefault()
+      openFoodNativeCamera()
+      return
+    }
     logCameraDiagnostic('camera native input click', input)
     nativeCameraOpenRef.current = true
     liveCameraControlsRef.current?.stop()
     prepareNativeCapture(input)
+  }
+
+  const foodNativeCaptureRef = useRef(null)
+  useEffect(() => () => foodNativeCaptureRef.current?.cleanup(), [])
+  function openFoodNativeCamera() {
+    nativeCameraOpenRef.current = true
+    liveCameraControlsRef.current?.stop()
+    foodNativeCaptureRef.current?.cleanup()
+    foodNativeCaptureRef.current = openNativeCamera({
+      onFile: (file) => {
+        nativeCameraOpenRef.current = false
+        handleFileChange({ target: { files: [file] } })
+      },
+      onClose: () => {
+        nativeCameraOpenRef.current = false
+        liveCameraControlsRef.current?.start()
+      },
+    })
   }
 
   function handleCameraInputCancel(event) {

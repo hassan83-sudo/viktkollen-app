@@ -23,6 +23,7 @@ import { isAppUpdateBlocked, subscribeAppUpdateGate } from '../services/appUpdat
 import { APP_UPDATE_REQUEST, checkAppRelease, postponeAppReleaseUpdate, setAppReleaseMessage, useAppRelease } from '../services/appRelease.js'
 import { useTranslation } from 'react-i18next'
 import { updateCardCopy } from '../content/updateCard.js'
+import { isNativeApp } from '../native/platform.js'
 
 function getInitialOnlineStatus() {
   return typeof navigator === 'undefined' ? true : navigator.onLine !== false
@@ -244,7 +245,8 @@ function RequiredUpdate({ copy, message, onUpdate }) {
 
 function PwaExperience({ showDiagnostics = false, showInstallGuide = false, showUpdateCard = false }) {
   const [deferredPrompt, setDeferredPrompt] = useState(null)
-  const [installed, setInstalled] = useState(() => isStandaloneDisplayMode())
+  // The installed iOS app (Capacitor) is already installed: no install guide.
+  const [installed, setInstalled] = useState(() => isNativeApp() || isStandaloneDisplayMode())
   const [socialGuideDismissed, setSocialGuideDismissed] = useState(getInitialSocialGuideDismissed)
   const socialPlatform = getSocialInstallDevice(
     typeof navigator === 'undefined' ? '' : navigator.userAgent,

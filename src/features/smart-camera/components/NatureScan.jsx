@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { setNatureScanBusy } from './natureScanActivity.js'
 import { prepareNativeCapture, releaseNativeCapture, subscribeNativeCaptureRetire } from '../../shared/camera/cameraLifecycle.js'
+import { openNativeCamera, usesNativeCamera } from '../../../native/nativeCamera.js'
 
 import { createAnalysisApprovalKey, createOneShotAnalysisApproval } from '../../../services/security/oneShotAnalysisApproval.js'
 import { analyzeNatureScanPhoto, logNatureScanTiming, reportNatureScanTiming } from '../../../services/natureScanAnalysis.js'
@@ -66,6 +67,8 @@ function HomeButton({ onHome }) {
 
 export default function NatureScan({ initialPhoto = null, onHome, onOpenPrivacyPolicy } = {}) {
   const fileInputRef = useRef(null)
+  // Native camera session in the installed iOS app; unused on the web.
+  const nativeCaptureRef = useRef(null)
   const [captureKey, setCaptureKey] = useState(0)
   // A photo taken from Discover on Home waits here until consent is given.
   const pendingCanvasRef = useRef(null)
@@ -103,6 +106,7 @@ export default function NatureScan({ initialPhoto = null, onHome, onOpenPrivacyP
   }, [previewUrl])
 
   useEffect(() => () => referenceRunRef.current?.abort(), [])
+  useEffect(() => () => nativeCaptureRef.current?.cleanup(), [])
   // Tells the scan stage that an analysis is running, so Back to Home asks first.
   useEffect(() => {
     setNatureScanBusy(busy)
@@ -214,6 +218,11 @@ export default function NatureScan({ initialPhoto = null, onHome, onOpenPrivacyP
   }, [captureKey])
 
   function openSystemCamera() {
+    if (usesNativeCamera()) {
+      nativeCaptureRef.current?.cleanup()
+      nativeCaptureRef.current = openNativeCamera({ onFile: (file) => { handlePhotoFile(file) } })
+      return
+    }
     const input = fileInputRef.current
     if (!input) return
     if (!input.hasAttribute('capture')) input.setAttribute('capture', 'environment')
@@ -350,6 +359,12 @@ export default function NatureScan({ initialPhoto = null, onHome, onOpenPrivacyP
     const input = event.target
     const file = input.files?.[0]
     retireCapture(input)
+    return handlePhotoFile(file)
+  }
+
+  // A photo from the browser file input or from the native camera in the
+  // installed app (src/native/nativeCamera.js): both go through the same steps.
+  async function handlePhotoFile(file) {
     if (!file) return
     const timing = { preparationStarted: Date.now(), preparationMs: 0, analysisStarted: 0, finished: false }
     scanTimingRef.current = timing

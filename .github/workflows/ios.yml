@@ -138,7 +138,7 @@ jobs:
           du -sh "$app"
 
   testflight:
-    name: Sign${{ inputs.action == 'testflight' && ' and upload to TestFlight' || ' (no upload)' }}
+    name: Sign, and upload to TestFlight if chosen
     needs: verify
     if: github.event_name == 'workflow_dispatch' && inputs.action != 'verify' && github.ref == 'refs/heads/feature/native-ios-capacitor'
     runs-on: macos-26

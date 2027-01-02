@@ -33,6 +33,9 @@ Code:
 No server, database, payment or subscription code is changed. The server's
 origin checks stay as they are: native HTTP sends no browser `Origin` header.
 
+No Mac? Build, sign and upload with GitHub Actions instead: see
+`docs/IOS_CI.md`.
+
 ## Requirements (Mac)
 
 - macOS with Xcode 16 or later (Capacitor's Swift package needs Swift tools

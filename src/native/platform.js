@@ -39,8 +39,10 @@ export function usesNativeCamera(win) {
   return NATIVE_CAMERA_PLATFORMS.includes(nativePlatform(win))
 }
 
-export function nativeWebOrigin(env = import.meta.env) {
-  const configured = String(env?.VITE_NATIVE_WEB_ORIGIN || '').trim()
+// Read with a static name only: Vite then inlines this one variable and never
+// the whole import.meta.env object (see src/services/viteEnvExposure.test.js).
+export function nativeWebOrigin(configuredOrigin = import.meta.env.VITE_NATIVE_WEB_ORIGIN) {
+  const configured = String(configuredOrigin || '').trim()
   return (configured || DEFAULT_NATIVE_WEB_ORIGIN).replace(/\/+$/, '')
 }
 

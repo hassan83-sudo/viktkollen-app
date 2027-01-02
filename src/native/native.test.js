@@ -34,8 +34,8 @@ describe('platform', () => {
   })
 
   it('links from the app point at the deployed site; on the web at this page', () => {
-    expect(nativeWebOrigin({})).toBe('https://infoonthego.vercel.app')
-    expect(nativeWebOrigin({ VITE_NATIVE_WEB_ORIGIN: 'https://example.test/' })).toBe('https://example.test')
+    expect(nativeWebOrigin('')).toBe('https://infoonthego.vercel.app')
+    expect(nativeWebOrigin('https://example.test/')).toBe('https://example.test')
     expect(appLinkOrigin({ Capacitor: capacitor('ios'), location: { origin: 'capacitor://localhost' } })).toBe('https://infoonthego.vercel.app')
     expect(appLinkOrigin({ location: { origin: 'https://preview.example' } })).toBe('https://preview.example')
   })
